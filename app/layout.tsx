@@ -3,6 +3,7 @@ import { Geist, Geist_Mono, Inter } from "next/font/google";
 import PWARegister from "@/components/pwa/PWARegister";
 import PuenteAppNativa from "@/components/app-nativa/PuenteAppNativa";
 import BarraDeEstadoNativa from "@/components/app-nativa/BarraDeEstadoNativa";
+import IniciarCompras from "@/components/app-nativa/IniciarCompras";
 import "./globals.css";
 import "./eos-design/tokens.css";
 
@@ -85,6 +86,7 @@ export default function RootLayout({
         <PWARegister />
         <PuenteAppNativa />
         <BarraDeEstadoNativa />
+        <IniciarCompras />
         {children}
       </body>
     </html>

@@ -1,5 +1,9 @@
 import { timingSafeEqual } from "node:crypto";
 
+import { planDelProducto, PREFIJO_PRODUCTO } from "./productos.ts";
+
+export { planDelProducto, PREFIJO_PRODUCTO };
+
 /**
  * Lo que EOS entiende de RevenueCat. Todo puro: sin red ni base, para poder
  * probar cada evento con su payload de ejemplo.
@@ -95,9 +99,6 @@ export type Foto = {
   estado_al_ms: number;
 };
 
-/** Todos los productos de EOS en las tiendas empiezan así (`eos_productos_tienda`). */
-export const PREFIJO_PRODUCTO = "com.transtech.eos.";
-
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
@@ -129,16 +130,6 @@ export function usuarioDelEvento(evento: WebhookRevenueCat["event"]): string | n
       ? [...(evento.transferred_to ?? [])]
       : [evento.app_user_id, evento.original_app_user_id, ...(evento.aliases ?? [])];
   return candidatos.find((c): c is string => typeof c === "string" && UUID.test(c)) ?? null;
-}
-
-/** El plan y la periodicidad que dice el id de producto, para el aviso a n8n. */
-export function planDelProducto(productId: string | null | undefined): { plan: string; periodicidad: string } | null {
-  // En el webhook puede venir con sufijo de plan de Google (`id:base-plan`).
-  const id = String(productId ?? "").split(":")[0];
-  if (!id.startsWith(PREFIJO_PRODUCTO)) return null;
-  const [plan, periodicidad] = id.slice(PREFIJO_PRODUCTO.length).split(".");
-  if (!plan || (periodicidad !== "mensual" && periodicidad !== "anual")) return null;
-  return { plan, periodicidad };
 }
 
 function ms(fecha: string | null | undefined): number | null {

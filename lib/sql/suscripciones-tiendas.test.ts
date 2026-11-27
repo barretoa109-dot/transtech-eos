@@ -122,13 +122,14 @@ describe("v268: suscripciones de tienda", () => {
 
   test("la misma foto dos veces deja todo igual", async () => {
     await aplicar(db, foto());
-    const antes = await db.query("select * from public.eos_usuario_modulos order by modulo_codigo");
+    type Fila = { modulo_codigo: string; estado: string; vencimiento: unknown };
+    const antes = await db.query<Fila>("select * from public.eos_usuario_modulos order by modulo_codigo");
     await aplicar(db, foto());
-    const despues = await db.query("select * from public.eos_usuario_modulos order by modulo_codigo");
+    const despues = await db.query<Fila>("select * from public.eos_usuario_modulos order by modulo_codigo");
     assert.equal((await db.query("select 1 from public.subscriptions")).rows.length, 1);
     assert.deepEqual(
-      despues.rows.map((x: any) => [x.modulo_codigo, x.estado, String(x.vencimiento)]),
-      antes.rows.map((x: any) => [x.modulo_codigo, x.estado, String(x.vencimiento)]),
+      despues.rows.map((x) => [x.modulo_codigo, x.estado, String(x.vencimiento)]),
+      antes.rows.map((x) => [x.modulo_codigo, x.estado, String(x.vencimiento)]),
     );
   });
 
