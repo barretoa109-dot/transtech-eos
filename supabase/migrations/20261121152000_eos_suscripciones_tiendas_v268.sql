@@ -375,9 +375,12 @@ begin
     get diagnostics v_apagados = row_count;
   end if;
 
-  if jsonb_typeof(p->'aviso_n8n') = 'object' and nullif(p->>'clave_aviso', '') is not null then
+  -- Los avisos: [{ "clave": "...", "payload": {...} }, ...]
+  if jsonb_typeof(p->'avisos_n8n') = 'array' then
     insert into public.eos_suscripciones_n8n (clave, payload)
-    values (p->>'clave_aviso', p->'aviso_n8n')
+    select a->>'clave', a->'payload'
+    from jsonb_array_elements(p->'avisos_n8n') as a
+    where nullif(a->>'clave', '') is not null and jsonb_typeof(a->'payload') = 'object'
     on conflict (clave) do nothing;
   end if;
 

@@ -218,14 +218,17 @@ describe("v268: suscripciones de tienda", () => {
   });
 
   test("el aviso a n8n se guarda una sola vez por clave", async () => {
-    const aviso = { event: "payment_succeeded", user_id: ANA };
-    await aplicar(db, foto({ clave_aviso: "revenuecat:e1:payment_succeeded", aviso_n8n: aviso }));
-    await aplicar(db, foto({ clave_aviso: "revenuecat:e1:payment_succeeded", aviso_n8n: aviso }));
+    const avisos = [
+      { clave: "revenuecat:e1:recovered", payload: { event: "recovered", user_id: ANA } },
+      { clave: "revenuecat:e1:payment_succeeded", payload: { event: "payment_succeeded", user_id: ANA } },
+    ];
+    await aplicar(db, foto({ avisos_n8n: avisos }));
+    await aplicar(db, foto({ avisos_n8n: avisos }));
     const r = await db.query("select 1 from public.eos_suscripciones_n8n");
-    assert.equal(r.rows.length, 1);
+    assert.equal(r.rows.length, 2);
 
     const tomados = await db.query("select * from public.eos_tomar_avisos_n8n_v268(10)");
-    assert.equal(tomados.rows.length, 1);
+    assert.equal(tomados.rows.length, 2);
     const otraVez = await db.query("select * from public.eos_tomar_avisos_n8n_v268(10)");
     assert.equal(otraVez.rows.length, 0, "uno ya tomado no se vuelve a tomar dentro del plazo");
   });
