@@ -113,6 +113,32 @@ export default function TerminosPage() {
         </Lista>
       </Seccion>
 
+      <div id="app-store" />
+      <Seccion titulo="Suscripciones en la app de iPhone (App Store)">
+        <Lista>
+          <li style={li}>
+            Si te suscribís desde la app de EOS para iPhone, el cobro lo hace Apple en tu Apple ID al
+            confirmar la compra, al precio que muestra la App Store en tu país.
+          </li>
+          <li style={li}>
+            <strong>La suscripción se renueva automáticamente</strong> al final de cada período (mensual
+            o anual) por el mismo plazo, salvo que la canceles al menos 24 horas antes de que termine.
+          </li>
+          <li style={li}>
+            La cancelás o la cambiás desde Ajustes → tu nombre → Suscripciones en el iPhone. Al
+            cancelar seguís usando el plan hasta el final del período que ya pagaste.
+          </li>
+          <li style={li}>
+            Los reembolsos de compras hechas en la App Store los decide y los hace Apple, según sus
+            condiciones; se piden en reportaproblem.apple.com.
+          </li>
+          <li style={li}>
+            El plan queda asociado a tu cuenta de EOS: lo usás igual en el iPhone y en la web con el
+            mismo usuario. Si cambiás de cuenta, usá «Restaurar compras» en la app.
+          </li>
+        </Lista>
+      </Seccion>
+
       <Seccion titulo="Uso aceptable">
         <p>No podés usar EOS para:</p>
         <Lista>

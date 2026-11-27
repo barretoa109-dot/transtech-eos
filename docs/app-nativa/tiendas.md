@@ -21,7 +21,7 @@ Eso tiene dos consecuencias que hay que tener presentes siempre:
 
 | Regla | Qué dice | Cómo se cumple |
 | --- | --- | --- |
-| Apple 3.1.1 y 3.1.3 | Fuera de EE. UU., una app no puede vender funciones por fuera de la compra dentro de la app, ni tener botones o enlaces que lleven a pagar afuera. | La app **no muestra precios, planes ni pagos**. El proxy redirige `/planes` y `/pago` al chat cuando el user agent es el de la app, y `SoloEnWeb` esconde cada botón que llevaba a planes. Los mensajes de cupo no invitan a comprar (`lib/eos/mensaje-cupo.ts`). EOS se contrata en la web. |
+| Apple 3.1.1 y 3.1.3 | Fuera de EE. UU., una app no puede vender funciones por fuera de la compra dentro de la app, ni tener botones o enlaces que lleven a pagar afuera. | **Desde el 27/11/2026 la app de iPhone vende con la compra de Apple** (RevenueCat): `/eos/suscripcion`, ver `docs/app-nativa/compras-ios.md`. Lo que lleva a pagar por fuera sigue escondido: el proxy redirige `/planes` y `/pago` al chat cuando el user agent es el de la app, y `SoloEnWeb` esconde cada botón a planes de la web. Los mensajes de cupo no invitan a comprar (`lib/eos/mensaje-cupo.ts`). |
 | Google Play, pagos | Los servicios de software dentro de la app se cobran con Google Play Billing. | Igual que arriba: la app no vende nada. |
 | Apple 4.2 | La app tiene que ser más que un sitio empaquetado. | Notificaciones push nativas, “Compartir con EOS” y dictado por voz nativo, los tres hechos (ver “Qué falta”). La cámara ya andaba: el selector de fotos del chat usa el input nativo del sistema, no una API del navegador. |
 | Apple 4.8 | Si hay Google, también tiene que estar Sign in with Apple. | Los dos botones existen (`lib/auth/proveedores.ts`) y salen cuando el proveedor está configurado en Supabase. |
@@ -29,9 +29,10 @@ Eso tiene dos consecuencias que hay que tener presentes siempre:
 | Apple 5.1.1(v) y Google | Se tiene que poder borrar la cuenta desde la app, y Google además pide una URL pública para pedirlo. | **Hecho**: "Eliminar cuenta" en Perfil (no está dentro de `SoloEnWeb`, se ve en la app) y la URL pública `https://www.transtech.com.py/eliminar-cuenta`. |
 | Google, IA generativa | Una app con IA generativa tiene que dejar reportar una respuesta ofensiva sin salir de la app. | **Hecho (01/10)**: botón "Reportar" en cada respuesta (`ReportarRespuesta.tsx` → `/api/eos/reportar` → `eos_reportes_respuesta_v230` + correo al dueño). |
 
-La opción de vender con la compra dentro de la app de cada tienda sigue abierta.
-Si se elige, `SoloEnWeb` y la regla del proxy son los únicos lugares que hay que
-tocar.
+En iPhone se eligió vender con la compra dentro de la app (27/11/2026). La
+pantalla de compra solo aparece en iOS con el plugin `Purchases` instalado
+(`lib/app-nativa/compras.ts`); en Android la app sigue sin vender hasta que se
+sume Google Play Billing.
 
 ## Inicio de sesión con Google y Apple
 
@@ -289,7 +290,8 @@ primera corrida real, con los siete cargados, es la prueba de verdad.
 Como la app carga la web, un despliegue cambia la app al instante. **No se
 cambian sin volver a enviar la app a revisión**:
 
-- nada que vuelva a mostrar precios, planes o pagos dentro de la app;
+- nada que lleve a pagar por fuera de la compra de la tienda (los precios de la web, `/planes`, `/pago`, la transferencia);
+- la pantalla de suscripción de iPhone (`/eos/suscripcion`) en lo que Apple revisa: precio y duración, renovación automática, «Restaurar compras», Términos y Privacidad;
 - los permisos que se piden y para qué;
 - lo declarado en las etiquetas de privacidad (qué datos se recogen y con quién se comparten);
 - el inicio de sesión (proveedores disponibles).
