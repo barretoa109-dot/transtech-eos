@@ -38,6 +38,12 @@ export type Contexto = {
   runId: string;
   limites: Record<string, unknown>;
   enviar: (pedido: PedidoEnvio) => Promise<EstadoEnvio>;
+  /**
+   * Un mensaje al DUEÑO, no a una persona (Reportes, Contenido; v271). Fuera
+   * del tope, y la misma plantilla no sale dos veces: la plantilla tiene que
+   * nombrar el período ("reportes/semana@2026-11-30").
+   */
+  enviarAlDueno: (pedido: Omit<PedidoEnvio, "usuarioId" | "fueraDelTope">) => Promise<EstadoEnvio>;
   escalar: (caso: { usuarioId?: string | null; motivo: string; prioridad: Prioridad; contexto?: Record<string, unknown> }) => Promise<string | null>;
   /** Suma el uso de una llamada a Claude al costo de la corrida. */
   anotarUso: (modelo: string, uso: Uso, opciones?: { lote?: boolean }) => void;
@@ -84,6 +90,26 @@ export async function correrAgente<T>(
   const runId = inicio.run_id;
   const uso = { modelo: null as string | null, entrada: 0, salida: 0, cache: 0, costo: 0 };
 
+  /** Manda lo que la base ya autorizó y anota cómo le fue. Sin id, no manda nada. */
+  async function mandarAutorizado(mensajeId: string | null, mandar: () => Promise<ResultadoEnvio>): Promise<EstadoEnvio> {
+    if (!mensajeId) return "no_autorizado";
+
+    let resultado: ResultadoEnvio;
+    try {
+      resultado = await mandar();
+    } catch (e) {
+      resultado = { ok: false, detalle: e instanceof Error ? e.message : String(e) };
+    }
+
+    await llamar("marcar_entrega", [
+      mensajeId,
+      resultado.ok ? "enviado" : "fallado",
+      resultado.proveedorId ?? null,
+      resultado.detalle ?? null,
+    ]);
+    return resultado.ok ? "enviado" : "fallado";
+  }
+
   const ctx: Contexto = {
     agente,
     runId,
@@ -98,22 +124,14 @@ export async function correrAgente<T>(
         !pedido.fueraDelTope,
       ])) as string | null;
 
-      if (!mensajeId) return "no_autorizado";
+      return mandarAutorizado(mensajeId, pedido.mandar);
+    },
 
-      let resultado: ResultadoEnvio;
-      try {
-        resultado = await pedido.mandar();
-      } catch (e) {
-        resultado = { ok: false, detalle: e instanceof Error ? e.message : String(e) };
-      }
-
-      await llamar("marcar_entrega", [
-        mensajeId,
-        resultado.ok ? "enviado" : "fallado",
-        resultado.proveedorId ?? null,
-        resultado.detalle ?? null,
-      ]);
-      return resultado.ok ? "enviado" : "fallado";
+    async enviarAlDueno(pedido) {
+      const mensajeId = (await llamar("autorizar_envio_al_dueno", [runId, pedido.canal, pedido.plantilla])) as
+        | string
+        | null;
+      return mandarAutorizado(mensajeId, pedido.mandar);
     },
 
     async escalar(caso) {
