@@ -6,6 +6,7 @@ import { AlertTriangle, Check } from "lucide-react";
 import { DIAS_AVISO_VENCIMIENTO } from "@/lib/modulos/catalogo";
 import SoloEnWeb from "@/components/app-nativa/SoloEnWeb";
 import { useEsAppNativa } from "@/lib/app-nativa/cliente";
+import { usePuedeComprarEnLaTienda } from "@/lib/app-nativa/compras";
 
 /**
  * Qué funciones tiene contratadas el usuario, y hasta cuándo.
@@ -42,6 +43,44 @@ type Modulo = {
 export default function MisModulos() {
   const [modulos, setModulos] = useState<Modulo[] | null>(null);
   const enApp = useEsAppNativa();
+  // Dentro de la app de iPhone con la compra de Apple disponible (ver lib/app-nativa/compras.ts).
+  const tiendaEnApp = usePuedeComprarEnLaTienda();
+  // La suscripción vigente se paga en la App Store: en la web no se ofrece cambiarla (pagaría dos veces).
+  const [deLaTienda, setDeLaTienda] = useState(false);
+  // La suscripción vigente se paga en la web con Polar (v270): se administra en su portal.
+  const [deLaWeb, setDeLaWeb] = useState(false);
+  const [abriendoPortal, setAbriendoPortal] = useState(false);
+  const [errorPortal, setErrorPortal] = useState("");
+
+  async function abrirPortal() {
+    setAbriendoPortal(true);
+    setErrorPortal("");
+    try {
+      const r = await fetch("/api/suscripciones/polar/portal", { method: "POST" });
+      const datos = await r.json().catch(() => null);
+      if (!r.ok || !datos?.url) throw new Error(datos?.error || "No pudimos abrir el portal.");
+      window.location.href = datos.url;
+    } catch (err) {
+      setErrorPortal(err instanceof Error ? err.message : "No pudimos abrir el portal.");
+      setAbriendoPortal(false);
+    }
+  }
+
+  useEffect(() => {
+    let activo = true;
+    fetch("/api/suscripciones/estado", { cache: "no-store" })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((e) => {
+        if (activo && e) {
+          setDeLaTienda(Boolean(e.tiendaVigente));
+          setDeLaWeb(Boolean(e.webVigente));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      activo = false;
+    };
+  }, []);
 
   useEffect(() => {
     let activo = true;
@@ -148,11 +187,48 @@ export default function MisModulos() {
         </p>
       )}
 
-      <SoloEnWeb>
-        <Link className="reco-btn" href="/planes" style={{ display: "inline-flex", marginTop: 12 }}>
-          {activos.length === 0 || diasDePrueba !== null ? "Ver planes" : "Cambiar de plan"}
+      {deLaTienda ? (
+        !enApp && (
+          <p className="prose" style={{ marginTop: 10, fontSize: 13, opacity: 0.8 }}>
+            Tu suscripción se paga con la App Store. Para cambiarla o cancelarla, entrá desde tu iPhone a Ajustes →
+            tu nombre → Suscripciones.
+          </p>
+        )
+      ) : deLaWeb ? (
+        <SoloEnWeb>
+          {/* Cambiar la tarjeta, ver facturas o cancelar: en el portal de Polar. */}
+          <button
+            type="button"
+            className="reco-btn"
+            onClick={abrirPortal}
+            disabled={abriendoPortal}
+            style={{ display: "inline-flex", marginTop: 12 }}
+          >
+            {abriendoPortal ? "Abriendo..." : "Administrar suscripción"}
+          </button>
+          {errorPortal && (
+            <p className="prose" role="alert" style={{ marginTop: 8, fontSize: 13, color: "var(--amber)" }}>
+              {errorPortal}
+            </p>
+          )}
+        </SoloEnWeb>
+      ) : (
+        <SoloEnWeb>
+          <Link className="reco-btn" href="/planes" style={{ display: "inline-flex", marginTop: 12 }}>
+            {activos.length === 0 || diasDePrueba !== null ? "Ver planes" : "Cambiar de plan"}
+          </Link>
+        </SoloEnWeb>
+      )}
+
+      {/*
+        En la app de iPhone con la compra de Apple: se contrata ahí mismo, con
+        la App Store (lo que permite 3.1.1). Nada de esto lleva a la web.
+      */}
+      {tiendaEnApp && (
+        <Link className="reco-btn" href="/eos/suscripcion" style={{ display: "inline-flex", marginTop: 12 }}>
+          {deLaTienda ? "Tu suscripción" : "Ver planes"}
         </Link>
-      </SoloEnWeb>
+      )}
 
       {/*
         Dentro de la app no puede haber botón, enlace ni invitación a comprar
@@ -163,7 +239,7 @@ export default function MisModulos() {
         sin ser tocable. Cómo se contrata se le cuenta fuera de la app, en el
         correo de bienvenida.
       */}
-      {enApp && (
+      {enApp && !tiendaEnApp && (
         <p className="prose" style={{ marginTop: 10, fontSize: 13, opacity: 0.8 }}>
           Desde la app no se pueden contratar ni cambiar funciones.
         </p>
