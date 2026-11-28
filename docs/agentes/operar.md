@@ -103,3 +103,18 @@ Por qué no es un agujero hoy: el código de los agentes solo ejecuta
 (`lib/agentes/conexion.ts`); ninguna salida de un modelo se convierte en SQL.
 La prueba de permisos lo deja anotado y avisa si aparece cualquier otro acceso.
 Para cerrarlo del todo hay que pedirle a Supabase que revoque ese grant.
+
+## Reportes (v271)
+
+El tablero de la semana te llega los lunes a las 08:00 de Asunción. Qué
+números trae y cuándo marca uno está en `agentes/reportes/reglas.md`.
+
+Para prenderlo, una sola vez:
+
+1. `npm run agentes -- clave reportes` y cargar `AGENTE_REPORTES_DB_URL` en
+   Vercel (Production). Redeploy para que la tome.
+2. Aprobar su versión en **/admin/agentes**.
+3. Prenderlo ahí mismo.
+
+Desde ese momento el tablero de los viernes deja de salir: no te llegan dos.
+Si apagás Reportes, el de los viernes vuelve solo.

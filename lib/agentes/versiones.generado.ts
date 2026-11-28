@@ -5,7 +5,7 @@
 import type { Agente } from "./agentes.ts";
 
 export const VERSIONES: Record<Agente, string> = {
-  reportes: "d04c03d27ce5df4f",
+  reportes: "4f06f4c28dabebfd",
   cobranza: "c9a2d4e9b2e3d9ce",
   activacion: "29246cdec6529d00",
   soporte: "71d8075502e77b41",
