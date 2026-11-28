@@ -54,7 +54,7 @@ async function base(): Promise<PGlite> {
     -- Supabase les da todo a sus roles en las tablas nuevas; la migración tiene que sacarlo.
     alter default privileges in schema public grant all on tables to anon, authenticated;
   `);
-  await db.exec(migracion("20261121152000"));
+  await db.exec(migracion("20261121152500"));
   return db;
 }
 

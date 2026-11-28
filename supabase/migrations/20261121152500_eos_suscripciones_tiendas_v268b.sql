@@ -1,4 +1,8 @@
--- v268: suscripciones de las tiendas (App Store hoy, Google Play después).
+-- v268b: suscripciones de las tiendas (App Store hoy, Google Play después).
+--
+-- Archivo renumerado el 28/11: la v268 de `main` (agentes) tomó la misma versión
+-- 20261121152000. Las funciones conservan el sufijo _v268 porque la rama de
+-- Polar (v269) las llama por ese nombre.
 --
 -- ============================================================
 -- QUÉ RESUELVE
