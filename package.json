@@ -30,7 +30,8 @@
     "bateria": "node --experimental-strip-types evals/bateria/correr.mts",
     "bateria:claude": "node --experimental-strip-types evals/bateria/correr-claude.mts",
     "agentes": "node --experimental-strip-types scripts/agentes.mjs",
-    "agentes:versiones": "node --experimental-strip-types scripts/agentes-versiones.mjs"
+    "agentes:versiones": "node --experimental-strip-types scripts/agentes-versiones.mjs",
+    "polar:productos": "node --no-warnings scripts/polar-productos.mts"
   },
   "dependencies": {
     "@capacitor/android": "^8.5.0",
