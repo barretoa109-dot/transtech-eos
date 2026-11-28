@@ -47,13 +47,34 @@ export default function MisModulos() {
   const tiendaEnApp = usePuedeComprarEnLaTienda();
   // La suscripción vigente se paga en la App Store: en la web no se ofrece cambiarla (pagaría dos veces).
   const [deLaTienda, setDeLaTienda] = useState(false);
+  // La suscripción vigente se paga en la web con Polar (v269): se administra en su portal.
+  const [deLaWeb, setDeLaWeb] = useState(false);
+  const [abriendoPortal, setAbriendoPortal] = useState(false);
+  const [errorPortal, setErrorPortal] = useState("");
+
+  async function abrirPortal() {
+    setAbriendoPortal(true);
+    setErrorPortal("");
+    try {
+      const r = await fetch("/api/suscripciones/polar/portal", { method: "POST" });
+      const datos = await r.json().catch(() => null);
+      if (!r.ok || !datos?.url) throw new Error(datos?.error || "No pudimos abrir el portal.");
+      window.location.href = datos.url;
+    } catch (err) {
+      setErrorPortal(err instanceof Error ? err.message : "No pudimos abrir el portal.");
+      setAbriendoPortal(false);
+    }
+  }
 
   useEffect(() => {
     let activo = true;
     fetch("/api/suscripciones/estado", { cache: "no-store" })
       .then((res) => (res.ok ? res.json() : null))
       .then((e) => {
-        if (activo && e) setDeLaTienda(Boolean(e.tiendaVigente));
+        if (activo && e) {
+          setDeLaTienda(Boolean(e.tiendaVigente));
+          setDeLaWeb(Boolean(e.webVigente));
+        }
       })
       .catch(() => {});
     return () => {
@@ -173,6 +194,24 @@ export default function MisModulos() {
             tu nombre → Suscripciones.
           </p>
         )
+      ) : deLaWeb ? (
+        <SoloEnWeb>
+          {/* Cambiar la tarjeta, ver facturas o cancelar: en el portal de Polar. */}
+          <button
+            type="button"
+            className="reco-btn"
+            onClick={abrirPortal}
+            disabled={abriendoPortal}
+            style={{ display: "inline-flex", marginTop: 12 }}
+          >
+            {abriendoPortal ? "Abriendo..." : "Administrar suscripción"}
+          </button>
+          {errorPortal && (
+            <p className="prose" role="alert" style={{ marginTop: 8, fontSize: 13, color: "var(--amber)" }}>
+              {errorPortal}
+            </p>
+          )}
+        </SoloEnWeb>
       ) : (
         <SoloEnWeb>
           <Link className="reco-btn" href="/planes" style={{ display: "inline-flex", marginTop: 12 }}>
