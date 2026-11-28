@@ -6,7 +6,7 @@ import type { PGlite } from "@electric-sql/pglite";
 import { baseDePrueba, comoUsuario, migracion } from "./base-de-prueba.ts";
 
 /**
- * Las suscripciones de tienda (v268), contra un Postgres de verdad.
+ * Las suscripciones de tienda (v269), contra un Postgres de verdad.
  *
  * Lo que se prueba es lo que la base promete:
  *   · comprar en la tienda prende los módulos del plan, con el fin del período;
@@ -54,7 +54,7 @@ async function base(): Promise<PGlite> {
     -- Supabase les da todo a sus roles en las tablas nuevas; la migración tiene que sacarlo.
     alter default privileges in schema public grant all on tables to anon, authenticated;
   `);
-  await db.exec(migracion("20261121152500"));
+  await db.exec(migracion("20261121154000"));
   return db;
 }
 
@@ -76,7 +76,7 @@ function foto(extra: Record<string, unknown> = {}) {
 
 async function aplicar(db: PGlite, p: Record<string, unknown>) {
   const r = await db.query<{ r: Record<string, unknown> }>(
-    "select public.eos_aplicar_suscripcion_tienda_v268($1::jsonb) as r",
+    "select public.eos_aplicar_suscripcion_tienda_v269($1::jsonb) as r",
     [JSON.stringify(p)],
   );
   return r.rows[0].r;
@@ -90,7 +90,7 @@ async function modulos(db: PGlite, usuario = ANA) {
   return r.rows;
 }
 
-describe("v268: suscripciones de tienda", () => {
+describe("v269: suscripciones de tienda", () => {
   let db: PGlite;
   beforeEach(async () => {
     db = await base();
@@ -228,9 +228,9 @@ describe("v268: suscripciones de tienda", () => {
     const r = await db.query("select 1 from public.eos_suscripciones_n8n");
     assert.equal(r.rows.length, 2);
 
-    const tomados = await db.query("select * from public.eos_tomar_avisos_n8n_v268(10)");
+    const tomados = await db.query("select * from public.eos_tomar_avisos_n8n_v269(10)");
     assert.equal(tomados.rows.length, 2);
-    const otraVez = await db.query("select * from public.eos_tomar_avisos_n8n_v268(10)");
+    const otraVez = await db.query("select * from public.eos_tomar_avisos_n8n_v269(10)");
     assert.equal(otraVez.rows.length, 0, "uno ya tomado no se vuelve a tomar dentro del plazo");
   });
 
@@ -247,7 +247,7 @@ describe("v268: suscripciones de tienda", () => {
       await assert.rejects(db.query("select * from public.subscription_events"), /permission denied/);
       await assert.rejects(db.query("select * from public.eos_suscripciones_n8n"), /permission denied/);
       await assert.rejects(
-        db.query("select public.eos_aplicar_suscripcion_tienda_v268('{}'::jsonb)"),
+        db.query("select public.eos_aplicar_suscripcion_tienda_v269('{}'::jsonb)"),
         /permission denied/,
       );
       await assert.rejects(db.query(`select public.has_active_access('${BETO}')`), /permission denied/);

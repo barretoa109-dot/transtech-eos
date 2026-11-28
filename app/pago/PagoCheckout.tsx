@@ -7,6 +7,7 @@ import {
   Building2,
   Check,
   Clipboard,
+  CreditCard,
   Headphones,
   Landmark,
   ListChecks,
@@ -18,6 +19,7 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { CUENTA } from "@/lib/pagos/cuenta";
 import { planPorCodigo, type Plan as PlanCerrado } from "@/lib/modulos/planes";
+import { formatoUsd, precioUsdCentavos } from "@/lib/suscripciones/precios-usd";
 
 type PlanPago = {
   codigo: string;
@@ -88,6 +90,56 @@ export default function PagoCheckout() {
   const [pedido, setPedido] = useState<PedidoCreado | null>(null);
   const [comprobante, setComprobante] = useState<File | null>(null);
   const [copiado, setCopiado] = useState("");
+
+  /*
+   * Pago con tarjeta, Apple Pay o Google Pay, con Polar (v270). Se renueva
+   * solo y no necesita que nadie apruebe un comprobante. Solo para los planes
+   * cerrados, y solo si el servidor dice que está listo (token y producto
+   * anotado); si no, queda la transferencia de siempre.
+   */
+  const paqueteElegido = armado?.paquete ?? null;
+  const [polarHabilitado, setPolarHabilitado] = useState(false);
+  const [abriendoPolar, setAbriendoPolar] = useState(false);
+  const [errorPolar, setErrorPolar] = useState("");
+
+  useEffect(() => {
+    if (!paqueteElegido) return;
+    let activo = true;
+    fetch(
+      `/api/suscripciones/polar/checkout?plan=${encodeURIComponent(paqueteElegido)}&periodicidad=${periodicidad}`,
+      { cache: "no-store" },
+    )
+      .then((r) => (r.ok ? r.json() : null))
+      .then((r) => {
+        if (activo) setPolarHabilitado(Boolean(r?.habilitado));
+      })
+      .catch(() => {});
+    return () => {
+      activo = false;
+    };
+  }, [paqueteElegido, periodicidad]);
+
+  async function pagarConPolar() {
+    if (!paqueteElegido) return;
+    setAbriendoPolar(true);
+    setErrorPolar("");
+    try {
+      const r = await fetch("/api/suscripciones/polar/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ plan: paqueteElegido, periodicidad }),
+      });
+      const datos = await r.json().catch(() => null);
+      if (!r.ok || !datos?.url) throw new Error(datos?.error || "No pudimos abrir el pago.");
+      window.location.href = datos.url;
+    } catch (err) {
+      setErrorPolar(err instanceof Error ? err.message : "No pudimos abrir el pago.");
+      setAbriendoPolar(false);
+    }
+  }
+
+  const usdCentavos = paqueteElegido ? precioUsdCentavos(paqueteElegido, periodicidad) : null;
+  const ofrecerPolar = Boolean(paqueteElegido) && polarHabilitado;
 
   const [comprador, setComprador] = useState<DatosComprador>({
     nombre: "",
@@ -351,10 +403,39 @@ export default function PagoCheckout() {
                 ))}
               </ol>
 
-              <span className="eyebrow">PAGO POR TRANSFERENCIA BANCARIA</span>
+              {ofrecerPolar && (
+                <div className="eos-polar">
+                  <div className="eos-cuenta-previa-titulo">
+                    <CreditCard size={18} />
+                    Tarjeta, Apple Pay o Google Pay
+                  </div>
+                  <p>
+                    Pagás ahora y tu plan queda activo en segundos. Se renueva solo cada{" "}
+                    {periodicidad === "anual" ? "año" : "mes"} y lo cancelás cuando quieras desde tu perfil.
+                    {usdCentavos !== null && (
+                      <>
+                        {" "}Se cobra en dólares: <strong>{formatoUsd(usdCentavos)}</strong>{" "}
+                        {periodicidad === "anual" ? "por año" : "por mes"}.
+                      </>
+                    )}
+                  </p>
+                  {errorPolar && <p role="alert" className="payment-error">{errorPolar}</p>}
+                  <button type="button" className="eos-polar-boton" onClick={pagarConPolar} disabled={abriendoPolar}>
+                    {abriendoPolar ? <Loader2 className="spin" size={18} /> : <CreditCard size={18} />}
+                    {abriendoPolar ? "Abriendo el pago..." : "Pagar con tarjeta"}
+                  </button>
+                  <p className="eos-polar-nota">
+                    El cobro lo procesa Polar, nuestro procesador de pagos. EOS no ve ni guarda tu tarjeta.
+                  </p>
+                </div>
+              )}
+
+              <span className="eyebrow">
+                {ofrecerPolar ? "O PAGÁ POR TRANSFERENCIA BANCARIA" : "PAGO POR TRANSFERENCIA BANCARIA"}
+              </span>
               <h1>Confirmá tu suscripción.</h1>
               <p className="intro">
-                EOS se paga por transferencia. Confirmá tus datos, transferí{" "}
+                {ofrecerPolar ? "Si preferís transferir: confirmá" : "EOS se paga por transferencia. Confirmá"} tus datos, transferí{" "}
                 <strong>Gs. {montoFormateado}</strong> a esta cuenta y subí el comprobante: revisamos los
                 pagos las 24 horas, todos los días, y activamos lo que pediste apenas lo confirmamos.
               </p>
@@ -682,6 +763,16 @@ export default function PagoCheckout() {
         .eos-cuenta-previa dt { color: #64748b; font-size: 11px; font-weight: 700; }
         .eos-cuenta-previa dd { margin: 2px 0 0; color: #0f172a; font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
         .eos-cuenta-previa p { margin: 12px 0 0; color: #64748b; font-size: 12px; line-height: 1.5; }
+        .eos-polar { margin: 0 0 26px; padding: 18px; border: 1px solid #2563eb; border-radius: 18px;
+          background: linear-gradient(180deg, #ffffff 0%, #eff6ff 100%); animation: eos-sube .45s ease-out both; }
+        .eos-polar p { margin: 10px 0 0; color: #334155; font-size: 14px; line-height: 1.55; }
+        .eos-polar .eos-polar-nota { color: #64748b; font-size: 12px; }
+        .eos-polar-boton { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%;
+          min-height: 50px; margin-top: 14px; border: 0; border-radius: 14px; background: #2563eb; color: #fff;
+          font-size: 15px; font-weight: 800; cursor: pointer; }
+        .eos-polar-boton:disabled { opacity: .7; cursor: wait; }
+        .eos-polar-boton .spin { animation: eos-giro .8s linear infinite; }
+        @keyframes eos-giro { to { transform: rotate(360deg); } }
         .eos-aparece { animation: eos-sube .35s ease-out both; }
         @keyframes eos-sube { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
         @keyframes eos-latido { 0%, 100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, .45); } 50% { box-shadow: 0 0 0 7px rgba(37, 99, 235, 0); } }

@@ -5,7 +5,7 @@
  * El formato (acordado el 27/11/2026) es `com.transtech.eos.<plan>.<mensual|anual>`,
  * con `<plan>` = un código de `eos_paquetes` / `lib/modulos/planes.ts`. La
  * autoridad de qué producto es qué plan es la tabla `eos_productos_tienda`
- * (v268); esto lo lee del nombre solo para mostrar y para el aviso a n8n.
+ * (v269); esto lo lee del nombre solo para mostrar y para el aviso a n8n.
  */
 
 export const PREFIJO_PRODUCTO = "com.transtech.eos.";

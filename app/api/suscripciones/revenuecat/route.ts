@@ -17,7 +17,7 @@ export const maxDuration = 30;
  * con el header de autorización = REVENUECAT_WEBHOOK_AUTH.
  *
  * El acceso NO lo da este archivo: guarda el evento, pide el estado actual a
- * RevenueCat y lo aplica en la base (`eos_aplicar_suscripcion_tienda_v268`).
+ * RevenueCat y lo aplica en la base (`eos_aplicar_suscripcion_tienda_v269`).
  * El recorrido y qué se contesta en cada caso están en `lib/suscripciones/procesar.ts`.
  */
 

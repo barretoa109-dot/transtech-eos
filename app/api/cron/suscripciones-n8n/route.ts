@@ -10,7 +10,7 @@ export const maxDuration = 60;
 
 /*
  * Reintenta los avisos de suscripción que n8n no recibió. Lo llama pg_cron
- * cada cinco minutos (`eos-suscripciones-n8n-v268`) con el CRON_SECRET, igual
+ * cada cinco minutos (`eos-suscripciones-n8n-v269`) con el CRON_SECRET, igual
  * que el agente de pagos.
  */
 

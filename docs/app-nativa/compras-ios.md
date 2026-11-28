@@ -13,7 +13,7 @@ iPhone (pantalla /eos/suscripcion)
             └─ RevenueCat → POST /api/suscripciones/revenuecat   (webhook)
                  ├─ guarda el evento crudo en subscription_events (idempotente por id)
                  ├─ pide la foto actual: GET api.revenuecat.com/v1/subscribers/{user_id}
-                 ├─ eos_aplicar_suscripcion_tienda_v268 → subscriptions + eos_usuario_modulos
+                 ├─ eos_aplicar_suscripcion_tienda_v269 → subscriptions + eos_usuario_modulos
                  └─ deja los avisos para n8n en eos_suscripciones_n8n y los manda
 ```
 
@@ -57,7 +57,7 @@ por el dueño el 27/11 (el de la web al cambio del BCP, anual = 10 meses):
 | `com.transtech.eos.full.mensual` | Full | USD 19,99 |
 | `com.transtech.eos.full.anual` | Full | USD 199,99 |
 
-Los ocho ya están en `eos_productos_tienda` (v268b). Un producto que no esté en
+Los ocho ya están en `eos_productos_tienda` (v269). Un producto que no esté en
 esa tabla no da acceso: el evento queda con `error` y hay que cargarlo a mano.
 
 ## Variables de entorno (Vercel, producción)
@@ -97,7 +97,7 @@ cambiar estas variables no necesita una versión nueva de la app.
    `https://www.transtech.com.py/api/suscripciones/revenuecat`, header de
    autorización = el valor de `REVENUECAT_WEBHOOK_AUTH`, entornos producción y sandbox.
 7. **Vercel:** cargar las cinco variables de arriba y volver a desplegar.
-8. **Base:** aplicar la v268b (`20261121152500`) desde `main` después del merge
+8. **Base:** aplicar la v269 desde `main` después del merge
    (`C:\Users\galea\eos-db-push`, `git fetch && git checkout --detach origin/main`,
    `npx supabase db push`). Crea las tablas, siembra los productos y programa el
    reintento a n8n en pg_cron.

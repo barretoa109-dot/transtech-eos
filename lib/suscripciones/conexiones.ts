@@ -24,7 +24,7 @@ export function depsEnvioN8n(): DepsEnvio {
     url: process.env.N8N_SUSCRIPCIONES_URL?.trim() || undefined,
     secreto: process.env.N8N_SUSCRIPCIONES_SECRETO?.trim() || undefined,
     async tomar(limite) {
-      const { data, error } = await admin.rpc("eos_tomar_avisos_n8n_v268", { p_limite: limite });
+      const { data, error } = await admin.rpc("eos_tomar_avisos_n8n_v269", { p_limite: limite });
       if (error) throw error;
       return (data ?? []) as AvisoPendiente[];
     },
@@ -108,7 +108,7 @@ export function depsWebhook(): Dependencias {
       return (data?.status as Awaited<ReturnType<Dependencias["estadoPrevio"]>>) ?? null;
     },
     async aplicar(foto) {
-      const { data, error } = await admin.rpc("eos_aplicar_suscripcion_tienda_v268", { p: foto });
+      const { data, error } = await admin.rpc("eos_aplicar_suscripcion_tienda_v269", { p: foto });
       if (error) throw error;
       return (data ?? {}) as Record<string, unknown>;
     },
