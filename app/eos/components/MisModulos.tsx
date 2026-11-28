@@ -47,7 +47,7 @@ export default function MisModulos() {
   const tiendaEnApp = usePuedeComprarEnLaTienda();
   // La suscripción vigente se paga en la App Store: en la web no se ofrece cambiarla (pagaría dos veces).
   const [deLaTienda, setDeLaTienda] = useState(false);
-  // La suscripción vigente se paga en la web con Polar (v269): se administra en su portal.
+  // La suscripción vigente se paga en la web con Polar (v270): se administra en su portal.
   const [deLaWeb, setDeLaWeb] = useState(false);
   const [abriendoPortal, setAbriendoPortal] = useState(false);
   const [errorPortal, setErrorPortal] = useState("");

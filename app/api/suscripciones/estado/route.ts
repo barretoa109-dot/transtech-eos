@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
  *   · `tienda`: la suscripción de tienda más reciente, si hay (lo que escribió
  *     el webhook). Después de comprar, la pantalla consulta esto hasta que
  *     aparece: el acceso lo da el webhook, no la respuesta de la compra.
- *   · `web`: la suscripción pagada en la web con Polar (v269), si hay. La
+ *   · `web`: la suscripción pagada en la web con Polar (v270), si hay. La
  *     espera `/pago/listo` y la usa el perfil para «Administrar suscripción».
  *   · `pagoFueraDeLaTienda`: si ya tiene un plan pago por la web vigente. En
  *     ese caso la app NO le ofrece comprar: ya tiene acceso y pagaría dos veces.
@@ -30,9 +30,9 @@ export async function GET() {
 
   const sinCache = { headers: { "cache-control": "no-store" } };
 
-  // Con el cliente del usuario: la RLS de la v268 le deja ver solo la suya.
+  // Con el cliente del usuario: la RLS de la v269 le deja ver solo la suya.
   // `tienda` es solo App Store / Google Play; lo pagado en la web con Polar
-  // (v269) va aparte en `web`, porque se administra en otro lado.
+  // (v270) va aparte en `web`, porque se administra en otro lado.
   const columnas = "plan, interval, status, source, current_period_ends_at, cancel_at_period_end, updated_at";
   const [{ data: tienda, error: errorTienda }, { data: web, error: errorWeb }] = await Promise.all([
     supabase

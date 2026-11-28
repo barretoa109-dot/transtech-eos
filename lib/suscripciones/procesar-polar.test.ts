@@ -32,7 +32,7 @@ function pago(billing_reason = "subscription_create"): WebhookPolar {
   };
 }
 
-/** Una base en memoria que imita lo que hacen las tablas de la v268/v269. */
+/** Una base en memoria que imita lo que hacen las tablas de la v269/v270. */
 function falsas(over: Partial<DependenciasPolar> = {}, suscripcion: SuscripcionPolar = SUSCRIPCION) {
   const eventos = new Map<string, { id: string; procesado: boolean; error: string | null }>();
   const estados = new Map<string, string>();

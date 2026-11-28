@@ -19,7 +19,7 @@ export const maxDuration = 30;
  *
  * El acceso NO lo da este archivo: verifica la firma, guarda el evento, pide
  * la suscripción como está ahora y la aplica en la base
- * (`eos_aplicar_suscripcion_tienda_v268`). El recorrido y qué se contesta en
+ * (`eos_aplicar_suscripcion_tienda_v269`). El recorrido y qué se contesta en
  * cada caso están en `lib/suscripciones/procesar-polar.ts`.
  *
  * Polar cuenta como entregado cualquier 2xx en menos de 10 segundos y no

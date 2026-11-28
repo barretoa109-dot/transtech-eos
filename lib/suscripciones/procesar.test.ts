@@ -41,7 +41,7 @@ const SUBSCRIBER: SubscriberRest = {
   },
 };
 
-/** Una base en memoria que imita lo que hacen las tablas de la v268. */
+/** Una base en memoria que imita lo que hacen las tablas de la v269. */
 function falsas(over: Partial<Dependencias> = {}) {
   const eventos = new Map<string, { id: string; procesado: boolean; error: string | null }>();
   const aplicados: Record<string, unknown>[] = [];

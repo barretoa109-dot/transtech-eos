@@ -2,7 +2,7 @@
  * Los avisos de suscripción hacia n8n.
  *
  * Se guardan en `eos_suscripciones_n8n` en la misma transacción que el estado
- * (v268) y se mandan desde acá: en el momento, al terminar el webhook, y cada
+ * (v269) y se mandan desde acá: en el momento, al terminar el webhook, y cada
  * cinco minutos desde el reloj de pg_cron (`/api/cron/suscripciones-n8n`) para
  * los que fallaron. Si n8n no contesta, el webhook de la tienda no se entera.
  *
@@ -75,7 +75,7 @@ export async function enviarAvisosPendientes(
       try {
         await deps.marcarFallido(aviso.id, mensaje, proximo);
       } catch {
-        // Si ni esto se pudo guardar, el plazo de `eos_tomar_avisos_n8n_v268` lo devuelve solo.
+        // Si ni esto se pudo guardar, el plazo de `eos_tomar_avisos_n8n_v269` lo devuelve solo.
       }
     }
   }

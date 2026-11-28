@@ -92,7 +92,7 @@ export default function PagoCheckout() {
   const [copiado, setCopiado] = useState("");
 
   /*
-   * Pago con tarjeta, Apple Pay o Google Pay, con Polar (v269). Se renueva
+   * Pago con tarjeta, Apple Pay o Google Pay, con Polar (v270). Se renueva
    * solo y no necesita que nadie apruebe un comprobante. Solo para los planes
    * cerrados, y solo si el servidor dice que está listo (token y producto
    * anotado); si no, queda la transferencia de siempre.

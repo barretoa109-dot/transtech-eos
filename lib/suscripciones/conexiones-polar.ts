@@ -68,7 +68,7 @@ export function depsWebhookPolar(config: ConfigPolar): DependenciasPolar {
       return (data?.status as Awaited<ReturnType<DependenciasPolar["estadoPrevio"]>>) ?? null;
     },
     async aplicar(foto) {
-      const { data, error } = await admin.rpc("eos_aplicar_suscripcion_tienda_v268", { p: foto });
+      const { data, error } = await admin.rpc("eos_aplicar_suscripcion_tienda_v269", { p: foto });
       if (error) throw error;
       return (data ?? {}) as Record<string, unknown>;
     },

@@ -1,16 +1,16 @@
--- v269: la web cobra la suscripción con Polar.
+-- v270: la web cobra la suscripción con Polar.
 --
 -- ============================================================
 -- QUÉ RESUELVE
 -- ============================================================
 --
--- La v268 dejó lista la base para las suscripciones de tienda (App Store, con
+-- La v269 dejó lista la base para las suscripciones de tienda (App Store, con
 -- RevenueCat). La web vende los mismos cuatro planes con Polar como merchant
 -- of record (Lemon Squeezy no acepta tiendas nuevas y cierra el 31/03/2027).
 -- Polar cobra con tarjeta, Apple Pay o Google Pay, renueva solo y avisa por
 -- webhook. No hace falta que nadie apruebe nada a mano.
 --
--- Todo lo de la v268 vale igual: `eos_aplicar_suscripcion_tienda_v268` activa
+-- Todo lo de la v269 vale igual: `eos_aplicar_suscripcion_tienda_v269` activa
 -- los módulos del plan con `referencia_pago = 'polar:<id de la suscripción>'`,
 -- respeta lo que la persona ya tenía por otro lado y apaga solo lo suyo. Esta
 -- migración solo agrega `polar` como origen y dónde se anota qué producto de
@@ -31,7 +31,7 @@
 --
 --   delete from public.eos_productos_tienda where source = 'polar';
 --   alter table public.eos_productos_tienda drop column if exists entorno;
---   y volver a crear los tres checks sin 'polar' (ver la v268).
+--   y volver a crear los tres checks sin 'polar' (ver la v269).
 --   Las suscripciones y eventos de Polar que ya existan impiden volver el
 --   check: borrarlos antes, o dejar el check como está.
 
@@ -62,7 +62,7 @@ alter table public.subscription_events
 -- ============================================================
 --
 -- Los productos de la App Store son los mismos en sandbox y en producción, por
--- eso la v268 no lo necesitaba. Los de Polar no: el checkout tiene que elegir
+-- eso la v269 no lo necesitaba. Los de Polar no: el checkout tiene que elegir
 -- el del entorno en el que está la clave.
 
 alter table public.eos_productos_tienda
@@ -81,4 +81,4 @@ create unique index if not exists eos_productos_tienda_polar_unico
   where source = 'polar';
 
 comment on column public.eos_productos_tienda.entorno is
-  'production o sandbox (v269). Importa para Polar, cuyos productos de prueba tienen otro id.';
+  'production o sandbox (v270). Importa para Polar, cuyos productos de prueba tienen otro id.';

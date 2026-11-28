@@ -84,7 +84,7 @@ export type SubscriberRest = {
   };
 };
 
-/** Lo que recibe `eos_aplicar_suscripcion_tienda_v268`. */
+/** Lo que recibe `eos_aplicar_suscripcion_tienda_v269`. */
 export type Foto = {
   user_id: string;
   source: "app_store" | "play_store";

@@ -6,7 +6,7 @@ probarlo de punta a punta en el modo de prueba de Polar.
 
 Es la pareja de [`docs/app-nativa/compras-ios.md`](../app-nativa/compras-ios.md):
 el iPhone cobra con la App Store (RevenueCat) y la web con Polar. Las dos escriben
-en las mismas tablas (v268) y dan el mismo acceso.
+en las mismas tablas (v269) y dan el mismo acceso.
 
 ## Por qué Polar
 
@@ -29,7 +29,7 @@ La transferencia sigue como segunda opción en `/pago`, para quien no tiene tarj
                       ├─ verifica la firma (Standard Webhooks, POLAR_WEBHOOK_SECRET)
                       ├─ guarda el evento en subscription_events (idempotente por webhook-id)
                       ├─ pide la suscripción actual: GET /v1/subscriptions/{id}
-                      ├─ eos_aplicar_suscripcion_tienda_v268 → subscriptions + eos_usuario_modulos
+                      ├─ eos_aplicar_suscripcion_tienda_v269 → subscriptions + eos_usuario_modulos
                       └─ deja los avisos para n8n y los manda (con reintento)
 ```
 
@@ -48,7 +48,7 @@ La transferencia sigue como segunda opción en `/pago`, para quien no tiene tarj
   esta tabla, y un test avisa si el precio en guaraníes y el de dólares se
   separan más de 5 %.
 - **Qué producto es qué plan.** `eos_productos_tienda` con `source = 'polar'` y
-  `entorno` (`sandbox` o `production`, v269): los ids de Polar cambian entre el
+  `entorno` (`sandbox` o `production`, v270): los ids de Polar cambian entre el
   modo de prueba y el real.
 - **Estados.** `active` → active (o `canceled` si apagó la renovación),
   `past_due`/`unpaid` → past_due, `canceled` → canceled hasta el fin del período
@@ -95,7 +95,7 @@ para comprobar que estén bien.
 
 ### 4. Anotarlos en la base
 
-Con la migración v269 ya aplicada (desde `main`, después del merge):
+Con la migración v270 ya aplicada (desde `main`, después del merge):
 
 ```powershell
 $env:NEXT_PUBLIC_SUPABASE_URL = "https://….supabase.co"; $env:SUPABASE_SERVICE_ROLE_KEY = "…"; node scripts/polar-productos.ts --guardar

@@ -132,7 +132,7 @@ export type WebhookPolar = {
   data: Record<string, unknown>;
 };
 
-/** Lo que recibe `eos_aplicar_suscripcion_tienda_v268`, con source `polar`. */
+/** Lo que recibe `eos_aplicar_suscripcion_tienda_v269`, con source `polar`. */
 export type FotoPolar = {
   user_id: string;
   source: "polar";

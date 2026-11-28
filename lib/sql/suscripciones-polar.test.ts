@@ -6,7 +6,7 @@ import type { PGlite } from "@electric-sql/pglite";
 import { baseDePrueba, migracion } from "./base-de-prueba.ts";
 
 /**
- * La web con Polar (v269) sobre la base de la v268, contra un Postgres de verdad:
+ * La web con Polar (v270) sobre la base de la v269, contra un Postgres de verdad:
  *   · `polar` entra como origen en las tres tablas;
  *   · un producto de Polar por plan, periodicidad y entorno;
  *   · una suscripción de Polar prende y apaga módulos igual que una de la App Store,
@@ -47,8 +47,8 @@ async function base(): Promise<PGlite> {
     );
     alter default privileges in schema public grant all on tables to anon, authenticated;
   `);
-  await db.exec(migracion("20261121152000"));
-  await db.exec(migracion("20261121153000"));
+  await db.exec(migracion("20261121154000"));
+  await db.exec(migracion("20261121155000"));
   await db.query(
     `insert into public.eos_productos_tienda (product_id, source, paquete, periodicidad, entorno)
      values ($1, 'polar', 'full', 'mensual', 'sandbox')`,
@@ -75,7 +75,7 @@ function foto(extra: Record<string, unknown> = {}) {
 
 async function aplicar(db: PGlite, p: Record<string, unknown>) {
   const r = await db.query<{ r: Record<string, unknown> }>(
-    "select public.eos_aplicar_suscripcion_tienda_v268($1::jsonb) as r",
+    "select public.eos_aplicar_suscripcion_tienda_v269($1::jsonb) as r",
     [JSON.stringify(p)],
   );
   return r.rows[0].r;
@@ -89,13 +89,13 @@ async function activos(db: PGlite) {
   return r.rows;
 }
 
-describe("v269: suscripciones de la web con Polar", () => {
+describe("v270: suscripciones de la web con Polar", () => {
   let db: PGlite;
   beforeEach(async () => {
     db = await base();
   });
 
-  test("los productos de la App Store de la v268 quedan en production", async () => {
+  test("los productos de la App Store de la v269 quedan en production", async () => {
     const r = await db.query<{ n: number }>(
       "select count(*)::int as n from public.eos_productos_tienda where source = 'app_store' and entorno = 'production'",
     );

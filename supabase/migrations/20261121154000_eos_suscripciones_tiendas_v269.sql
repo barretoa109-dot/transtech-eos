@@ -1,4 +1,4 @@
--- v268: suscripciones de las tiendas (App Store hoy, Google Play después).
+-- v269: suscripciones de las tiendas (App Store hoy, Google Play después).
 --
 -- ============================================================
 -- QUÉ RESUELVE
@@ -45,9 +45,9 @@
 -- ROLLBACK
 -- ============================================================
 --
---   select cron.unschedule('eos-suscripciones-n8n-v268');
---   drop function if exists public.eos_aplicar_suscripcion_tienda_v268(jsonb);
---   drop function if exists public.eos_tomar_avisos_n8n_v268(integer);
+--   select cron.unschedule('eos-suscripciones-n8n-v269');
+--   drop function if exists public.eos_aplicar_suscripcion_tienda_v269(jsonb);
+--   drop function if exists public.eos_tomar_avisos_n8n_v269(integer);
 --   drop function if exists public.has_active_access(uuid);
 --   drop function if exists public.eos_tengo_suscripcion_activa();
 --   drop table if exists public.eos_suscripciones_n8n, public.subscription_events,
@@ -71,7 +71,7 @@ create table if not exists public.eos_productos_tienda (
 );
 
 comment on table public.eos_productos_tienda is
-  'Producto de tienda -> plan (eos_paquetes) y periodicidad (v268). Sin precio: lo fija la tienda.';
+  'Producto de tienda -> plan (eos_paquetes) y periodicidad (v269). Sin precio: lo fija la tienda.';
 
 -- Formato acordado: com.transtech.eos.<paquete>.<mensual|anual>. Solo se
 -- siembran los planes que existen en esta base.
@@ -113,7 +113,7 @@ create table if not exists public.subscriptions (
 create index if not exists subscriptions_user_id_idx on public.subscriptions (user_id);
 
 comment on table public.subscriptions is
-  'Estado de cada suscripción de tienda (v268). El acceso lo decide eos_tiene_modulo; esto lo alimenta.';
+  'Estado de cada suscripción de tienda (v269). El acceso lo decide eos_tiene_modulo; esto lo alimenta.';
 
 create table if not exists public.subscription_events (
   id uuid primary key default gen_random_uuid(),
@@ -132,7 +132,7 @@ create index if not exists subscription_events_pendientes_idx
   on public.subscription_events (received_at) where processed_at is null;
 
 comment on table public.subscription_events is
-  'Cada webhook de tienda tal cual llegó (v268). El id externo único hace idempotente el proceso.';
+  'Cada webhook de tienda tal cual llegó (v269). El id externo único hace idempotente el proceso.';
 
 -- ============================================================
 -- 3) Lo que se le avisa a n8n
@@ -209,7 +209,7 @@ as $$
 $$;
 
 comment on function public.has_active_access(uuid) is
-  'Suscripción de tienda vigente (v268). Solo service_role: el que llama elige de quién pregunta.';
+  'Suscripción de tienda vigente (v269). Solo service_role: el que llama elige de quién pregunta.';
 
 revoke execute on function public.has_active_access(uuid) from public, anon, authenticated;
 grant execute on function public.has_active_access(uuid) to service_role;
@@ -235,7 +235,7 @@ grant execute on function public.eos_tengo_suscripcion_activa() to authenticated
 -- La llama el webhook con el estado ya normalizado (`lib/suscripciones/`).
 -- Devuelve qué hizo, para el log.
 
-create or replace function public.eos_aplicar_suscripcion_tienda_v268(p jsonb)
+create or replace function public.eos_aplicar_suscripcion_tienda_v269(p jsonb)
 returns jsonb
 language plpgsql
 security definer
@@ -397,11 +397,11 @@ begin
 end;
 $$;
 
-comment on function public.eos_aplicar_suscripcion_tienda_v268(jsonb) is
-  'Aplica el estado de una suscripción de tienda y sus módulos (v268). Solo service_role.';
+comment on function public.eos_aplicar_suscripcion_tienda_v269(jsonb) is
+  'Aplica el estado de una suscripción de tienda y sus módulos (v269). Solo service_role.';
 
-revoke execute on function public.eos_aplicar_suscripcion_tienda_v268(jsonb) from public, anon, authenticated;
-grant execute on function public.eos_aplicar_suscripcion_tienda_v268(jsonb) to service_role;
+revoke execute on function public.eos_aplicar_suscripcion_tienda_v269(jsonb) from public, anon, authenticated;
+grant execute on function public.eos_aplicar_suscripcion_tienda_v269(jsonb) to service_role;
 
 -- ============================================================
 -- 7) Tomar avisos pendientes para mandar a n8n
@@ -410,7 +410,7 @@ grant execute on function public.eos_aplicar_suscripcion_tienda_v268(jsonb) to s
 -- `skip locked` y un plazo de 5 minutos: dos corridas a la vez no mandan el
 -- mismo aviso, y uno que se tomó y no se pudo marcar vuelve solo.
 
-create or replace function public.eos_tomar_avisos_n8n_v268(p_limite integer default 20)
+create or replace function public.eos_tomar_avisos_n8n_v269(p_limite integer default 20)
 returns setof public.eos_suscripciones_n8n
 language plpgsql
 security definer
@@ -435,8 +435,8 @@ begin
 end;
 $$;
 
-revoke execute on function public.eos_tomar_avisos_n8n_v268(integer) from public, anon, authenticated;
-grant execute on function public.eos_tomar_avisos_n8n_v268(integer) to service_role;
+revoke execute on function public.eos_tomar_avisos_n8n_v269(integer) from public, anon, authenticated;
+grant execute on function public.eos_tomar_avisos_n8n_v269(integer) to service_role;
 
 -- ============================================================
 -- 8) El reloj de los reintentos
@@ -451,18 +451,18 @@ declare
 begin
   if not exists (select 1 from pg_extension where extname = 'pg_cron')
      or to_regprocedure('public.eos_llamar_cron_v262(text)') is null then
-    raise notice 'v268: sin pg_cron o sin eos_llamar_cron_v262, no se programa el reintento a n8n.';
+    raise notice 'v269: sin pg_cron o sin eos_llamar_cron_v262, no se programa el reintento a n8n.';
     return;
   end if;
 
   execute 'select jobid from cron.job where jobname = $1 limit 1'
-    into v_existente using 'eos-suscripciones-n8n-v268';
+    into v_existente using 'eos-suscripciones-n8n-v269';
   if v_existente is not null then
     execute 'select cron.unschedule($1)' using v_existente;
   end if;
 
   execute 'select cron.schedule($1, $2, $3)'
-    using 'eos-suscripciones-n8n-v268', '*/5 * * * *',
+    using 'eos-suscripciones-n8n-v269', '*/5 * * * *',
           'select public.eos_llamar_cron_v262(''/api/cron/suscripciones-n8n'');';
 end;
 $$;
