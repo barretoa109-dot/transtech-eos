@@ -27,6 +27,8 @@ import fs from "node:fs";
 import { consultar } from "./lib/api-supabase.mjs";
 
 const REF = "dirugpkamzgvyshcnsxs";
+// El "Transaction pooler" del proyecto (Supabase → Connect). Probado el 29/11/2026.
+const POOLER = process.env.AGENTES_POOLER_HOST || "aws-1-us-east-2.pooler.supabase.com";
 const AGENTES = ["reportes", "cobranza", "activacion", "soporte", "retencion", "contenido"];
 
 function leer(nombre) {
@@ -133,9 +135,9 @@ async function clave() {
   const variable = `AGENTE_${agente.toUpperCase()}_DB_URL`;
   console.log(
     `El rol agente_${agente} ya puede entrar. Cargá esto en Vercel (Production) como ${variable}:\n\n` +
-      `  postgresql://agente_${agente}.${REF}:${contrasena}@<HOST_DEL_POOLER>:6543/postgres\n\n` +
-      "<HOST_DEL_POOLER> es el del \"Transaction pooler\" en Supabase → Connect (aws-0-<región>.pooler.supabase.com).\n" +
-      "La clave no queda guardada en ningún otro lado: si se pierde, se corre esto de nuevo.",
+      `  postgresql://agente_${agente}.${REF}:${contrasena}@${POOLER}:6543/postgres\n\n` +
+      "Pegala entera, sin comillas, y hacé Redeploy. El pooler tarda unos segundos en tomar la clave nueva.\n" +
+      "No lo corras de nuevo salvo que quieras cambiarla: cada vez, la anterior deja de servir.",
   );
 }
 
