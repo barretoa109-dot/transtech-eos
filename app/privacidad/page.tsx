@@ -13,7 +13,7 @@ const li = { marginBottom: 7 };
 
 export default function PrivacidadPage() {
   return (
-    <PaginaLegal titulo="Política de privacidad" actualizado="30 de septiembre de 2026">
+    <PaginaLegal titulo="Política de privacidad" actualizado="29 de noviembre de 2026">
       <p>
         TransTech EOS es un sistema operativo ejecutivo que organiza tu información de trabajo y
         tus finanzas. Para hacerlo necesita datos tuyos. Este documento explica exactamente cuáles,
@@ -107,6 +107,7 @@ export default function PrivacidadPage() {
           <li style={li}><strong>Vercel</strong> — alojamiento de la aplicación.</li>
           <li style={li}><strong>Resend</strong> — envío y recepción de correos, incluidos los avisos bancarios que reenviás (São Paulo, Brasil).</li>
           <li style={li}><strong>OpenAI</strong> — procesa tus mensajes, fotos, audios y videos para responderte, transcribirlos y leerlos (Estados Unidos). Según sus condiciones para empresas, no usa esos datos para entrenar sus modelos y los retiene hasta 30 días para controlar abusos.</li>
+          <li style={li}><strong>Anthropic</strong> — procesa las consultas que nos mandás desde el botón de ayuda, para que un asistente automático pueda responderlas (Estados Unidos). Antes de enviarlas tapamos correos, teléfonos y números de documento o de cuenta. Según sus condiciones comerciales, no usa esos datos para entrenar sus modelos.</li>
           <li style={li}><strong>Meta (WhatsApp)</strong> — los mensajes que intercambiás con EOS por WhatsApp, y los del WhatsApp de tu empresa si lo conectás.</li>
           <li style={li}><strong>Railway</strong> — orquestación de los procesos internos de EOS.</li>
           <li style={li}><strong>GitHub</strong> — guarda las copias de seguridad de la base, cifradas, que se borran solas a los 14 días.</li>
