@@ -79,7 +79,9 @@ npm run agentes -- clave cobranza
 ```
 
 Le da login al rol `agente_cobranza` con una clave nueva y te imprime la
-cadena para cargar en Vercel como `AGENTE_COBRANZA_DB_URL`. La clave no queda
+cadena completa para cargar en Vercel como `AGENTE_COBRANZA_DB_URL`, sin
+comillas. Después, Redeploy. El pooler tarda unos segundos en tomar una
+clave nueva. La clave no queda
 en ningún otro lado: si se pierde, se corre de nuevo (la anterior deja de
 servir).
 
@@ -118,3 +120,23 @@ Para prenderlo, una sola vez:
 
 Desde ese momento el tablero de los viernes deja de salir: no te llegan dos.
 Si apagás Reportes, el de los viernes vuelve solo.
+
+## Cobranza (v273)
+
+Todos los días a las 10:00 de Asunción les escribe por correo a quienes se les
+vence, o se les venció, lo que pagaron: un aviso hasta 3 días antes, y después
+del vencimiento los días 0, 3 y 7. Después del día 7 no insiste. Los textos y
+a quién no le escribe están en `agentes/cobranza/reglas.md`.
+
+Para prenderlo, una sola vez:
+
+1. `npm run agentes -- clave cobranza`: imprime la cadena completa. Cargala en
+   Vercel (Production) como `AGENTE_COBRANZA_DB_URL` y hacé Redeploy.
+2. Aprobar su versión en **/admin/agentes** (leé antes `agentes/cobranza/plantillas.ts`:
+   son los correos tal cual salen).
+3. Prenderlo ahí mismo.
+
+Si un pago se reembolsa o se reversa, te llega un escalamiento urgente.
+
+Para ver qué mandó: `select plantilla, estado, creado_en from agentes.agent_messages
+where agente = 'cobranza' order by creado_en desc;`
