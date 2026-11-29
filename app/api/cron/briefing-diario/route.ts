@@ -22,6 +22,8 @@ import { enviarResumenesSemanales, fuenteResumenSupabase } from "@/lib/resumen/e
 import { enviarTableroDeLosViernes } from "@/lib/metricas/tablero-semanal";
 import { enviarPrimerosDias } from "@/lib/email/primeros-dias";
 import { adminSinTipos } from "@/lib/supabase/sin-tipos";
+import { variableDeConexion } from "@/lib/agentes/agentes";
+import { VERSIONES } from "@/lib/agentes/versiones.generado";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -53,6 +55,26 @@ export const maxDuration = 300;
  */
 
 const MAX_POR_EJECUCION = 200;
+
+/**
+ * ¿El agente de Reportes ya manda el tablero de los lunes? Solo si está
+ * prendido, con la versión de este despliegue aprobada y con su conexión
+ * cargada. Ante la duda (la base no contesta), el de los viernes sale igual:
+ * es preferible un tablero repetido a ninguno.
+ */
+async function reportesLoReemplaza(): Promise<boolean> {
+  if (!process.env[variableDeConexion("reportes")]?.trim()) return false;
+  try {
+    const { data, error } = await adminSinTipos().rpc("eos_agentes_panel_v267");
+    if (error) return false;
+    const fila = ((data as { agentes?: { agente: string; activo: boolean; version_aprobada: string | null }[] })?.agentes ?? []).find(
+      (a) => a.agente === "reportes",
+    );
+    return Boolean(fila?.activo && fila.version_aprobada === VERSIONES.reportes);
+  } catch {
+    return false;
+  }
+}
 
 function baseUrlApp() {
   const base =
@@ -510,6 +532,13 @@ export async function GET(request: Request) {
       const clave = process.env.RESEND_API_KEY;
       if (!clave) {
         console.error("Tablero: falta RESEND_API_KEY; no se manda.");
+        return;
+      }
+      // El agente de Reportes (v271) lo reemplaza los lunes. Mientras no esté
+      // prendido y con su versión aprobada, el de los viernes sigue saliendo:
+      // el dueño nunca se queda sin tablero ni recibe dos.
+      if (await reportesLoReemplaza()) {
+        console.log("Tablero: no sale, lo reemplaza el agente de Reportes.");
         return;
       }
       const resend = new Resend(clave);

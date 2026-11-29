@@ -31,9 +31,11 @@
     "bateria:claude": "node --experimental-strip-types evals/bateria/correr-claude.mts",
     "agentes": "node --experimental-strip-types scripts/agentes.mjs",
     "agentes:versiones": "node --experimental-strip-types scripts/agentes-versiones.mjs",
+    "evals:soporte": "node --experimental-strip-types scripts/evals-soporte.ts",
     "polar:productos": "node --no-warnings scripts/polar-productos.mts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
     "@capacitor/android": "^8.5.0",
     "@capacitor/app": "^8.1.1",
     "@capacitor/browser": "^8.0.4",
