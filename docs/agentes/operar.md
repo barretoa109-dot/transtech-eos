@@ -1,7 +1,29 @@
 # Operar los agentes de EOS
 
-Guía para el dueño. Esta primera versión cubre la infraestructura (v267); se
-completa a medida que entra cada agente (paso 9 del plan).
+Guía para el dueño: los seis agentes del plan del 27/11/2026, cómo se prenden,
+cómo se apagan y qué revisar.
+
+## Los seis, de un vistazo
+
+| Agente | Cuándo corre | Modelo | Qué le hace falta para prenderse |
+|---|---|---|---|
+| Reportes (v271) | Lunes 08:00 | — | Prendido desde el 29/11/2026 |
+| Cobranza (v273) | Diario 10:00 | — | Clave + `AGENTE_COBRANZA_DB_URL`; leer `agentes/cobranza/plantillas.ts`; aprobar |
+| Activación (v274) | Diario 11:00 | — | Clave + `AGENTE_ACTIVACION_DB_URL`; leer `agentes/activacion/plantillas.ts`; aprobar |
+| Soporte (v275) | Cada 10 min | Sonnet 5.5 | Corregir `agentes/soporte/kb.ts`; `npm run evals:soporte`; clave + `AGENTE_SOPORTE_DB_URL` + `ANTHROPIC_API_KEY`; aprobar |
+| Retención (v276) | Miércoles 11:00 | Haiku 5.5 | **Apagado a propósito** hasta tener 2-3 meses de datos de uso |
+| Contenido (v277) | Diario 09:00 (lote semanal) | Opus 5.5, Batches | **Apagado a propósito** hasta después del lanzamiento |
+
+Horas de Asunción. Todos pasan por el mismo interruptor, la misma versión
+aprobada, el mismo tope semanal (4 mensajes por persona entre todos, salvo las
+respuestas de Soporte) y el mismo registro (`agentes.agent_runs`,
+`agentes.agent_messages`, `agentes.escalations`).
+
+Para cada uno, una sola vez: `npm run agentes -- clave <agente>` imprime la
+cadena; se carga en Vercel (Production) y se hace Redeploy. Después, en
+**/admin/agentes**, *Aprobar esta versión* y *Prender*. Cualquier cambio en
+`agentes/<agente>/` o en `agentes/reglas-comunes.md` deja al agente sin
+aprobar hasta que lo vuelvas a aprobar.
 
 ## Prender y apagar un agente (sin deploy)
 
@@ -184,3 +206,11 @@ uso. Los miércoles le escribiría una vez a quien usaba EOS y lleva 2 a 3
 semanas sin registrar nada: lo que EOS ya tiene de su cuenta y una cosa
 concreta que puede pedirle. Detalle y lo que todavía no existe (pedido de
 baja, pausa, referidos) en `agentes/retencion/reglas.md`.
+
+## Contenido (v277, apagado)
+
+Construido y apagado hasta después del lanzamiento. Una vez por semana te
+mandaría por correo tres borradores (post, guion, artículo) sobre el tema que
+toca de `agentes/contenido/temas.ts`, escritos por Claude Opus 5.5 por
+Batches. Nada se publica. Los borradores quedan también en
+`agentes.contenido_borradores`. Detalle en `agentes/contenido/reglas.md`.
