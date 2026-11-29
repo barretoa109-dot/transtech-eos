@@ -140,3 +140,20 @@ Si un pago se reembolsa o se reversa, te llega un escalamiento urgente.
 
 Para ver qué mandó: `select plantilla, estado, creado_en from agentes.agent_messages
 where agente = 'cobranza' order by creado_en desc;`
+
+## Activación (v274)
+
+Todos los días a las 11:00 de Asunción:
+
+- Al que hizo su primer registro (una venta, un gasto, un producto...) le
+  manda un correo que lo confirma y le da un paso siguiente útil.
+- Si una cuenta nueva lleva 72 horas sin registrar nada, te la escala en el
+  resumen de las 18:00 para que la contactes vos. A la cuenta no le escribe.
+
+Los correos de la primera semana (días 1, 3 y 7) siguen saliendo como
+avisos automáticos; Activación no los repite. Detalle en
+`agentes/activacion/reglas.md`.
+
+Para prenderlo: `npm run agentes -- clave activacion`, cargar
+`AGENTE_ACTIVACION_DB_URL` en Vercel (Production) y Redeploy, aprobar en
+**/admin/agentes** (leé antes `agentes/activacion/plantillas.ts`) y prender.
