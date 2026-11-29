@@ -9,6 +9,6 @@ export const VERSIONES: Record<Agente, string> = {
   cobranza: "e3205117fb7f4479",
   activacion: "d5bad1e2866399b5",
   soporte: "4047d90b2985e03e",
-  retencion: "ffeef86e84b97b7c",
+  retencion: "37506d980ba42cd5",
   contenido: "d68ba10232482b27",
 };
