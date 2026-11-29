@@ -176,3 +176,11 @@ Para prenderlo:
 
 La política de privacidad ya nombra a Anthropic como proveedor (las consultas
 de ayuda se le mandan con correos, teléfonos y números tapados).
+
+## Retención (v276, apagado)
+
+Construido y apagado: el plan lo deja así hasta tener 2-3 meses de datos de
+uso. Los miércoles le escribiría una vez a quien usaba EOS y lleva 2 a 3
+semanas sin registrar nada: lo que EOS ya tiene de su cuenta y una cosa
+concreta que puede pedirle. Detalle y lo que todavía no existe (pedido de
+baja, pausa, referidos) en `agentes/retencion/reglas.md`.
