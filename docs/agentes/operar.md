@@ -157,3 +157,22 @@ avisos automáticos; Activación no los repite. Detalle en
 Para prenderlo: `npm run agentes -- clave activacion`, cargar
 `AGENTE_ACTIVACION_DB_URL` en Vercel (Production) y Redeploy, aprobar en
 **/admin/agentes** (leé antes `agentes/activacion/plantillas.ts`) y prender.
+
+## Soporte (v275)
+
+Cada 10 minutos intenta contestar las consultas del botón de ayuda con la base
+de conocimiento (`agentes/soporte/kb.ts`). El correo a soporte@ sigue llegando
+igual: ves todas las consultas y, con copia, cada respuesta automática. Lo de
+seguridad, plata cobrada y reclamos no lo contesta: te lo escala. Detalle en
+`agentes/soporte/reglas.md`.
+
+Para prenderlo:
+
+1. Revisá y corregí `agentes/soporte/kb.ts`: es lo único que puede contestar.
+2. `npm run evals:soporte` (gasta unos centavos de dólar; corta a USD 0,50).
+3. `npm run agentes -- clave soporte`, y en Vercel (Production)
+   `AGENTE_SOPORTE_DB_URL` y `ANTHROPIC_API_KEY`. Redeploy.
+4. Aprobar y prender en **/admin/agentes**.
+
+La política de privacidad ya nombra a Anthropic como proveedor (las consultas
+de ayuda se le mandan con correos, teléfonos y números tapados).

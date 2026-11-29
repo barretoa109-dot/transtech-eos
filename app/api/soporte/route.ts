@@ -190,6 +190,24 @@ export async function POST(request: Request) {
       );
     }
 
+    /*
+     * La consulta también le llega al agente de Soporte (v275), que intenta
+     * contestarla con la base de conocimiento. Si está apagado no hace nada,
+     * y una consulta de más de 2 horas no la contesta: para eso está el
+     * correo de arriba. Que falle esto no cambia lo que ve la persona.
+     */
+    try {
+      await admin.rpc("eos_agentes_emitir_v267", {
+        p_tipo: "mensaje_soporte",
+        p_clave: `soporte:${crypto.randomUUID()}`,
+        p_usuario_id: user.id,
+        p_origen: "app",
+        p_datos: { mensaje, pantalla },
+      });
+    } catch (e) {
+      console.error("Soporte: no se pudo avisar al agente:", e);
+    }
+
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error("Soporte: error inesperado:", error);
