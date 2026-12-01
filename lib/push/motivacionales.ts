@@ -188,7 +188,7 @@ async function contenidoManana(admin: ClienteSinTipos, usuarioId: string, hoy: s
 
   // Sin objetivo: un consejo que mira su situación; si no se pudo leer o nada
   // aplica, el general de siempre.
-  const situacion = await leerSituacion(admin, usuarioId);
+  const situacion = await leerSituacion(admin, usuarioId).catch(() => null);
   return (situacion && consejoSegunSituacion(situacion)) || rotar(CONSEJOS_PUSH, dia);
 }
 

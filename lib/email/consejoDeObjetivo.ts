@@ -146,6 +146,114 @@ export function lineaDeConsejoFinanciero(ciclo: number): string {
   return CONSEJOS_FINANCIEROS[indice];
 }
 
+/**
+ * Lo que EOS sabe de la plata de la persona, en números. Solo guaraníes:
+ * sumar monedas distintas daría una cifra falsa.
+ */
+export type SituacionDeCaja = {
+  ingresosFijos: number;
+  gastosFijos: number;
+  cuotas: number;
+  deudasAtrasadas: number;
+  saldoAtrasado: number;
+  cobrosVencidos: number;
+  montoVencido: number;
+};
+
+/**
+ * La línea personal cuando no hay objetivo: SU situación con SUS números
+ * (01/12/2026), o null si no hay nada cargado de lo que hablar.
+ *
+ * El consejo genérico ("separá el 10%") era igual para todos. Esto habla de lo
+ * que la persona cargó: una deuda atrasada, cobros que le deben, o cuánto le
+ * queda al mes. Va en orden de urgencia y nunca inventa: si falta el dato
+ * (p. ej. no cargó gastos fijos), esa regla no aplica. Es un correo, así que
+ * lleva montos; el push, que se lee con el teléfono bloqueado, no.
+ */
+export function lineaSegunSituacion(s: SituacionDeCaja): string | null {
+  const monto = (v: number) => formatearMonto(v, "PYG");
+
+  if (s.deudasAtrasadas > 0) {
+    const cuantas = s.deudasAtrasadas === 1 ? "una deuda atrasada" : `${s.deudasAtrasadas} deudas atrasadas`;
+    const saldo = s.saldoAtrasado > 0 ? ` (saldo ${monto(s.saldoAtrasado)})` : "";
+    return `Tenés ${cuantas}${saldo}. Cada día de atraso suma intereses: hablar con el acreedor antes de que te llame cuesta menos que renegociar después. Contale a EOS los detalles y armamos un plan.`;
+  }
+
+  if (s.cobrosVencidos > 0 && s.montoVencido > 0) {
+    const cuantos = s.cobrosVencidos === 1 ? "un cobro vencido" : `${s.cobrosVencidos} cobros vencidos`;
+    return `Te deben ${monto(s.montoVencido)} en ${cuantos}. Un mensaje hoy puede traer esa plata esta semana: preguntale a EOS a quién le tenés que cobrar primero.`;
+  }
+
+  if (s.ingresosFijos > 0 && s.gastosFijos > 0) {
+    const libre = s.ingresosFijos - s.gastosFijos - s.cuotas;
+    if (libre < 0) {
+      return `Según lo que cargaste, tus gastos fijos y cuotas superan tus ingresos en ${monto(-libre)} por mes. No es para asustarte: verlo a tiempo es lo que permite ajustar. Contale a EOS y vemos por dónde.`;
+    }
+    const cuerpo =
+      libre >= s.ingresosFijos * 0.1
+        ? "Es un buen margen: si apartás una parte apenas cobrás, se vuelve respaldo."
+        : "Es un margen justo: cualquier imprevisto lo toca, así que conviene mirar cada gasto chico.";
+    return `Según lo que cargaste, después de lo que sale sí o sí (cuotas incluidas) te quedan ${monto(libre)} libres por mes. ${cuerpo}`;
+  }
+
+  return null;
+}
+
+const num0 = (v: unknown) => {
+  const n = Number(v ?? 0);
+  return Number.isFinite(n) ? n : 0;
+};
+
+/** Lee la situación de caja. Si algo no se puede leer, devuelve null y el correo cae al consejo. */
+export async function leerSituacionDeCaja(
+  admin: ClienteSinTipos,
+  usuarioId: string,
+  hoy: string,
+): Promise<SituacionDeCaja | null> {
+  try {
+    const [fijos, deudas, ventas] = await Promise.all([
+      admin.from("eos_finanzas_fijos").select("tipo,monto").eq("usuario_id", usuarioId).eq("ambito", "personal").eq("activo", true).limit(500),
+      admin
+        .from("eos_finanzas_deudas")
+        .select("estado,moneda,saldo_declarado,cuota_monto")
+        .eq("usuario_id", usuarioId)
+        .eq("ambito", "personal")
+        .neq("estado", "saldada")
+        .limit(200),
+      admin
+        .from("eos_erp_ventas")
+        .select("total,moneda")
+        .eq("usuario_id", usuarioId)
+        .lt("vence_el", hoy)
+        .not("estado", "in", "(anulada,cobrada,pagada)")
+        .is("movimiento_id", null)
+        .limit(500),
+    ]);
+    if (fijos.error || deudas.error || ventas.error) return null;
+
+    const filasF = (fijos.data ?? []) as { tipo: string; monto: unknown }[];
+    const filasD = ((deudas.data ?? []) as { estado: string; moneda: string | null; saldo_declarado: unknown; cuota_monto: unknown }[]).filter(
+      (d) => (d.moneda ?? "PYG").toUpperCase() === "PYG",
+    );
+    const filasV = ((ventas.data ?? []) as { total: unknown; moneda: string | null }[]).filter(
+      (v) => (v.moneda ?? "PYG").toUpperCase() === "PYG",
+    );
+    const atrasadas = filasD.filter((d) => d.estado === "atrasada");
+
+    return {
+      ingresosFijos: filasF.filter((f) => f.tipo === "ingreso").reduce((a, f) => a + num0(f.monto), 0),
+      gastosFijos: filasF.filter((f) => f.tipo === "gasto").reduce((a, f) => a + num0(f.monto), 0),
+      cuotas: filasD.reduce((a, d) => a + num0(d.cuota_monto), 0),
+      deudasAtrasadas: atrasadas.length,
+      saldoAtrasado: atrasadas.reduce((a, d) => a + num0(d.saldo_declarado), 0),
+      cobrosVencidos: filasV.length,
+      montoVencido: filasV.reduce((a, v) => a + num0(v.total), 0),
+    };
+  } catch {
+    return null;
+  }
+}
+
 /** La línea personal del correo: el objetivo si tiene uno, si no el consejo del ciclo. */
 export async function lineaPersonal(
   admin: ClienteSinTipos,
@@ -154,5 +262,8 @@ export async function lineaPersonal(
   ciclo: number,
 ): Promise<string> {
   const estado = await objetivoPrincipal(admin, usuarioId, hoy);
-  return estado ? lineaDeObjetivo(estado) : lineaDeConsejoFinanciero(ciclo);
+  if (estado) return lineaDeObjetivo(estado);
+
+  const situacion = await leerSituacionDeCaja(admin, usuarioId, hoy);
+  return (situacion && lineaSegunSituacion(situacion)) || lineaDeConsejoFinanciero(ciclo);
 }
