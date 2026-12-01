@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { describe } from "node:test";
 
-import { avisoDeObjetivo, CONSEJOS_PUSH, enviarMotivacionalesPush } from "./motivacionales.ts";
+import { avisoDeObjetivo, consejoSegunSituacion, CONSEJOS_PUSH, enviarMotivacionalesPush } from "./motivacionales.ts";
 
 const HOY = "2026-11-10";
 const VIEJA = "2026-01-01T00:00:00Z";
@@ -340,4 +340,37 @@ test("lunes a la mañana: el resumen de la semana, no el consejo", async () => {
   const aviso = await capturar("manana", "2026-11-16", { diasActivos: { u1: ["2026-11-15", "2026-11-13", "2026-11-12"] } });
   assert.equal(aviso?.titulo, "Tu semana con EOS");
   assert.match(aviso!.cuerpo, /3 de los últimos 7 días/);
+});
+
+describe("consejoSegunSituacion: el consejo de la mañana mira la situación de la persona", () => {
+  const base = { deudasAtrasadas: 0, deudasActivas: 0, fijosIngreso: 1, fijosGasto: 1 };
+
+  test("una deuda atrasada manda sobre todo lo demás", () => {
+    const a = consejoSegunSituacion({ ...base, deudasAtrasadas: 1, deudasActivas: 1, fijosGasto: 0 });
+    assert.equal(a?.titulo, "Tenés una deuda atrasada");
+    assert.equal(consejoSegunSituacion({ ...base, deudasAtrasadas: 3 })?.titulo, "Tenés 3 deudas atrasadas");
+  });
+
+  test("sin gastos fijos cargados, invita a cargarlos; sin ingresos, a cargar lo que entra", () => {
+    assert.match(consejoSegunSituacion({ ...base, fijosGasto: 0 })?.titulo ?? "", /se te va todos los meses/);
+    assert.match(consejoSegunSituacion({ ...base, fijosIngreso: 0 })?.titulo ?? "", /lo que te entra/);
+  });
+
+  test("con deudas al día habla de la más cara; con todo en orden devuelve null (toca el general)", () => {
+    assert.match(consejoSegunSituacion({ ...base, deudasActivas: 2 })?.titulo ?? "", /deuda más cara/);
+    assert.equal(consejoSegunSituacion(base), null);
+  });
+
+  test("nunca lleva montos: un push se lee con el teléfono bloqueado", () => {
+    const casos = [
+      { ...base, deudasAtrasadas: 2 },
+      { ...base, fijosGasto: 0 },
+      { ...base, fijosIngreso: 0 },
+      { ...base, deudasActivas: 1 },
+    ];
+    for (const c of casos) {
+      const a = consejoSegunSituacion(c);
+      assert.doesNotMatch(`${a?.titulo} ${a?.cuerpo}`, /₲|Gs\.|\d{4,}/);
+    }
+  });
 });
