@@ -330,6 +330,29 @@ export default function NegocioView({
   }, [contactos, productos, ventas]);
 
   /*
+   * El pulso en plata (01/12/2026): lo primero que ve un comerciante al abrir.
+   *
+   * El Resumen abría con conteos ("Ventas: 3"), que no dicen si el día fue
+   * bueno. Esto dice cuánto vendió hoy y este mes, y cuánto le deben. Solo
+   * suma guaraníes: sumar monedas distintas daría una cifra falsa, y una cifra
+   * falsa en la primera pantalla es peor que no tener cifra.
+   */
+  const pulso = useMemo(() => {
+    const hoy = hoyIso();
+    const mes = hoy.slice(0, 7);
+    const enPyg = vigentes(ventas).filter((v) => (v.moneda || "PYG").toUpperCase() === "PYG");
+    const suma = (lista: typeof enPyg) => lista.reduce((a, v) => a + (Number(v.total) || 0), 0);
+    const deHoy = enPyg.filter((v) => v.fecha.slice(0, 10) === hoy);
+    return {
+      hoy: suma(deHoy),
+      ventasHoy: deHoy.length,
+      mes: suma(enPyg.filter((v) => v.fecha.slice(0, 7) === mes)),
+      teDeben: suma(pendientes(enPyg)),
+      sinVentas: vigentes(ventas).length === 0,
+    };
+  }, [ventas]);
+
+  /*
    * Cuántos días alcanza el stock al ritmo de venta del último mes.
    *
    * Es la misma cuenta que usa el aviso de stock del servidor
@@ -595,6 +618,50 @@ export default function NegocioView({
             </button>
           )}
         </div>
+
+        {vista === "resumen" && !cargando && !error && (
+          <div className="neg-resumen is-negocio" aria-label="Tu negocio en plata">
+            {pulso.sinVentas ? (
+              <button type="button" className="neg-resumen-card is-primary" onClick={() => irA("ventas")}>
+                <BadgeDollarSign size={17} />
+                <span>Tu primera venta</span>
+                <strong>Anotala en 10 segundos</strong>
+                <small>Escribile a EOS «vendí 2 a 50 mil» y acá aparece lo que vendés, lo que cobrás y lo que te deben.</small>
+              </button>
+            ) : (
+              <>
+                <button type="button" className="neg-resumen-card is-primary" onClick={() => irA("ventas")}>
+                  <BadgeDollarSign size={17} />
+                  <span>Vendiste hoy</span>
+                  <strong>{formatearMonto(pulso.hoy, "PYG")}</strong>
+                  <small>
+                    {pulso.ventasHoy === 0
+                      ? "Todavía no anotaste ventas hoy"
+                      : `${pulso.ventasHoy} ${pulso.ventasHoy === 1 ? "venta" : "ventas"}`}
+                  </small>
+                </button>
+                <button type="button" className="neg-resumen-card" onClick={() => irA("ventas")}>
+                  <ShoppingCart size={17} />
+                  <span>Este mes</span>
+                  <strong>{formatearMonto(pulso.mes, "PYG")}</strong>
+                  <small>Ventas del mes en curso</small>
+                </button>
+                <button type="button" className="neg-resumen-card" onClick={() => irA("ventas")}>
+                  <Handshake size={17} />
+                  <span>Te deben</span>
+                  <strong>{formatearMonto(pulso.teDeben, "PYG")}</strong>
+                  <small className={resumen.vencidas.length ? "is-alert" : ""}>
+                    {resumen.vencidas.length
+                      ? `${resumen.vencidas.length} ya venció`
+                      : pulso.teDeben > 0
+                        ? "Nada vencido"
+                        : "Cobros al día"}
+                  </small>
+                </button>
+              </>
+            )}
+          </div>
+        )}
 
         {vista === "resumen" && !cargando && !error && (
           <div className="neg-resumen is-negocio" aria-label="Resumen operativo del negocio">
