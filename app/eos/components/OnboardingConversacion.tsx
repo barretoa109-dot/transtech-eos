@@ -67,6 +67,20 @@ const ORDEN: Paso[] = [
   "cierre",
 ];
 
+/*
+ * El camino corto (01/12/2026): tres preguntas y a ver el resultado.
+ *
+ * Antes eran ocho pasos —hasta deudas y "qué te preocupa"— y la pantalla final
+ * contaba renglones ("Cuentas: 2"). Quien llega con plata ajustada no
+ * necesita declarar sus deudas para empezar a ver su mes: necesita ver, en dos
+ * minutos, cuánto le queda. Deudas, preocupaciones y avisos del banco siguen
+ * existiendo, pero son un "sumar más" opcional desde el cierre.
+ */
+const CORTO: Paso[] = ["bienvenida", "cuentas", "ingresos", "gastos_fijos", "cierre"];
+const EXTRAS: Paso[] = ["deudas", "preocupaciones", "correo"];
+
+const gs = (n: number) => `₲ ${Math.round(n).toLocaleString("es-PY")}`;
+
 const TIPOS_CUENTA = [
   { valor: "banco", etiqueta: "Banco" },
   { valor: "cooperativa", etiqueta: "Cooperativa" },
@@ -107,7 +121,7 @@ const DEUDA_VACIA: Deuda = {
   preocupa: false,
 };
 
-export default function OnboardingConversacion({ onListo }: { onListo?: () => void }) {
+export default function OnboardingConversacion({ onListo }: { onListo?: (vista?: string) => void }) {
   const [paso, setPaso] = useState<Paso>("bienvenida");
   const [cargando, setCargando] = useState(true);
   const [guardando, setGuardando] = useState(false);
@@ -115,6 +129,8 @@ export default function OnboardingConversacion({ onListo }: { onListo?: () => vo
   const [rubroElegido, setRubroElegido] = useState<string | null>(null);
   /** "Las dos cosas": después del rubro sigue el cuestionario, no el chat. */
   const [tambienPersonal, setTambienPersonal] = useState(false);
+  /** Quien eligió "sumar más" en el cierre recorre también deudas, preocupaciones y correo. */
+  const [sumarMas, setSumarMas] = useState(false);
 
   const [cuentas, setCuentas] = useState<Cuenta[]>([{ ...CUENTA_VACIA }]);
   const [fijos, setFijos] = useState<Fijo[]>([]);
@@ -139,6 +155,7 @@ export default function OnboardingConversacion({ onListo }: { onListo?: () => vo
         const guardado = onb?.onboarding?.paso as Paso | "completado" | undefined;
         if (guardado && guardado !== "completado" && ORDEN.includes(guardado as Paso)) {
           setPaso(guardado as Paso);
+          if (EXTRAS.includes(guardado as Paso)) setSumarMas(true);
         }
         setPreocupacion(onb?.onboarding?.preocupacion_principal ?? "");
         setEvitaMirar(onb?.onboarding?.evita_mirar ?? "");
@@ -278,13 +295,30 @@ export default function OnboardingConversacion({ onListo }: { onListo?: () => vo
     }
   }
 
+  const secuencia = sumarMas ? ORDEN : CORTO;
+
+  /** Desde el cierre: seguir con deudas, preocupaciones y avisos del banco. */
+  async function sumarMasDatos() {
+    setError("");
+    setGuardando(true);
+    try {
+      await marcarPaso("deudas");
+      setSumarMas(true);
+      setPaso("deudas");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Algo no se pudo guardar.");
+    } finally {
+      setGuardando(false);
+    }
+  }
+
   async function avanzar() {
     setError("");
     setGuardando(true);
 
     try {
-      const indice = ORDEN.indexOf(paso);
-      const siguiente = ORDEN[indice + 1];
+      const indice = secuencia.indexOf(paso);
+      const siguiente = secuencia[indice + 1];
 
       if (paso === "cuentas") await guardarCuentas();
       if (paso === "gastos_fijos") await guardarFijos();
@@ -292,7 +326,8 @@ export default function OnboardingConversacion({ onListo }: { onListo?: () => vo
 
       if (paso === "cierre") {
         await marcarPaso("completado");
-        onListo?.();
+        // Cae en su panel personal, con su mes a la vista; no en un chat vacío.
+        onListo?.(tambienPersonal || !rubroElegido ? "p-inicio" : undefined);
         return;
       }
 
@@ -382,8 +417,8 @@ export default function OnboardingConversacion({ onListo }: { onListo?: () => vo
       return;
     }
 
-    const indice = ORDEN.indexOf(paso);
-    if (indice > 0) setPaso(ORDEN[indice - 1]);
+    const indice = secuencia.indexOf(paso);
+    if (indice > 0) setPaso(secuencia[indice - 1]);
   }
 
   if (cargando) {
@@ -394,7 +429,7 @@ export default function OnboardingConversacion({ onListo }: { onListo?: () => vo
     );
   }
 
-  const indice = ORDEN.indexOf(paso);
+  const indice = secuencia.indexOf(paso);
   const cuentasCiegas = cuentas.filter((c) => c.nombre.trim() && !c.recibe_avisos).length;
   /** Las dos pantallas de elección no son parte del "N de 8". */
   const enCuestionario = paso !== "bienvenida" && paso !== "rubro";
@@ -411,7 +446,7 @@ export default function OnboardingConversacion({ onListo }: { onListo?: () => vo
             un toque. */}
         {enCuestionario && (
           <span className="fin-setup-progreso">
-            {indice + 1} de {ORDEN.length}
+            {indice + 1} de {secuencia.length}
           </span>
         )}
       </div>
@@ -420,7 +455,7 @@ export default function OnboardingConversacion({ onListo }: { onListo?: () => vo
         <div className="fin-setup-barra">
           <div
             className="fin-setup-barra-fill"
-            style={{ width: `${((indice + 1) / ORDEN.length) * 100}%` }}
+            style={{ width: `${((indice + 1) / secuencia.length) * 100}%` }}
           />
         </div>
       )}
@@ -779,32 +814,66 @@ export default function OnboardingConversacion({ onListo }: { onListo?: () => vo
         </>
       )}
 
-      {paso === "cierre" && (
-        <>
-          <div className="fin-setup-pregunta">Listo. Ya no tenés que contarme nada más.</div>
-          <div className="fin-setup-ayuda">
-            Desde acá me encargo yo: miro lo que entra y lo que sale, proyecto lo que viene y te
-            aviso si algo necesita tu atención. No hace falta que abras esto todos los días.
-          </div>
-          <div className="fin-rows onb-resumen">
-            <div className="fin-row">
-              <span className="fin-row-label">Cuentas</span>
-              <span className="fin-row-value">{cuentas.filter((c) => c.nombre.trim()).length}</span>
+      {paso === "cierre" && (() => {
+        const suma = (t: "ingreso" | "gasto") =>
+          fijos.filter((f) => f.tipo === t && Number(f.monto) > 0).reduce((a, f) => a + Number(f.monto), 0);
+        const entra = suma("ingreso");
+        const sale = suma("gasto");
+        const sobra = entra - sale;
+        const hayNumeros = entra > 0 || sale > 0;
+        const cuota = deudas.filter((d) => d.acreedor.trim() && Number(d.cuota_monto) > 0).reduce((a, d) => a + Number(d.cuota_monto), 0);
+
+        return (
+          <>
+            <div className="fin-setup-pregunta">
+              {hayNumeros ? "Este es tu mes, en limpio." : "Listo. Empezamos cuando quieras."}
             </div>
-            <div className="fin-row">
-              <span className="fin-row-label">Ingresos y gastos fijos</span>
-              <span className="fin-row-value">{fijos.filter((f) => f.descripcion.trim()).length}</span>
-            </div>
-            <div className="fin-row">
-              <span className="fin-row-label">Deudas</span>
-              <span className="fin-row-value">{deudas.filter((d) => d.acreedor.trim()).length}</span>
-            </div>
-          </div>
-          <div className="fin-setup-ayuda">
-            Si algo cambia —una cuenta nueva, una deuda que saldaste— me lo decís cuando quieras.
-          </div>
-        </>
-      )}
+            {hayNumeros ? (
+              <>
+                <div className="fin-rows onb-resumen">
+                  <div className="fin-row">
+                    <span className="fin-row-label">Entra por mes</span>
+                    <span className="fin-row-value">{gs(entra)}</span>
+                  </div>
+                  <div className="fin-row">
+                    <span className="fin-row-label">Sale sí o sí</span>
+                    <span className="fin-row-value">{gs(sale)}</span>
+                  </div>
+                  {cuota > 0 && (
+                    <div className="fin-row">
+                      <span className="fin-row-label">Cuotas de deudas</span>
+                      <span className="fin-row-value">{gs(cuota)}</span>
+                    </div>
+                  )}
+                  <div className="fin-row">
+                    <span className="fin-row-label">
+                      <b>{sobra - cuota >= 0 ? "Te queda para vivir" : "Te falta para llegar"}</b>
+                    </span>
+                    <span className="fin-row-value">
+                      <b>{gs(Math.abs(sobra - cuota))}</b>
+                    </span>
+                  </div>
+                </div>
+                <div className="fin-setup-ayuda">
+                  {sobra - cuota >= 0
+                    ? "Desde acá, cada gasto que me cuentes —por chat o por WhatsApp— baja de esa cifra y te aviso si el mes se pone justo."
+                    : "No es para asustarte: es para que lo veas a tiempo. En tu panel armamos juntos por dónde ajustar."}
+                </div>
+              </>
+            ) : (
+              <div className="fin-setup-ayuda">
+                Todavía no cargaste ingresos ni gastos fijos. Desde tu panel podés contarme lo que
+                entra y sale como se lo contarías a un amigo, y yo lo anoto.
+              </div>
+            )}
+            {!sumarMas && (
+              <button type="button" className="fin-toggle" onClick={() => void sumarMasDatos()} disabled={guardando}>
+                <Plus size={13} /> Sumar mis deudas y avisos del banco (opcional, 2 minutos)
+              </button>
+            )}
+          </>
+        );
+      })()}
 
       {error && <p className="fin-setup-error" role="alert">{error}</p>}
 
