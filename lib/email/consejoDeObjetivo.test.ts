@@ -7,6 +7,8 @@ import {
   lineaDeConsejoFinanciero,
   lineaDeObjetivo,
   lineaPersonal,
+  leerSituacionDeCaja,
+  lineaSegunSituacion,
   objetivoPrincipal,
 } from "./consejoDeObjetivo.ts";
 
@@ -180,4 +182,100 @@ test("el objetivo de otra persona no aparece", async () => {
 
   const estado = await objetivoPrincipal(clienteFalso([fila]), "u1", "2026-09-21");
   assert.equal(estado, null);
+});
+
+/* ------------------------------------------------------------------------ */
+/* lineaSegunSituacion: el correo habla de SUS números                       */
+/* ------------------------------------------------------------------------ */
+
+const caja = {
+  ingresosFijos: 5_000_000,
+  gastosFijos: 3_000_000,
+  cuotas: 500_000,
+  deudasAtrasadas: 0,
+  saldoAtrasado: 0,
+  cobrosVencidos: 0,
+  montoVencido: 0,
+};
+
+test("situación: una deuda atrasada manda sobre todo y dice el saldo", () => {
+  const l = lineaSegunSituacion({ ...caja, deudasAtrasadas: 2, saldoAtrasado: 4_000_000 });
+  assert.match(l ?? "", /2 deudas atrasadas/);
+  assert.match(l ?? "", /4\.000\.000/);
+});
+
+test("situación: cobros vencidos con monto real", () => {
+  const l = lineaSegunSituacion({ ...caja, cobrosVencidos: 3, montoVencido: 1_200_000 });
+  assert.match(l ?? "", /1\.200\.000/);
+  assert.match(l ?? "", /3 cobros vencidos/);
+});
+
+test("situación: cuánto le queda al mes, restando fijos y cuotas", () => {
+  const l = lineaSegunSituacion(caja); // 5.000.000 - 3.000.000 - 500.000 = 1.500.000
+  assert.match(l ?? "", /1\.500\.000/);
+  assert.match(l ?? "", /buen margen/);
+});
+
+test("situación: margen justo y margen negativo se dicen distinto, sin asustar", () => {
+  assert.match(lineaSegunSituacion({ ...caja, gastosFijos: 4_400_000 }) ?? "", /margen justo/);
+  const neg = lineaSegunSituacion({ ...caja, gastosFijos: 5_000_000 });
+  assert.match(neg ?? "", /superan tus ingresos en .*500\.000/);
+  assert.match(neg ?? "", /No es para asustarte/);
+});
+
+test("situación: sin ingresos o sin gastos cargados no inventa nada", () => {
+  assert.equal(lineaSegunSituacion({ ...caja, gastosFijos: 0 }), null);
+  assert.equal(lineaSegunSituacion({ ...caja, ingresosFijos: 0 }), null);
+});
+
+function clienteDeCaja(datos: Record<string, unknown[]>, fallaEn?: string) {
+  return {
+    from(tabla: string) {
+      const q: Record<string, unknown> = {};
+      for (const m of ["select", "eq", "neq", "lt", "not", "is", "order", "limit"]) q[m] = () => q;
+      q.maybeSingle = async () => ({ data: null, error: null }); // sin objetivo
+      q.then = (ok: (r: unknown) => unknown) =>
+        ok(tabla === fallaEn ? { data: null, error: { message: "boom" } } : { data: datos[tabla] ?? [], error: null });
+      return q;
+    },
+  } as never;
+}
+
+test("leerSituacionDeCaja: suma fijos, cuotas y atrasos solo en guaraníes", async () => {
+  const s = await leerSituacionDeCaja(
+    clienteDeCaja({
+      eos_finanzas_fijos: [
+        { tipo: "ingreso", monto: "5000000" },
+        { tipo: "gasto", monto: "2000000" },
+        { tipo: "gasto", monto: "1000000" },
+      ],
+      eos_finanzas_deudas: [
+        { estado: "atrasada", moneda: "PYG", saldo_declarado: "4000000", cuota_monto: "300000" },
+        { estado: "al_dia", moneda: "PYG", saldo_declarado: "1000000", cuota_monto: "200000" },
+        { estado: "atrasada", moneda: "USD", saldo_declarado: "900", cuota_monto: "50" }, // otra moneda: no suma
+      ],
+      eos_erp_ventas: [
+        { total: "700000", moneda: "PYG" },
+        { total: "500000", moneda: null },
+        { total: "99", moneda: "USD" },
+      ],
+    }),
+    "u1",
+    "2026-12-01",
+  );
+  assert.deepEqual(s, {
+    ingresosFijos: 5_000_000,
+    gastosFijos: 3_000_000,
+    cuotas: 500_000,
+    deudasAtrasadas: 1,
+    saldoAtrasado: 4_000_000,
+    cobrosVencidos: 2,
+    montoVencido: 1_200_000,
+  });
+});
+
+test("leerSituacionDeCaja: si una lectura falla, devuelve null y el correo cae al consejo", async () => {
+  assert.equal(await leerSituacionDeCaja(clienteDeCaja({}, "eos_finanzas_deudas"), "u1", "2026-12-01"), null);
+  const linea = await lineaPersonal(clienteDeCaja({}, "eos_erp_ventas"), "u1", "2026-12-01", 4);
+  assert.equal(linea, lineaDeConsejoFinanciero(4));
 });

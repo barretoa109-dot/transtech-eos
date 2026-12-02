@@ -26,7 +26,7 @@ export default function OnboardingPage() {
           <span>EOS</span>
         </div>
 
-        <OnboardingConversacion onListo={() => router.push("/eos/chat")} />
+        <OnboardingConversacion onListo={(vista) => router.push(vista ? `/eos/chat?vista=${vista}` : "/eos/chat")} />
       </main>
     </div>
   );

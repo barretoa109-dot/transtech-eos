@@ -113,12 +113,83 @@ export const CONSEJOS_PUSH: AvisoMotivacional[] = [
 ];
 
 /**
+ * Lo que se sabe de la plata de la persona, en conteos. Nunca montos: un push
+ * se lee con el teléfono bloqueado.
+ */
+export type Situacion = {
+  deudasAtrasadas: number;
+  deudasActivas: number;
+  fijosIngreso: number;
+  fijosGasto: number;
+};
+
+/**
+ * El consejo de la mañana según SU situación (01/12/2026), o null si ninguna
+ * regla aplica y toca el consejo general.
+ *
+ * Antes la mañana rotaba un pool fijo para casi todos (0 de 6 cuentas reales
+ * tenían un objetivo con plata). Un consejo que no mira a la persona se lee
+ * como publicidad; uno que habla de SU deuda atrasada o de lo que le falta
+ * cargar, como un asesor. El orden es de urgencia: primero lo que cuesta plata
+ * hoy, después lo que falta para que EOS le pueda decir cuánto le queda.
+ */
+export function consejoSegunSituacion(s: Situacion): AvisoMotivacional | null {
+  if (s.deudasAtrasadas > 0) {
+    return {
+      titulo: s.deudasAtrasadas === 1 ? "Tenés una deuda atrasada" : `Tenés ${s.deudasAtrasadas} deudas atrasadas`,
+      cuerpo: "Cada día de atraso suma intereses. Hablá con el acreedor antes de que te llame: renegociar a tiempo cuesta menos.",
+    };
+  }
+  if (s.fijosGasto === 0) {
+    return {
+      titulo: "Contame lo que se te va todos los meses",
+      cuerpo: "Alquiler, colegio, servicios. Con tus gastos fijos cargados te digo cuánto te queda libre cada mes.",
+    };
+  }
+  if (s.fijosIngreso === 0) {
+    return {
+      titulo: "Falta lo que te entra",
+      cuerpo: "Cargá tu sueldo o tus cobros fijos y EOS te avisa si el mes se pone justo antes de que pase.",
+    };
+  }
+  if (s.deudasActivas > 0) {
+    return {
+      titulo: "Pagá primero la deuda más cara",
+      cuerpo: "Con deudas abiertas, lo que más rinde es liquidar la de interés más alto. Preguntale a EOS por dónde empezar.",
+    };
+  }
+  return null;
+}
+
+async function leerSituacion(admin: ClienteSinTipos, usuarioId: string): Promise<Situacion | null> {
+  const [deudas, fijos] = await Promise.all([
+    admin.from("eos_finanzas_deudas").select("estado").eq("usuario_id", usuarioId).eq("ambito", "personal").neq("estado", "saldada").limit(200),
+    admin.from("eos_finanzas_fijos").select("tipo").eq("usuario_id", usuarioId).eq("ambito", "personal").eq("activo", true).limit(500),
+  ]);
+  if (deudas.error || fijos.error) return null;
+
+  const filasD = (deudas.data ?? []) as { estado: string }[];
+  const filasF = (fijos.data ?? []) as { tipo: string }[];
+  return {
+    deudasActivas: filasD.length,
+    deudasAtrasadas: filasD.filter((d) => d.estado === "atrasada").length,
+    fijosIngreso: filasF.filter((f) => f.tipo === "ingreso").length,
+    fijosGasto: filasF.filter((f) => f.tipo === "gasto").length,
+  };
+}
+
+/**
  * Franja "mañana": cómo va el objetivo financiero principal, o un consejo si
  * todavía no tiene uno.
  */
 async function contenidoManana(admin: ClienteSinTipos, usuarioId: string, hoy: string, dia: number): Promise<AvisoMotivacional> {
   const estado = await objetivoPrincipal(admin, usuarioId, hoy);
-  return estado ? avisoDeObjetivo(estado) : rotar(CONSEJOS_PUSH, dia);
+  if (estado) return avisoDeObjetivo(estado);
+
+  // Sin objetivo: un consejo que mira su situación; si no se pudo leer o nada
+  // aplica, el general de siempre.
+  const situacion = await leerSituacion(admin, usuarioId).catch(() => null);
+  return (situacion && consejoSegunSituacion(situacion)) || rotar(CONSEJOS_PUSH, dia);
 }
 
 type FilaUltimaAccion = { created_at: string };
