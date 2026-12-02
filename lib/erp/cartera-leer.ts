@@ -45,7 +45,7 @@ export async function leerCartera(
   const [documentosRes, cobranzasRes] = await Promise.all([
     admin
       .from(tabla)
-      .select("id,fecha,vence_el,moneda,total,estado,movimiento_id,contacto:eos_crm_contactos(id,nombre)")
+      .select("id,fecha,vence_el,moneda,total,estado,movimiento_id,contacto:eos_crm_contactos(id,nombre,telefono)")
       .or(filtroDeEmpresa(usuarioId, empresaId))
       .neq("estado", "anulada")
       .order("fecha", { ascending: false })
@@ -89,6 +89,7 @@ export async function leerCartera(
     }),
     contacto_id: (d.contacto as { id?: string } | null)?.id ?? null,
     contacto_nombre: (d.contacto as { nombre?: string } | null)?.nombre ?? null,
+    contacto_telefono: (d.contacto as { telefono?: string | null } | null)?.telefono ?? null,
   }));
 
   return { documentos, cobranzas };
