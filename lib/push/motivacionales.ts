@@ -163,8 +163,8 @@ export function consejoSegunSituacion(s: Situacion): AvisoMotivacional | null {
 
 async function leerSituacion(admin: ClienteSinTipos, usuarioId: string): Promise<Situacion | null> {
   const [deudas, fijos] = await Promise.all([
-    admin.from("eos_finanzas_deudas").select("estado").eq("usuario_id", usuarioId).neq("estado", "saldada").limit(200),
-    admin.from("eos_finanzas_fijos").select("tipo").eq("usuario_id", usuarioId).eq("activo", true).limit(500),
+    admin.from("eos_finanzas_deudas").select("estado").eq("usuario_id", usuarioId).eq("ambito", "personal").neq("estado", "saldada").limit(200),
+    admin.from("eos_finanzas_fijos").select("tipo").eq("usuario_id", usuarioId).eq("ambito", "personal").eq("activo", true).limit(500),
   ]);
   if (deudas.error || fijos.error) return null;
 
