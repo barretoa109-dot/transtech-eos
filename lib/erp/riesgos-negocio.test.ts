@@ -6,6 +6,9 @@ import {
   redactarRiesgoNegocio,
   type ProductoStock,
   type VentaACobrar,
+  detalleDeCobros,
+  enlaceDeCobro,
+  numeroParaWhatsApp,
 } from "./riesgos-negocio.ts";
 import { formatearMonto } from "../finanzas/formato.ts";
 
@@ -437,4 +440,116 @@ test("la clave de pagos cambia cuando entra uno nuevo a la ventana", () => {
 
   assert.notEqual(con(["a"]).clave, con(["a", "b"]).clave);
   assert.equal(con(["b", "a"]).clave, con(["a", "b"]).clave);
+});
+
+// ============================================================
+// Quién te debe: cobrar en el momento
+// ============================================================
+
+const ana = { nombre: "Ana Gómez", telefono: "0981 123 456" };
+const beto = { nombre: "Beto Ríos", telefono: null };
+
+// Como en producción: cada venta trae su saldo (por defecto, el total, o sea sin cobros parciales).
+function cobros(ventas: VentaACobrar[]) {
+  const conSaldo = ventas.map((v) => ({ saldo: v.total, ...v }));
+  const r = detectarRiesgosNegocio({ hoy: HOY, productos: [], ventasACobrar: conSaldo })[0];
+  if (r?.tipo !== "cobros_demorados") throw new Error("tipo equivocado");
+  return r;
+}
+
+test("nombra a los que más deben, sumando por cliente y ordenando por monto", () => {
+  const r = cobros([
+    venta({ id: "1", fecha: "2026-07-01", total: 400_000, contacto: ana }),
+    venta({ id: "2", fecha: "2026-07-10", total: 300_000, contacto: ana }),
+    venta({ id: "3", fecha: "2026-07-05", total: 900_000, contacto: beto }),
+  ]);
+  assert.deepEqual(
+    r.deudores.map((d) => [d.nombre, d.monto, d.dias]),
+    [
+      ["Beto Ríos", 900_000, 57],
+      ["Ana Gómez", 700_000, 61], // los días son los de su venta más vieja
+    ],
+  );
+});
+
+test("una venta sin cliente cuenta en el total pero no se nombra ni se inventa un deudor", () => {
+  const r = cobros([
+    venta({ id: "1", fecha: "2026-07-01", total: 500_000 }),
+    venta({ id: "2", fecha: "2026-07-01", total: 200_000, contacto: ana }),
+  ]);
+  assert.equal(r.total, 700_000);
+  assert.deepEqual(r.deudores.map((d) => d.nombre), ["Ana Gómez"]);
+});
+
+test("nombra como mucho a tres, y la clave del aviso no cambia por los nombres", () => {
+  const ventas = ["A", "B", "C", "D"].map((n, i) =>
+    venta({ id: `v${i}`, fecha: "2026-07-01", total: 100_000 * (i + 1), contacto: { nombre: n, telefono: null } }),
+  );
+  const con = cobros(ventas);
+  const sin = cobros(ventas.map((v) => ({ ...v, contacto: null })));
+  assert.equal(con.deudores.length, 3);
+  assert.equal(con.clave, sin.clave); // si cambiara, el aviso se repetiría por una libreta de contactos editada
+});
+
+test("el número paraguayo se normaliza; lo dudoso no genera enlace", () => {
+  assert.equal(numeroParaWhatsApp("0981 123 456"), "595981123456");
+  assert.equal(numeroParaWhatsApp("+595 981 123456"), "595981123456");
+  assert.equal(numeroParaWhatsApp("981123456"), "595981123456");
+  assert.equal(numeroParaWhatsApp("595981123456"), "595981123456");
+  assert.equal(numeroParaWhatsApp("021 123 456"), null); // línea fija: WhatsApp no aplica
+  assert.equal(numeroParaWhatsApp("12345"), null);
+  assert.equal(numeroParaWhatsApp(null), null);
+  assert.equal(numeroParaWhatsApp(""), null);
+});
+
+test("el enlace de cobro lleva el mensaje escrito, con el monto y el primer nombre", () => {
+  const url = enlaceDeCobro({ nombre: "Ana Gómez", monto: 700_000, dias: 61, telefono: "0981123456" }, "PYG", formatearMonto);
+  assert.ok(url?.startsWith("https://wa.me/595981123456?text="));
+  const texto = decodeURIComponent(url!.split("?text=")[1]);
+  assert.match(texto, /^Hola Ana, /);
+  assert.match(texto, /700\.000/);
+  assert.equal(enlaceDeCobro({ nombre: "Beto", monto: 1, dias: 1, telefono: null }, "PYG", formatearMonto), null);
+});
+
+test("el resumen (que sale por push) NO lleva nombres ni enlaces; el detalle del correo sí", () => {
+  const r = cobros([venta({ id: "1", fecha: "2026-07-01", total: 700_000, contacto: ana })]);
+  const resumen = redactarRiesgoNegocio(r, formatearMonto);
+  assert.doesNotMatch(resumen, /Ana|wa\.me/);
+
+  const detalle = detalleDeCobros(r, formatearMonto) ?? "";
+  assert.match(detalle, /Quién te debe/);
+  assert.match(detalle, /Ana Gómez: .*700\.000.*61 días/);
+  assert.match(detalle, /https:\/\/wa\.me\/595981123456/);
+});
+
+test("sin deudores con nombre no hay detalle, y otros tipos de aviso tampoco lo llevan", () => {
+  assert.equal(detalleDeCobros(cobros([venta({ id: "1", fecha: "2026-07-01" })]), formatearMonto), null);
+  const stock = detectarRiesgosNegocio({
+    hoy: HOY,
+    productos: [{ id: "p", nombre: "Harina", stock_actual: 1, stock_minimo: 5, controla_stock: true, activo: true }],
+    ventasACobrar: [],
+  })[0];
+  assert.equal(detalleDeCobros(stock, formatearMonto), null);
+});
+
+test("con un cobro parcial, el deudor y el mensaje llevan el SALDO, no el total", () => {
+  const r = cobros([venta({ id: "1", fecha: "2026-07-01", total: 700_000, saldo: 200_000, contacto: ana })]);
+  assert.equal(r.total, 700_000); // el aviso general no cambia
+  assert.equal(r.deudores[0].monto, 200_000);
+  assert.match(decodeURIComponent(enlaceDeCobro(r.deudores[0], "PYG", formatearMonto)!), /200\.000/);
+});
+
+test("una venta ya saldada del todo, o sin saldo conocido, no nombra a nadie", () => {
+  const saldada = cobros([venta({ id: "1", fecha: "2026-07-01", total: 700_000, saldo: 0, contacto: ana })]);
+  assert.deepEqual(saldada.deudores, []);
+
+  // Sin saldo (la cartera no se pudo leer): el aviso sale, pero sin nombres.
+  const r = detectarRiesgosNegocio({
+    hoy: HOY,
+    productos: [],
+    ventasACobrar: [venta({ id: "1", fecha: "2026-07-01", total: 700_000, contacto: ana })],
+  })[0];
+  if (r.tipo !== "cobros_demorados") throw new Error("tipo equivocado");
+  assert.deepEqual(r.deudores, []);
+  assert.equal(r.cantidad, 1);
 });

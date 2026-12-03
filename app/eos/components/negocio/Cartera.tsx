@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { AlertTriangle, Clock } from "lucide-react";
+import { AlertTriangle, Clock, MessageCircle } from "lucide-react";
 import { formatearMonto } from "@/lib/finanzas/formato";
 import type { Tramo } from "@/lib/erp/cartera";
+import { enlaceDeCobro } from "@/lib/erp/cobro-whatsapp";
 import { useEscape } from "../useEscape";
 
 /**
@@ -43,6 +44,7 @@ type Vencido = {
   moneda: string;
   saldo: number;
   contacto_nombre: string | null;
+  contacto_telefono?: string | null;
 };
 
 type Respuesta = {
@@ -325,6 +327,25 @@ function Lista({ tipo, onCambio }: { tipo: "cobrar" | "pagar"; onCambio?: () => 
                     {avisoCobro && <small className="neg-error" role="alert">{avisoCobro}</small>}
                   </div>
                 ) : (
+                  <>
+                  {/*
+                    Cobrar en el momento: abre WhatsApp con el recordatorio escrito
+                    (con el SALDO, no el total). Solo si hay un celular paraguayo
+                    cargado; si no, no aparece y no se adivina un número.
+                  */}
+                  {tipo === "cobrar" &&
+                    (() => {
+                      const enlace = enlaceDeCobro(
+                        { nombre: d.contacto_nombre ?? "", monto: d.saldo, dias: 0, telefono: d.contacto_telefono ?? null },
+                        d.moneda,
+                        formatearMonto,
+                      );
+                      return enlace && d.contacto_nombre ? (
+                        <a className="chip" href={enlace} target="_blank" rel="noopener noreferrer">
+                          <MessageCircle size={12} /> Cobrar por WhatsApp
+                        </a>
+                      ) : null;
+                    })()}
                   <button
                     type="button"
                     className="chip"
@@ -339,6 +360,7 @@ function Lista({ tipo, onCambio }: { tipo: "cobrar" | "pagar"; onCambio?: () => 
                   >
                     {tipo === "cobrar" ? "Registrar cobro" : "Registrar pago"}
                   </button>
+                  </>
                 )}
               </div>
             ))}

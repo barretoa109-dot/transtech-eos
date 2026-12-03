@@ -1,4 +1,7 @@
 import { monedaConocida } from "../finanzas/monedas.ts";
+import { enlaceDeCobro, numeroParaWhatsApp, type Deudor } from "./cobro-whatsapp.ts";
+
+export { enlaceDeCobro, numeroParaWhatsApp, type Deudor };
 import {
   detectarGastosAnormales,
   redactarGastoAnormal,
@@ -80,6 +83,14 @@ export type VentaACobrar = {
    * es lo mismo que vencido — mismo criterio que `lib/erp/cartera.ts`.
    */
   vence_el?: string | null;
+  /** A quién se le vendió, si se cargó. Sin él la venta cuenta en el total pero no se nombra. */
+  contacto?: { nombre: string | null; telefono: string | null } | null;
+  /**
+   * Lo que de verdad falta cobrar, descontados los cobros parciales (la misma
+   * cuenta de la Cartera). Sin él no se puede nombrar a nadie con un monto:
+   * el `total` puede incluir plata que ya pagó. Ver `principalesDeudores`.
+   */
+  saldo?: number;
 };
 
 export type RiesgoNegocio =
@@ -116,6 +127,8 @@ export type RiesgoNegocio =
       cantidad: number;
       /** Días de la más vieja. Es lo que vuelve urgente al aviso. */
       dias_de_la_mas_vieja: number;
+      /** Los que más deben (hasta 3), con nombre. No entra en la clave: no cambia cuándo se repite el aviso. */
+      deudores: Deudor[];
     }
   | {
       tipo: "gasto_anormal";
@@ -144,6 +157,42 @@ const MAX_PRODUCTOS = 5;
 function diasEntre(a: string, b: string): number {
   return Math.round((Date.parse(`${b}T00:00:00Z`) - Date.parse(`${a}T00:00:00Z`)) / 86_400_000);
 }
+
+const MAX_DEUDORES = 3;
+
+/**
+ * Los que más deben, agrupados por cliente (01/12/2026).
+ *
+ * El aviso decía "4 ventas llevan atraso, por ₲ 3.000.000" y obligaba a ir a
+ * buscar quién era. Con el nombre y el monto se puede cobrar en el momento.
+ * Las ventas sin cliente cargado cuentan en el total del aviso pero no se
+ * nombran: no se inventa un deudor.
+ */
+function principalesDeudores(ventas: VentaACobrar[], diasDeAtraso: (v: VentaACobrar) => number): Deudor[] {
+  const porCliente = new Map<string, Deudor>();
+
+  for (const v of ventas) {
+    const nombre = (v.contacto?.nombre ?? "").trim().replace(/\s+/g, " ");
+    // Sin saldo no se sabe cuánto debe: reclamarle el total a quien ya pagó una
+    // parte es peor que no nombrarlo. Con saldo saldado, tampoco.
+    if (!nombre || v.saldo === undefined || v.saldo <= 1) continue;
+
+    const clave = nombre.toLowerCase();
+    const previo = porCliente.get(clave);
+    const dias = diasDeAtraso(v);
+    const telefono = (v.contacto?.telefono ?? "").trim() || null;
+
+    porCliente.set(clave, {
+      nombre: previo?.nombre ?? nombre,
+      monto: (previo?.monto ?? 0) + v.saldo,
+      dias: Math.max(previo?.dias ?? 0, dias),
+      telefono: previo?.telefono ?? telefono,
+    });
+  }
+
+  return [...porCliente.values()].sort((a, b) => b.monto - a.monto).slice(0, MAX_DEUDORES);
+}
+
 
 export function detectarRiesgosNegocio(datos: {
   hoy: string;
@@ -250,6 +299,7 @@ export function detectarRiesgosNegocio(datos: {
       total: ventas.reduce((t, v) => t + Number(v.total ?? 0), 0),
       cantidad: ventas.length,
       dias_de_la_mas_vieja: Math.max(...ventas.map(diasDeAtraso)),
+      deudores: principalesDeudores(ventas, diasDeAtraso),
     });
   }
 
@@ -352,4 +402,27 @@ export function redactarRiesgoNegocio(
     `${cuantas} atraso sin cobrarse, por ${formatear(riesgo.total, riesgo.moneda)}. ` +
     `La más vieja, ${riesgo.dias_de_la_mas_vieja} días.`
   );
+}
+
+/**
+ * Quién debe y, si hay teléfono, un toque para cobrarle con el mensaje listo.
+ *
+ * Va SOLO en el correo, nunca en el push: el push se lee con el teléfono
+ * bloqueado y a 160 caracteres, y ahí no corresponden nombres de clientes ni
+ * enlaces. El resumen de `redactarRiesgoNegocio` es lo que sale por push.
+ * Devuelve null si ningún deudor tiene nombre cargado.
+ */
+export function detalleDeCobros(
+  riesgo: RiesgoNegocio,
+  formatear: (monto: number, moneda: string) => string,
+): string | null {
+  if (riesgo.tipo !== "cobros_demorados" || riesgo.deudores.length === 0) return null;
+
+  const lineas = riesgo.deudores.map((d) => {
+    const base = `${d.nombre}: ${formatear(d.monto, riesgo.moneda)} (${d.dias} ${d.dias === 1 ? "día" : "días"})`;
+    const enlace = enlaceDeCobro(d, riesgo.moneda, formatear);
+    return enlace ? `${base}\nCobrale por WhatsApp: ${enlace}` : base;
+  });
+
+  return `Quién te debe:\n${lineas.join("\n")}`;
 }

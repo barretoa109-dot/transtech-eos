@@ -2,8 +2,11 @@ import { entregarAviso, type EnviarCorreo } from "../finanzas/avisarRiesgos.ts";
 import { formatearMonto } from "../finanzas/formato.ts";
 import { hoyEnParaguay, sumarDias } from "../fecha.ts";
 import { leerComprasAPagar } from "./compras-a-pagar.ts";
+import { saldoDe } from "./cartera.ts";
+import { leerCartera } from "./cartera-leer.ts";
 import {
   detectarRiesgosNegocio,
+  detalleDeCobros,
   redactarRiesgoNegocio,
   type GastoHistorico,
   type ProductoStock,
@@ -116,7 +119,7 @@ export async function avisarRiesgosNegocio(
         // plazo de respaldo de 30 días (ver `lib/erp/riesgos-negocio.ts`).
         admin
           .from("eos_erp_ventas")
-          .select("id,fecha,total,moneda,vence_el")
+          .select("id,fecha,total,moneda,vence_el,contacto:eos_crm_contactos(nombre,telefono)")
           .eq("usuario_id", uid)
           .is("movimiento_id", null)
           .not("estado", "in", '("anulada","cobrada")'),
@@ -162,6 +165,10 @@ export async function avisarRiesgosNegocio(
         yaAvisado.set(p.tipo, p.clave);
       }
 
+      // El saldo de cada venta (descontados los cobros parciales). Si no se puede
+      // leer, el aviso sale igual pero sin nombrar deudores.
+      const saldos = await saldosDeVentas(admin, uid, ((ventas.data ?? []) as VentaACobrar[]).length);
+
       const riesgos = detectarRiesgosNegocio({
         hoy,
         comprasAPagar: comprasAPagar ?? [],
@@ -178,6 +185,8 @@ export async function avisarRiesgosNegocio(
         ventasACobrar: ((ventas.data ?? []) as VentaACobrar[]).map((v) => ({
           ...v,
           total: Number(v.total ?? 0),
+          // Sin el saldo real no se nombra a nadie (ver `principalesDeudores`).
+          saldo: saldos?.get(v.id),
         })),
         gastos: ((gastos.data ?? []) as GastoHistorico[]).map((g) => ({
           ...g,
@@ -222,11 +231,16 @@ export async function avisarRiesgosNegocio(
         }
 
         const texto = redactarRiesgoNegocio(riesgo, formatearMonto);
-        const entregado = await entregarAviso(admin, uid, texto, opciones.enviarCorreo, {
-          familia: "negocio",
-          tipo: riesgo.tipo,
-          clave: riesgo.clave,
-        });
+        const entregado = await entregarAviso(
+          admin,
+          uid,
+          texto,
+          opciones.enviarCorreo,
+          { familia: "negocio", tipo: riesgo.tipo, clave: riesgo.clave },
+          undefined,
+          // Quién debe, con un toque para cobrarle: solo en el correo.
+          detalleDeCobros(riesgo, formatearMonto) ?? undefined,
+        );
 
         if (!entregado) {
           // Sin canal no se anota: si mañana activa el correo, tiene que
@@ -254,4 +268,21 @@ export async function avisarRiesgosNegocio(
   }
 
   return resumen;
+}
+
+/**
+ * Lo que falta cobrar de cada venta, por id, o null si no se pudo leer.
+ *
+ * Es la misma lectura que la pantalla de Cartera, para que el correo y la
+ * pantalla digan lo mismo. Con cero ventas pendientes no consulta nada.
+ */
+async function saldosDeVentas(admin: ClienteSinTipos, usuarioId: string, cuantas: number): Promise<Map<string, number> | null> {
+  if (cuantas === 0) return new Map();
+  try {
+    const { documentos } = await leerCartera(admin, usuarioId, "cobrar");
+    return new Map(documentos.map((d) => [d.id, saldoDe(d)]));
+  } catch (error) {
+    console.error("Negocio: no se pudo leer la cartera para nombrar a los deudores:", error);
+    return null;
+  }
 }

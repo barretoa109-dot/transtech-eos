@@ -72,3 +72,29 @@ test("si la reserva falla por un error, el aviso sale igual", async () => {
     console.error = errorOriginal;
   }
 });
+
+test("el detalle (nombres, enlaces) se agrega al correo, entre el aviso y el pie", async () => {
+  const { admin } = baseFalsa({ data: "reserva-1", error: null });
+  const enviados: string[] = [];
+  const ok = await entregarAviso(
+    admin,
+    "u1",
+    "Una venta lleva atraso.",
+    async (c) => void enviados.push(c.texto),
+    registro,
+    "2026-10-01",
+    "Quién te debe:\nAna: ₲ 700.000",
+  );
+  assert.equal(ok, true);
+  assert.match(enviados[0], /^Una venta lleva atraso\.\n\nQuién te debe:\nAna: ₲ 700\.000\n\n/);
+});
+
+test("sin detalle, el correo queda como siempre (nada de líneas en blanco de más)", async () => {
+  const { admin } = baseFalsa({ data: "reserva-1", error: null });
+  const con: string[] = [];
+  const sin: string[] = [];
+  await entregarAviso(admin, "u1", "Aviso", async (c) => void sin.push(c.texto), registro, "2026-10-01");
+  await entregarAviso(admin, "u1", "Aviso", async (c) => void con.push(c.texto), registro, "2026-10-01", undefined);
+  assert.equal(sin[0], con[0]);
+  assert.doesNotMatch(sin[0], /Quién te debe/);
+});

@@ -93,6 +93,8 @@ export async function GET(request: Request) {
           moneda: d.moneda,
           saldo: saldoDe(d),
           contacto_nombre: d.contacto_nombre,
+          // Solo para el botón de cobrar por WhatsApp de esta pantalla.
+          contacto_telefono: tipo === "cobrar" ? (d.contacto_telefono ?? null) : null,
         })),
     },
     { headers: noStore() },

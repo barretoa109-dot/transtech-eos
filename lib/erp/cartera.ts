@@ -25,6 +25,8 @@ export type DocumentoCartera = {
   cobrado: number;
   contacto_id: string | null;
   contacto_nombre: string | null;
+  /** Solo para ofrecer "cobrar por WhatsApp" en la pantalla propia. No sale por la API pública. */
+  contacto_telefono?: string | null;
 };
 
 export const SALDO_CERO = 1;

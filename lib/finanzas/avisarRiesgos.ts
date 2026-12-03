@@ -398,8 +398,13 @@ export async function entregarAviso(
   enviarCorreo?: EnviarCorreo,
   registro?: RegistroDeAviso,
   hoy: string = hoyEnParaguay(),
+  /**
+   * Lo que se agrega SOLO al correo (nombres de clientes, enlaces). El push se
+   * lee con el teléfono bloqueado y a 160 caracteres: ahí va `texto` y nada más.
+   */
+  detalleCorreo?: string,
 ): Promise<boolean> {
-  if (!registro) return entregarPorCanal(admin, usuarioId, texto, enviarCorreo);
+  if (!registro) return entregarPorCanal(admin, usuarioId, texto, enviarCorreo, detalleCorreo);
 
   const { data: reserva, error } = await admin.rpc("eos_reservar_aviso_v217", {
     p_usuario_id: usuarioId,
@@ -412,14 +417,14 @@ export async function entregarAviso(
 
   if (error) {
     console.error("Avisos: no se pudo reservar el lugar del día; sale igual:", error.message ?? error);
-    return entregarPorCanal(admin, usuarioId, texto, enviarCorreo);
+    return entregarPorCanal(admin, usuarioId, texto, enviarCorreo, detalleCorreo);
   }
 
   if (!reserva) return false;
 
   let entregado = false;
   try {
-    entregado = await entregarPorCanal(admin, usuarioId, texto, enviarCorreo);
+    entregado = await entregarPorCanal(admin, usuarioId, texto, enviarCorreo, detalleCorreo);
     return entregado;
   } finally {
     await admin
@@ -436,6 +441,7 @@ async function entregarPorCanal(
   usuarioId: string,
   texto: string,
   enviarCorreo?: EnviarCorreo,
+  detalleCorreo?: string,
 ): Promise<boolean> {
   let llegoPorPush = false;
 
@@ -513,7 +519,7 @@ async function entregarPorCanal(
     // El asunto no lleva la cifra: se ve en la lista de correos, y el monto es
     // asunto del usuario, no de quien mire su pantalla.
     asunto: "Algo que conviene mirar antes de que pase",
-    texto: texto + PIE_DE_AVISO_POR_CORREO,
+    texto: texto + (detalleCorreo ? `\n\n${detalleCorreo}` : "") + PIE_DE_AVISO_POR_CORREO,
   });
 
   return true;
