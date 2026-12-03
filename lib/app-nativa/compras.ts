@@ -32,12 +32,7 @@ import { useSyncExternalStore } from "react";
 import { Capacitor } from "@capacitor/core";
 
 import { estaEnAppNativa, navegadorDelSistema } from "./cliente";
-
-type Purchases = typeof import("@revenuecat/purchases-capacitor").Purchases;
-
-let sdk: Promise<Purchases> | null = null;
-let configurado = false;
-let usuarioActual: string | null = null;
+import { conTope, crearConexion } from "./conexion-compras";
 
 function claveDeIos(): string {
   return (process.env.NEXT_PUBLIC_REVENUECAT_IOS_KEY ?? "").trim();
@@ -65,11 +60,8 @@ export function usePuedeComprarEnLaTienda(): boolean {
   return useSyncExternalStore(sinSuscripcion, puedeComprarEnLaTienda, () => false);
 }
 
-function cargar(): Promise<Purchases> {
-  // Import dinámico: en la web el paquete ni se descarga.
-  sdk ??= import("@revenuecat/purchases-capacitor").then((m) => m.Purchases);
-  return sdk;
-}
+// Ojo: `Purchases` no puede salir de una promesa (ver conexion-compras.ts).
+const conexion = crearConexion(() => import("@revenuecat/purchases-capacitor"), claveDeIos);
 
 /**
  * Identifica a la persona en RevenueCat con su id de Supabase. Es lo que hace
@@ -78,32 +70,12 @@ function cargar(): Promise<Purchases> {
  */
 export async function iniciarCompras(usuarioId: string): Promise<void> {
   if (!puedeComprarEnLaTienda() || !usuarioId) return;
-  const Purchases = await cargar();
-
-  if (!configurado) {
-    const { isConfigured } = await Purchases.isConfigured();
-    if (!isConfigured) await Purchases.configure({ apiKey: claveDeIos(), appUserID: usuarioId });
-    configurado = true;
-    usuarioActual = usuarioId;
-    return;
-  }
-
-  if (usuarioActual !== usuarioId) {
-    await Purchases.logIn({ appUserID: usuarioId });
-    usuarioActual = usuarioId;
-  }
+  await conexion.conectar(usuarioId);
 }
 
 /** Al cerrar sesión: la próxima persona que entre en este teléfono no hereda las compras. */
 export async function cerrarCompras(): Promise<void> {
-  if (!configurado || !usuarioActual) return;
-  const Purchases = await cargar();
-  try {
-    await Purchases.logOut();
-  } catch {
-    // RevenueCat tira si el usuario ya era anónimo: no hay nada que cerrar.
-  }
-  usuarioActual = null;
+  await conexion.desconectar();
 }
 
 export type OpcionDeCompra = {
@@ -115,8 +87,8 @@ export type OpcionDeCompra = {
 };
 
 export async function opcionesDeCompra(): Promise<OpcionDeCompra[]> {
-  const Purchases = await cargar();
-  const ofertas = await Purchases.getOfferings();
+  const m = await conexion.lista();
+  const ofertas = await conTope(m.Purchases.getOfferings(), 20_000, "Planes de la App Store");
   const paquetes = ofertas.current?.availablePackages ?? [];
   return paquetes.map((p) => ({ productId: p.product.identifier, precio: p.product.priceString, paquete: p }));
 }
@@ -125,9 +97,9 @@ export type ResultadoCompra = { ok: true } | { ok: false; cancelada: boolean; me
 
 /** La persona confirma con Face ID en la hoja de Apple. Si la cierra, no pasa nada. */
 export async function comprar(opcion: OpcionDeCompra): Promise<ResultadoCompra> {
-  const Purchases = await cargar();
   try {
-    await Purchases.purchasePackage({ aPackage: opcion.paquete as never });
+    const m = await conexion.lista();
+    await m.Purchases.purchasePackage({ aPackage: opcion.paquete as never });
     return { ok: true };
   } catch (error) {
     const e = error as { userCancelled?: boolean | null; code?: string; message?: string };
@@ -138,9 +110,9 @@ export async function comprar(opcion: OpcionDeCompra): Promise<ResultadoCompra> 
 
 /** «Restaurar compras»: vuelve a asociar las compras del Apple ID a esta cuenta. */
 export async function restaurarCompras(): Promise<{ ok: boolean; mensaje?: string }> {
-  const Purchases = await cargar();
   try {
-    await Purchases.restorePurchases();
+    const m = await conexion.lista();
+    await m.Purchases.restorePurchases();
     return { ok: true };
   } catch (error) {
     return { ok: false, mensaje: (error as { message?: string })?.message };
@@ -153,8 +125,8 @@ const SUSCRIPCIONES_DE_APPLE = "https://apps.apple.com/account/subscriptions";
 export async function administrarSuscripcion(): Promise<void> {
   let url = SUSCRIPCIONES_DE_APPLE;
   try {
-    const Purchases = await cargar();
-    const { customerInfo } = await Purchases.getCustomerInfo();
+    const m = await conexion.lista(5_000);
+    const { customerInfo } = await conTope(m.Purchases.getCustomerInfo(), 5_000, "Datos de la suscripción");
     if (customerInfo.managementURL) url = customerInfo.managementURL;
   } catch {
     // Con la de Apple alcanza.
