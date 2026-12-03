@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#888;font-family:Inter,Arial,sans-serif}
+.f{width:1080px;height:1350px;position:relative;overflow:hidden;margin:0 0 40px}
+.logo{border-radius:50%;object-fit:cover}
+
+/* 1 — estilo ueno: claro, titular apretado, celular en mano */
+#f1{background:linear-gradient(180deg,#e8f1ff 0%,#8fb8ff 45%,#2563eb 100%);color:#071226}
+#f1 h1{position:absolute;top:110px;left:0;right:0;text-align:center;font-size:128px;line-height:.92;font-weight:800;letter-spacing:-7px;color:#fff;text-shadow:0 4px 30px rgba(37,99,235,.25)}
+#f1 p.sub{position:absolute;top:625px;left:0;right:0;text-align:center;font-size:36px;font-weight:600;letter-spacing:-1px;line-height:1.25}
+.phone{position:absolute;width:430px;height:860px;border-radius:64px;background:#071226;padding:14px;box-shadow:0 40px 80px rgba(7,18,38,.45)}
+.screen{width:100%;height:100%;border-radius:52px;background:#e5ddd5;overflow:hidden;position:relative}
+.wa-top{background:#075e54;color:#fff;padding:50px 24px 18px;display:flex;gap:14px;align-items:center;font-weight:700;font-size:22px}
+.wa-top img{width:48px;height:48px}
+.wa-top small{display:block;font-weight:400;font-size:14px;opacity:.8}
+.msgs{padding:22px 18px;display:flex;flex-direction:column;gap:14px;font-size:20px;line-height:1.3}
+.m{max-width:80%;padding:12px 16px;border-radius:16px;box-shadow:0 1px 1px rgba(0,0,0,.12)}
+.me{align-self:flex-end;background:#dcf8c6}
+.eos{align-self:flex-start;background:#fff}
+.m b{font-weight:800}
+#f1 .phone{left:450px;top:760px;transform:rotate(-8deg)}
+#f1 .brand{position:absolute;bottom:40px;left:60px;display:flex;align-items:center;gap:14px;color:#fff;font-weight:800;font-size:30px;letter-spacing:1px}
+#f1 .brand img{width:56px;height:56px}
+#f1 .ej{position:absolute;bottom:112px;left:62px;color:#dbeafe;font-size:18px}
+
+/* 2 — estilo itti: oscuro con degradé y píldoras */
+#f2{background:radial-gradient(900px 700px at 0% 0%,#1d4ed8 0%,transparent 60%),radial-gradient(800px 600px at 100% 100%,#38bdf8 0%,transparent 55%),#071226;color:#fff;padding:110px 90px}
+#f2 .tag{font-size:34px;font-weight:700;letter-spacing:3px;opacity:.9}
+#f2 h1{font-size:104px;line-height:1;font-weight:800;letter-spacing:-3px;margin-top:20px}
+#f2 h2{font-size:60px;line-height:1.1;font-weight:700;color:#7dd3fc;margin-top:50px;letter-spacing:-1px}
+#f2 p{font-size:34px;font-weight:300;line-height:1.35;margin-top:30px;max-width:900px}
+.pills{position:absolute;left:90px;bottom:250px;display:flex;flex-direction:column;gap:22px}
+.pill{display:flex;align-items:center;gap:22px;border:2px solid #6aa0ff;border-radius:999px;padding:16px 40px 16px 20px;font-size:36px;font-weight:600;background:rgba(7,18,38,.45);width:fit-content}
+.pill i{width:54px;height:54px;border-radius:50%;background:#38bdf8;color:#071226;display:grid;place-items:center;font-style:normal;font-weight:900;font-size:30px}
+#f2 .brand{position:absolute;left:90px;bottom:90px;display:flex;align-items:center;gap:22px;font-size:30px;font-weight:300}
+#f2 .brand img{width:96px;height:96px}
+#f2 .brand b{font-weight:800;display:block;font-size:34px;letter-spacing:1px}
+
+/* 3 — estilo evento: tipografía gigante apilada */
+#f3{background:#050a18;color:#fff}
+#f3 .glow{position:absolute;left:50%;top:500px;width:900px;height:900px;margin-left:-450px;border-radius:50%;background:radial-gradient(circle,rgba(56,130,255,.75),rgba(37,99,235,0) 65%)}
+#f3 .logo{position:absolute;width:420px;height:420px;left:330px;top:740px;box-shadow:0 0 120px rgba(56,130,255,.7)}
+#f3 .t{position:absolute;font-weight:900;letter-spacing:-14px;line-height:.78;text-transform:uppercase;white-space:nowrap}
+#f3 .a{left:50px;top:200px;font-size:300px}
+#f3 .b{left:50px;top:440px;font-size:262px;color:#fff;mix-blend-mode:normal}
+#f3 .c{right:50px;top:660px;font-size:200px;color:#60a5fa;text-align:right}
+#f3 .top-l{position:absolute;left:60px;top:60px;font-size:26px;font-weight:800;letter-spacing:3px}
+#f3 .top-r{position:absolute;right:60px;top:56px;text-align:right;font-weight:900;font-size:44px;line-height:.95;text-transform:uppercase;letter-spacing:-1px}
+#f3 .foot{position:absolute;left:60px;right:60px;bottom:50px;display:flex;justify-content:space-between;font-size:26px;font-weight:800;letter-spacing:3px}
+#f3 .small{position:absolute;left:60px;right:60px;bottom:110px;font-size:34px;font-weight:600;color:#cbd5e1;text-align:center;letter-spacing:0}
+
+/* 4 — estilo flyer corporativo: diagonal + pasos + contacto */
+#f4{background:#fff;color:#fff}
+#f4 .top{position:absolute;inset:0;background:linear-gradient(160deg,#050a18,#0b1f4d 70%);clip-path:polygon(0 0,100% 0,100% 55%,0 78%)}
+#f4 .blue{position:absolute;inset:0;background:linear-gradient(180deg,#2563eb,#1e3a8a);clip-path:polygon(0 52%,100% 38%,100% 100%,0 100%)}
+#f4 .logo{position:absolute;left:70px;top:60px;width:110px;height:110px}
+#f4 .lg-t{position:absolute;left:200px;top:80px;font-weight:900;font-size:50px;letter-spacing:-1px;line-height:1}
+#f4 .lg-t small{display:block;font-size:20px;font-weight:600;letter-spacing:3px;color:#93c5fd;margin-top:6px}
+#f4 .head{position:absolute;left:70px;top:230px}
+#f4 .head span{display:block;font-size:40px;font-weight:600;letter-spacing:2px;color:#bfdbfe}
+#f4 .head b{display:block;font-size:130px;line-height:.92;font-weight:900;letter-spacing:-5px}
+#f4 .head u{text-decoration:none;font-size:30px;font-weight:500;color:#93c5fd;display:block;margin-top:24px}
+.steps{position:absolute;left:70px;top:640px;display:flex;flex-direction:column;gap:46px}
+.step{display:flex;gap:26px;align-items:center}
+.dia{width:110px;height:110px;position:relative;flex:none}
+.dia:before{content:"";position:absolute;inset:14px;background:#fff;transform:rotate(45deg);border-radius:10px}
+.dia span{position:absolute;inset:0;display:grid;place-items:center;font-size:44px;font-weight:900;color:#1e3a8a}
+.step h3{font-size:30px;letter-spacing:2px;text-transform:uppercase;font-weight:800}
+.step p{font-size:24px;line-height:1.3;color:#dbeafe;width:300px;margin-top:4px}
+#f4 .about{position:absolute;left:520px;top:620px;width:490px}
+#f4 .about h2{font-size:64px;font-weight:800;letter-spacing:-2px;margin-bottom:20px}
+.ck{display:flex;gap:18px;font-size:26px;line-height:1.3;margin:0 0 24px;color:#eff6ff}
+.ck:before{content:"✓";font-weight:900;font-size:34px;color:#7dd3fc}
+#f4 hr{position:absolute;left:70px;right:70px;top:1145px;border:0;border-top:2px solid rgba(255,255,255,.45)}
+#f4 .contact{position:absolute;left:70px;bottom:60px;font-size:24px;line-height:1.5;color:#dbeafe}
+#f4 .contact h4{font-size:40px;color:#fff;font-weight:800;margin-bottom:6px}
+#f4 .cta{position:absolute;right:70px;bottom:60px;display:flex;align-items:center;gap:26px;text-align:right}
+#f4 .cta h4{font-size:36px;font-weight:800;line-height:1.1}
+#f4 .cta p{font-size:28px;font-weight:700;color:#7dd3fc;margin-top:8px}
+#f4 .qr{width:150px;height:150px;background:#fff;padding:8px;border-radius:8px}
+</style></head><body>
+
+<section class="f" id="f1">
+  <h1>Sin libretas,<br>sin planillas.<br>Todo desde<br>WhatsApp.</h1>
+  <p class="sub">Anotá tus ventas y gastos con un mensaje<br>y mirá cómo viene tu negocio.</p>
+  <div class="phone"><div class="screen">
+    <div class="wa-top"><img class="logo" src="logo.png"><div>EOS<small>en línea</small></div></div>
+    <div class="msgs">
+      <div class="m me">Vendí 3 camperas a Gs. 450.000 c/u 🧾</div>
+      <div class="m eos">Listo ✅ Venta anotada:<br><b>3 × Gs. 450.000 = Gs. 1.350.000</b></div>
+      <div class="m me">¿Cuánto vendí hoy?</div>
+      <div class="m eos">Hoy llevás <b>Gs. 2.870.000</b> en 9 ventas 📈</div>
+      <div class="m me">Anotá un gasto: flete Gs. 120.000</div>
+      <div class="m eos">Gasto registrado ✅</div>
+    </div>
+  </div></div>
+  <div class="brand"><img class="logo" src="logo.png">TRANSTECH EOS</div>
+  <div class="ej">Pantalla de ejemplo</div>
+</section>
+
+<section class="f" id="f2">
+  <div class="tag">TRANSTECH EOS</div>
+  <h1>Tu negocio,<br>en una<br>conversación.</h1>
+  <h2>Escribile. EOS ordena.</h2>
+  <p>Un asistente de inteligencia artificial en WhatsApp, pensado para cómo trabaja tu negocio.</p>
+  <div class="pills">
+    <div class="pill"><i>→</i>Ventas y gastos</div>
+    <div class="pill"><i>→</i>Clientes y seguimientos</div>
+    <div class="pill"><i>→</i>Fotos y audios</div>
+  </div>
+  <div class="brand"><img class="logo" src="logo.png"><div><b>TRANSTECH</b>tecnología inteligente · Asunción, Paraguay</div></div>
+</section>
+
+<section class="f" id="f3">
+  <div class="glow"></div>
+  <img class="logo" src="logo.png">
+  <div class="top-l">TRANSTECH EOS</div>
+  <div class="top-r">Asunción<br>Paraguay</div>
+  <div class="t a">Año</div>
+  <div class="t b">nuevo</div>
+  <div class="t c">orden</div>
+  <div class="small">Empezá 2027 con tu negocio al día, desde WhatsApp.</div>
+  <div class="foot"><span>PROBÁ EOS GRATIS</span><span>TRANSTECH.COM.PY</span></div>
+</section>
+
+<section class="f" id="f4">
+  <div class="top"></div><div class="blue"></div>
+  <img class="logo" src="logo.png"><div class="lg-t">TRANSTECH<small>EOS · ASISTENTE DE NEGOCIOS</small></div>
+  <div class="head"><span>TU ASISTENTE</span><b>EN<br>WHATSAPP</b><u>transtech.com.py</u></div>
+  <div class="steps">
+    <div class="step"><div class="dia"><span>1</span></div><div><h3>Escribile</h3><p>Una venta, un gasto o un cliente, como le hablarías a una persona.</p></div></div>
+    <div class="step"><div class="dia"><span>2</span></div><div><h3>EOS anota</h3><p>Entiende texto, audios y fotos, y lo deja registrado.</p></div></div>
+    <div class="step"><div class="dia"><span>3</span></div><div><h3>Vos decidís</h3><p>Preguntale cómo viene el día y seguí tus clientes.</p></div></div>
+  </div>
+  <div class="about">
+    <h2>Sobre EOS</h2>
+    <div class="ck">Inteligencia artificial, automatización y gestión en un solo lugar.</div>
+    <div class="ck">Funciona donde ya trabajás: WhatsApp.</div>
+    <div class="ck">Podés empezar con el plan Gratis.</div>
+  </div>
+  <hr>
+  <div class="contact"><h4>Contacto</h4>www.transtech.com.py<br>Asunción, Paraguay</div>
+  <div class="cta"><div><h4>Probá EOS</h4><p>Escaneá el QR</p></div><img class="qr" src="qr.svg"></div>
+</section>
+</body></html>
