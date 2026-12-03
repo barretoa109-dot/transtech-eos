@@ -3,6 +3,7 @@ import type { Cita } from "@/lib/eos/cita";
 import type { EspacioDelChat } from "@/lib/eos/espacio";
 import { enviarHastaQueLlegue, type ConsultaBuzon } from "@/lib/eos/envio-confiable";
 import { HISTORIAL_MAXIMO } from "@/lib/eos/historial";
+import { crearLectorDeEventos, type EventoVivo } from "@/lib/eos/stream-eventos";
 
 type EnviarEOSParams = {
   usuarioId: string;
@@ -24,6 +25,13 @@ type EnviarEOSParams = {
   espacio?: EspacioDelChat;
   /** La etapa en que está el pedido en el servidor ("buscando_web"), mientras se espera. */
   alCambiarFase?: (fase: string | null) => void;
+  /**
+   * Pide la respuesta en streaming y avisa de los pasos y del texto a medida
+   * que salen. Solo es una vista previa: lo que devuelve `enviarMensajeAEOS`
+   * es la respuesta de siempre. Si el servidor no tiene el streaming prendido,
+   * esto nunca se llama y todo anda como antes.
+   */
+  alEventoVivo?: (evento: EventoVivo) => void;
 };
 
 export type RespuestaEOS = {
@@ -204,7 +212,13 @@ async function enviarYLeer(params: EnviarEOSParams, requestId: string): Promise<
 
   const llegada = await enviarHastaQueLlegue({
     enviar: async () => {
+      // Cada intento (hay reenvíos) empieza de cero: lo que se mostró de uno
+      // que se cortó no tiene que quedar pegado al siguiente.
+      params.alEventoVivo?.({ tipo: "reiniciar" });
       const response = await enviarAlServidor(params, requestId);
+      if (params.alEventoVivo && response.body && (response.headers.get("content-type") ?? "").includes("text/event-stream")) {
+        return await leerEnStreaming(response.body, params.alEventoVivo);
+      }
       // El cuerpo se lee acá adentro: un corte a mitad de la lectura también es
       // un corte de red, y tiene que pasar por la recuperación.
       return { estado: response.status, texto: await response.text() };
@@ -226,6 +240,38 @@ async function enviarYLeer(params: EnviarEOSParams, requestId: string): Promise<
   const resultado = normalizarRespuesta(llegada.cuerpo);
   if (llegada.estado < 200 || llegada.estado >= 300) throw new Error(resultado.respuesta || "Error en EOS");
   return resultado;
+}
+
+/**
+ * Lee la respuesta en streaming hasta el evento `final`, que trae lo mismo que
+ * habría traído el JSON de siempre. Si la conexión se corta antes del final
+ * lanza: para `enviarHastaQueLlegue` es un corte de red como cualquier otro, y
+ * la respuesta se recupera del buzón.
+ */
+async function leerEnStreaming(
+  cuerpo: ReadableStream<Uint8Array>,
+  alEvento: (evento: EventoVivo) => void,
+): Promise<{ estado: number; texto: string }> {
+  const lector = cuerpo.getReader();
+  const decodificador = new TextDecoder();
+  const leer = crearLectorDeEventos();
+  let final: { estado: number; texto: string } | null = null;
+
+  try {
+    for (;;) {
+      const { done, value } = await lector.read();
+      if (done) break;
+      for (const evento of leer(decodificador.decode(value, { stream: true }))) {
+        if (evento.tipo === "final") final = { estado: evento.status, texto: JSON.stringify(evento.body ?? {}) };
+        else alEvento(evento);
+      }
+    }
+  } finally {
+    lector.releaseLock();
+  }
+
+  if (!final) throw new Error("Se cortó la conexión antes de terminar la respuesta.");
+  return final;
 }
 
 function enviarAlServidor(params: EnviarEOSParams, requestId: string): Promise<Response>{
@@ -266,6 +312,8 @@ function enviarAlServidor(params: EnviarEOSParams, requestId: string): Promise<R
       // El espacio desde el que se escribe (v259). Un cliente viejo no lo
       // manda y el servidor lo trata como "este canal no tiene espacios".
       ambito:params.espacio ?? null,
+      // Sin esto el servidor contesta JSON de siempre, con o sin la bandera.
+      ...(params.alEventoVivo ? { stream:true } : {}),
       origen:"eos-web"
     })
   });

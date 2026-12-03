@@ -10,6 +10,7 @@ import type {
 } from "../types/chat";
 
 import { enviarMensajeAEOS } from "../services/eosApi";
+import type { EventoVivo } from "@/lib/eos/stream-eventos";
 import { textoConCita, type Cita } from "@/lib/eos/cita";
 import type { EspacioDelChat } from "@/lib/eos/espacio";
 import {
@@ -261,6 +262,20 @@ function obtenerMensajeError(error: unknown): string {
   return "Ahora mismo no pude conectarme correctamente. Probá nuevamente en unos segundos.";
 }
 
+/** Lo que se ve mientras EOS contesta en streaming. Ver `RespuestaEnVivo`. */
+export type EstadoEnVivo = {
+  /** Las etapas que de verdad pasaron, en orden. */
+  pasos: string[];
+  /** El texto de la respuesta hasta ahora. */
+  texto: string;
+  /** El último pedazo que llegó (para darle el fundido de entrada). */
+  ultimo: string;
+  /** Cuántos segundos pasaron hasta el primer texto; null mientras no llegó. */
+  pensoSeg: number | null;
+};
+
+export const VIVO_VACIO: EstadoEnVivo = { pasos: [], texto: "", ultimo: "", pensoSeg: null };
+
 export function useChat({
   usuarioId,
   nombre,
@@ -279,6 +294,34 @@ export function useChat({
   const [pensando, setPensando] = useState(false);
   /** "buscando_web" mientras el servidor investiga; null el resto del tiempo. */
   const [fase, setFase] = useState<string | null>(null);
+
+  /*
+   * La respuesta mientras se escribe (streaming). Vive acá y NO en `historial`:
+   * es una vista previa que desaparece cuando llega la respuesta de verdad, y
+   * lo que se guarda en la conversación sigue saliendo de `resultadoEOS`.
+   * Sin el streaming prendido en el servidor queda vacío y no se ve nada nuevo.
+   */
+  const [vivo, setVivo] = useState<EstadoEnVivo>(VIVO_VACIO);
+  const inicioDelTurno = useRef(0);
+  const alEventoVivo = useCallback((evento: EventoVivo) => {
+    setVivo((actual) => {
+      if (evento.tipo === "paso") {
+        return actual.pasos.includes(evento.texto) ? actual : { ...actual, pasos: [...actual.pasos, evento.texto] };
+      }
+      if (evento.tipo === "texto") {
+        const primero = actual.texto === "" && actual.pensoSeg === null;
+        return {
+          ...actual,
+          texto: actual.texto + evento.delta,
+          ultimo: evento.delta,
+          pensoSeg: primero ? Math.max(1, Math.round((Date.now() - inicioDelTurno.current) / 1000)) : actual.pensoSeg,
+        };
+      }
+      // "reiniciar": el texto que se vio no va a ser la respuesta. Los pasos
+      // siguen: lo que ya se hizo, se hizo.
+      return { ...actual, texto: "", ultimo: "", pensoSeg: null };
+    });
+  }, []);
 
   const [archivosAdjuntos, setArchivosAdjuntos] =
     useState<ArchivoAdjunto[]>([]);
@@ -318,6 +361,8 @@ export function useChat({
     }: EjecutarEOSParams) => {
       setCargando(true);
       setPensando(true);
+      inicioDelTurno.current = Date.now();
+      setVivo(VIVO_VACIO);
 
       /*
        * El mensaje del usuario se guarda cuando terminan de subir sus fotos,
@@ -358,6 +403,7 @@ export function useChat({
           cita: citaDelEnvio,
           espacio,
           alCambiarFase: setFase,
+          alEventoVivo,
         });
 
         const textoBase =
@@ -462,9 +508,11 @@ export function useChat({
       } finally {
         setPensando(false);
         setCargando(false);
+        setVivo(VIVO_VACIO);
       }
     },
     [
+      alEventoVivo,
       actualizarTituloSiHaceFalta,
       alResponder,
       cargarBriefing,
@@ -682,6 +730,7 @@ export function useChat({
 
     cargando,
     fase,
+    vivo,
     pensando,
 
     archivosAdjuntos,

@@ -226,7 +226,7 @@ export default function EOSPage({ inicial }: { inicial: DatosIniciales | null })
     [nuevaConversacion, espacio],
   );
 
-  const { mensaje, setMensaje, cargando, fase, archivosAdjuntos, setArchivosAdjuntos, cita, setCita, enviarMensaje, regenerarRespuesta } = useChat({
+  const { mensaje, setMensaje, cargando, fase, vivo, archivosAdjuntos, setArchivosAdjuntos, cita, setCita, enviarMensaje, regenerarRespuesta } = useChat({
     usuarioId,
     nombre,
     plan,
@@ -600,6 +600,7 @@ export default function EOSPage({ inicial }: { inicial: DatosIniciales | null })
             mensaje={mensaje}
             cargando={cargando}
             fase={fase}
+            vivo={vivo}
             archivosAdjuntos={archivosAdjuntos}
             cita={cita}
             onCitaChange={setCita}

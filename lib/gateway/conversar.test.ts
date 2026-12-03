@@ -804,3 +804,78 @@ test("si el turno es complejo (principal = gpt-5.5), una sola llamada al complet
   const { modelos } = await conPrincipal([charla("Vas bien.")], MODELO);
   assert.deepEqual(modelos, [MODELO]);
 });
+
+// ---------------------------------------------------------------------------
+// Streaming
+// ---------------------------------------------------------------------------
+
+function sse(texto: string, response: unknown): Response {
+  const mitad = Math.floor(texto.length / 2);
+  const ev = (o: object) => `event: x\ndata: ${JSON.stringify(o)}\n\n`;
+  const cuerpo =
+    ev({ type: "response.output_text.delta", delta: texto.slice(0, mitad) }) +
+    ev({ type: "response.output_text.delta", delta: texto.slice(mitad) }) +
+    ev({ type: "response.completed", response });
+  return new Response(cuerpo, { status: 200, headers: { "Content-Type": "text/event-stream" } });
+}
+
+async function conStreaming(
+  responder: () => Response,
+  opciones: Parameters<typeof conversar>[1] = {},
+) {
+  const fetchOriginal = globalThis.fetch;
+  const claveOriginal = process.env.OPENAI_API_KEY;
+  process.env.OPENAI_API_KEY = "sk-de-prueba";
+  let enviado: Record<string, unknown> | null = null;
+  globalThis.fetch = (async (_url: unknown, o?: { body?: string }) => {
+    enviado = o?.body ? JSON.parse(o.body) : null;
+    return responder();
+  }) as unknown as typeof fetch;
+  try {
+    const resultado = await conversar(payload(), opciones);
+    return { resultado, enviado: enviado as Record<string, unknown> | null };
+  } finally {
+    globalThis.fetch = fetchOriginal;
+    if (claveOriginal === undefined) delete process.env.OPENAI_API_KEY;
+    else process.env.OPENAI_API_KEY = claveOriginal;
+  }
+}
+
+test("streaming: pide stream:true, avisa el texto y devuelve el mismo cuerpo que sin streaming", async () => {
+  const json = JSON.stringify({ respuesta: "Vas bien este mes.", acciones: [] });
+  const response = respuestaDeOpenAI(json);
+  const deltas: string[] = [];
+
+  const { resultado, enviado } = await conStreaming(() => sse(json, response), {
+    alTexto: (d) => deltas.push(d),
+  });
+  const sinStream = await conFetchFalso(() => ok(response));
+
+  assert.equal(enviado?.stream, true);
+  assert.equal(deltas.join(""), "Vas bien este mes.");
+  assert.equal(resultado?.estado, "respondido");
+  // Lo único que cambia entre las dos corridas es el reloj.
+  const sinReloj = (r: unknown) => {
+    const copia = structuredClone(r) as { cuerpo: { metadata: Record<string, unknown> } };
+    delete copia.cuerpo.metadata.modelo_ms;
+    return copia;
+  };
+  assert.deepEqual(sinReloj(resultado), sinReloj(sinStream.resultado));
+  assert.equal(sinStream.enviado?.stream, undefined);
+});
+
+test("streaming: sin alTexto la llamada es la de siempre (no manda stream)", async () => {
+  const response = respuestaDeOpenAI(JSON.stringify({ respuesta: "ok", acciones: [] }));
+  const { enviado } = await conFetchFalso(() => ok(response));
+  assert.equal("stream" in (enviado ?? {}), false);
+});
+
+test("streaming: un stream cortado antes del final cae a n8n (null), avisando que se reinicie", async () => {
+  let reinicios = 0;
+  const cortado = new Response('event: x\ndata: {"type":"response.output_text.delta","delta":"{\\"respuesta\\":\\"ho"}\n\n', {
+    status: 200,
+  });
+  const { resultado } = await conStreaming(() => cortado, { alTexto: () => {}, alReiniciar: () => reinicios++ });
+  assert.equal(resultado, null);
+  assert.equal(reinicios, 1);
+});

@@ -82,7 +82,7 @@ function aprobacionDeEOS(texto: string): string | null {
   return enlace?.[0] ?? null;
 }
 
-function renderizarTextoEnLinea(texto: string) {
+export function renderizarTextoEnLinea(texto: string) {
   const partes = texto.split(/(\*\*[^*]+\*\*|`[^`]+`|https?:\/\/[^\s]+)/g);
 
   return partes.map((parte, index) => {
