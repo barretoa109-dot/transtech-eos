@@ -28,20 +28,45 @@ h1{position:absolute;left:0;right:0;text-align:center;font-size:132px;line-heigh
 .brand .neo{font-size:70px;letter-spacing:-3px;line-height:1;padding-bottom:10px}
 .ej{position:absolute;right:72px;bottom:-34px;font-size:16px;color:#1e3a8a}
 .ej2{margin-left:auto;font-size:15px;color:#94a3b8}
+
+/* pantalla de la app de EOS (colores de app/eos/chat/eosApp.css) */
+.app{width:880px;background:#fff;border-radius:36px;overflow:hidden;box-shadow:0 40px 80px rgba(7,18,38,.45);color:#07132a;font-family:Inter,sans-serif}
+.ap-top{display:flex;align-items:center;gap:12px;padding:18px 28px;border-bottom:1px solid #e5e7eb;background:#f9f9fb}
+.ap-top img{width:42px;height:42px}
+.ap-top .neo{font-size:34px;letter-spacing:-1.4px;line-height:1;padding-bottom:4px;color:#07132a}
+.ap-body{padding:20px 30px 6px;display:flex;flex-direction:column;gap:16px}
+.u{align-self:flex-end;background:#e9f0fb;border-radius:22px 22px 6px 22px;padding:12px 20px;font-size:23px;line-height:1.45;max-width:75%}
+.a{display:flex;flex-direction:column;gap:10px}
+.an{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:800;letter-spacing:.3px;color:#113f8c}
+.an img{width:26px;height:26px}
+.at{font-size:22.5px;line-height:1.5}
+.at b{font-weight:700}
+.bud{border:1px solid #dbe7f7;background:#f8fbff;border-radius:16px;padding:12px 16px}
+.bl{display:flex;justify-content:space-between;font-size:17px;color:#616978;margin-bottom:8px}
+.bl b{color:#0c7d62;font-weight:800}
+.bar{height:10px;border-radius:99px;background:#e5e7eb;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#1656bd,#0c7d62)}
+.comp{margin:14px 22px 20px;border:1px solid #e5e7eb;border-radius:26px;padding:12px 12px 12px 22px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 6px 20px rgba(17,24,39,.06);font-size:20px;color:#8b96a8}
+.comp i{width:42px;height:42px;border-radius:50%;background:#1656bd;color:#fff;font-style:normal;font-weight:800;display:grid;place-items:center;font-size:22px}
 </style></head><body>
 <section class="f" id="e1" style="height:1440px">
 <div class="glow-red" style="top:210px"></div>
 <h1 style="top:90px">¿Tenés estrés<br>financiero?</h1>
 <div class="chip" style="left:70px;top:390px;transform:rotate(-7deg)">No llego a fin de mes 😩</div><div class="chip" style="left:520px;top:375px;transform:rotate(4deg)">¿En qué se me fue la plata?</div><div class="chip" style="left:140px;top:490px;transform:rotate(-3deg)">Vence la tarjeta 💳</div><div class="chip" style="left:600px;top:485px;transform:rotate(6deg)">Gastos hormiga ☕</div><div class="chip" style="left:330px;top:590px;transform:rotate(-5deg)">Deudas que no cierran</div>
-<div class="calm" style="top:682px">Respirá. <span class="neo-i">eos</span> ordena tus finanzas.</div>
-<div class="cardwrap" style="top:772px"><div class="card">
-  <div class="ch"><img src="logo-eos.svg"><div><b class="neo-s">eos</b><small>en línea</small></div><span class="ej2">Pantalla de ejemplo</span></div>
-  <div class="cm">
-    <div class="m me">¿Cómo vengo con mi plata este mes?</div>
-    <div class="m eos">Gastaste <b>Gs. 3.850.000</b> de los <b>Gs. 4.500.000</b> que cobraste. Vas bien 👍</div>
-    <div class="m eos">💡 En delivery van <b>Gs. 640.000</b>. Si lo bajás a la mitad, ahorrás <b>Gs. 320.000</b>.</div>
-    <div class="m eos">⏰ Tu tarjeta vence el viernes: <b>Gs. 1.200.000</b>. Te aviso el jueves.</div>
+<div class="calm" style="top:684px">Respirá. <span class="neo-i">eos</span> ordena tus finanzas.</div>
+<div class="cardwrap" style="top:766px"><div class="app">
+  <div class="ap-top"><img src="logo-eos.svg"><span class="neo">eos</span><span class="ej2">Pantalla de ejemplo</span></div>
+  <div class="ap-body">
+    <div class="u">¿Cómo vengo con mi plata este mes?</div>
+    <div class="a">
+      <div class="an"><img src="logo-eos.svg">eos</div>
+      <div class="at">Gastaste <b>Gs. 3.850.000</b> de los <b>Gs. 4.500.000</b> que cobraste. Vas bien 👍</div>
+      <div class="bud"><div class="bl"><span>Presupuesto del mes</span><b>86%</b></div><div class="bar"><i style="width:86%"></i></div></div>
+      <div class="at">💡 En delivery van <b>Gs. 640.000</b>. Bajándolo a la mitad, ahorrás <b>Gs. 320.000</b>.</div>
+      <div class="at">⏰ Tu tarjeta vence el viernes: <b>Gs. 1.200.000</b>.</div>
+    </div>
   </div>
+  <div class="comp"><span>Escribile a eos…</span><i>↑</i></div>
 </div></div>
 <div style="position:absolute;left:0;right:0;bottom:52px"><div class="foot"><img class="badge" src="app-store-badge.svg" alt="Download on the App Store"><div class="web">www.transtech.com.py</div>
 <div class="brand"><img src="logo-eos.svg"><span class="neo">eos</span></div></div></div>
@@ -50,17 +75,22 @@ h1{position:absolute;left:0;right:0;text-align:center;font-size:132px;line-heigh
 <div class="glow-red" style="top:410px"></div>
 <h1 style="top:290px">¿Tenés estrés<br>financiero?</h1>
 <div class="chip" style="left:70px;top:650px;transform:rotate(-7deg)">No llego a fin de mes 😩</div><div class="chip" style="left:520px;top:635px;transform:rotate(4deg)">¿En qué se me fue la plata?</div><div class="chip" style="left:140px;top:750px;transform:rotate(-3deg)">Vence la tarjeta 💳</div><div class="chip" style="left:600px;top:745px;transform:rotate(6deg)">Gastos hormiga ☕</div><div class="chip" style="left:330px;top:850px;transform:rotate(-5deg)">Deudas que no cierran</div>
-<div class="calm" style="top:1000px">Respirá. <span class="neo-i">eos</span> ordena tus finanzas.</div>
-<div class="cardwrap" style="top:1092px"><div class="card">
-  <div class="ch"><img src="logo-eos.svg"><div><b class="neo-s">eos</b><small>en línea</small></div><span class="ej2">Pantalla de ejemplo</span></div>
-  <div class="cm">
-    <div class="m me">¿Cómo vengo con mi plata este mes?</div>
-    <div class="m eos">Gastaste <b>Gs. 3.850.000</b> de los <b>Gs. 4.500.000</b> que cobraste. Vas bien 👍</div>
-    <div class="m eos">💡 En delivery van <b>Gs. 640.000</b>. Si lo bajás a la mitad, ahorrás <b>Gs. 320.000</b>.</div>
-    <div class="m eos">⏰ Tu tarjeta vence el viernes: <b>Gs. 1.200.000</b>. Te aviso el jueves.</div>
+<div class="calm" style="top:968px">Respirá. <span class="neo-i">eos</span> ordena tus finanzas.</div>
+<div class="cardwrap" style="top:1050px"><div class="app">
+  <div class="ap-top"><img src="logo-eos.svg"><span class="neo">eos</span><span class="ej2">Pantalla de ejemplo</span></div>
+  <div class="ap-body">
+    <div class="u">¿Cómo vengo con mi plata este mes?</div>
+    <div class="a">
+      <div class="an"><img src="logo-eos.svg">eos</div>
+      <div class="at">Gastaste <b>Gs. 3.850.000</b> de los <b>Gs. 4.500.000</b> que cobraste. Vas bien 👍</div>
+      <div class="bud"><div class="bl"><span>Presupuesto del mes</span><b>86%</b></div><div class="bar"><i style="width:86%"></i></div></div>
+      <div class="at">💡 En delivery van <b>Gs. 640.000</b>. Bajándolo a la mitad, ahorrás <b>Gs. 320.000</b>.</div>
+      <div class="at">⏰ Tu tarjeta vence el viernes: <b>Gs. 1.200.000</b>.</div>
+    </div>
   </div>
+  <div class="comp"><span>Escribile a eos…</span><i>↑</i></div>
 </div></div>
-<div style="position:absolute;left:0;right:0;bottom:262px"><div class="foot"><img class="badge" src="app-store-badge.svg" alt="Download on the App Store"><div class="web">www.transtech.com.py</div>
+<div style="position:absolute;left:0;right:0;bottom:240px"><div class="foot"><img class="badge" src="app-store-badge.svg" alt="Download on the App Store"><div class="web">www.transtech.com.py</div>
 <div class="brand"><img src="logo-eos.svg"><span class="neo">eos</span></div></div></div>
 </section>
 </body></html>
