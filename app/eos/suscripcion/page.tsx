@@ -10,6 +10,7 @@ import "../chat/eosApp.css";
 import {
   administrarSuscripcion,
   comprar,
+  registroDeCompra,
   opcionesDeCompra,
   restaurarCompras,
   usePuedeComprarEnLaTienda,
@@ -71,6 +72,7 @@ export default function SuscripcionPage() {
   const [periodicidad, setPeriodicidad] = useState<Periodicidad>("mensual");
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
+  const [detalle, setDetalle] = useState<string | null>(null);
   const [sinSesion, setSinSesion] = useState(false);
   const [sinEstado, setSinEstado] = useState(false);
   const esperando = useRef(false);
@@ -128,7 +130,19 @@ export default function SuscripcionPage() {
   async function alComprar(opcion: OpcionDeCompra) {
     setOcupado(opcion.productId);
     setAviso(null);
+    setDetalle(null);
+    // La compra no se corta (la persona puede estar en la hoja de Apple), pero
+    // si la hoja no aparece, la pantalla no se queda muda en «Abriendo…».
+    const reloj = setTimeout(() => {
+      setAviso(
+        "Apple todavía no respondió. Si ves la ventana de Apple, seguí ahí. Si no aparece, cerrá la app del todo, abrila y probá de nuevo.",
+      );
+      setDetalle(registroDeCompra());
+    }, 25_000);
     const r = await comprar(opcion);
+    clearTimeout(reloj);
+    setAviso(null);
+    setDetalle(null);
     setOcupado(null);
     if (r.ok) await esperarConfirmacion();
     else if (!r.cancelada) setAviso("No se pudo completar la compra. No se te cobró nada; probá de nuevo.");
@@ -151,9 +165,6 @@ export default function SuscripcionPage() {
     return (
       <Marco>
         <p className="prose">Esta pantalla es de la app de EOS para iPhone.</p>
-        <Link className="reco-btn" href="/eos/chat" style={{ display: "inline-flex", marginTop: 12 }}>
-          Volver a EOS
-        </Link>
       </Marco>
     );
   }
@@ -174,9 +185,6 @@ export default function SuscripcionPage() {
     return (
       <Marco>
         <p className="prose">Ahora no se pueden mostrar los planes. Probá de nuevo en un rato.</p>
-        <Link className="reco-btn" href="/eos/chat" style={{ display: "inline-flex", marginTop: 12 }}>
-          Volver a EOS
-        </Link>
       </Marco>
     );
   }
@@ -194,9 +202,6 @@ export default function SuscripcionPage() {
     return (
       <Marco>
         <p className="prose">Tu plan ya está activo en esta cuenta. No tenés que pagar nada más para usarlo en el iPhone.</p>
-        <Link className="reco-btn" href="/eos/chat" style={{ display: "inline-flex", marginTop: 12 }}>
-          Volver a EOS
-        </Link>
       </Marco>
     );
   }
@@ -279,9 +284,15 @@ export default function SuscripcionPage() {
       )}
 
       {aviso && (
-        <p className="prose" role="status" style={{ marginTop: 12, fontWeight: 600 }}>
+        <p className="prose onb-aviso-fijo" role="status">
           {aviso}
         </p>
+      )}
+      {detalle && (
+        <details className="prose" style={{ marginTop: 12, fontSize: 12 }}>
+          <summary>Detalle técnico</summary>
+          <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{detalle}</pre>
+        </details>
       )}
 
       <button
@@ -310,12 +321,16 @@ export default function SuscripcionPage() {
 function Marco({ children }: { children: React.ReactNode }) {
   return (
     <div className="eos-app" data-eos-theme="light">
-      <main className="onb-pantalla">
+      <main className="onb-pantalla con-scroll">
         <div className="onb-marca">
           <Image src="/transtech-logo.png" alt="TransTech" width={28} height={28} />
           <span>EOS</span>
         </div>
         <div style={{ maxWidth: 460, width: "100%", margin: "0 auto" }}>
+          {/* El iPhone no tiene botón de volver: sin esto no había salida de esta pantalla. */}
+          <Link className="reco-btn" href="/eos/chat" style={{ display: "inline-flex", padding: "10px 14px" }}>
+            ← Volver
+          </Link>
           <h1 style={{ fontSize: 22, margin: "8px 0 16px" }}>Planes de EOS</h1>
           {children}
         </div>

@@ -3841,6 +3841,36 @@
   padding: 32px 16px 48px;
   background: var(--bg-sidebar);
 }
+/*
+ * Variante para contenido más alto que la pantalla (los planes en el iPhone).
+ * `.eos-app` mide la pantalla justa y no tiene scroll: sin esto, el contenido
+ * se centraba y quedaba cortado arriba y abajo, sin forma de moverlo.
+ */
+.eos-app .onb-pantalla.con-scroll {
+  height: 100dvh;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  justify-content: flex-start;
+  padding-top: calc(20px + env(safe-area-inset-top));
+  padding-bottom: calc(32px + env(safe-area-inset-bottom));
+}
+.eos-app .onb-pantalla.con-scroll > * {
+  flex-shrink: 0;
+}
+/* El aviso del pago se ve siempre, aunque la persona haya tocado un plan de más arriba. */
+.eos-app .onb-aviso-fijo {
+  position: sticky;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  z-index: 2;
+  margin-top: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: 0 8px 24px var(--sombra);
+  font-weight: 600;
+}
 .eos-app .onb-pantalla > .card {
   width: 100%;
   max-width: 620px;

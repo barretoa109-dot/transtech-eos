@@ -93,12 +93,40 @@ export async function opcionesDeCompra(): Promise<OpcionDeCompra[]> {
   return paquetes.map((p) => ({ productId: p.product.identifier, precio: p.product.priceString, paquete: p }));
 }
 
+/** Lo último que dijo RevenueCat, para poder ver en el teléfono en qué paso quedó una compra. */
+const registro: string[] = [];
+let registrando = false;
+
+function anotarRegistro(m: Awaited<ReturnType<typeof conexion.lista>>) {
+  if (registrando) return;
+  registrando = true;
+  const anotar = (nivel: unknown, mensaje?: string) => {
+    // En iOS el puente entrega un solo objeto; el tipo promete dos argumentos.
+    const texto = mensaje ?? (nivel as { message?: string } | null)?.message;
+    if (!texto) return;
+    registro.push(`${new Date().toTimeString().slice(0, 8)} ${String(texto).slice(0, 220)}`);
+    if (registro.length > 12) registro.shift();
+  };
+  // Sin await: si el registro falla, la compra sigue igual.
+  try {
+    m.Purchases.setLogLevel({ level: m.LOG_LEVEL.DEBUG }).catch(() => {});
+    Promise.resolve(m.Purchases.setLogHandler(anotar)).catch(() => {});
+  } catch {
+    // Sin registro se compra igual.
+  }
+}
+
+export function registroDeCompra(): string {
+  return registro.join("\n") ||"Sin mensajes de RevenueCat.";
+}
+
 export type ResultadoCompra = { ok: true } | { ok: false; cancelada: boolean; mensaje: string };
 
 /** La persona confirma con Face ID en la hoja de Apple. Si la cierra, no pasa nada. */
 export async function comprar(opcion: OpcionDeCompra): Promise<ResultadoCompra> {
   try {
     const m = await conexion.lista();
+    anotarRegistro(m);
     await m.Purchases.purchasePackage({ aPackage: opcion.paquete as never });
     return { ok: true };
   } catch (error) {
