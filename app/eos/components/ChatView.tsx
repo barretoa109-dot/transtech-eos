@@ -457,7 +457,7 @@ export default function ChatView({
                     <span className="think-dot" />
                     EOS
                   </div>
-                  {vivo && (vivo.texto !== "" || vivo.pasos.length > 0) ? (
+                  {vivo?.activo ? (
                     <RespuestaEnVivo vivo={vivo} />
                   ) : (
                     <div className="typing">

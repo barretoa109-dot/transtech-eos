@@ -1,9 +1,9 @@
 # Respuesta en streaming del chat
 
 El chat puede mostrar la respuesta de EOS mientras se escribe, en vez de
-esperar a que termine: arriba «Pensando…» con brillo, debajo los pasos que de
-verdad pasaron, y el texto entrando con un fundido. Es la versión 2 de la
-maqueta (estilo Grok).
+esperar a que termine: arriba «Pensando…» con brillo y después el texto
+entrando con un fundido (estilo Grok). **No se muestran pasos intermedios**
+(el dueño los probó en producción el 03/12/2026 y no le gustaron).
 
 ## Cómo se prende
 
@@ -37,16 +37,17 @@ después la respuesta entera, igual que hoy.
 
 ## Los pasos
 
-Solo se emiten cuando pasaron de verdad: «Leyendo tu mensaje» (el servidor
-recibió el pedido), «Revisando los datos de tu negocio / tus datos personales»
-(se leyó el contexto), «Buscando información actual en la web» y «Ejecutando lo
-que pediste» (justo antes de correr las acciones). No se inventan pasos.
+El servidor sigue emitiendo eventos `paso` (mensaje recibido, contexto leído,
+búsqueda web, ejecución de acciones), pero la pantalla **no los dibuja**: solo
+le sirven para saber que el streaming está andando y mostrar «Pensando…» desde
+el primer momento (`EstadoEnVivo.activo`). Si algún día se quieren mostrar,
+solo falta dibujarlos en `RespuestaEnVivo`.
 
 ## `reiniciar`
 
 Se emite cuando el texto que se mostró no va a ser la respuesta: el modelo
 barato pidió una acción y el turno se rehace con otro, el modelo pidió buscar en
-la web, o el turno sigue en n8n. El cliente borra el texto y conserva los pasos.
+la web, o el turno sigue en n8n. El cliente borra el texto que se había mostrado.
 
 ## Pendiente de probar en producción
 

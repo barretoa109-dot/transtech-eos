@@ -264,8 +264,8 @@ function obtenerMensajeError(error: unknown): string {
 
 /** Lo que se ve mientras EOS contesta en streaming. Ver `RespuestaEnVivo`. */
 export type EstadoEnVivo = {
-  /** Las etapas que de verdad pasaron, en orden. */
-  pasos: string[];
+  /** Ya llegó algo del servidor: el streaming está andando y hay que mostrar «Pensando…». */
+  activo: boolean;
   /** El texto de la respuesta hasta ahora. */
   texto: string;
   /** El último pedazo que llegó (para darle el fundido de entrada). */
@@ -274,7 +274,7 @@ export type EstadoEnVivo = {
   pensoSeg: number | null;
 };
 
-export const VIVO_VACIO: EstadoEnVivo = { pasos: [], texto: "", ultimo: "", pensoSeg: null };
+export const VIVO_VACIO: EstadoEnVivo = { activo: false, texto: "", ultimo: "", pensoSeg: null };
 
 export function useChat({
   usuarioId,
@@ -305,20 +305,19 @@ export function useChat({
   const inicioDelTurno = useRef(0);
   const alEventoVivo = useCallback((evento: EventoVivo) => {
     setVivo((actual) => {
-      if (evento.tipo === "paso") {
-        return actual.pasos.includes(evento.texto) ? actual : { ...actual, pasos: [...actual.pasos, evento.texto] };
-      }
+      // Los pasos (`paso`) no se muestran; solo avisan que el streaming anda.
+      if (evento.tipo === "paso") return actual.activo ? actual : { ...actual, activo: true };
       if (evento.tipo === "texto") {
         const primero = actual.texto === "" && actual.pensoSeg === null;
         return {
           ...actual,
+          activo: true,
           texto: actual.texto + evento.delta,
           ultimo: evento.delta,
           pensoSeg: primero ? Math.max(1, Math.round((Date.now() - inicioDelTurno.current) / 1000)) : actual.pensoSeg,
         };
       }
-      // "reiniciar": el texto que se vio no va a ser la respuesta. Los pasos
-      // siguen: lo que ya se hizo, se hizo.
+      // "reiniciar": el texto que se vio no va a ser la respuesta.
       return { ...actual, texto: "", ultimo: "", pensoSeg: null };
     });
   }, []);
