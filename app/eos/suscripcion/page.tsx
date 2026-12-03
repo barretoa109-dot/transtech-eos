@@ -10,6 +10,7 @@ import "../chat/eosApp.css";
 import {
   administrarSuscripcion,
   comprar,
+  registroDeCompra,
   opcionesDeCompra,
   restaurarCompras,
   usePuedeComprarEnLaTienda,
@@ -71,6 +72,7 @@ export default function SuscripcionPage() {
   const [periodicidad, setPeriodicidad] = useState<Periodicidad>("mensual");
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
+  const [detalle, setDetalle] = useState<string | null>(null);
   const [sinSesion, setSinSesion] = useState(false);
   const [sinEstado, setSinEstado] = useState(false);
   const esperando = useRef(false);
@@ -128,7 +130,19 @@ export default function SuscripcionPage() {
   async function alComprar(opcion: OpcionDeCompra) {
     setOcupado(opcion.productId);
     setAviso(null);
+    setDetalle(null);
+    // La compra no se corta (la persona puede estar en la hoja de Apple), pero
+    // si la hoja no aparece, la pantalla no se queda muda en «Abriendo…».
+    const reloj = setTimeout(() => {
+      setAviso(
+        "Apple todavía no respondió. Si ves la ventana de Apple, seguí ahí. Si no aparece, cerrá la app del todo, abrila y probá de nuevo.",
+      );
+      setDetalle(registroDeCompra());
+    }, 25_000);
     const r = await comprar(opcion);
+    clearTimeout(reloj);
+    setAviso(null);
+    setDetalle(null);
     setOcupado(null);
     if (r.ok) await esperarConfirmacion();
     else if (!r.cancelada) setAviso("No se pudo completar la compra. No se te cobró nada; probá de nuevo.");
@@ -273,6 +287,12 @@ export default function SuscripcionPage() {
         <p className="prose onb-aviso-fijo" role="status">
           {aviso}
         </p>
+      )}
+      {detalle && (
+        <details className="prose" style={{ marginTop: 12, fontSize: 12 }}>
+          <summary>Detalle técnico</summary>
+          <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{detalle}</pre>
+        </details>
       )}
 
       <button
