@@ -64,6 +64,7 @@ import { POST as ingestDocument } from "@/app/api/documents/ingest/route";
 import { POST as analyzeDocument } from "@/app/api/documents/[id]/analyze/route";
 import { adminSinTipos } from "@/lib/supabase/sin-tipos";
 import { TIMEOUT_DOCUMENTO_MS, atiendeTypeScript, conversar } from "@/lib/gateway/conversar";
+import type { EventoVivo } from "@/lib/eos/stream-eventos";
 import { gatewayNucleoPorModulo, promptSistemaDeCuenta } from "@/lib/gateway/prompt-modulos";
 import { resumenDeRespuesta } from "@/lib/seguridad/registro";
 import { costoDelMensaje, normalizarTokens, tarifasDelModelo } from "@/lib/eos/costo-mensaje";
@@ -204,6 +205,13 @@ export type EntradaProcesamiento = {
    * buscando información actual…"). La web lo ve por la fase del pedido.
    */
   alBuscar?: () => void;
+  /**
+   * Streaming (`lib/eos/stream-eventos.ts`): avisa los pasos del trabajo y el
+   * texto de la respuesta a medida que sale. Es solo una vista previa: lo que
+   * devuelve esta función sigue siendo el resultado de verdad. Sin esto, no
+   * pasa nada distinto a lo de siempre.
+   */
+  alEvento?: (evento: EventoVivo) => void;
   /**
    * Desde qué espacio escribe la persona: "personal" o "negocio" (v259).
    *
@@ -1035,6 +1043,13 @@ export async function procesarMensajeEOS(
      * dos; hasta entonces, un campo que llega es mejor que dos que se pierden.
      */
     const contexto = await contextoPromise;
+    // Solo si de verdad se leyó el negocio: un paso que no pasó sería mentirle a la persona.
+    if (contexto !== null) {
+      entrada.alEvento?.({
+        tipo: "paso",
+        texto: espacio === "personal" ? "Revisando tus datos personales" : "Revisando los datos de tu negocio",
+      });
+    }
 
     /*
      * El encabezado se escribe solo si las cifras son de verdad de un espacio.
@@ -1398,8 +1413,12 @@ export async function procesarMensajeEOS(
               registrar: (tarea) => after(() => tarea.catch(() => {})),
             })
           : undefined,
+        alTexto: entrada.alEvento ? (delta) => entrada.alEvento?.({ tipo: "texto", delta }) : undefined,
+        alReiniciar: entrada.alEvento ? () => entrada.alEvento?.({ tipo: "reiniciar" }) : undefined,
+        alEjecutarAcciones: () => entrada.alEvento?.({ tipo: "paso", texto: "Ejecutando lo que pediste" }),
         alBuscar: () => {
           entrada.alBuscar?.();
+          entrada.alEvento?.({ tipo: "paso", texto: "Buscando información actual en la web" });
           // La web pregunta por la fase mientras espera (/api/eos/resultado).
           // Ya, no en after(): after() corre cuando la respuesta ya salió.
           void Promise.resolve(

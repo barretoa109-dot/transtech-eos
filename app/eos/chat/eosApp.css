@@ -1415,6 +1415,85 @@
   font-weight: 700;
 }
 
+/* Respuesta en streaming (RespuestaEnVivo.tsx) */
+.eos-app .envivo-cabeza {
+  min-height: 20px;
+  margin-bottom: 6px;
+}
+.eos-app .envivo-brillo {
+  font-size: 13.5px;
+  font-weight: 600;
+  background: linear-gradient(90deg, var(--muted) 0%, var(--muted) 35%, var(--ink) 50%, var(--muted) 65%, var(--muted) 100%);
+  background-size: 250% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: eosBrillo 1.6s linear infinite;
+}
+@keyframes eosBrillo {
+  from {
+    background-position: 120% 0;
+  }
+  to {
+    background-position: -120% 0;
+  }
+}
+.eos-app .envivo-penso {
+  font-size: 13px;
+  color: var(--muted);
+}
+.eos-app .envivo-pasos {
+  list-style: none;
+  margin: 0 0 10px;
+  padding: 0 0 0 10px;
+  border-left: 2px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+.eos-app .envivo-pasos li {
+  animation: eosAparece 0.4s ease-out both;
+}
+.eos-app .envivo-pasos li::before {
+  content: "\2713  ";
+  color: var(--green);
+  font-weight: 700;
+}
+.eos-app .envivo-nuevo {
+  animation: eosFundido 0.6s ease-out both;
+}
+@keyframes eosAparece {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes eosFundido {
+  from {
+    opacity: 0;
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    filter: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .eos-app .envivo-brillo,
+  .eos-app .envivo-pasos li,
+  .eos-app .envivo-nuevo {
+    animation: none;
+  }
+  .eos-app .envivo-brillo {
+    color: var(--muted);
+    background: none;
+  }
+}
+
 .eos-app .typing {
   display: flex;
   gap: 4px;

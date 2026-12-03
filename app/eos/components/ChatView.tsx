@@ -10,6 +10,8 @@ import { debeEnviarConEnter } from "@/lib/eos/composer";
 import { fusionarDictado } from "@/lib/eos/dictado";
 import type { Cita } from "@/lib/eos/cita";
 import { useDictado, type Dictado } from "./useDictado";
+import RespuestaEnVivo from "./RespuestaEnVivo";
+import type { EstadoEnVivo } from "../hooks/useChat";
 import { compartirRecibidoNativo, estaEnAppNativa } from "@/lib/app-nativa/cliente";
 import { archivoDesdeCompartido } from "@/lib/app-nativa/compartido";
 import { activarPushNativo, escucharToquesDePush } from "@/lib/push/cliente";
@@ -182,6 +184,8 @@ type ChatViewProps = {
   cargando: boolean;
   /** "buscando_web" mientras el servidor investiga en la web. */
   fase?: string | null;
+  /** La respuesta mientras se escribe (streaming). Sin eso, los puntitos de siempre. */
+  vivo?: EstadoEnVivo;
   archivosAdjuntos: ArchivoAdjunto[];
   chatRef: React.RefObject<HTMLDivElement | null>;
   onMensajeChange: (value: string) => void;
@@ -208,6 +212,7 @@ export default function ChatView({
   mensaje,
   cargando,
   fase = null,
+  vivo,
   archivosAdjuntos,
   chatRef,
   onMensajeChange,
@@ -452,11 +457,15 @@ export default function ChatView({
                     <span className="think-dot" />
                     EOS
                   </div>
-                  <div className="typing">
-                    <span />
-                    <span />
-                    <span />
-                  </div>
+                  {vivo && (vivo.texto !== "" || vivo.pasos.length > 0) ? (
+                    <RespuestaEnVivo vivo={vivo} />
+                  ) : (
+                    <div className="typing">
+                      <span />
+                      <span />
+                      <span />
+                    </div>
+                  )}
                   {fase === "buscando_web" && (
                     <p className="estado-busqueda" role="status" aria-live="polite">
                       Estoy buscando información actual…

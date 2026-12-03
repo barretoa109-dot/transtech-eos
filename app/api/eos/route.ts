@@ -10,6 +10,7 @@ import {
 import { anotarLlegada, guardarRespuesta } from "@/lib/eos/respuestas-guardadas";
 import { espacioDelPedido } from "@/lib/eos/espacio";
 import { esAppNativa } from "@/lib/app-nativa/plataforma";
+import { codificarEvento, type EventoDelCable, type EventoVivo } from "@/lib/eos/stream-eventos";
 
 /*
  * Explícito, y no el valor por defecto de la plataforma: la app espera una
@@ -154,66 +155,166 @@ export async function POST(req: Request) {
     );
   }
 
-  let resultado: Awaited<ReturnType<typeof procesarMensajeEOS>>;
-  try {
-    resultado = await procesarMensajeEOS(user.id, {
-      mensaje,
-      archivos,
-      conversacionId: textoSeguro(body.conversacion_id, 120),
-      historial: body.historial,
-      origen: textoSeguro(body.origen, 50) || "eos-web",
-      nuevoChat: body.nuevo_chat === true,
-      cita: body.cita,
-      requestId: body.request_id,
-      nombreFallback,
-      requestOrigin: new URL(req.url).origin,
-      appNativa: esAppNativa(req.headers.get("user-agent")),
-      /*
-       * Desde qué espacio escribe: lo que decide si este mensaje lleva la
-       * plata del negocio o la de la persona (v259).
-       *
-       * Lo manda el cliente porque es él quien lo sabe: la sesión no lo dice
-       * y leerlo de la conversación costaría un viaje más a la base antes de
-       * poder pedir el contexto, justo en el camino crítico del chat. Un
-       * cliente viejo no lo manda, y entonces queda null — el contexto sale
-       * mezclado, como hasta la v258, que es lo que ese cliente espera.
-       *
-       * No abre nada: todo lo que se lee sigue filtrado por `usuario_id`, y
-       * lo único que elige este campo es cuál de los dos lados de la plata de
-       * esa misma persona viaja en el prompt.
-       */
-      espacio: espacioDelPedido(body.ambito),
-    });
-  } catch (error) {
-    // Sin esto la fila quedaba "en proceso" y la app esperaba minutos por nada.
-    console.error("EOS: el procesamiento del mensaje falló:", error);
-    resultado = {
-      status: 500,
-      body: {
-        respuesta:
-          "EOS recibió tu mensaje, pero tuvo un problema procesándolo. Probá de nuevo en unos segundos.",
-      },
-    };
-  }
+  /*
+   * Procesar el mensaje y dejar la respuesta en el buzón. Es lo mismo con y sin
+   * streaming: la diferencia es solo si alguien escucha mientras tanto.
+   */
+  const trabajar = async (alEvento?: (evento: EventoVivo) => void) => {
+    let resultado: Awaited<ReturnType<typeof procesarMensajeEOS>>;
+    try {
+      resultado = await procesarMensajeEOS(user.id, {
+        mensaje,
+        archivos,
+        conversacionId: textoSeguro(body.conversacion_id, 120),
+        historial: body.historial,
+        origen: textoSeguro(body.origen, 50) || "eos-web",
+        nuevoChat: body.nuevo_chat === true,
+        cita: body.cita,
+        requestId: body.request_id,
+        nombreFallback,
+        requestOrigin: new URL(req.url).origin,
+        appNativa: esAppNativa(req.headers.get("user-agent")),
+        /*
+         * Desde qué espacio escribe: lo que decide si este mensaje lleva la
+         * plata del negocio o la de la persona (v259).
+         *
+         * Lo manda el cliente porque es él quien lo sabe: la sesión no lo dice
+         * y leerlo de la conversación costaría un viaje más a la base antes de
+         * poder pedir el contexto, justo en el camino crítico del chat. Un
+         * cliente viejo no lo manda, y entonces queda null — el contexto sale
+         * mezclado, como hasta la v258, que es lo que ese cliente espera.
+         *
+         * No abre nada: todo lo que se lee sigue filtrado por `usuario_id`, y
+         * lo único que elige este campo es cuál de los dos lados de la plata de
+         * esa misma persona viaja en el prompt.
+         */
+        espacio: espacioDelPedido(body.ambito),
+        alEvento,
+      });
+    } catch (error) {
+      // Sin esto la fila quedaba "en proceso" y la app esperaba minutos por nada.
+      console.error("EOS: el procesamiento del mensaje falló:", error);
+      resultado = {
+        status: 500,
+        body: {
+          respuesta:
+            "EOS recibió tu mensaje, pero tuvo un problema procesándolo. Probá de nuevo en unos segundos.",
+        },
+      };
+    }
+
+    /*
+     * Al buzón ANTES de responder (v196). Si el teléfono ya cortó la conexión,
+     * esta es la única copia de la respuesta: la app la va a pedir a
+     * `/api/eos/resultado` en vez de mostrar "no pude conectarme".
+     *
+     * Menos un "ese pedido ya está en curso / ya se procesó": pisaría la
+     * respuesta de verdad del mismo `request_id`.
+     */
+    const code = (resultado.body as { code?: unknown }).code;
+    const esRepeticion =
+      code === "EOS_MESSAGE_REQUEST_IN_PROGRESS" || code === "EOS_MESSAGE_REQUEST_ALREADY_CONSUMED";
+
+    if (!esRepeticion) {
+      await guardarRespuesta(user.id, body.request_id, resultado.status, resultado.body);
+    }
+
+    return resultado;
+  };
 
   /*
-   * Al buzón ANTES de responder (v196). Si el teléfono ya cortó la conexión,
-   * esta es la única copia de la respuesta: la app la va a pedir a
-   * `/api/eos/resultado` en vez de mostrar "no pude conectarme".
+   * Streaming (opt-in en los dos lados): el servidor tiene que tener
+   * `EOS_STREAMING=1` Y el cliente tiene que pedirlo con `stream: true`. Un
+   * cliente viejo, o el servidor sin la bandera, siguen con el JSON de siempre.
    *
-   * Menos un "ese pedido ya está en curso / ya se procesó": pisaría la
-   * respuesta de verdad del mismo `request_id`.
+   * El cuerpo final y el buzón son EXACTAMENTE los de siempre (`trabajar`);
+   * el stream solo agrega la vista previa de lo que va saliendo. Si el
+   * teléfono corta la conexión, el trabajo sigue y la app recupera la
+   * respuesta del buzón como antes.
    */
-  const code = (resultado.body as { code?: unknown }).code;
-  const esRepeticion =
-    code === "EOS_MESSAGE_REQUEST_IN_PROGRESS" || code === "EOS_MESSAGE_REQUEST_ALREADY_CONSUMED";
-
-  if (!esRepeticion) {
-    await guardarRespuesta(user.id, body.request_id, resultado.status, resultado.body);
+  if (body.stream === true && process.env.EOS_STREAMING === "1") {
+    return respuestaEnStreaming(trabajar);
   }
+
+  const resultado = await trabajar();
 
   return Response.json(resultado.body, {
     status: resultado.status,
     headers: noStoreHeaders(),
+  });
+}
+
+/**
+ * La respuesta como `text/event-stream`. Ver `lib/eos/stream-eventos.ts` para
+ * el formato; el último evento (`final`) trae lo mismo que el JSON de siempre.
+ */
+function respuestaEnStreaming(
+  trabajar: (alEvento: (evento: EventoVivo) => void) => Promise<{ status: number; body: unknown }>,
+): Response {
+  const codificador = new TextEncoder();
+  let abierto = true;
+  let latido: ReturnType<typeof setInterval> | undefined;
+
+  const stream = new ReadableStream<Uint8Array>({
+    async start(controlador) {
+      // Si la persona cerró la pestaña, escribir falla: el trabajo sigue igual
+      // (la respuesta ya va al buzón) y los avisos se descartan en silencio.
+      const enviar = (evento: EventoDelCable) => {
+        if (!abierto) return;
+        try {
+          controlador.enqueue(codificador.encode(codificarEvento(evento)));
+        } catch {
+          abierto = false;
+        }
+      };
+
+      // Un comentario SSE cada 15 s: que ningún intermediario cierre la
+      // conexión por quieta mientras n8n o una acción tardan.
+      latido = setInterval(() => {
+        if (!abierto) return;
+        try {
+          controlador.enqueue(codificador.encode(": ping\n\n"));
+        } catch {
+          abierto = false;
+        }
+      }, 15_000);
+
+      enviar({ tipo: "paso", texto: "Leyendo tu mensaje" });
+
+      try {
+        const resultado = await trabajar(enviar);
+        enviar({ tipo: "final", status: resultado.status, body: resultado.body });
+      } catch (error) {
+        console.error("EOS: el stream falló:", error);
+        enviar({
+          tipo: "final",
+          status: 500,
+          body: { respuesta: "EOS recibió tu mensaje, pero tuvo un problema procesándolo. Probá de nuevo en unos segundos." },
+        });
+      } finally {
+        if (latido) clearInterval(latido);
+        if (abierto) {
+          try {
+            controlador.close();
+          } catch {
+            // Ya cerrado por el cliente.
+          }
+        }
+      }
+    },
+    cancel() {
+      abierto = false;
+      if (latido) clearInterval(latido);
+    },
+  });
+
+  return new Response(stream, {
+    headers: {
+      "Content-Type": "text/event-stream; charset=utf-8",
+      // `no-transform`: que ninguna capa comprima o junte los pedazos.
+      "Cache-Control": "private, no-store, no-transform, max-age=0",
+      "X-Accel-Buffering": "no",
+      Vary: "Cookie",
+    },
   });
 }

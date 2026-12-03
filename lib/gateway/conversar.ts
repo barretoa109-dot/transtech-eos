@@ -38,6 +38,7 @@
  */
 
 import { esCaidaDeIA } from "../eos/en-espera.ts";
+import { leerStreamDeOpenAI } from "../eos/stream-respuesta.ts";
 import { EntradaInvalida, prepararEntrada } from "./entrada.ts";
 import { armarPrompt, type Prompt } from "./prompt.ts";
 import { SIN_INTERPRETAR, SIN_RESPUESTA, prepararRespuesta, type RespuestaGateway } from "./respuesta.ts";
@@ -178,6 +179,13 @@ async function preguntarAlModelo(
   contenido: Prompt["contenido"],
   timeoutMs: number = TIMEOUT_MS,
   promptSistema: string = PROMPT_SISTEMA,
+  /**
+   * Con esto la llamada va con `stream: true` y avisa del texto de
+   * `"respuesta"` a medida que el modelo lo escribe. Devuelve lo mismo que sin
+   * streaming (el `response` completo), así que nada de lo de abajo cambia.
+   * Sin esto, la llamada es la de siempre.
+   */
+  alTexto?: (delta: string) => void,
 ): Promise<Llamada> {
   const controlador = new AbortController();
   const reloj = setTimeout(() => controlador.abort(), timeoutMs);
@@ -197,6 +205,7 @@ async function preguntarAlModelo(
           { role: "system", content: [{ type: "input_text", text: promptSistema }] },
           { role: "user", content: contenido },
         ],
+        ...(alTexto ? { stream: true } : {}),
       }),
       signal: controlador.signal,
       cache: "no-store",
@@ -212,6 +221,14 @@ async function preguntarAlModelo(
       if (modelo === MODELO) console.error("Gateway TS: OpenAI respondió", respuesta.status);
       else console.error("Gateway TS: el modelo simple respondió", respuesta.status);
       return { ok: false, motivo: "http", status: respuesta.status };
+    }
+
+    if (alTexto) {
+      if (!respuesta.body) return { ok: false, motivo: "red" };
+      const leido = await leerStreamDeOpenAI(respuesta.body, alTexto);
+      // Un stream que termina mal se trata como cualquier otro fallo de red:
+      // quien llama ya sabe qué hacer (reintentar con otro modelo o delegar).
+      return leido.ok ? { ok: true, ai: leido.ai } : { ok: false, motivo: "red" };
     }
 
     return { ok: true, ai: await respuesta.json() };
@@ -299,6 +316,19 @@ export async function conversar(
      * propia bandera: ver `docs/arquitectura-multiagente-2026-11-06.md`.
      */
     promptSistema?: string;
+    /**
+     * Streaming (`lib/eos/stream-respuesta.ts`): el texto de la respuesta a
+     * medida que el modelo lo escribe. Es una VISTA PREVIA: lo que vale es el
+     * `cuerpo` que devuelve esta función. Sin esto no se hace streaming.
+     */
+    alTexto?: (delta: string) => void;
+    /**
+     * Lo que se fue mostrando ya no va a ser la respuesta: el turno se rehace
+     * con otro modelo, el modelo pidió buscar en la web, o sigue en n8n.
+     */
+    alReiniciar?: () => void;
+    /** Se llama justo antes de ejecutar las acciones (el worker). */
+    alEjecutarAcciones?: () => void;
   } = {},
 ): Promise<Resultado | null> {
   const clave = process.env.OPENAI_API_KEY;
@@ -338,11 +368,14 @@ export async function conversar(
   let enrutado: Enrutado | null = null;
 
   if (barato) {
-    const intento = await preguntarAlModelo(clave, barato, contenido, opciones.timeoutMs, promptSistema);
+    const intento = await preguntarAlModelo(clave, barato, contenido, opciones.timeoutMs, promptSistema, opciones.alTexto);
 
     // Un timeout ya gastó los 20 s: preguntar otra vez dejaría a la persona
     // esperando el doble. n8n, como cualquier otro timeout de acá.
-    if (!intento.ok && intento.motivo === "timeout") return null;
+    if (!intento.ok && intento.motivo === "timeout") {
+      opciones.alReiniciar?.();
+      return null;
+    }
 
     const propuesta = intento.ok ? prepararRespuesta(entrada, intento.ai) : null;
     if (propuesta && sirveRespuestaSimple(propuesta)) {
@@ -353,6 +386,7 @@ export async function conversar(
       // Un nombre de modelo mal escrito cae acá en cada turno simple: cuesta
       // una llamada fallida y rápida, y la persona no se entera.
       enrutado = propuesta ? "volvio_por_accion" : "volvio_por_error";
+      opciones.alReiniciar?.();
       console.info("Gateway TS: el modelo simple no alcanzó, vuelve al de siempre:", enrutado);
     }
   }
@@ -367,8 +401,11 @@ export async function conversar(
    */
   const principal = opciones.principal?.trim() || MODELO;
   if (!cuerpo && principal !== MODELO) {
-    const intento = await preguntarAlModelo(clave, principal, contenido, opciones.timeoutMs, promptSistema);
-    if (!intento.ok && intento.motivo === "timeout") return null;
+    const intento = await preguntarAlModelo(clave, principal, contenido, opciones.timeoutMs, promptSistema, opciones.alTexto);
+    if (!intento.ok && intento.motivo === "timeout") {
+      opciones.alReiniciar?.();
+      return null;
+    }
 
     const propuesta = intento.ok ? prepararRespuesta(entrada, intento.ai) : null;
     if (propuesta && propuesta.respuesta !== SIN_INTERPRETAR && propuesta.respuesta !== SIN_RESPUESTA) {
@@ -377,16 +414,18 @@ export async function conversar(
       enrutado = enrutado ?? "principal";
     } else {
       enrutado = "principal_volvio";
+      opciones.alReiniciar?.();
       console.info("Gateway TS: el modelo principal no contestó algo legible, vuelve al completo.");
     }
   }
 
   if (!cuerpo) {
-    const llamada = await preguntarAlModelo(clave, MODELO, contenido, opciones.timeoutMs, promptSistema);
+    const llamada = await preguntarAlModelo(clave, MODELO, contenido, opciones.timeoutMs, promptSistema, opciones.alTexto);
     if (!llamada.ok) {
       if (esCaidaDeIA(llamada)) {
         opciones.alFallarIA?.(llamada.status ? `${llamada.motivo}_${llamada.status}` : llamada.motivo);
       }
+      opciones.alReiniciar?.();
       return null;
     }
     cuerpo = prepararRespuesta(entrada, llamada.ai);
@@ -404,6 +443,8 @@ export async function conversar(
   // Buscar en la web, si el modelo lo pidió: una vez, con el mismo modelo
   // para la síntesis, y sin que la síntesis pueda mandar acciones.
   if (pidioBusqueda(cuerpo)) {
+    // Lo que se vio hasta acá era el aviso de que iba a buscar, no la respuesta.
+    opciones.alReiniciar?.();
     const modeloSintesis = modelo;
     await resolverBusqueda(cuerpo, contenido, {
       buscar: opciones.buscar,
@@ -424,6 +465,7 @@ export async function conversar(
   // ------------------------------------------------------------------
 
   if (!accionesEnTypeScript()) {
+    opciones.alReiniciar?.();
     return { estado: "delegar", motivo: cuerpo.accion };
   }
 
@@ -436,6 +478,7 @@ export async function conversar(
   } catch (error) {
     // Todavía no se mandó nada: delegar es seguro y es lo correcto. Pasa si
     // alguien agregó una acción a la lista blanca y se olvidó de su ruta.
+    opciones.alReiniciar?.();
     console.error(
       "Gateway TS: no se pudieron armar los jobs:",
       error instanceof AccionNoPermitida ? error.message : "error desconocido",
@@ -453,6 +496,7 @@ export async function conversar(
    * es lo mismo que hace n8n hoy.
    */
   const antesDelWorker = Date.now();
+  opciones.alEjecutarAcciones?.();
   const resultados = await ejecutarJobs(jobs, config);
   cuerpo.metadata.worker_ms = Date.now() - antesDelWorker;
   // Autorizar y ejecutar, por acción: van a `turno` (lib/eos/tiempos.ts).
