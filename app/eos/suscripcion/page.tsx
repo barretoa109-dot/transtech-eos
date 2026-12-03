@@ -72,6 +72,7 @@ export default function SuscripcionPage() {
   const [ocupado, setOcupado] = useState<string | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const [sinSesion, setSinSesion] = useState(false);
+  const [sinEstado, setSinEstado] = useState(false);
   const esperando = useRef(false);
 
   const leerEstado = useCallback(async (): Promise<Estado | null> => {
@@ -89,10 +90,15 @@ export default function SuscripcionPage() {
 
   useEffect(() => {
     if (!disponible) return;
-    Promise.resolve().then(leerEstado);
+    Promise.resolve()
+      .then(leerEstado)
+      .then((e) => setSinEstado(e === null));
     opcionesDeCompra()
       .then(setOpciones)
-      .catch(() => setOpciones([]));
+      .catch((error) => {
+        console.warn("[compras] no se pudieron leer los planes:", error);
+        setOpciones([]);
+      });
   }, [disponible, leerEstado]);
 
   /** Después de pagar: consulta la base hasta que el webhook la actualice (hasta ~1 minuto). */
@@ -158,6 +164,18 @@ export default function SuscripcionPage() {
         <p className="prose">Iniciá sesión para ver tu plan.</p>
         <Link className="reco-btn" href="/login?next=/eos/suscripcion" style={{ display: "inline-flex", marginTop: 12 }}>
           Iniciar sesión
+        </Link>
+      </Marco>
+    );
+  }
+
+  // Sin el estado de la base no se vende: podría ofrecerle pagar dos veces.
+  if (estado === null && sinEstado) {
+    return (
+      <Marco>
+        <p className="prose">Ahora no se pueden mostrar los planes. Probá de nuevo en un rato.</p>
+        <Link className="reco-btn" href="/eos/chat" style={{ display: "inline-flex", marginTop: 12 }}>
+          Volver a EOS
         </Link>
       </Marco>
     );
