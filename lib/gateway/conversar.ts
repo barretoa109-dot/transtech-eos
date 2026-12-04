@@ -39,6 +39,8 @@
 
 import { esCaidaDeIA } from "../eos/en-espera.ts";
 import { leerStreamDeOpenAI } from "../eos/stream-respuesta.ts";
+import { PEDIDO_DE_TERMINAR, esPromesaSinContenido } from "../eos/pedido-de-informe.ts";
+import { ACCIONES_SIN_EFECTO } from "../eos/verificacion.ts";
 import { EntradaInvalida, prepararEntrada } from "./entrada.ts";
 import { armarPrompt, type Prompt } from "./prompt.ts";
 import { SIN_INTERPRETAR, SIN_RESPUESTA, prepararRespuesta, type RespuestaGateway } from "./respuesta.ts";
@@ -429,6 +431,56 @@ export async function conversar(
       return null;
     }
     cuerpo = prepararRespuesta(entrada, llamada.ai);
+  }
+
+  /*
+   * Una promesa no es una respuesta.
+   *
+   * "Voy a revisar los cobros y pagos del mes..." y nada más: EOS no tiene una
+   * segunda vuelta para revisar, así que eso era todo lo que la persona iba a
+   * leer (caso real, 04/12/2026, «Analizá el flujo de caja del mes»). Si el
+   * modelo contestó solo un anuncio, sin documento y sin acciones que hagan
+   * algo, se le pregunta UNA vez más pidiéndole la respuesta completa. Lo que
+   * pida esa segunda vuelta no se ejecuta: solo se usa su texto.
+   */
+  if (
+    cuerpo.documento === null &&
+    !pidioBusqueda(cuerpo) &&
+    cuerpo.acciones.every((a) => ACCIONES_SIN_EFECTO.has(a.tipo)) &&
+    esPromesaSinContenido(cuerpo.respuesta)
+  ) {
+    opciones.alReiniciar?.();
+    const segunda = await preguntarAlModelo(
+      clave,
+      modelo,
+      [...contenido, { type: "input_text", text: PEDIDO_DE_TERMINAR }],
+      opciones.timeoutMs,
+      promptSistema,
+      opciones.alTexto,
+    );
+    const completa = segunda.ok ? prepararRespuesta(entrada, segunda.ai) : null;
+    const sirve =
+      completa !== null &&
+      completa.respuesta !== SIN_INTERPRETAR &&
+      completa.respuesta !== SIN_RESPUESTA &&
+      !esPromesaSinContenido(completa.respuesta);
+
+    if (completa) {
+      cuerpo.tokens_entrada += completa.tokens_entrada;
+      cuerpo.tokens_entrada_cacheados += completa.tokens_entrada_cacheados;
+      cuerpo.tokens_salida += completa.tokens_salida;
+    }
+    if (sirve) {
+      // Las lecturas (dashboard, briefing) reemplazarían este texto: se tiran.
+      cuerpo.respuesta = completa.respuesta;
+      cuerpo.acciones = [];
+      cuerpo.requiere_worker = false;
+      cuerpo.accion = "RESPONDER";
+    } else {
+      // Lo que se mostró en vivo de la segunda vuelta no es lo que queda.
+      opciones.alReiniciar?.();
+    }
+    cuerpo.metadata.promesa = sirve ? "completada" : "sin_completar";
   }
 
   /*
