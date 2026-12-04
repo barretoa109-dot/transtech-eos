@@ -1,0 +1,97 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#888;font-family:Inter,Arial,sans-serif}
+.f{width:1080px;position:relative;overflow:hidden;margin:0 0 40px;color:#fff;
+   background:linear-gradient(180deg,#03110d 0%,#05241b 30%,#0a4434 52%,#139a74 78%,#b5f5d9 100%)}
+.glow-red{position:absolute;left:50%;width:1100px;height:700px;margin-left:-550px;background:radial-gradient(closest-side,rgba(52,211,153,.22),transparent)}
+h1{position:absolute;left:0;right:0;text-align:center;font-size:132px;line-height:.95;font-weight:800;letter-spacing:-6px}
+.chip{position:absolute;padding:16px 26px;border-radius:999px;font-size:30px;font-weight:600;color:#d1fae5;background:rgba(6,78,59,.55);border:2px solid rgba(52,211,153,.75);white-space:nowrap;box-shadow:0 10px 30px rgba(0,0,0,.3)}
+.calm{position:absolute;left:0;right:0;text-align:center;font-size:56px;font-weight:800;letter-spacing:-2px}
+.neo,.neo-i,.neo-s{font-family:'Inter Display',Inter,sans-serif;font-weight:600}
+.neo-i{color:#6ee7b7;letter-spacing:-2px}
+.cardwrap{position:absolute;left:0;right:0;display:flex;justify-content:center}
+.card{width:880px;background:#efeae2;border-radius:36px;overflow:hidden;box-shadow:0 40px 80px rgba(7,18,38,.45);color:#111b21}
+.ch{display:flex;align-items:center;gap:14px;background:#f6f6f6;padding:14px 24px;border-bottom:1px solid #ddd}
+.ch img{width:54px;height:54px}
+.ch b{display:block;font-size:30px;letter-spacing:-1px;line-height:1}
+.ch small{font-size:17px;color:#667781}
+.cm{padding:18px 22px 22px;display:flex;flex-direction:column;gap:10px;font-size:23px;line-height:1.3}
+.m{max-width:88%;padding:10px 16px;border-radius:18px;box-shadow:0 1px 1px rgba(11,20,26,.13)}
+.me{align-self:flex-end;background:#d9fdd3;border-top-right-radius:4px}
+.eos{align-self:flex-start;background:#fff;border-top-left-radius:4px}
+.m b{font-weight:700}
+.foot{display:flex;align-items:center;justify-content:space-between;padding:0 70px}
+.badge{height:78px}
+.web{font-size:26px;font-weight:600;color:#04261c}
+.brand{display:flex;align-items:center;gap:14px;color:#04261c}
+.brand img{width:60px;height:60px}
+.brand .neo{font-size:70px;letter-spacing:-3px;line-height:1;padding-bottom:10px}
+.ej{position:absolute;right:72px;bottom:-34px;font-size:16px;color:#1e3a8a}
+.ej2{margin-left:auto;font-size:15px;color:#94a3b8}
+
+/* pantalla de la app de EOS (colores de app/eos/chat/eosApp.css) */
+.app{width:880px;background:#fff;border-radius:36px;overflow:hidden;box-shadow:0 40px 80px rgba(7,18,38,.45);color:#07132a;font-family:Inter,sans-serif}
+.ap-top{display:flex;align-items:center;gap:12px;padding:18px 28px;border-bottom:1px solid #e5e7eb;background:#f9f9fb}
+.ap-top img{width:42px;height:42px}
+.ap-top .neo{font-size:34px;letter-spacing:-1.4px;line-height:1;padding-bottom:4px;color:#07132a}
+.ap-body{padding:20px 30px 6px;display:flex;flex-direction:column;gap:16px}
+.u{align-self:flex-end;background:#e9f0fb;border-radius:22px 22px 6px 22px;padding:12px 20px;font-size:23px;line-height:1.45;max-width:75%}
+.a{display:flex;flex-direction:column;gap:10px}
+.an{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:800;letter-spacing:.3px;color:#113f8c}
+.an img{width:26px;height:26px}
+.at{font-size:22.5px;line-height:1.5}
+.at b{font-weight:700}
+.bud{border:1px solid #dbe7f7;background:#f8fbff;border-radius:16px;padding:12px 16px}
+.bl{display:flex;justify-content:space-between;font-size:17px;color:#616978;margin-bottom:8px}
+.bl b{color:#0c7d62;font-weight:800}
+.bar{height:10px;border-radius:99px;background:#e5e7eb;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#1656bd,#0c7d62)}
+.comp{margin:14px 22px 20px;border:1px solid #e5e7eb;border-radius:26px;padding:12px 12px 12px 22px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 6px 20px rgba(17,24,39,.06);font-size:20px;color:#8b96a8}
+.comp i{width:42px;height:42px;border-radius:50%;background:#1656bd;color:#fff;font-style:normal;font-weight:800;display:grid;place-items:center;font-size:22px}
+.sub{position:absolute;left:0;right:0;text-align:center;font-size:50px;font-weight:600;letter-spacing:-1.5px;color:#a7f3d0}
+</style></head><body>
+<section class="f" id="i1" style="height:1440px">
+<div class="glow-red" style="top:410px"></div>
+<h1 style="top:70px">¿Querés un<br>ingreso extra?</h1>
+<div class="sub" style="top:330px">…y no sabés cómo empezar 🤔</div>
+<div class="chip" style="left:70px;top:440px;transform:rotate(-6deg)">Vender ropa 👕</div><div class="chip" style="left:500px;top:428px;transform:rotate(4deg)">Tortas por encargo 🎂</div><div class="chip" style="left:120px;top:525px;transform:rotate(-3deg)">Reventa online 📦</div><div class="chip" style="left:560px;top:520px;transform:rotate(6deg)">Clases particulares 📚</div><div class="chip" style="left:330px;top:610px;transform:rotate(-4deg)">Uñas y belleza 💅</div>
+<div class="calm" style="top:696px">Con <span class="neo-i">eos</span> arrancás con números claros.</div>
+<div class="cardwrap" style="top:778px"><div class="app">
+  <div class="ap-top"><img src="logo-eos.svg"><span class="neo">eos</span><span class="ej2">Pantalla de ejemplo</span></div>
+  <div class="ap-body">
+    <div class="u">Quiero vender tortas. ¿Me conviene?</div>
+    <div class="a">
+      <div class="an"><img src="logo-eos.svg">eos</div>
+      <div class="at">Con ingredientes y envase, cada torta te cuesta <b>Gs. 65.000</b>. Si la vendés a <b>Gs. 120.000</b>, te quedan <b>Gs. 55.000</b>.</div>
+      <div class="bud"><div class="bl"><span>Ganancia por torta</span><b>46%</b></div><div class="bar"><i style="width:46%"></i></div></div>
+      <div class="at">📈 Con 8 tortas por fin de semana, son unos <b>Gs. 1.760.000</b> extra al mes.</div>
+    </div>
+  </div>
+  <div class="comp"><span>Escribile a eos…</span><i>↑</i></div>
+</div></div>
+<div style="position:absolute;left:0;right:0;bottom:52px"><div class="foot"><img class="badge" src="app-store-badge.svg" alt="Download on the App Store"><div class="web">www.transtech.com.py</div>
+<div class="brand"><img src="logo-eos.svg"><span class="neo">eos</span></div></div></div>
+</section>
+<section class="f" id="i2" style="height:1920px">
+<div class="glow-red" style="top:610px"></div>
+<h1 style="top:290px">¿Querés un<br>ingreso extra?</h1>
+<div class="sub" style="top:550px">…y no sabés cómo empezar 🤔</div>
+<div class="chip" style="left:70px;top:660px;transform:rotate(-6deg)">Vender ropa 👕</div><div class="chip" style="left:500px;top:648px;transform:rotate(4deg)">Tortas por encargo 🎂</div><div class="chip" style="left:120px;top:745px;transform:rotate(-3deg)">Reventa online 📦</div><div class="chip" style="left:560px;top:740px;transform:rotate(6deg)">Clases particulares 📚</div><div class="chip" style="left:330px;top:830px;transform:rotate(-4deg)">Uñas y belleza 💅</div>
+<div class="calm" style="top:920px">Con <span class="neo-i">eos</span> arrancás con números claros.</div>
+<div class="cardwrap" style="top:1004px"><div class="app">
+  <div class="ap-top"><img src="logo-eos.svg"><span class="neo">eos</span><span class="ej2">Pantalla de ejemplo</span></div>
+  <div class="ap-body">
+    <div class="u">Quiero vender tortas. ¿Me conviene?</div>
+    <div class="a">
+      <div class="an"><img src="logo-eos.svg">eos</div>
+      <div class="at">Con ingredientes y envase, cada torta te cuesta <b>Gs. 65.000</b>. Si la vendés a <b>Gs. 120.000</b>, te quedan <b>Gs. 55.000</b>.</div>
+      <div class="bud"><div class="bl"><span>Ganancia por torta</span><b>46%</b></div><div class="bar"><i style="width:46%"></i></div></div>
+      <div class="at">📈 Con 8 tortas por fin de semana, son unos <b>Gs. 1.760.000</b> extra al mes.</div>
+    </div>
+  </div>
+  <div class="comp"><span>Escribile a eos…</span><i>↑</i></div>
+</div></div>
+<div style="position:absolute;left:0;right:0;bottom:240px"><div class="foot"><img class="badge" src="app-store-badge.svg" alt="Download on the App Store"><div class="web">www.transtech.com.py</div>
+<div class="brand"><img src="logo-eos.svg"><span class="neo">eos</span></div></div></div>
+</section>
+</body></html>
