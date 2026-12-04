@@ -8434,3 +8434,47 @@
     max-width: calc(100% - 140px);
   }
 }
+
+/* El primer "ajá" del negocio: tarjeta bajo la respuesta de EOS. */
+.eos-app .aja-card {
+  margin: 8px 0 0;
+  padding: 14px 16px;
+  border: 1px solid var(--linea-azul);
+  border-radius: 14px;
+  background: var(--panel-suave);
+  max-width: 420px;
+}
+.eos-app .aja-titulo {
+  display: block;
+  font-size: 14px;
+  color: var(--ink);
+}
+.eos-app .aja-filas {
+  margin: 10px 0 0;
+  display: grid;
+  gap: 6px;
+}
+.eos-app .aja-fila {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+}
+.eos-app .aja-fila dt {
+  color: var(--muted);
+}
+.eos-app .aja-fila dd {
+  margin: 0;
+  font-weight: 600;
+  color: var(--ink);
+  text-align: right;
+}
+.eos-app .aja-fila.is-alerta dt,
+.eos-app .aja-fila.is-alerta dd {
+  color: var(--amber);
+}
+.eos-app .aja-cierre {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--muted);
+}
