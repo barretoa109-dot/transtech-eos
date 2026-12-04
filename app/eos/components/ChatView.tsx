@@ -5,6 +5,7 @@ import { Mic, Plus, Play, Send, X } from "lucide-react";
 
 import { formatoDuracion } from "@/lib/eos/videos";
 import MessageBubble from "./MessageBubble";
+import PrimerAja from "./negocio/PrimerAja";
 import type { ArchivoAdjunto, Mensaje } from "../types/chat";
 import { debeEnviarConEnter } from "@/lib/eos/composer";
 import { fusionarDictado } from "@/lib/eos/dictado";
@@ -442,6 +443,9 @@ export default function ChatView({
                     onPreguntarSobre={onCitaChange}
                     imagenes={m.imagenes}
                   />
+                  {esUltimaDeEOS && m.estado === "completado" && m.accion ? (
+                    <PrimerAja accion={m.accion} />
+                  ) : null}
                 </div>
               );
             })}
