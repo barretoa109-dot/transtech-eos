@@ -78,6 +78,7 @@ import { respuestaDirectaPara } from "@/lib/eos/respuestas-directas";
 import { mensajeDeCupo, planDelCupo } from "@/lib/eos/mensaje-cupo";
 import { TEXTO_EN_ESPERA, ponerEnEspera, puedeEsperar } from "@/lib/eos/en-espera";
 import { textoComprasRecientes } from "@/lib/eos/compras-recientes";
+import { NOTA_DE_INFORME, pideInforme } from "@/lib/eos/pedido-de-informe";
 import type { RespuestaGateway } from "@/lib/gateway/respuesta";
 import {
   bloqueDeContexto,
@@ -1080,6 +1081,13 @@ export async function procesarMensajeEOS(
       await seguimientosPromise,
       await memoriaPromise,
       bloqueDeContexto(await recientesPromise),
+      /*
+       * Un pedido de informe o análisis se entrega en este mismo mensaje: sin
+       * esto, EOS a veces contestaba "voy a revisar los cobros y pagos" y no
+       * había nada más (caso real, 04/12/2026). Va al final, después de las
+       * cifras. Ver `lib/eos/pedido-de-informe.ts`.
+       */
+      pideInforme(mensaje) ? NOTA_DE_INFORME : "",
     ]
       .filter((parte) => parte.trim() !== "")
       .join("\n\n");

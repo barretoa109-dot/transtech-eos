@@ -474,6 +474,17 @@ export function useChat({
           return [...copia, mensajeEOS];
         });
 
+        /*
+         * La vista en vivo se va EN EL MISMO MOMENTO en que entra la burbuja
+         * final, no después del briefing. Antes se apagaba en el `finally`, y
+         * mientras `cargarBriefing` tardaba se veía la respuesta dos veces:
+         * la burbuja nueva y, debajo, la vista previa con «Pensó N s» (caso
+         * real, 04/12/2026).
+         */
+        setVivo(VIVO_VACIO);
+        setPensando(false);
+        setCargando(false);
+
         await cargarBriefing(usuarioId);
       } catch (error) {
         console.error("ERROR EOS:", error);
