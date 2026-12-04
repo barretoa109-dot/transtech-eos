@@ -6,6 +6,7 @@ import { Mic, Plus, Play, Send, X } from "lucide-react";
 import { formatoDuracion } from "@/lib/eos/videos";
 import MessageBubble from "./MessageBubble";
 import PrimerAja from "./negocio/PrimerAja";
+import PrimerAjaPersonal from "./PrimerAjaPersonal";
 import type { ArchivoAdjunto, Mensaje } from "../types/chat";
 import { debeEnviarConEnter } from "@/lib/eos/composer";
 import { fusionarDictado } from "@/lib/eos/dictado";
@@ -444,7 +445,11 @@ export default function ChatView({
                     imagenes={m.imagenes}
                   />
                   {esUltimaDeEOS && m.estado === "completado" && m.accion ? (
-                    <PrimerAja accion={m.accion} />
+                    m.accion === "REGISTRAR_MOVIMIENTO_PERSONAL" ? (
+                      <PrimerAjaPersonal />
+                    ) : (
+                      <PrimerAja accion={m.accion} />
+                    )
                   ) : null}
                 </div>
               );
