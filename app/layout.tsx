@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono, Inter } from "next/font/google";
+import { Figtree, Geist, Geist_Mono, Inter } from "next/font/google";
 import PWARegister from "@/components/pwa/PWARegister";
 import PuenteAppNativa from "@/components/app-nativa/PuenteAppNativa";
 import BarraDeEstadoNativa from "@/components/app-nativa/BarraDeEstadoNativa";
@@ -21,6 +21,14 @@ const inter = Inter({
   variable: "--font-inter",
   subsets: ["latin"],
   weight: ["400", "500", "600", "700", "800", "900"],
+});
+
+// La letra de la conversación con EOS: los mensajes y la barra de escribir.
+// El resto de la app sigue en Inter.
+const figtree = Figtree({
+  variable: "--font-figtree",
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
 });
 
 export const metadata: Metadata = {
@@ -80,7 +88,7 @@ export default function RootLayout({
   return (
     <html
       lang="es"
-      className={`${geistSans.variable} ${geistMono.variable} ${inter.variable} h-full antialiased`}
+      className={`${geistSans.variable} ${geistMono.variable} ${inter.variable} ${figtree.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         <PWARegister />

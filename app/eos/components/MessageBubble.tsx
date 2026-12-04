@@ -500,7 +500,7 @@ export default function MessageBubble({
                   : "Copiar respuesta de EOS"
               }
             >
-              {copiado ? <Check size={14} /> : <Copy size={14} />}
+              {copiado ? <Check size={17} /> : <Copy size={17} />}
             </button>
 
             {/*
@@ -521,7 +521,7 @@ export default function MessageBubble({
                 title="Preguntar"
                 aria-label="Preguntar sobre esta respuesta"
               >
-                <MessageSquareQuote size={14} />
+                <MessageSquareQuote size={17} />
               </button>
             ) : null}
 
@@ -535,7 +535,7 @@ export default function MessageBubble({
                 aria-label="Regenerar respuesta de EOS"
               >
                 <RefreshCw
-                  size={14}
+                  size={17}
                   className={regenerando ? "message-regenerating" : ""}
                 />
               </button>
@@ -684,8 +684,9 @@ export default function MessageBubble({
           max-width: 100%;
           padding: 14px 16px;
           border-radius: 18px;
-          font-size: 14px;
-          line-height: 1.72;
+          font-family: var(--font-figtree), var(--font-inter), system-ui, sans-serif;
+          font-size: 16px;
+          line-height: 1.7;
           box-sizing: border-box;
           /* El chip flotante se ubica contra la burbuja, no contra la ventana. */
           position: relative;
@@ -727,8 +728,9 @@ export default function MessageBubble({
         }
 
         .message-user {
-          border: 1px solid var(--linea-azul);
-          border-top-right-radius: 4px;
+          padding: 10px 18px;
+          border: 0;
+          border-radius: 22px;
           background: var(--blue-light);
           color: var(--ink);
           box-shadow: none;
@@ -750,7 +752,7 @@ export default function MessageBubble({
         }
 
         .message-content :global(strong) {
-          font-weight: 900;
+          font-weight: 600;
         }
 
         .message-content :global(code) {
@@ -775,7 +777,7 @@ export default function MessageBubble({
 
         .message-content :global(.message-inline-link) {
           color: var(--blue);
-          font-weight: 750;
+          font-weight: 600;
           text-decoration: underline;
           text-underline-offset: 3px;
         }
@@ -802,10 +804,10 @@ export default function MessageBubble({
         .message-heading {
           margin: 16px 0 8px;
           color: inherit;
-          font-size: 16px;
-          font-weight: 900;
+          font-size: 18px;
+          font-weight: 700;
           line-height: 1.3;
-          letter-spacing: -0.02em;
+          letter-spacing: -0.01em;
         }
 
         .message-heading:first-child {
@@ -823,7 +825,7 @@ export default function MessageBubble({
           width: 6px;
           height: 6px;
           flex-shrink: 0;
-          margin-top: 9px;
+          margin-top: 11px;
           border-radius: 999px;
           background: currentColor;
           opacity: 0.65;
@@ -949,20 +951,20 @@ export default function MessageBubble({
         .message-actions {
           display: flex;
           align-items: center;
-          gap: 7px;
-          min-height: 30px;
+          gap: 4px;
+          min-height: 36px;
           margin-top: 6px;
-          padding-left: 3px;
+          margin-left: -8px;
         }
 
         .message-action {
-          width: 27px;
-          height: 27px;
+          width: 36px;
+          height: 36px;
           display: inline-flex;
           align-items: center;
           justify-content: center;
           border: 1px solid transparent;
-          border-radius: 8px;
+          border-radius: 10px;
           background: transparent;
           color: var(--muted);
           font-family: inherit;
@@ -1007,9 +1009,9 @@ export default function MessageBubble({
             grid-template-columns: repeat(3, 84px);
           }
 
-          .message-bubble {
-            padding: 14px 15px;
-            font-size: 13px;
+          .message-eos {
+            padding-top: 4px;
+            padding-bottom: 4px;
           }
 
           .message-approval {
