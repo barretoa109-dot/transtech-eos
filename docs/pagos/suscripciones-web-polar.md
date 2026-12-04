@@ -44,7 +44,7 @@ La transferencia sigue como segunda opción en `/pago`, para quien no tiene tarj
   | Full | USD 19,99 | USD 199,99 |
 
   El precio que se cobra es el cargado en cada producto de Polar.
-  `scripts/polar-productos.ts` no anota un producto cuyo precio no coincida con
+  `scripts/polar-productos.mts` no anota un producto cuyo precio no coincida con
   esta tabla, y un test avisa si el precio en guaraníes y el de dólares se
   separan más de 5 %.
 - **Qué producto es qué plan.** `eos_productos_tienda` con `source = 'polar'` y
@@ -81,11 +81,23 @@ En Polar → Settings → Developers → **New token**, con estos permisos:
 ### 3. Crear los 8 productos
 
 Lo más simple es dejar que el script los cree con el precio y la metadata
-correctos. En una terminal, dentro del repo:
+correctos. En una terminal, dentro del repo, uno por uno (el primero te pide
+que pegues el token):
 
 ```powershell
-$env:POLAR_ACCESS_TOKEN = "polar_oat_..."; $env:POLAR_SERVER = "sandbox"; node scripts/polar-productos.ts --crear
+$env:POLAR_ACCESS_TOKEN = Read-Host "Pegá el token de Polar"
 ```
+
+```powershell
+$env:POLAR_SERVER = "sandbox"
+```
+
+```powershell
+npm run polar:productos -- --crear
+```
+
+Si dice que Polar rechazó el token (401), el token es de otro entorno
+(sandbox.polar.sh y polar.sh tienen tokens distintos) o está vencido.
 
 Si preferís crearlos a mano en Polar: uno por plan y periodicidad, suscripción
 mensual o anual, precio fijo en USD de la tabla de arriba, y en **Metadata**
@@ -98,7 +110,15 @@ para comprobar que estén bien.
 Con la migración v270 ya aplicada (desde `main`, después del merge):
 
 ```powershell
-$env:NEXT_PUBLIC_SUPABASE_URL = "https://….supabase.co"; $env:SUPABASE_SERVICE_ROLE_KEY = "…"; node scripts/polar-productos.ts --guardar
+$env:NEXT_PUBLIC_SUPABASE_URL = Read-Host "URL de Supabase (https://….supabase.co)"
+```
+
+```powershell
+$env:SUPABASE_SERVICE_ROLE_KEY = Read-Host "Clave service_role de Supabase"
+```
+
+```powershell
+npm run polar:productos -- --guardar
 ```
 
 Tiene que decir `Anotados 8 productos de Polar (sandbox)`.
