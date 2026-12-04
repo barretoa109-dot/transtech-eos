@@ -1,0 +1,178 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1920px;overflow:hidden}
+body{background:#f4f1ea;font-family:Inter,Arial,sans-serif;color:#0b1410;position:relative}
+.dots{position:absolute;inset:0;background-image:radial-gradient(rgba(11,20,16,.07) 1.5px,transparent 1.5px);background-size:28px 28px}
+.blob{position:absolute;width:900px;height:900px;border-radius:50%;background:radial-gradient(closest-side,rgba(52,211,153,.42),rgba(52,211,153,0))}
+.sc{position:absolute;inset:0}
+.neo{font-family:'Inter Display',Inter,sans-serif;font-weight:600}
+.tag{position:absolute;left:72px;display:inline-flex;align-items:center;gap:10px;padding:12px 22px;border-radius:99px;background:#0b1410;color:#a7f3d0;font-size:26px;font-weight:600}
+.tag i{width:12px;height:12px;border-radius:50%;background:#34d399}
+.big{position:absolute;left:66px;font-size:132px;line-height:.95;font-weight:800;letter-spacing:-6.5px}
+.big .ln{display:block;will-change:transform}
+mark{color:inherit;padding:0 8px;background-image:linear-gradient(#34d399,#34d399);background-repeat:no-repeat;background-position:0 78%;background-size:0% 32%;background-color:transparent}
+.ttl{position:absolute;left:72px;right:72px;font-size:76px;line-height:1;font-weight:800;letter-spacing:-3.5px}
+.ttl .neo{color:#0c7d62;letter-spacing:-3px}
+.card{position:absolute;left:72px;right:72px;background:#fff;border-radius:32px;padding:30px 34px;display:flex;align-items:center;gap:28px;box-shadow:0 18px 40px rgba(11,20,16,.10);border:1px solid rgba(11,20,16,.06)}
+.card .ic{flex:none;width:92px;height:92px;border-radius:26px;background:#ecfdf5;display:grid;place-items:center;font-size:50px}
+.card b{display:block;font-size:44px;font-weight:800;letter-spacing:-1.5px}
+.card span{display:block;font-size:28px;color:#4b5563;margin-top:4px;letter-spacing:-.3px}
+.card.dk{background:#0b1410;color:#fff;border:0}.card.dk span{color:#a7f3d0}.card.dk .ic{background:#14532d}
+/* teléfono */
+.pw{position:absolute;left:190px;width:700px;height:1300px}
+.phone{position:relative;width:700px;height:1300px;border-radius:110px;padding:8px;background:linear-gradient(145deg,#e4e5e9,#8f9197 28%,#eceef1 50%,#7a7c82 74%,#cfd0d4);box-shadow:0 70px 120px rgba(11,20,16,.30),inset 0 0 0 2px rgba(255,255,255,.6)}
+.glass{width:100%;height:100%;border-radius:102px;background:#050505;padding:16px}
+.screen{width:100%;height:100%;border-radius:88px;background:#fff;overflow:hidden;position:relative;display:flex;flex-direction:column;color:#07132a}
+.island{position:absolute;top:20px;left:50%;transform:translateX(-50%);width:190px;height:54px;border-radius:30px;background:#000;z-index:3}
+.sb{height:86px;flex:none;padding:30px 56px 0 64px;display:flex;justify-content:space-between;background:#f9f9fb;font:600 26px Inter,sans-serif}
+.top{flex:none;display:flex;align-items:center;gap:14px;padding:10px 30px 20px;background:#f9f9fb;border-bottom:1px solid #e5e7eb}
+.top img{width:50px;height:50px}.top .neo{font-size:42px;letter-spacing:-1.6px;line-height:1;padding-bottom:5px}
+.top small{margin-left:auto;font-size:20px;color:#94a3b8}
+.body{flex:1;padding:28px 28px 0;display:flex;flex-direction:column;gap:18px;font-size:29px;line-height:1.42}
+.u{align-self:flex-end;background:#e9f0fb;border-radius:28px 28px 8px 28px;padding:16px 24px;max-width:85%}
+.an{display:flex;align-items:center;gap:10px;font-size:22px;font-weight:800;color:#113f8c}.an img{width:32px;height:32px}
+.typing{display:flex;gap:10px;padding:8px 0}.typing i{width:16px;height:16px;border-radius:50%;background:#9db4d8}
+.row{display:flex;justify-content:space-between;border-bottom:1px solid #eef1f5;padding:12px 4px;font-size:28px}
+.row b{font-weight:700;color:#0c7d62}
+.tot{display:flex;justify-content:space-between;align-items:center;margin-top:6px;background:#ecfdf5;border-radius:20px;padding:16px 20px;font-weight:800;color:#0c7d62;font-size:30px}
+.comp{flex:none;margin:16px 24px 40px;border:1px solid #e5e7eb;border-radius:36px;padding:12px 12px 12px 28px;display:flex;align-items:center;justify-content:space-between;font-size:26px;color:#8b96a8}
+.comp i{width:52px;height:52px;border-radius:50%;background:#1656bd;color:#fff;font-style:normal;font-weight:800;display:grid;place-items:center}
+/* gráfico */
+.chart{position:absolute;left:72px;right:72px;background:#fff;border-radius:40px;padding:40px 44px;box-shadow:0 24px 60px rgba(11,20,16,.12);border:1px solid rgba(11,20,16,.06)}
+.chart small{font-size:28px;color:#6b7280;font-weight:600}
+.chart .num{font-size:96px;font-weight:800;letter-spacing:-4px;color:#0c7d62;line-height:1.05;margin-top:6px}
+.chart svg{display:block;margin-top:30px}
+.mon{display:flex;justify-content:space-between;font-size:24px;color:#9ca3af;font-weight:600;margin-top:12px;padding:0 6px}
+.pill{position:absolute;background:#0b1410;color:#34d399;border-radius:99px;padding:14px 26px;font-size:32px;font-weight:800;box-shadow:0 20px 40px rgba(11,20,16,.25)}
+.ej{position:absolute;font-size:20px;color:#9ca3af}
+/* cierre */
+.endlogo{position:absolute;left:50%;top:560px;width:300px;height:300px;margin-left:-150px}
+.endword{position:absolute;left:0;right:0;top:880px;text-align:center;font-size:150px;letter-spacing:-7px;line-height:1}
+.endtxt{position:absolute;left:60px;right:60px;top:1110px;text-align:center;font-size:62px;font-weight:800;letter-spacing:-2.5px;line-height:1.08}
+.endfoot{position:absolute;left:0;right:0;top:1340px;display:flex;flex-direction:column;align-items:center;gap:26px}
+.endfoot img{height:96px}
+.endfoot div{font-size:34px;font-weight:700;letter-spacing:-.5px}
+</style></head><body>
+<div class="dots"></div>
+<div class="blob" id="blob" style="left:420px;top:300px"></div>
+
+<!-- 1: frase -->
+<div class="sc" id="s1">
+  <div class="tag" id="t1" style="top:560px"><i></i>Un mensaje de eos</div>
+  <div class="big" style="top:660px">
+    <span class="ln" id="l1">Queremos</span>
+    <span class="ln" id="l2">que <mark id="mk">crezcas</mark></span>
+    <span class="ln" id="l3" style="font-size:118px;letter-spacing:-6px">financieramente.</span>
+  </div>
+</div>
+
+<!-- 2: tres cosas -->
+<div class="sc" id="s2">
+  <div class="ttl" id="t2" style="top:430px">Por eso <span class="neo">eos</span><br>te ayuda a:</div>
+  <div class="card" id="c1" style="top:700px"><div class="ic">🧾</div><div><b>Ordenar tus gastos</b><span>Sabés en qué se te va la plata</span></div></div>
+  <div class="card" id="c2" style="top:900px"><div class="ic">💰</div><div><b>Ahorrar cada mes</b><span>Con metas que sí se cumplen</span></div></div>
+  <div class="card dk" id="c3" style="top:1100px"><div class="ic">📈</div><div><b>Hacer crecer tu negocio</b><span>Con ideas hechas con tus números</span></div></div>
+</div>
+
+<!-- 3: conversación -->
+<div class="sc" id="s3">
+  <div class="ttl" id="t3" style="top:250px;text-align:center;font-size:66px">Consejos hechos con<br>tus propios números.</div>
+  <div class="pw" id="pw" style="top:420px"><div class="phone"><div class="glass"><div class="screen"><div class="island"></div>
+    <div class="sb"><span>9:41</span><span>●●● ▮</span></div>
+    <div class="top"><img src="logo-eos.svg"><span class="neo">eos</span><small>Pantalla de ejemplo</small></div>
+    <div class="body">
+      <div class="u" id="q">¿Cómo puedo ahorrar más este mes?</div>
+      <div class="an" id="an"><img src="logo-eos.svg">eos</div>
+      <div class="typing" id="ty"><i></i><i></i><i></i></div>
+      <div id="ans">
+        <div id="a0" style="margin-bottom:10px">Revisé tus gastos. Podés ahorrar así:</div>
+        <div class="row" id="a1"><span>🛵 Delivery a la mitad</span><b>Gs. 250.000</b></div>
+        <div class="row" id="a2"><span>📺 Una suscripción menos</span><b>Gs. 120.000</b></div>
+        <div class="row" id="a3"><span>☕ Menos gastos hormiga</span><b>Gs. 80.000</b></div>
+        <div class="tot" id="a4"><span>Ahorro del mes</span><span>Gs. 450.000</span></div>
+        <div id="a5" style="margin-top:18px">¿Querés que lo guardemos como meta de ahorro? 🎯</div>
+      </div>
+    </div>
+    <div class="comp"><span>Escribile a eos…</span><i>↑</i></div>
+  </div></div></div></div>
+</div>
+
+<!-- 4: crecimiento -->
+<div class="sc" id="s4">
+  <div class="ttl" id="t4" style="top:330px">Mes a mes,<br>vas <span style="color:#0c7d62">creciendo</span>.</div>
+  <div class="chart" id="ch" style="top:620px">
+    <small>Ahorro acumulado</small>
+    <div class="num" id="num">Gs. 0</div>
+    <svg width="848" height="420" viewBox="0 0 848 420">
+      <defs><linearGradient id="fg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34d399" stop-opacity=".35"/><stop offset="1" stop-color="#34d399" stop-opacity="0"/></linearGradient></defs>
+      <g stroke="#eef1f5" stroke-width="2"><line x1="0" y1="105" x2="848" y2="105"/><line x1="0" y1="210" x2="848" y2="210"/><line x1="0" y1="315" x2="848" y2="315"/></g>
+      <path id="area" d="M10,400 L10,380 L177,318 L344,262 L511,198 L678,134 L838,60 L838,400 Z" fill="url(#fg)"/>
+      <path id="line" d="M10,380 L177,318 L344,262 L511,198 L678,134 L838,60" fill="none" stroke="#0c7d62" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle id="dot" cx="838" cy="60" r="16" fill="#0c7d62" stroke="#fff" stroke-width="6"/>
+    </svg>
+    <div class="mon"><span>Ene</span><span>Feb</span><span>Mar</span><span>Abr</span><span>May</span><span>Jun</span></div>
+  </div>
+  <div class="pill" id="pl" style="left:600px;top:1330px">+Gs. 450.000 / mes</div>
+  <div class="ej" id="ej4" style="left:72px;top:1430px">Ejemplo con datos inventados</div>
+</div>
+
+<!-- 5: cierre -->
+<div class="sc" id="s5">
+  <img class="endlogo" id="lg" src="logo-eos.svg">
+  <div class="endword neo" id="ew">eos</div>
+  <div class="endtxt" id="et">Queremos que crezcas<br><span style="color:#0c7d62">financieramente.</span></div>
+  <div class="endfoot" id="ef"><img src="app-store-badge.svg" alt="Download on the App Store"><div>www.transtech.com.py</div></div>
+</div>
+
+<script>
+const $=id=>document.getElementById(id);
+const cl=(x)=>Math.max(0,Math.min(1,x));
+const eo=(x)=>1-Math.pow(1-cl(x),3);            // ease out
+const eio=(x)=>{x=cl(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2};
+const back=(x)=>{x=cl(x);const c1=1.5,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2)};
+function inn(el,t,t0,d=.5,dy=60){const k=eo((t-t0)/d);el.style.opacity=k;el.style.transform=`translateY(${(1-k)*dy}px)`}
+function scene(el,t,a,b,f=.35){ // visible entre a y b, sale hacia arriba
+  const out=eio((t-b)/f); el.style.display=(t<a||t>b+f)?'none':'block';
+  el.style.opacity=1-out; el.style.transform=`translateY(${-out*80}px)`}
+const line=$('line'),L=line.getTotalLength();line.style.strokeDasharray=L;
+function fmt(n){return 'Gs. '+Math.round(n).toLocaleString('es-PY').replace(/,/g,'.')}
+window.render=function(t){
+  // fondo: el brillo se mueve suave
+  $('blob').style.transform=`translate(${Math.sin(t*.35)*60}px,${Math.cos(t*.3)*80}px)`;
+  // 1
+  scene($('s1'),t,0,3.3);
+  inn($('t1'),t,.15,.5,30);
+  inn($('l1'),t,.3,.6,90); inn($('l2'),t,.6,.6,90); inn($('l3'),t,.9,.6,90);
+  $('mk').style.backgroundSize=`${eo((t-1.5)/.6)*100}% 32%`;
+  // 2
+  scene($('s2'),t,3.5,7.0);
+  inn($('t2'),t,3.6,.5,60);
+  [['c1',4.1],['c2',4.6],['c3',5.1]].forEach(([id,t0])=>{const k=back((t-t0)/.6),e=$(id);e.style.opacity=cl((t-t0)/.3);e.style.transform=`translateX(${(1-k)*700}px)`});
+  // 3
+  scene($('s3'),t,7.25,11.4);
+  inn($('t3'),t,7.3,.5,50);
+  const pk=eo((t-7.4)/.8); $('pw').style.transform=`translateY(${(1-pk)*900}px)`;
+  inn($('q'),t,8.1,.35,30);
+  $('an').style.opacity=cl((t-8.6)/.2);
+  const typing=t>8.6&&t<9.3; $('ty').style.display=typing?'flex':'none';
+  [...$('ty').children].forEach((d,i)=>d.style.opacity=.35+.65*Math.max(0,Math.sin((t*8)-i*.9)));
+  $('ans').style.display=t>=9.3?'block':'none';
+  ['a0','a1','a2','a3','a4','a5'].forEach((id,i)=>inn($(id),t,9.3+i*.32,.35,24));
+  // 4
+  scene($('s4'),t,11.65,15.0);
+  inn($('t4'),t,11.7,.5,60); inn($('ch'),t,11.9,.6,80);
+  const g=eio((t-12.3)/1.9);
+  line.style.strokeDashoffset=L*(1-g);
+  $('area').style.opacity=g; const pt=line.getPointAtLength(L*g);
+  $('dot').setAttribute('cx',pt.x);$('dot').setAttribute('cy',pt.y);$('dot').style.opacity=g>0?1:0;
+  $('num').textContent=fmt(2700000*g);
+  const pb=back((t-13.9)/.5); $('pl').style.opacity=cl((t-13.9)/.2); $('pl').style.transform=`scale(${.6+.4*pb}) rotate(-4deg)`;
+  $('ej4').style.opacity=cl((t-12.3)/.4);
+  // 5
+  scene($('s5'),t,15.25,99);
+  const lk=back((t-15.3)/.7); $('lg').style.opacity=cl((t-15.3)/.3); $('lg').style.transform=`scale(${.4+.6*lk}) rotate(${(1-eo((t-15.3)/1.2))*-90}deg)`;
+  inn($('ew'),t,15.7,.5,40); inn($('et'),t,16.1,.6,50); inn($('ef'),t,16.6,.6,40);
+};
+render(0);
+</script>
+</body></html>
