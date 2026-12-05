@@ -82,7 +82,24 @@ const FLUJOS = {
   briefing: { id: "bFY6PPhJyTPJ4X2P", archivo: "eos-briefing-personalizado-diario-v5.json" },
   decisiones: { id: "xwFkncvx2T7DYAm8", archivo: "eos-registro-decisiones-resultados-v6.json" },
   correo: { id: "fUrFN1LTuqiUlKgq", archivo: "eos-correo-ventas.json" },
+  // Sin id fijo: lo crea su parche. Se busca por nombre.
+  transferencias: { nombre: "EOS - Reloj de transferencias", archivo: "eos-reloj-transferencias.json" },
 };
+
+async function idPorNombre(base, nombre) {
+  let cursor = "";
+  do {
+    const r = await fetch(`${base}/api/v1/workflows?limit=250${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`, {
+      headers: { "X-N8N-API-KEY": process.env.N8N_API_KEY },
+    });
+    if (!r.ok) return null;
+    const pagina = await r.json();
+    const w = (pagina.data ?? []).find((x) => x.name === nombre);
+    if (w) return w.id;
+    cursor = pagina.nextCursor ?? "";
+  } while (cursor);
+  return null;
+}
 
 /** Lo que cambia el comportamiento: parámetros por nodo y conexiones. No posiciones. */
 function huella(flujo) {
@@ -97,7 +114,13 @@ if (!N8N_BASE_URL || !N8N_API_KEY) {
   console.log("n8n: sin N8N_BASE_URL/N8N_API_KEY, no se compara.");
 } else {
   const base = N8N_BASE_URL.replace(/\/$/, "");
-  for (const [nombre, { id, archivo: exportado }] of Object.entries(FLUJOS)) {
+  for (const [nombre, { id: idFijo, nombre: nombreEnN8n, archivo: exportado }] of Object.entries(FLUJOS)) {
+    const id = idFijo ?? (await idPorNombre(base, nombreEnN8n));
+    if (!id) {
+      console.log(`::error::n8n ${nombre}: "${nombreEnN8n}" está en main y no en n8n (falta correr su parche)`);
+      problemas += 1;
+      continue;
+    }
     const r = await fetch(`${base}/api/v1/workflows/${id}`, { headers: { "X-N8N-API-KEY": N8N_API_KEY } });
     if (!r.ok) {
       console.log(`::error::n8n ${nombre}: GET ${r.status}`);

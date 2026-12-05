@@ -1,0 +1,68 @@
+{
+  "name": "EOS - Reloj de transferencias",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 10
+            }
+          ]
+        }
+      },
+      "id": "4f0c7d0e-8a51-4b8e-9a8e-6d1c2f3a7b01",
+      "name": "00 Cada 10 minutos",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "https://www.transtech.com.py/api/cron/pagos-transferencia",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + ($env.CRON_SECRET || '') }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 70000
+        }
+      },
+      "id": "9b2e6a14-3c7d-4f0a-8e21-5d4c3b2a1f02",
+      "name": "01 Barrer transferencias",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        240,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "00 Cada 10 minutos": {
+      "main": [
+        [
+          {
+            "node": "01 Barrer transferencias",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Asuncion"
+  }
+}
