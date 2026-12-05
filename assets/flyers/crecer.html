@@ -1,0 +1,240 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><style>*{box-sizing:border-box;margin:0;padding:0}
+body{background:#888;font-family:Inter,Arial,sans-serif}
+section{width:1080px;position:relative;overflow:hidden;margin:0 0 40px;background:#f4f1ea;color:#0b1410}
+.in{position:absolute;left:0;top:0;width:1080px;height:1440px}
+.dots{position:absolute;inset:0;background-image:radial-gradient(rgba(11,20,16,.07) 1.5px,transparent 1.5px);background-size:28px 28px}
+.blob{position:absolute;width:760px;height:760px;border-radius:50%;background:radial-gradient(closest-side,rgba(52,211,153,.45),rgba(52,211,153,0))}
+.tag{position:absolute;left:72px;top:96px;display:inline-flex;align-items:center;gap:10px;padding:10px 20px;border-radius:99px;background:#0b1410;color:#a7f3d0;font-size:22px;font-weight:600}
+.tag i{width:10px;height:10px;border-radius:50%;background:#34d399}
+h1{position:absolute;left:66px;top:160px;font-size:136px;line-height:.93;font-weight:800;letter-spacing:-7px}
+mark{background:linear-gradient(180deg,transparent 58%,#34d399 58%,#34d399 90%,transparent 90%);color:inherit;padding:0 6px}
+.sub{position:absolute;left:72px;top:450px;width:520px;font-size:34px;line-height:1.25;color:#4b5563;letter-spacing:-.8px;font-weight:500}
+.sub b{color:#0b1410;font-weight:700}
+.neo{font-family:'Inter Display',Inter,sans-serif;font-weight:600}
+.sub .neo{color:#0c7d62;letter-spacing:-1px}
+.steps{position:absolute;left:72px;top:640px;width:470px;display:flex;flex-direction:column;gap:30px}
+.st{display:flex;gap:20px;align-items:flex-start}
+.st span{flex:none;width:58px;height:58px;border-radius:50%;background:#0b1410;color:#34d399;display:grid;place-items:center;font-size:28px;font-weight:800}
+.st p{font-size:29px;line-height:1.22;font-weight:600;letter-spacing:-.6px;padding-top:2px}
+.st p small{display:block;font-size:22px;font-weight:500;color:#6b7280;letter-spacing:-.2px;margin-top:4px}
+.pw{position:absolute;left:615px;top:455px;width:430px;height:880px;transform:rotate(5deg) scale(.9);transform-origin:top left}
+.phone{position:relative;width:430px;height:880px;border-radius:74px;padding:5px;background:linear-gradient(145deg,#e4e5e9,#8f9197 28%,#eceef1 50%,#7a7c82 74%,#cfd0d4);box-shadow:0 60px 100px rgba(11,20,16,.35),inset 0 0 0 1.5px rgba(255,255,255,.6)}
+.glass{width:100%;height:100%;border-radius:69px;background:#050505;padding:11px}
+.screen{width:100%;height:100%;border-radius:58px;background:#fff;overflow:hidden;position:relative;display:flex;flex-direction:column;color:#07132a}
+.island{position:absolute;top:13px;left:50%;transform:translateX(-50%);width:120px;height:35px;border-radius:20px;background:#000;z-index:3}
+.btn{position:absolute;width:5px;border-radius:3px;background:linear-gradient(90deg,#7a7c82,#c9cace)}
+.b1{left:-4px;top:150px;height:34px}.b2{left:-4px;top:212px;height:64px}.b3{left:-4px;top:290px;height:64px}.b4{right:-4px;top:240px;height:100px}
+.sb{height:56px;flex:none;padding:20px 34px 0 40px;display:flex;justify-content:space-between;background:#f9f9fb;font:600 17px Inter,sans-serif}
+.top{flex:none;display:flex;align-items:center;gap:9px;padding:6px 18px 12px;background:#f9f9fb;border-bottom:1px solid #e5e7eb}
+.top img{width:32px;height:32px}.top .neo{font-size:27px;letter-spacing:-1.1px;line-height:1;padding-bottom:3px}
+.body{flex:1;padding:16px 16px 0;display:flex;flex-direction:column;gap:12px;font-size:18.5px;line-height:1.42}
+.u{align-self:flex-end;background:#e9f0fb;border-radius:18px 18px 4px 18px;padding:9px 14px;max-width:85%}
+.an{display:flex;align-items:center;gap:6px;font-size:15px;font-weight:800;color:#113f8c}.an img{width:20px;height:20px}
+.at b{font-weight:700}
+.row{display:flex;justify-content:space-between;border-bottom:1px solid #eef1f5;padding:8px 2px;font-size:17.5px}
+.row b{font-weight:700}.row.t{border:0;color:#0c7d62;font-weight:800}.row.t b{font-weight:800}
+.comp{flex:none;margin:10px 14px 26px;border:1px solid #e5e7eb;border-radius:22px;padding:8px 8px 8px 16px;display:flex;align-items:center;justify-content:space-between;font-size:15px;color:#8b96a8}
+.comp i{width:32px;height:32px;border-radius:50%;background:#1656bd;color:#fff;font-style:normal;font-weight:800;display:grid;place-items:center}
+.card{position:absolute;border-radius:28px;padding:22px 28px;box-shadow:0 30px 60px rgba(11,20,16,.22)}
+.c1{left:500px;top:1110px;background:#0b1410;color:#fff;transform:rotate(-4deg)}
+.c1 small{display:block;font-size:20px;color:#a7f3d0;font-weight:600}
+.c1 b{display:block;font-size:52px;font-weight:800;letter-spacing:-2px;color:#34d399;margin-top:2px}
+.c2{left:430px;top:945px;background:#fff;color:#0b1410;transform:rotate(-6deg);width:250px}
+.c2 small{display:block;font-size:18px;color:#6b7280;font-weight:600}
+.c2 b{display:block;font-size:46px;font-weight:800;letter-spacing:-2px;color:#0c7d62}
+.c2 .bar{height:10px;border-radius:9px;background:#e5e7eb;margin-top:8px;overflow:hidden}.c2 .bar i{display:block;width:46%;height:100%;background:linear-gradient(90deg,#1656bd,#0c7d62)}
+.ej{position:absolute;left:72px;top:1262px;font-size:15px;color:#9ca3af}
+.foot{position:absolute;left:72px;right:72px;top:1300px;display:flex;align-items:center;justify-content:space-between;border-top:2px solid #0b1410;padding-top:30px}
+.badge{height:74px}
+.web{font-size:25px;font-weight:700;letter-spacing:-.3px}
+.brand{display:flex;align-items:center;gap:12px}.brand img{width:56px;height:56px}.brand .neo{font-size:66px;letter-spacing:-3px;line-height:1;padding-bottom:9px}
+
+/* parte 2 de la historia */
+.p2 h1{top:300px;font-size:124px}
+.p2 .sub{top:700px;width:900px;font-size:38px}
+.grid{position:absolute;left:72px;right:72px;top:840px;display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.it{display:grid;grid-template-columns:56px 1fr;column-gap:16px;align-items:start;background:#fff;border-radius:26px;padding:20px 22px;box-shadow:0 14px 34px rgba(11,20,16,.08);border:1px solid rgba(11,20,16,.06)}
+.it .em{font-size:42px;line-height:1;grid-row:span 2;padding-top:4px}
+.it b{display:block;font-size:29px;font-weight:800;letter-spacing:-1px}
+.it span{display:block;font-size:21px;line-height:1.28;color:#4b5563;margin-top:4px;letter-spacing:-.3px}
+.ask{position:absolute;left:72px;right:72px;top:1325px}
+.ask small{display:block;font-size:24px;font-weight:700;color:#0c7d62;margin:0 0 14px 6px}
+.askbar{background:#fff;border:1px solid #e5e7eb;border-radius:40px;padding:16px 16px 16px 30px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 20px 40px rgba(11,20,16,.12);font-size:27px;color:#07132a;letter-spacing:-.4px}
+.askbar i{flex:none;width:58px;height:58px;border-radius:50%;background:#1656bd;color:#fff;font-style:normal;font-weight:800;display:grid;place-items:center;font-size:30px}
+.p2 .foot{top:1520px}
+.p3 h1{top:130px;font-size:118px}
+.p3 .sub{top:490px;font-size:36px}
+.p3 .grid{top:615px}
+.p3 .ask{top:1080px}
+.p3 .foot{top:1260px}
+
+/* parte 3: paso a paso */
+.tl{position:absolute;left:72px;right:72px}
+.tl:before{content:"";position:absolute;left:28px;top:30px;bottom:110px;width:4px;border-radius:4px;background:linear-gradient(#34d399,#0c7d62)}
+.sp{position:relative;display:flex;gap:28px;align-items:flex-start;margin-bottom:22px}
+.sp .n{flex:none;width:60px;height:60px;border-radius:50%;background:#0b1410;color:#34d399;display:grid;place-items:center;font-size:28px;font-weight:800;box-shadow:0 0 0 8px #f4f1ea;z-index:1}
+.sp .bx{flex:1;background:#fff;border-radius:26px;padding:20px 26px;box-shadow:0 14px 34px rgba(11,20,16,.08);border:1px solid rgba(11,20,16,.06)}
+.sp .wk{font-size:18px;font-weight:800;letter-spacing:1.5px;color:#0c7d62;text-transform:uppercase}
+.sp b{display:block;font-size:32px;font-weight:800;letter-spacing:-1px;margin-top:4px}
+.sp p{font-size:22px;line-height:1.3;color:#4b5563;margin-top:4px}
+.sp q{display:inline-block;margin-top:10px;background:#e9f0fb;color:#07132a;border-radius:16px 16px 4px 16px;padding:8px 14px;font-size:20px;quotes:none}
+.sp.dk .bx{background:#0b1410;color:#fff;border:0}.sp.dk .wk{color:#34d399}.sp.dk p{color:#a7f3d0}
+.sp.dk .n{background:#34d399;color:#0b1410}
+.end{position:absolute;left:72px;right:72px;font-size:44px;font-weight:800;letter-spacing:-1.8px;line-height:1.1}
+.end .neo{color:#0c7d62;letter-spacing:-1.5px}
+
+/* partes 2 y 3 alineadas con la parte 1 */
+.q2 h1{top:160px;font-size:136px}
+.q2 .sub{top:560px;width:900px;font-size:34px}
+.q2 .grid{top:670px;gap:16px}
+.q2 .it{padding:18px 22px}
+.q2 .ask{top:1118px}
+.q2 .ask small{margin-bottom:10px}
+.q2 .askbar{padding:12px 12px 12px 28px}
+.q2 .foot,.q3 .foot{top:1300px}
+.q3 h1{top:160px;font-size:136px}
+.q3 .sub{top:445px;width:900px;font-size:34px}
+.q3 .tl{top:565px}
+.q3 .sp{margin-bottom:16px}
+.q3 .sp .bx{padding:16px 24px}
+.q3 .end{top:1218px;font-size:42px}
+
+/* carrusel crecer */
+.k h1{top:160px;font-size:136px}
+.k .sub{top:600px;width:900px;font-size:34px}
+.k .foot{top:1300px}
+.cards{position:absolute;left:72px;right:72px;top:715px;display:flex;flex-direction:column;gap:18px}
+.cd{background:#fff;border-radius:30px;padding:24px 30px;display:flex;align-items:center;gap:26px;box-shadow:0 16px 36px rgba(11,20,16,.09);border:1px solid rgba(11,20,16,.06)}
+.cd .ic{flex:none;width:84px;height:84px;border-radius:24px;background:#ecfdf5;display:grid;place-items:center;font-size:46px}
+.cd b{display:block;font-size:40px;font-weight:800;letter-spacing:-1.4px}
+.cd span{display:block;font-size:26px;color:#4b5563;margin-top:2px;letter-spacing:-.3px}
+.cd.dk{background:#0b1410;color:#fff;border:0}.cd.dk span{color:#a7f3d0}.cd.dk .ic{background:#14532d}
+.chart{position:absolute;left:72px;right:72px;top:560px;background:#fff;border-radius:40px;padding:36px 44px 30px;box-shadow:0 24px 60px rgba(11,20,16,.12);border:1px solid rgba(11,20,16,.06)}
+.chart small{font-size:26px;color:#6b7280;font-weight:600}
+.chart .num{font-size:92px;font-weight:800;letter-spacing:-4px;color:#0c7d62;line-height:1.05;margin-top:4px}
+.chart svg{display:block;margin-top:20px}
+.mon{display:flex;justify-content:space-between;font-size:23px;color:#9ca3af;font-weight:600;margin-top:10px;padding:0 6px}
+.pill{position:absolute;background:#0b1410;color:#34d399;border-radius:99px;padding:14px 28px;font-size:32px;font-weight:800;box-shadow:0 20px 40px rgba(11,20,16,.25);transform:rotate(-4deg)}
+.endl{position:absolute;left:72px;right:72px;top:1190px;font-size:42px;font-weight:800;letter-spacing:-1.6px}
+.endl span{color:#0c7d62}
+.row2{display:flex;justify-content:space-between;border-bottom:1px solid #eef1f5;padding:7px 2px;font-size:16.5px}
+.row2 b{font-weight:700;color:#0c7d62}
+.tot2{display:flex;justify-content:space-between;margin-top:4px;background:#ecfdf5;border-radius:12px;padding:9px 12px;font-weight:800;color:#0c7d62;font-size:17.5px}
+</style></head><body>
+<section id="k1" style="height:1440px"><div class="dots"></div><div class="blob" style="left:520px;top:380px"></div><div class="in k"><div class="tag"><i></i>Un mensaje de eos</div>
+<h1>Queremos<br>que <mark>crezcas</mark><br><span style="font-size:116px;letter-spacing:-6px">financieramente.</span></h1>
+<div class="sub">Por eso <span class="neo">eos</span> te ayuda a:</div>
+<div class="cards">
+ <div class="cd"><div class="ic">🧾</div><div><b>Ordenar tus gastos</b><span>Sabés en qué se te va la plata</span></div></div>
+ <div class="cd"><div class="ic">💰</div><div><b>Ahorrar cada mes</b><span>Con metas que sí se cumplen</span></div></div>
+ <div class="cd dk"><div class="ic">📈</div><div><b>Hacer crecer tu negocio</b><span>Con ideas hechas con tus números</span></div></div>
+</div>
+<div class="foot"><img class="badge" src="app-store-badge.svg" alt="Download on the App Store"><div class="web">www.transtech.com.py</div><div class="brand"><img src="logo-eos.svg"><span class="neo">eos</span></div></div></div></section>
+<section id="h1" style="height:1920px"><div class="dots"></div><div class="blob" style="left:520px;top:620px"></div><div class="in k" style="top:230px"><div class="tag"><i></i>Un mensaje de eos</div>
+<h1>Queremos<br>que <mark>crezcas</mark><br><span style="font-size:116px;letter-spacing:-6px">financieramente.</span></h1>
+<div class="sub">Por eso <span class="neo">eos</span> te ayuda a:</div>
+<div class="cards">
+ <div class="cd"><div class="ic">🧾</div><div><b>Ordenar tus gastos</b><span>Sabés en qué se te va la plata</span></div></div>
+ <div class="cd"><div class="ic">💰</div><div><b>Ahorrar cada mes</b><span>Con metas que sí se cumplen</span></div></div>
+ <div class="cd dk"><div class="ic">📈</div><div><b>Hacer crecer tu negocio</b><span>Con ideas hechas con tus números</span></div></div>
+</div>
+<div class="foot"><img class="badge" src="app-store-badge.svg" alt="Download on the App Store"><div class="web">www.transtech.com.py</div><div class="brand"><img src="logo-eos.svg"><span class="neo">eos</span></div></div></div></section>
+<section id="k2" style="height:1440px"><div class="dots"></div><div class="blob" style="left:520px;top:380px"></div><div class="in k"><div class="tag"><i></i>Consejos con tus números</div>
+<h1>¿Cómo<br><mark>ahorro</mark> más?</h1>
+<div class="sub" style="top:450px;width:520px">Preguntale a <span class="neo">eos</span>.<br><b>Te responde con tus propios gastos.</b></div>
+<div class="steps">
+ <div class="st"><span>1</span><p>Revisa tus gastos<small>Del mes, ordenados por tipo</small></p></div>
+ <div class="st"><span>2</span><p>Te dice dónde recortar<small>Sin dejar de vivir</small></p></div>
+ <div class="st"><span>3</span><p>Te arma una meta<small>y te muestra cómo vas</small></p></div>
+</div>
+<div class="pw"><div class="phone"><i class="btn b1"></i><i class="btn b2"></i><i class="btn b3"></i><i class="btn b4"></i><div class="glass"><div class="screen"><div class="island"></div>
+ <div class="sb"><span>9:41</span><span>●●● ▮</span></div>
+ <div class="top"><img src="logo-eos.svg"><span class="neo">eos</span></div>
+ <div class="body">
+  <div class="u">¿Cómo puedo ahorrar más este mes?</div>
+  <div class="an"><img src="logo-eos.svg">eos</div>
+  <div class="at">Revisé tus gastos. Podés ahorrar así:</div>
+  <div>
+   <div class="row2"><span>🛵 Delivery a la mitad</span><b>Gs. 250.000</b></div>
+   <div class="row2"><span>📺 Una suscripción menos</span><b>Gs. 120.000</b></div>
+   <div class="row2"><span>☕ Gastos hormiga</span><b>Gs. 80.000</b></div>
+   <div class="tot2"><span>Ahorro del mes</span><span>Gs. 450.000</span></div>
+  </div>
+  <div class="at">¿Lo guardamos como meta de ahorro? 🎯</div>
+ </div>
+ <div class="comp"><span>Escribile a eos…</span><i>↑</i></div>
+</div></div></div></div>
+<div class="card c2"><small>Meta de ahorro</small><b>🎯 Activa</b></div>
+<div class="card c1"><small>Ahorro del mes</small><b>+Gs. 450.000</b></div>
+<div class="ej">Pantalla de ejemplo</div>
+<div class="foot"><img class="badge" src="app-store-badge.svg" alt="Download on the App Store"><div class="web">www.transtech.com.py</div><div class="brand"><img src="logo-eos.svg"><span class="neo">eos</span></div></div></div></section>
+<section id="h2" style="height:1920px"><div class="dots"></div><div class="blob" style="left:520px;top:620px"></div><div class="in k" style="top:230px"><div class="tag"><i></i>Consejos con tus números</div>
+<h1>¿Cómo<br><mark>ahorro</mark> más?</h1>
+<div class="sub" style="top:450px;width:520px">Preguntale a <span class="neo">eos</span>.<br><b>Te responde con tus propios gastos.</b></div>
+<div class="steps">
+ <div class="st"><span>1</span><p>Revisa tus gastos<small>Del mes, ordenados por tipo</small></p></div>
+ <div class="st"><span>2</span><p>Te dice dónde recortar<small>Sin dejar de vivir</small></p></div>
+ <div class="st"><span>3</span><p>Te arma una meta<small>y te muestra cómo vas</small></p></div>
+</div>
+<div class="pw"><div class="phone"><i class="btn b1"></i><i class="btn b2"></i><i class="btn b3"></i><i class="btn b4"></i><div class="glass"><div class="screen"><div class="island"></div>
+ <div class="sb"><span>9:41</span><span>●●● ▮</span></div>
+ <div class="top"><img src="logo-eos.svg"><span class="neo">eos</span></div>
+ <div class="body">
+  <div class="u">¿Cómo puedo ahorrar más este mes?</div>
+  <div class="an"><img src="logo-eos.svg">eos</div>
+  <div class="at">Revisé tus gastos. Podés ahorrar así:</div>
+  <div>
+   <div class="row2"><span>🛵 Delivery a la mitad</span><b>Gs. 250.000</b></div>
+   <div class="row2"><span>📺 Una suscripción menos</span><b>Gs. 120.000</b></div>
+   <div class="row2"><span>☕ Gastos hormiga</span><b>Gs. 80.000</b></div>
+   <div class="tot2"><span>Ahorro del mes</span><span>Gs. 450.000</span></div>
+  </div>
+  <div class="at">¿Lo guardamos como meta de ahorro? 🎯</div>
+ </div>
+ <div class="comp"><span>Escribile a eos…</span><i>↑</i></div>
+</div></div></div></div>
+<div class="card c2"><small>Meta de ahorro</small><b>🎯 Activa</b></div>
+<div class="card c1"><small>Ahorro del mes</small><b>+Gs. 450.000</b></div>
+<div class="ej">Pantalla de ejemplo</div>
+<div class="foot"><img class="badge" src="app-store-badge.svg" alt="Download on the App Store"><div class="web">www.transtech.com.py</div><div class="brand"><img src="logo-eos.svg"><span class="neo">eos</span></div></div></div></section>
+<section id="k3" style="height:1440px"><div class="dots"></div><div class="blob" style="left:520px;top:380px"></div><div class="in k"><div class="tag"><i></i>Mes a mes</div>
+<h1>Vas <mark>creciendo</mark>.</h1>
+<div class="sub" style="top:330px;font-size:34px">Lo que ahorrás cada mes, <b>se va sumando.</b></div>
+<div class="chart" style="top:430px">
+ <small>Ahorro acumulado</small>
+ <div class="num">Gs. 2.700.000</div>
+ <svg width="848" height="440" viewBox="0 0 848 440">
+  <defs><linearGradient id="fg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34d399" stop-opacity=".35"/><stop offset="1" stop-color="#34d399" stop-opacity="0"/></linearGradient></defs>
+  <g stroke="#eef1f5" stroke-width="2"><line x1="0" y1="110" x2="848" y2="110"/><line x1="0" y1="220" x2="848" y2="220"/><line x1="0" y1="330" x2="848" y2="330"/></g>
+  <path d="M10,420 L10,400 L177,334 L344,268 L511,202 L678,136 L838,64 L838,420 Z" fill="url(#fg)"/>
+  <path d="M10,400 L177,334 L344,268 L511,202 L678,136 L838,64" fill="none" stroke="#0c7d62" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="#fff" stroke="#0c7d62" stroke-width="5"><circle cx="177" cy="334" r="9"/><circle cx="344" cy="268" r="9"/><circle cx="511" cy="202" r="9"/><circle cx="678" cy="136" r="9"/></g>
+  <circle cx="838" cy="64" r="16" fill="#0c7d62" stroke="#fff" stroke-width="6"/>
+ </svg>
+ <div class="mon"><span>Ene</span><span>Feb</span><span>Mar</span><span>Abr</span><span>May</span><span>Jun</span></div>
+</div>
+<div class="pill" style="left:480px;top:665px">+Gs. 450.000 / mes</div>
+<div class="ej" style="left:72px;top:1150px;font-size:16px;color:#9ca3af;position:absolute">Ejemplo con datos inventados</div>
+<div class="endl" style="top:1200px">Queremos que crezcas <span>financieramente.</span></div>
+<div class="foot"><img class="badge" src="app-store-badge.svg" alt="Download on the App Store"><div class="web">www.transtech.com.py</div><div class="brand"><img src="logo-eos.svg"><span class="neo">eos</span></div></div></div></section>
+<section id="h3" style="height:1920px"><div class="dots"></div><div class="blob" style="left:520px;top:620px"></div><div class="in k" style="top:230px"><div class="tag"><i></i>Mes a mes</div>
+<h1>Vas <mark>creciendo</mark>.</h1>
+<div class="sub" style="top:330px;font-size:34px">Lo que ahorrás cada mes, <b>se va sumando.</b></div>
+<div class="chart" style="top:430px">
+ <small>Ahorro acumulado</small>
+ <div class="num">Gs. 2.700.000</div>
+ <svg width="848" height="440" viewBox="0 0 848 440">
+  <defs><linearGradient id="fg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#34d399" stop-opacity=".35"/><stop offset="1" stop-color="#34d399" stop-opacity="0"/></linearGradient></defs>
+  <g stroke="#eef1f5" stroke-width="2"><line x1="0" y1="110" x2="848" y2="110"/><line x1="0" y1="220" x2="848" y2="220"/><line x1="0" y1="330" x2="848" y2="330"/></g>
+  <path d="M10,420 L10,400 L177,334 L344,268 L511,202 L678,136 L838,64 L838,420 Z" fill="url(#fg)"/>
+  <path d="M10,400 L177,334 L344,268 L511,202 L678,136 L838,64" fill="none" stroke="#0c7d62" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+  <g fill="#fff" stroke="#0c7d62" stroke-width="5"><circle cx="177" cy="334" r="9"/><circle cx="344" cy="268" r="9"/><circle cx="511" cy="202" r="9"/><circle cx="678" cy="136" r="9"/></g>
+  <circle cx="838" cy="64" r="16" fill="#0c7d62" stroke="#fff" stroke-width="6"/>
+ </svg>
+ <div class="mon"><span>Ene</span><span>Feb</span><span>Mar</span><span>Abr</span><span>May</span><span>Jun</span></div>
+</div>
+<div class="pill" style="left:480px;top:665px">+Gs. 450.000 / mes</div>
+<div class="ej" style="left:72px;top:1150px;font-size:16px;color:#9ca3af;position:absolute">Ejemplo con datos inventados</div>
+<div class="endl" style="top:1200px">Queremos que crezcas <span>financieramente.</span></div>
+<div class="foot"><img class="badge" src="app-store-badge.svg" alt="Download on the App Store"><div class="web">www.transtech.com.py</div><div class="brand"><img src="logo-eos.svg"><span class="neo">eos</span></div></div></div></section>
+</body></html>
