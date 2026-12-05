@@ -30,6 +30,18 @@ type Screen = "login" | "register" | "forgot";
 function avisoPorParametros(searchParams: URLSearchParams): string {
   const error = searchParams.get("error");
 
+  if (error === "registro_otro_navegador") {
+    return "Tu correo ya quedó confirmado. Abriste el enlace en otro navegador o dispositivo, así que iniciá sesión acá con tu correo y contraseña.";
+  }
+
+  if (error === "otro_navegador") {
+    return "El inicio de sesión se abrió en otro navegador o dispositivo. Volvé a intentarlo desde acá.";
+  }
+
+  if (error === "confirmacion_no_valida") {
+    return "Ese enlace de confirmación ya se usó o venció. Si ya lo habías abierto, tu cuenta está confirmada: iniciá sesión. Si no, registrate de nuevo para recibir otro.";
+  }
+
   if (error === "sesion_no_valida") {
     return "Ese enlace ya venció o ya se usó. Pedí uno nuevo para continuar.";
   }
