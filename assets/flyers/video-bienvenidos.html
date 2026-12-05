@@ -1,0 +1,299 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:1080px;height:1920px;overflow:hidden}
+body{background:#07132a;font-family:Inter,Arial,sans-serif;color:#fff;position:relative}
+.dots{position:absolute;inset:0;background-image:radial-gradient(rgba(127,179,255,.09) 1.5px,transparent 1.5px);background-size:30px 30px}
+.glow{position:absolute;width:1200px;height:1200px;border-radius:50%;background:radial-gradient(closest-side,rgba(37,99,235,.42),rgba(37,99,235,0))}
+.neo{font-family:'Inter Display',Inter,sans-serif;font-weight:600}
+.lb{color:#7fb3ff}
+#stage{position:absolute;inset:0;perspective:1700px;perspective-origin:540px 900px}
+#world{position:absolute;inset:0;transform-style:preserve-3d;transform-origin:540px 960px}
+.ab{position:absolute;left:540px;top:960px;width:0;height:0;transform-style:preserve-3d;display:none}
+.ab>.c{position:absolute;left:0;top:0;transform:translate(-50%,-50%);transform-style:preserve-3d}
+/* textos 2D */
+.tx{position:absolute;left:80px;right:140px;display:none}
+.ttl{font-size:86px;line-height:1;font-weight:800;letter-spacing:-3.5px}
+.ttl small{display:block;font-size:30px;letter-spacing:4px;color:#7fb3ff;margin-bottom:18px;font-weight:800}
+.ctr{left:60px;right:60px;text-align:center}
+/* teléfono con grosor */
+.ph{width:430px;height:880px}
+.lay{position:absolute;inset:0;border-radius:74px;background:#6b6f78}
+.fr{position:absolute;inset:0;border-radius:74px;padding:5px;background:linear-gradient(145deg,#e4e5e9,#8f9197 28%,#eceef1 50%,#7a7c82 74%,#cfd0d4);box-shadow:0 0 0 1px rgba(255,255,255,.15)}
+.gl{width:100%;height:100%;border-radius:69px;background:#050505;padding:11px}
+.sc{width:100%;height:100%;border-radius:58px;background:#fff;overflow:hidden;position:relative;display:flex;flex-direction:column;color:#07132a}
+.isl{position:absolute;top:13px;left:50%;transform:translateX(-50%);width:120px;height:35px;border-radius:20px;background:#000;z-index:3}
+.sb{height:56px;flex:none;padding:20px 34px 0 40px;display:flex;justify-content:space-between;background:#f9f9fb;font:600 17px Inter,sans-serif}
+.top{flex:none;display:flex;align-items:center;gap:9px;padding:6px 18px 12px;background:#f9f9fb;border-bottom:1px solid #e5e7eb}
+.top img{width:32px;height:32px}.top .neo{font-size:27px;letter-spacing:-1.1px;line-height:1;padding-bottom:3px}
+.top small{margin-left:auto;font-size:13px;color:#94a3b8}
+.bd{flex:1;padding:16px;display:flex;flex-direction:column;gap:11px;font-size:17px;line-height:1.4;position:relative}
+.u{align-self:flex-end;background:#e9f0fb;border-radius:18px 18px 4px 18px;padding:9px 14px;max-width:86%}
+.an{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:800;color:#113f8c}.an img{width:20px;height:20px}
+.okb{background:#e9f0fb;border-radius:14px;padding:10px 12px;color:#113f8c}.okb b{font-weight:800}
+.rec{align-self:flex-end;display:flex;align-items:center;gap:8px;background:#1656bd;color:#fff;border-radius:18px 18px 4px 18px;padding:10px 14px;font-size:15px;font-weight:700}
+.wv{display:flex;align-items:center;gap:3px;height:22px}.wv i{width:4px;border-radius:2px;background:#fff}
+.cmp{flex:none;margin:8px 14px 24px;border:1px solid #e5e7eb;border-radius:22px;padding:7px 7px 7px 16px;display:flex;align-items:center;justify-content:space-between;font-size:14px;color:#8b96a8;position:relative}
+.cmp i{width:34px;height:34px;border-radius:50%;background:#1656bd;color:#fff;font-style:normal;display:grid;place-items:center;font-size:16px}
+.rip{position:absolute;width:90px;height:90px;border-radius:50%;border:4px solid #7fb3ff;right:-21px;top:-21px;opacity:0}
+.fing{position:absolute;width:56px;height:56px;border-radius:50%;background:rgba(255,255,255,.85);box-shadow:0 6px 18px rgba(0,0,0,.35);right:-4px;top:-4px;opacity:0}
+.hello{padding:26px 18px 0}
+.hello b{display:block;font-size:30px;font-weight:800;letter-spacing:-1px;line-height:1.1}
+.hello span{display:block;font-size:17px;color:#616978;margin-top:8px}
+.qk{display:flex;flex-wrap:wrap;gap:8px;padding:18px}
+.qk span{background:#f8fbff;border:1px solid #dbe7f7;border-radius:99px;padding:8px 12px;font-size:14px;font-weight:600;color:#113f8c}
+.kp{margin:0 16px;border-radius:20px;background:linear-gradient(135deg,#1656bd,#113f8c);color:#fff;padding:16px 18px}
+.kp small{font-size:14px;opacity:.8}.kp div{font-size:34px;font-weight:800;letter-spacing:-1.5px}
+.dsh .big{font-size:38px;font-weight:800;letter-spacing:-1.6px;color:#07132a;line-height:1.1}
+.dsh small{font-size:14px;color:#616978;font-weight:600}
+.mv{display:flex;justify-content:space-between;font-size:15px;padding:9px 2px;border-bottom:1px solid #eef1f5}
+.mv b{font-weight:700}.pos{color:#0c7d62}.neg{color:#07132a}
+.hl{background:#ecfdf5;border-radius:10px;padding:9px 8px}
+.li{display:flex;align-items:center;justify-content:space-between;padding:10px 4px;border-bottom:1px solid #eef1f5;font-size:15.5px}
+.li b{font-weight:700}.li small{display:block;font-size:12.5px;color:#94a3b8}
+.tagg{font-size:12px;font-weight:800;border-radius:99px;padding:4px 9px}
+.doc{display:flex;align-items:center;gap:12px;border:1px solid #e5e7eb;border-radius:16px;padding:12px;font-size:15px;font-weight:600}
+.doc i{width:44px;height:52px;border-radius:8px;display:grid;place-items:center;color:#fff;font-style:normal;font-weight:800;font-size:12px}
+/* tarjetas */
+.mod{display:flex;align-items:center;gap:16px;background:#fff;color:#07132a;border-radius:28px;padding:18px 26px 18px 18px;font-size:30px;font-weight:800;letter-spacing:-1px;white-space:nowrap;box-shadow:0 20px 50px rgba(0,0,0,.35)}
+.mod i{width:64px;height:64px;border-radius:18px;background:#e9f0fb;display:grid;place-items:center;font-style:normal;font-size:36px}
+.tok{background:#0c7d62;color:#fff;border-radius:22px;padding:16px 24px;font-size:30px;font-weight:800;white-space:nowrap;box-shadow:0 20px 50px rgba(12,125,98,.5)}
+.tok small{display:block;font-size:17px;opacity:.85;font-weight:600}
+.chart{width:820px;height:600px;background:#fff;border-radius:44px;color:#07132a;padding:36px 44px;transform-style:preserve-3d}
+.chart small{font-size:26px;color:#616978;font-weight:600}
+.chart .v{font-size:76px;font-weight:800;letter-spacing:-3px;color:#0c7d62;line-height:1.05}
+.bars{position:absolute;left:60px;right:60px;bottom:70px;height:300px;display:flex;justify-content:space-between;align-items:flex-end;transform-style:preserve-3d}
+.b3{position:relative;width:76px;height:0;transform-style:preserve-3d}
+.b3 .f{position:absolute;inset:0;background:linear-gradient(#2f74e6,#1656bd);border-radius:6px 6px 0 0}
+.b3 .t{position:absolute;left:0;top:0;width:76px;height:40px;background:#7fb3ff;transform-origin:top;transform:rotateX(90deg);border-radius:6px}
+.b3 .s{position:absolute;right:0;top:0;width:40px;height:100%;background:#113f8c;transform-origin:right;transform:rotateY(90deg)}
+.b3.last .f{background:linear-gradient(#18a37f,#0c7d62)}.b3.last .t{background:#6ee7b7}.b3.last .s{background:#075e49}
+.mon{position:absolute;left:60px;right:60px;bottom:28px;display:flex;justify-content:space-between;font-size:22px;color:#94a3b8;font-weight:600}
+.mon span{width:76px;text-align:center}
+.notif{width:600px;display:flex;gap:16px;align-items:center;background:rgba(255,255,255,.97);color:#07132a;border-radius:28px;padding:20px 24px;box-shadow:0 30px 60px rgba(0,0,0,.45)}
+.notif i{flex:none;width:62px;height:62px;border-radius:18px;background:#1656bd;display:grid;place-items:center;font-style:normal;font-size:32px}
+.notif b{display:block;font-size:26px;font-weight:800;letter-spacing:-.5px}.notif span{font-size:22px;color:#616978}
+.cur{white-space:nowrap;background:#1656bd;color:#fff;border-radius:99px;padding:14px 28px;font-size:34px;font-weight:800;box-shadow:0 20px 40px rgba(0,0,0,.35)}
+.adv{width:840px;height:520px;border-radius:46px;padding:44px 48px;background:#fff;color:#07132a;box-shadow:0 40px 90px rgba(0,0,0,.5);display:flex;flex-direction:column}
+.adv .hd{display:flex;align-items:center;gap:20px}
+.adv .hd i{width:96px;height:96px;border-radius:28px;background:#e9f0fb;display:grid;place-items:center;font-style:normal;font-size:56px}
+.adv .hd b{font-size:64px;font-weight:800;letter-spacing:-2.5px}
+.adv .q{margin-top:34px;align-self:flex-end;background:#e9f0fb;border-radius:26px 26px 6px 26px;padding:16px 24px;font-size:32px}
+.adv .a{margin-top:20px;font-size:34px;line-height:1.35}
+.adv .a b{color:#1656bd;font-weight:800}
+.adv.blue{background:#1656bd;color:#fff}.adv.blue .hd i{background:#113f8c}.adv.blue .q{background:#113f8c;color:#fff}.adv.blue .a b{color:#bcd6ff}
+.pillb{display:inline-block;background:#1656bd;color:#fff;border-radius:99px;padding:20px 44px;font-size:52px;font-weight:800;letter-spacing:-1.5px;box-shadow:0 24px 60px rgba(22,86,189,.6)}
+.ej{position:absolute;left:80px;top:178px;font-size:22px;color:#6f7f9f;display:none}
+</style></head><body>
+<div class="dots"></div>
+<div class="glow" id="glow" style="left:-60px;top:360px"></div>
+
+<div id="stage"><div id="world">
+
+<!-- S1 logo -->
+<div class="ab" id="w-logo"><div class="c"><img src="logo-eos.svg" style="width:330px;height:330px;display:block"></div></div>
+
+<!-- S2 teléfono inicio + módulos -->
+<div class="ab" id="w-home"><div class="c ph" data-phone="home"></div></div>
+<div class="ab" id="w-m0"><div class="c mod"><i>💳</i>Tu plata</div></div>
+<div class="ab" id="w-m1"><div class="c mod"><i>🏦</i>Avisos del banco</div></div>
+<div class="ab" id="w-m2"><div class="c mod"><i>🛒</i>Ventas y stock</div></div>
+<div class="ab" id="w-m3"><div class="c mod"><i>👥</i>Clientes</div></div>
+<div class="ab" id="w-m4"><div class="c mod"><i>📄</i>Documentos</div></div>
+<div class="ab" id="w-m5"><div class="c mod"><i>🎯</i>Metas</div></div>
+
+<!-- S3 chat -> panel -->
+<div class="ab" id="w-chat"><div class="c ph" data-phone="chat"></div></div>
+<div class="ab" id="w-dash"><div class="c ph" data-phone="dash"></div></div>
+<div class="ab" id="w-tok"><div class="c tok"><small>Venta anotada</small>+Gs. 240.000</div></div>
+
+<!-- S4 gráfico 3D -->
+<div class="ab" id="w-chart"><div class="c chart">
+  <small>Ganancia del mes</small><div class="v" id="cv">Gs. 2.500.000</div>
+  <div class="bars" id="bars"></div>
+  <div class="mon"><span>Ene</span><span>Feb</span><span>Mar</span><span>Abr</span><span>May</span><span>Jun</span></div>
+</div></div>
+<div class="ab" id="w-not"><div class="c notif"><i>🏦</i><div><b>Aviso del banco, leído solo</b><span>Supermercado · −Gs. 185.000</span></div></div></div>
+<div class="ab" id="w-gs"><div class="c cur">₲ Guaraníes</div></div>
+<div class="ab" id="w-usd"><div class="c cur" style="background:#0c7d62">US$ Dólares</div></div>
+
+<!-- S5 asesoramiento -->
+<div class="ab" id="w-a0"><div class="c adv"><div class="hd"><i>💰</i><b>Ahorro</b></div><div class="q">¿Dónde puedo recortar?</div><div class="a">En delivery. A la mitad, ahorrás <b>Gs. 320.000</b> por mes.</div></div></div>
+<div class="ab" id="w-a1"><div class="c adv"><div class="hd"><i>📈</i><b>Rentabilidad</b></div><div class="q">¿Qué me deja más?</div><div class="a">Las remeras negras: <b>46% de ganancia</b>. Reponé esas primero.</div></div></div>
+<div class="ab" id="w-a2"><div class="c adv"><div class="hd"><i>⚠️</i><b>Prevención</b></div><div class="q">¿Me alcanza este mes?</div><div class="a">A este ritmo, no. <b>Te avisamos antes</b> para que ajustes a tiempo.</div></div></div>
+<div class="ab" id="w-a3"><div class="c adv blue"><div class="hd"><i>🎯</i><b>Metas</b></div><div class="q">Quiero juntar Gs. 3.000.000</div><div class="a">Guardando <b>Gs. 500.000 por mes</b>, llegás en 6 meses.</div></div></div>
+
+<!-- S6 negocio -->
+<div class="ab" id="w-b0"><div class="c ph" data-phone="stock"></div></div>
+<div class="ab" id="w-b1"><div class="c ph" data-phone="clientes"></div></div>
+<div class="ab" id="w-b2"><div class="c ph" data-phone="docs"></div></div>
+
+<!-- S7 logo final -->
+<div class="ab" id="w-logo2"><div class="c"><img src="logo-eos.svg" style="width:220px;height:220px;display:block"></div></div>
+</div></div>
+
+<!-- textos -->
+<div class="tx ctr" id="x-bien" style="top:470px;font-size:58px;font-weight:700;color:#bcd6ff;letter-spacing:-1.5px">Bienvenidos a</div>
+<div class="tx ctr neo" id="x-eos" style="top:1060px;font-size:230px;letter-spacing:-11px;line-height:1">eos</div>
+<div class="tx ctr" id="x-eco" style="top:1330px;font-size:56px;font-weight:800;letter-spacing:-2px;line-height:1.1">Tu ecosistema de<br><span class="lb">gestión financiera</span></div>
+<div class="tx ctr" id="x-para" style="top:1500px;font-size:44px;font-weight:700;color:#dbe7f7">para <span id="x-pw" style="display:inline-block;color:#fff;background:#1656bd;border-radius:16px;padding:2px 18px">personas</span></div>
+
+<div class="tx ttl" id="x-t2" style="top:230px"><small>LO QUE TENEMOS</small>Todo tu dinero,<br><span class="lb">conectado.</span></div>
+<div class="tx ttl" id="x-t3" style="top:230px"><small>CÓMO FUNCIONA</small>Le hablás.<br><span class="lb">eos lo anota.</span></div>
+<div class="tx ttl" id="x-t4" style="top:230px"><small>LO QUE PODEMOS HACER</small>Tu plata,<br><span class="lb">siempre clara.</span></div>
+<div class="tx ttl" id="x-t5" style="top:230px"><small>ASESORAMIENTO</small>Te asesoramos<br><span class="lb">con tus números.</span></div>
+<div class="tx ttl" id="x-t6" style="top:230px"><small>PARA TU NEGOCIO</small>Ventas, clientes<br><span class="lb">y documentos.</span></div>
+<div class="tx ttl" id="x-b6" style="top:1490px;font-size:40px;letter-spacing:-1px;color:#dbe7f7"><span id="x-b6t">Ventas, compras y stock</span></div>
+
+<div class="tx ctr" id="x-fin1" style="top:560px;font-size:110px;font-weight:800;letter-spacing:-5px;line-height:.95">Bienvenido<br>a <span class="neo lb" style="letter-spacing:-5px">eos.</span></div>
+<div class="tx ctr" id="x-fin2" style="top:830px;font-size:46px;font-weight:700;color:#dbe7f7;line-height:1.2">Tu ecosistema de gestión financiera,<br>para tu plata y tu negocio.</div>
+<div class="tx ctr" id="x-fin3" style="top:1020px"><span class="pillb">1 mes gratis · sin tarjeta</span></div>
+<div class="tx ctr" id="x-fin4" style="top:1190px"><img src="app-store-badge.svg" style="height:110px"><div style="font-size:40px;font-weight:700;margin-top:24px">www.transtech.com.py</div></div>
+<div class="ej" id="x-ej">Pantallas de ejemplo con datos inventados</div>
+
+<script>
+const $=id=>document.getElementById(id);
+// --- armado de teléfonos ---
+const SB='<div class="isl"></div><div class="sb"><span>9:41</span><span>●●● ▮</span></div>';
+const TOP=(r='')=>`<div class="top"><img src="logo-eos.svg"><span class="neo">eos</span><small>${r}</small></div>`;
+const SCREENS={
+ home:`${SB}${TOP('Inicio')}<div class="hello"><b>Hola, Laura 👋</b><span>¿En qué te ayudo hoy?</span></div>
+  <div class="kp" style="margin-top:18px"><small>Disponible este mes</small><div>Gs. 2.500.000</div></div>
+  <div class="qk"><span>Anotar un gasto</span><span>¿Cómo vengo?</span><span>Mis metas</span><span>Ventas de hoy</span></div>
+  <div style="flex:1"></div><div class="cmp"><span>Escribile a eos…</span><i>🎙️</i></div>`,
+ chat:`${SB}${TOP('Chat')}<div class="bd" id="cbd">
+  <div class="rec" id="c-rec"><span>🎙️</span><div class="wv" id="c-wv">${'<i></i>'.repeat(14)}</div><span id="c-tm">0:01</span></div>
+  <div class="u" id="c-u">Vendí 3 remeras a 80 mil cada una</div>
+  <div class="an" id="c-an"><img src="logo-eos.svg">eos</div>
+  <div class="okb" id="c-ok"><b>Anotado ✅</b> Venta de <b>Gs. 240.000</b>. Ya la sumé a tu panel.</div>
+ </div><div class="cmp"><span>Escribile a eos…</span><i>🎙️</i><div class="rip" id="c-rip"></div><div class="fing" id="c-fg"></div></div>`,
+ dash:`${SB}${TOP('Panel')}<div class="bd dsh">
+  <small>Ingresos del mes</small><div class="big" id="d-in">Gs. 8.160.000</div>
+  <div style="display:flex;justify-content:space-between;margin-top:4px"><div><small>Gastos</small><div style="font-size:20px;font-weight:800">Gs. 5.900.000</div></div><div style="text-align:right"><small>Ganancia</small><div style="font-size:20px;font-weight:800;color:#0c7d62" id="d-g">Gs. 2.260.000</div></div></div>
+  <small style="margin-top:12px">Movimientos</small>
+  <div class="mv hl" id="d-new"><span>🛒 Venta · remeras</span><b class="pos">+240.000</b></div>
+  <div class="mv"><span>🧺 Supermercado</span><b class="neg">−185.000</b></div>
+  <div class="mv"><span>🛒 Venta · camisas</span><b class="pos">+360.000</b></div>
+  <div class="mv"><span>🏠 Alquiler</span><b class="neg">−1.800.000</b></div>
+ </div>`,
+ stock:`${SB}${TOP('Ventas y stock')}<div class="bd">
+  <div class="li"><div><b>Remera negra</b><small>Vendidas hoy: 3</small></div><span class="tagg" style="background:#fef2f2;color:#c11f1f">Quedan 4</span></div>
+  <div class="li"><div><b>Remera blanca</b><small>Vendidas hoy: 1</small></div><span class="tagg" style="background:#ecfdf5;color:#0c7d62">Quedan 18</span></div>
+  <div class="li"><div><b>Camisa jean</b><small>Vendidas hoy: 2</small></div><span class="tagg" style="background:#ecfdf5;color:#0c7d62">Quedan 9</span></div>
+  <div class="li"><div><b>Short deportivo</b><small>Vendidas hoy: 0</small></div><span class="tagg" style="background:#fffbeb;color:#a45a05">Quedan 6</span></div>
+  <div class="okb" style="margin-top:8px">💡 Reponé la remera negra: se vende el doble.</div></div>`,
+ clientes:`${SB}${TOP('Clientes')}<div class="bd">
+  <small style="font-size:14px;color:#616978;font-weight:700">QUIÉN TE DEBE</small>
+  <div class="li"><div><b>María G.</b><small>Desde el 2 de junio</small></div><b style="color:#c11f1f">Gs. 450.000</b></div>
+  <div class="li"><div><b>Tienda Sol</b><small>Desde el 10 de junio</small></div><b style="color:#c11f1f">Gs. 1.200.000</b></div>
+  <div class="li"><div><b>Jorge R.</b><small>Desde el 14 de junio</small></div><b style="color:#c11f1f">Gs. 180.000</b></div>
+  <div class="okb" style="margin-top:8px">⏰ ¿Le recuerdo el pago a Tienda Sol?</div></div>`,
+ docs:`${SB}${TOP('Documentos')}<div class="bd">
+  <div class="u">Haceme el reporte de ventas de junio</div>
+  <div class="an"><img src="logo-eos.svg">eos</div>
+  <div>Listo, acá lo tenés:</div>
+  <div class="doc"><i style="background:#0c7d62">XLS</i>Ventas de junio.xlsx</div>
+  <div class="doc"><i style="background:#c11f1f">PDF</i>Resumen de junio.pdf</div>
+  <div class="doc"><i style="background:#1656bd">DOC</i>Informe para tu contador.docx</div></div>`
+};
+document.querySelectorAll('[data-phone]').forEach(el=>{
+  let lays='';for(let k=8;k>=1;k--)lays+=`<div class="lay" style="transform:translateZ(${-k*2.6}px);background:${k===8?'#3b3e45':'#6b6f78'}"></div>`;
+  el.innerHTML=lays+`<div class="fr"><div class="gl"><div class="sc">${SCREENS[el.dataset.phone]}</div></div></div>`;
+});
+// barras 3D
+const H=[1.6,1.9,1.7,2.1,2.3,2.5];
+$('bars').innerHTML=H.map((h,i)=>`<div class="b3${i===5?' last':''}" id="bar${i}"><div class="f"></div><div class="t"></div><div class="s"></div></div>`).join('');
+// --- utilidades ---
+const cl=x=>Math.max(0,Math.min(1,x));
+const eo=x=>1-Math.pow(1-cl(x),3);
+const eio=x=>{x=cl(x);return x<.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2};
+const back=x=>{x=cl(x);const c1=1.5,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2)};
+const lerp=(a,b,k)=>a+(b-a)*k;
+const fmt=n=>'Gs. '+Math.round(n).toLocaleString('es-PY').replace(/,/g,'.');
+function P(id,o){const e=$(id);if(!o){e.style.display='none';return}
+  e.style.display='block';const {x=0,y=0,z=0,rx=0,ry=0,rz=0,s=1,op=1}=o;
+  e.style.transform=`translate3d(${x}px,${y}px,${z}px) rotateX(${rx}deg) rotateY(${ry}deg) rotateZ(${rz}deg) scale(${s})`;
+  e.style.opacity=op;}
+function T(id,t,a,b,dy=50,f=.3){const e=$(id);if(t<a||t>b+f){e.style.display='none';return}
+  e.style.display='block';const k=eo((t-a)/.45),o=eio((t-b)/f);
+  e.style.opacity=k*(1-o);e.style.transform=`translateY(${(1-k)*dy-o*60}px)`;}
+const win=(t,a,b)=>t>=a&&t<=b;
+
+window.render=function(t){
+  $('glow').style.transform=`translate(${Math.sin(t*.35)*140}px,${Math.cos(t*.3)*180}px)`;
+  let cam={rx:0,ry:0};
+  // ---------- S1 bienvenida 0–4.8 ----------
+  T('x-bien',t,.15,4.3,40);
+  if(win(t,.3,4.8)){const k=eo((t-.3)/1.7),o=eio((t-4.4)/.4);
+    P('w-logo',{y:-180,z:lerp(-900,0,k)+o*900,ry:(1-k)*-540,s:lerp(.4,1,k),op:cl((t-.3)/.3)*(1-o)});} else P('w-logo');
+  T('x-eos',t,1.3,4.3,70); T('x-eco',t,1.9,4.3,50); T('x-para',t,2.5,4.3,40);
+  const words=['personas','emprendedores','empresas'];const wi=Math.min(2,Math.floor(Math.max(0,t-2.5)/.6));
+  $('x-pw').textContent=words[wi];const wk=((t-2.5)%.6)/.6;$('x-pw').style.transform=`rotateX(${t>2.5&&wi<2?Math.max(0,(wk-.85)/.15)*90:0}deg)`;
+  // ---------- S2 ecosistema 4.8–9.6 ----------
+  T('x-t2',t,4.9,9.3,50);
+  if(win(t,4.8,9.6)){const k=eo((t-4.8)/.8),o=eio((t-9.2)/.4);
+    P('w-home',{y:130,z:lerp(-1200,0,k)-o*400,ry:Math.sin((t-4.8)*1.1)*16,rx:4,s:.95,op:cl((t-4.8)/.3)*(1-o)});
+    for(let i=0;i<6;i++){const a=i*Math.PI/3+(t-4.8)*.75, ki=back((t-5.1-i*.13)/.7), R=300*ki;
+      const x=Math.sin(a)*R, z=Math.cos(a)*R-80, y=120+[-330,-110,110,330,-220,220][i]+Math.cos(a)*-50;
+      P('w-m'+i,{x:x*1.15,y,z:z+o*600,s:1.08,op:cl((t-5.1-i*.13)/.25)*(1-o)*(z<-200?.75:1)});}
+    cam={rx:6,ry:Math.sin(t*.5)*4};
+  } else {P('w-home');for(let i=0;i<6;i++)P('w-m'+i);}
+  // ---------- S3 chat -> panel 9.6–15.8 ----------
+  T('x-t3',t,9.7,15.4,50);
+  if(win(t,9.6,15.8)){const k=eo((t-9.6)/.8),o=eio((t-15.4)/.4);
+    P('w-chat',{x:-250,y:150,z:-o*500,ry:lerp(-90,20,k),s:.88,op:cl((t-9.6)/.2)*(1-o)});
+    P('w-dash',{x:250,y:150,z:-o*500,ry:lerp(90,-20,eo((t-9.8)/.8)),s:.88,op:cl((t-9.8)/.2)*(1-o)});
+    // dedo y onda
+    $('c-fg').style.opacity=win(t,10.4,11.6)?cl((t-10.4)/.15)*(1-cl((t-11.4)/.2)):0;
+    $('c-fg').style.transform=`scale(${t<10.7?1:.85})`;
+    const rk=cl((t-10.7)/.5);$('c-rip').style.opacity=t>10.7&&t<11.2?1-rk:0;$('c-rip').style.transform=`scale(${.4+rk})`;
+    const recOn=t>10.8;$('c-rec').style.display=recOn?'flex':'none';
+    [...$('c-wv').children].forEach((b,i)=>b.style.height=(t<11.6?6+Math.abs(Math.sin(t*12+i*.8))*16:6+((i*37)%16))+'px');
+    $('c-tm').textContent=t<11.2?'0:01':t<11.6?'0:02':'0:03';
+    $('c-u').style.display=t>11.8?'':'none';$('c-u').style.opacity=cl((t-11.8)/.25);
+    $('c-an').style.display=t>12.2?'':'none';$('c-ok').style.display=t>12.4?'':'none';$('c-ok').style.opacity=cl((t-12.4)/.25);
+    // token viaja de una pantalla a otra
+    if(win(t,12.8,14.0)){const q=eio((t-12.8)/1.0);
+      P('w-tok',{x:lerp(-250,250,q),y:lerp(300,-20,q)-Math.sin(q*Math.PI)*260,z:Math.sin(q*Math.PI)*420,ry:lerp(20,-20,q),rz:Math.sin(q*Math.PI)*-8,s:lerp(.6,.75,q)*(1+Math.sin(q*Math.PI)*.35),op:cl((t-12.8)/.15)*(1-cl((t-13.85)/.15))});} else P('w-tok');
+    const g=eio((t-13.9)/.8);$('d-in').textContent=fmt(8160000+240000*g);$('d-g').textContent=fmt(2260000+240000*g);
+    $('d-new').style.display=t>13.9?'flex':'none';$('d-new').style.opacity=cl((t-13.9)/.3);
+    $('d-new').style.background=`rgba(12,125,98,${.25*(1-cl((t-14.6)/.8))+.06})`;
+    cam={rx:3,ry:Math.sin(t*.6)*3};
+  } else {P('w-chat');P('w-dash');P('w-tok');}
+  // ---------- S4 gráfico 3D 15.8–21.2 ----------
+  T('x-t4',t,15.9,20.8,50);
+  if(win(t,15.8,21.2)){const k=eo((t-15.8)/.9),o=eio((t-20.8)/.4);
+    const ry=lerp(-32,-12,eio((t-15.8)/5)), rx=lerp(28,14,eio((t-15.8)/5));
+    P('w-chart',{y:200,z:lerp(-900,-60,k)-o*600,rx,ry,s:.95,op:cl((t-15.8)/.3)*(1-o)});
+    H.forEach((h,i)=>{$('bar'+i).style.height=(300*h/2.5*eo((t-16.4-i*.12)/.7))+'px'});
+    $('cv').textContent=fmt(2500000*eio((t-16.4)/1.4));
+    const nk=back((t-17.8)/.6);P('w-not',{x:-20,y:lerp(-260,-210,nk),z:lerp(-600,260,eo((t-17.8)/.6))-o*600,rx:8,ry:ry*.5,s:.95,op:cl((t-17.8)/.2)*(1-o)});
+    P('w-gs',{x:-250,y:500,z:120-o*600,ry:ry*.6,rz:-6,s:back((t-18.7)/.5)*.9,op:cl((t-18.7)/.2)*(1-o)});
+    P('w-usd',{x:230,y:530,z:160-o*600,ry:ry*.6,rz:5,s:back((t-19.0)/.5)*.9,op:cl((t-19.0)/.2)*(1-o)});
+  } else {P('w-chart');P('w-not');P('w-gs');P('w-usd');}
+  // ---------- S5 asesoramiento 21.2–28.0 ----------
+  T('x-t5',t,21.3,27.6,50);
+  const AT=[21.8,23.3,24.8,26.3];
+  for(let i=0;i<4;i++){if(!win(t,AT[i]-.05,28.0)){P('w-a'+i);continue}
+    const k=eo((t-AT[i])/.65),o=eio((t-27.6)/.4);
+    let depth=0;for(let j=i+1;j<4;j++)depth+=eio((t-AT[j])/.6);
+    P('w-a'+i,{x:lerp(700,0,k),y:200-depth*95,z:lerp(-200,0,k)-depth*170-o*800,ry:lerp(-75,0,k),rx:depth*-4,rz:lerp(12,0,k),s:.95,op:cl((t-AT[i])/.2)*(1-o)*(1-cl(depth-2.2))});}
+  if(win(t,21.2,28.0))cam={rx:4,ry:Math.sin(t*.5)*5};
+  // ---------- S6 negocio 28.0–32.6 ----------
+  T('x-t6',t,28.1,32.2,50); T('x-b6',t,28.6,32.2,30);
+  if(win(t,28.0,32.6)){const k=eo((t-28.0)/.8),o=eio((t-32.2)/.4);
+    const p=eio((t-29.4)/.6)+eio((t-30.7)/.6);
+    $('x-b6t').textContent=['Ventas, compras y stock','Clientes y quién te debe','Excel, PDF o Word a pedido'][Math.round(p)];
+    for(let i=0;i<3;i++){const d=i-p;
+      P('w-b'+i,{x:d*430,y:130,z:-Math.abs(d)*360+lerp(-900,0,k)-o*500,ry:-d*38,s:.9,op:cl((t-28.0-i*.1)/.3)*(1-o)*(Math.abs(d)>1.6?0:1)});}
+  } else for(let i=0;i<3;i++)P('w-b'+i);
+  // ---------- S7 cierre 32.6– ----------
+  if(t>=32.6){const k=back((t-32.6)/.8);
+    P('w-logo2',{y:-640,z:lerp(-700,0,eo((t-32.6)/.8)),ry:(1-eo((t-32.6)/1.2))*-360,s:k,op:cl((t-32.6)/.3)});} else P('w-logo2');
+  T('x-fin1',t,33.0,99,60); T('x-fin2',t,33.5,99,40); T('x-fin3',t,34.0,99,40); T('x-fin4',t,34.5,99,40);
+  // nota de datos inventados
+  const ejOn=win(t,9.8,28.0);$('x-ej').style.display=ejOn?'block':'none';
+  $('world').style.transform=`rotateX(${cam.rx}deg) rotateY(${cam.ry}deg)`;
+};
+render(0);
+</script>
+</body></html>
