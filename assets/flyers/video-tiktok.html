@@ -1,22 +1,22 @@
 <!doctype html><html lang="es"><head><meta charset="utf-8"><style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{width:1080px;height:1920px;overflow:hidden}
-body{background:#0b1410;font-family:Inter,Arial,sans-serif;color:#fff;position:relative}
+body{background:#07132a;font-family:Inter,Arial,sans-serif;color:#fff;position:relative}
 .dots{position:absolute;inset:0;background-image:radial-gradient(rgba(255,255,255,.06) 1.5px,transparent 1.5px);background-size:28px 28px}
-.glow{position:absolute;width:1100px;height:1100px;border-radius:50%;background:radial-gradient(closest-side,rgba(52,211,153,.28),rgba(52,211,153,0))}
+.glow{position:absolute;width:1100px;height:1100px;border-radius:50%;background:radial-gradient(closest-side,rgba(37,99,235,.38),rgba(52,211,153,0))}
 .sc{position:absolute;inset:0;display:none}
 .neo{font-family:'Inter Display',Inter,sans-serif;font-weight:600}
-.g{color:#34d399}
+.g{color:#7fb3ff}
 .ttl{position:absolute;left:80px;right:140px;font-size:84px;line-height:1;font-weight:800;letter-spacing:-3.5px}
-.ttl small{display:block;font-size:30px;letter-spacing:2px;color:#34d399;margin-bottom:18px;font-weight:800}
+.ttl small{display:block;font-size:30px;letter-spacing:2px;color:#7fb3ff;margin-bottom:18px;font-weight:800}
 .hook{position:absolute;left:70px;right:70px;top:430px;text-align:center;font-size:112px;line-height:.98;font-weight:800;letter-spacing:-5px}
 .chips{position:absolute;left:0;right:0;top:960px;display:flex;justify-content:center;gap:18px}
 .chip{position:relative;padding:18px 28px;border-radius:99px;background:rgba(255,255,255,.08);border:2px solid rgba(255,255,255,.18);font-size:36px;font-weight:700}
 .chip s{position:absolute;left:-6px;right:-6px;top:50%;height:6px;margin-top:-3px;border-radius:6px;background:#f87171;transform-origin:left center}
-.no{position:absolute;left:0;right:0;top:1130px;text-align:center;font-size:46px;font-weight:700;color:#a7f3d0}
+.no{position:absolute;left:0;right:0;top:1130px;text-align:center;font-size:46px;font-weight:700;color:#bcd6ff}
 .logo{position:absolute;left:50%;top:520px;width:360px;height:360px;margin-left:-180px}
 .word{position:absolute;left:0;right:0;top:900px;text-align:center;font-size:220px;letter-spacing:-10px;line-height:1}
-.tagl{position:absolute;left:90px;right:90px;top:1180px;text-align:center;font-size:52px;font-weight:700;letter-spacing:-1.5px;line-height:1.15;color:#d1fae5}
+.tagl{position:absolute;left:90px;right:90px;top:1180px;text-align:center;font-size:52px;font-weight:700;letter-spacing:-1.5px;line-height:1.15;color:#dbe7f7}
 .panel{position:absolute;left:80px;right:80px;background:#fff;color:#07132a;border-radius:44px;box-shadow:0 50px 100px rgba(0,0,0,.5);overflow:hidden}
 .ptop{display:flex;align-items:center;gap:14px;padding:22px 32px;background:#f9f9fb;border-bottom:1px solid #e5e7eb}
 .ptop img{width:50px;height:50px}.ptop .neo{font-size:42px;letter-spacing:-1.6px;line-height:1;padding-bottom:5px}
@@ -37,97 +37,115 @@ body{background:#0b1410;font-family:Inter,Arial,sans-serif;color:#fff;position:r
 .gan{margin-top:16px;border-top:3px dashed #e5e7eb;padding-top:24px}
 .gan small{font-size:28px;color:#6b7280;font-weight:600}
 .gan div{font-size:108px;font-weight:800;letter-spacing:-5px;color:#0c7d62;line-height:1.05}
-.tip{position:absolute;left:80px;right:80px;background:#fff;color:#0b1410;border-radius:36px;padding:30px 34px;display:flex;gap:24px;align-items:flex-start;box-shadow:0 30px 70px rgba(0,0,0,.45)}
-.tip .ic{flex:none;width:84px;height:84px;border-radius:24px;background:#ecfdf5;display:grid;place-items:center;font-size:46px}
+.tip{position:absolute;left:80px;right:80px;background:#fff;color:#07132a;border-radius:36px;padding:30px 34px;display:flex;gap:24px;align-items:flex-start;box-shadow:0 30px 70px rgba(0,0,0,.45)}
+.tip .ic{flex:none;width:84px;height:84px;border-radius:24px;background:#e9f0fb;display:grid;place-items:center;font-size:46px}
 .tip p{font-size:36px;line-height:1.3;letter-spacing:-.5px}
-.tip b{font-weight:800;color:#0c7d62}
-.tip.dk{background:#34d399}.tip.dk .ic{background:#0b1410}.tip.dk b{color:#0b1410}
+.tip b{font-weight:800;color:#1656bd}
+.tip.dk{background:#1656bd;color:#fff}.tip.dk .ic{background:#113f8c}.tip.dk b{color:#fff}
 .two{position:absolute;left:80px;right:80px;display:flex;gap:24px}
 .box{flex:1;border-radius:40px;padding:40px 34px;min-height:560px}
 .box .em{font-size:96px;line-height:1}
 .box b{display:block;font-size:56px;font-weight:800;letter-spacing:-2px;margin-top:26px;line-height:1}
 .box ul{list-style:none;margin-top:26px;font-size:34px;line-height:1.6}
 .box li:before{content:"✓ ";font-weight:800}
-.b1{background:#fff;color:#0b1410}.b1 li:before{color:#0c7d62}
-.b2{background:#34d399;color:#0b1410}
-.ej{position:absolute;left:80px;top:1470px;font-size:22px;color:#6b7f76}
+.b1{background:#fff;color:#07132a}.b1 li:before{color:#0c7d62}
+.b2{background:#7fb3ff;color:#07132a}
+.ej{position:absolute;left:80px;top:1470px;font-size:22px;color:#6f7f9f}
 .big{position:absolute;left:0;right:0;text-align:center;font-weight:800;line-height:.9;letter-spacing:-8px}
-.ctasub{position:absolute;left:0;right:0;text-align:center;font-size:56px;font-weight:700;letter-spacing:-1.5px;color:#d1fae5}
+.ctasub{position:absolute;left:0;right:0;text-align:center;font-size:56px;font-weight:700;letter-spacing:-1.5px;color:#dbe7f7}
 .endf{position:absolute;left:0;right:0;display:flex;flex-direction:column;align-items:center;gap:26px}
 .endf img{height:110px}
 .endf div{font-size:40px;font-weight:700}
 .brand{position:absolute;left:0;right:0;display:flex;align-items:center;justify-content:center;gap:16px}
 .brand img{width:96px;height:96px}.brand span{font-size:110px;letter-spacing:-5px;line-height:1;padding-bottom:14px}
+
+.ok{background:#e9f0fb;color:#113f8c}
+.sec{position:absolute;left:0;right:0;top:700px;text-align:center}
+.sec small{display:block;font-size:34px;font-weight:800;letter-spacing:4px;color:#7fb3ff}
+.sec b{display:block;font-size:150px;font-weight:800;letter-spacing:-7px;line-height:.95;margin-top:20px}
+.grid{position:absolute;left:80px;right:140px;top:560px;display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.ft{background:#fff;color:#07132a;border-radius:32px;padding:28px 26px;box-shadow:0 24px 50px rgba(0,0,0,.4)}
+.ft .em{width:76px;height:76px;border-radius:22px;background:#e9f0fb;display:grid;place-items:center;font-size:42px}
+.ft b{display:block;font-size:34px;font-weight:800;letter-spacing:-1px;line-height:1.08;margin-top:18px}
+.ft.bl{background:#1656bd;color:#fff}.ft.bl .em{background:#113f8c}
+.forw{position:absolute;left:80px;right:140px;top:1400px;display:flex;gap:14px}
+.forw span{padding:14px 24px;border-radius:99px;background:rgba(127,179,255,.14);border:2px solid rgba(127,179,255,.35);font-size:28px;font-weight:700;color:#dbe7f7}
+.cta1{position:absolute;left:0;right:0;text-align:center}
+.cta1 .pill{display:inline-block;background:#1656bd;color:#fff;border-radius:40px;padding:10px 44px 22px;font-size:170px;font-weight:800;letter-spacing:-8px;line-height:1;box-shadow:0 30px 80px rgba(22,86,189,.6)}
 </style></head><body>
 <div class="dots"></div>
 <div class="glow" id="glow" style="left:-10px;top:400px"></div>
 
-<!-- 1 gancho -->
 <div class="sc" id="s1">
-  <div class="hook"><span class="ln" id="h1">¿Todavía</span> <span class="ln" id="h2">anotás tu plata</span><br><span class="ln" id="h3">en una <span class="g">libreta?</span></span></div>
-  <div class="chips"><div class="chip" id="c1">📒 Libreta<s></s></div><div class="chip" id="c2">📊 Planillas<s></s></div><div class="chip" id="c3">🧮 Cuentas<s></s></div></div>
-  <div class="no" id="no">Hay una forma más fácil 👇</div>
+  <div class="hook"><span class="ln" id="h1">¿Sabés en qué</span><br><span class="ln" id="h2">se te va</span> <span class="ln" id="h3">la <span class="g">plata?</span></span></div>
+  <div class="chips"><div class="chip" id="c1">📒 Libreta<s></s></div><div class="chip" id="c2">📊 Planillas<s></s></div><div class="chip" id="c3">🤯 De memoria<s></s></div></div>
+  <div class="no" id="no">Te presentamos una forma más fácil 👇</div>
 </div>
 
-<!-- 2 presentación -->
 <div class="sc" id="s2">
   <img class="logo" id="lg" src="logo-eos.svg">
   <div class="word neo" id="wd">eos</div>
-  <div class="tagl" id="tg">Tus finanzas, con<br><span class="g">inteligencia artificial.</span></div>
+  <div class="tagl" id="tg">Gestionamos tus finanzas con<br><span class="g">inteligencia artificial.</span></div>
+  <div class="no" id="tg2" style="top:1360px;font-size:40px">Para tu plata personal y tu negocio.</div>
 </div>
 
-<!-- 3 anotás con un mensaje -->
 <div class="sc" id="s3">
-  <div class="ttl" id="t3" style="top:250px"><small>01</small>Anotás con<br>un <span class="g">mensaje.</span></div>
-  <div class="panel" id="p3" style="top:560px">
+  <div class="sec" id="se3"><small>ASÍ FUNCIONA</small><b>En 3<br><span class="g">pasos.</span></b></div>
+</div>
+
+<div class="sc" id="s4">
+  <div class="ttl" id="t4" style="top:250px"><small>PASO 1</small>Le escribís<br>o le mandás <span class="g">un audio.</span></div>
+  <div class="panel" id="p4" style="top:620px">
     <div class="ptop"><img src="logo-eos.svg"><span class="neo">eos</span><small>Pantalla de ejemplo</small></div>
     <div class="pbody">
       <div class="u" id="m1">Vendí 3 remeras a 80 mil cada una</div>
       <div class="an" id="a1"><img src="logo-eos.svg">eos</div>
       <div class="typing" id="ty"><i></i><i></i><i></i></div>
-      <div class="ok" id="r1"><b>Anotado ✅</b> Venta de <b>Gs. 240.000</b>.<br>Hoy llevás <b>Gs. 1.150.000</b>.</div>
-      <div class="u" id="m2">Pagué la luz, 350 mil</div>
+      <div class="ok" id="r1"><b>Anotado ✅</b> Venta de <b>Gs. 240.000</b>.</div>
+      <div class="u" id="m2">🎙️ Audio · Pagué la luz, 350 mil</div>
       <div class="ok" id="r2"><b>Listo ✅</b> Gasto de <b>Gs. 350.000</b> en Servicios.</div>
     </div>
   </div>
 </div>
 
-<!-- 4 cómo venís -->
-<div class="sc" id="s4">
-  <div class="ttl" id="t4" style="top:250px"><small>02</small>Te dice cómo<br><span class="g">venís.</span></div>
-  <div class="panel" id="p4" style="top:560px">
+<div class="sc" id="s5">
+  <div class="ttl" id="t5" style="top:250px"><small>PASO 2</small>eos lo <span class="g">ordena</span><br>por vos.</div>
+  <div class="panel" id="p5" style="top:620px">
     <div class="ptop"><img src="logo-eos.svg"><span class="neo">eos</span><small>Este mes</small></div>
     <div class="pbody" style="gap:30px;padding-top:36px">
       <div class="stat"><div class="lb"><span>Ingresos</span><b id="v1">Gs. 0</b></div><div class="bar"><i id="b1" style="background:linear-gradient(90deg,#1656bd,#0c7d62)"></i></div></div>
-      <div class="stat"><div class="lb"><span>Gastos</span><b id="v2">Gs. 0</b></div><div class="bar"><i id="b2" style="background:#f59e0b"></i></div></div>
+      <div class="stat"><div class="lb"><span>Gastos</span><b id="v2">Gs. 0</b></div><div class="bar"><i id="b2" style="background:#7fb3ff"></i></div></div>
       <div class="gan"><small>Ganancia</small><div id="v3">Gs. 0</div></div>
     </div>
   </div>
 </div>
 
-<!-- 5 consejos -->
-<div class="sc" id="s5">
-  <div class="ttl" id="t5" style="top:250px"><small>03</small>Te aconseja con<br>tus <span class="g">números.</span></div>
-  <div class="tip" id="k1" style="top:590px"><div class="ic">💡</div><p>El delivery subió 30%. A la mitad, ahorrás <b>Gs. 320.000</b>.</p></div>
-  <div class="tip" id="k2" style="top:850px"><div class="ic">📈</div><p>Las remeras negras se venden el doble. <b>Reponé esas primero.</b></p></div>
-  <div class="tip dk" id="k3" style="top:1110px"><div class="ic">⏰</div><p>La tarjeta vence el viernes: <b>Gs. 1.200.000</b>.</p></div>
-  <div class="ej" id="ej5">Ejemplos con datos inventados</div>
-</div>
-
-<!-- 6 negocio y personal -->
 <div class="sc" id="s6">
-  <div class="ttl" id="t6" style="top:250px">Para tu negocio<br><span class="g">y tu plata.</span></div>
-  <div class="two" style="top:560px">
-    <div class="box b1" id="x1"><div class="em">🏪</div><b>Tu negocio</b><ul><li>Ventas</li><li>Productos</li><li>Ganancia</li></ul></div>
-    <div class="box b2" id="x2"><div class="em">👤</div><b>Tu plata</b><ul><li>Gastos</li><li>Ahorro</li><li>Metas</li></ul></div>
-  </div>
+  <div class="ttl" id="t6" style="top:250px"><small>PASO 3</small>Te avisa y<br>te <span class="g">aconseja.</span></div>
+  <div class="tip" id="k1" style="top:620px"><div class="ic">⚠️</div><p>A este ritmo, <b>no te alcanza</b> para fin de mes. Frená el delivery.</p></div>
+  <div class="tip" id="k2" style="top:880px"><div class="ic">💡</div><p>Las remeras negras se venden el doble. <b>Reponé esas primero.</b></p></div>
+  <div class="tip dk" id="k3" style="top:1140px"><div class="ic">📩</div><p>Cada mañana, <b>un resumen en tu correo.</b></p></div>
+  <div class="ej" id="ej6">Ejemplos con datos inventados</div>
 </div>
 
-<!-- 7 cierre -->
 <div class="sc" id="s7">
-  <div class="brand" id="br" style="top:330px"><img src="logo-eos.svg"><span class="neo">eos</span></div>
-  <div class="big" id="cg" style="top:560px;font-size:190px">1 mes<br><span class="g">gratis.</span></div>
-  <div class="ctasub" id="cs" style="top:950px">Sin tarjeta. De verdad.</div>
+  <div class="ttl" id="t7" style="top:250px"><small>LO QUE OFRECEMOS</small>Todo tu dinero,<br><span class="g">en un lugar.</span></div>
+  <div class="grid">
+    <div class="ft" id="f1"><div class="em">💳</div><b>Panel de tu plata</b></div>
+    <div class="ft" id="f2"><div class="em">🏦</div><b>Lee los avisos del banco</b></div>
+    <div class="ft" id="f3"><div class="em">🛒</div><b>Ventas, compras y stock</b></div>
+    <div class="ft" id="f4"><div class="em">👥</div><b>Clientes y quién te debe</b></div>
+    <div class="ft" id="f5"><div class="em">📄</div><b>Excel, PDF o Word a pedido</b></div>
+    <div class="ft bl" id="f6"><div class="em">🎯</div><b>Metas y objetivos</b></div>
+  </div>
+  <div class="forw" id="fw"><span>👤 Personas</span><span>🏪 Emprendedores</span><span>🏢 Empresas</span></div>
+</div>
+
+<div class="sc" id="s8">
+  <div class="brand" id="br" style="top:300px"><img src="logo-eos.svg"><span class="neo">eos</span></div>
+  <div class="cta1" id="cg" style="top:520px"><span class="pill">1 mes</span></div>
+  <div class="big" id="cg2" style="top:745px;font-size:170px">gratis.</div>
+  <div class="ctasub" id="cs" style="top:960px">Sin tarjeta. De verdad.</div>
   <div class="endf" id="ef" style="top:1110px"><img src="app-store-badge.svg" alt="Download on the App Store"><div>www.transtech.com.py</div></div>
 </div>
 
@@ -141,44 +159,49 @@ function inn(el,t,t0,d=.45,dy=60){const k=eo((t-t0)/d);el.style.opacity=k;el.sty
 function pop(el,t,t0,d=.5){const k=back((t-t0)/d);el.style.opacity=cl((t-t0)/.2);el.style.transform=`scale(${.5+.5*k})`}
 function scene(el,t,a,b,f=.3){const o=eio((t-b)/f);el.style.display=(t<a||t>b+f)?'none':'block';el.style.opacity=1-o;el.style.transform=`translateY(${-o*90}px)`}
 const fmt=n=>'Gs. '+Math.round(n).toLocaleString('es-PY').replace(/,/g,'.');
+const show=(id,t,t0)=>{$(id).style.display=t>=t0?'':'none'};
 window.render=function(t){
   $('glow').style.transform=`translate(${Math.sin(t*.4)*120}px,${Math.cos(t*.33)*160}px)`;
-  // 1 gancho
+  // 1 gancho 0–3
   scene($('s1'),t,0,2.9);
   [['h1',.05],['h2',.25],['h3',.45]].forEach(([id,t0])=>{const e=$(id);e.style.display='inline-block';inn(e,t,t0,.35,80)});
   [['c1',.9],['c2',1.05],['c3',1.2]].forEach(([id,t0],i)=>{pop($(id),t,t0,.4);$(id).querySelector('s').style.transform=`scaleX(${eo((t-1.6-i*.12)/.25)})`});
   inn($('no'),t,2.0,.35,30);
-  // 2 presentación
-  scene($('s2'),t,3.1,5.9);
+  // 2 qué hacemos 3–7
+  scene($('s2'),t,3.1,6.9);
   const lk=back((t-3.15)/.7);$('lg').style.opacity=cl((t-3.15)/.25);$('lg').style.transform=`scale(${.3+.7*lk}) rotate(${(1-eo((t-3.15)/1))*-120}deg)`;
-  inn($('wd'),t,3.6,.45,60); inn($('tg'),t,4.3,.5,40);
-  // 3 mensaje
-  scene($('s3'),t,6.1,10.9);
-  inn($('t3'),t,6.15,.4); const pk=eo((t-6.3)/.6);$('p3').style.opacity=cl((t-6.3)/.3);$('p3').style.transform=`translateY(${(1-pk)*500}px)`;
-  inn($('m1'),t,6.9,.3,30); $('a1').style.opacity=cl((t-7.3)/.2);
-  const ty=t>7.3&&t<7.9; $('ty').style.display=ty?'flex':'none';
+  inn($('wd'),t,3.6,.45,60); inn($('tg'),t,4.3,.5,40); inn($('tg2'),t,5.2,.45,30);
+  // 3 así funciona 7–8.6
+  scene($('s3'),t,7.1,8.6,.25); pop($('se3'),t,7.15,.5);
+  // 4 paso 1 8.8–13
+  scene($('s4'),t,8.8,13.0);
+  inn($('t4'),t,8.85,.4); const pk=eo((t-9.0)/.6);$('p4').style.opacity=cl((t-9.0)/.3);$('p4').style.transform=`translateY(${(1-pk)*500}px)`;
+  inn($('m1'),t,9.5,.3,30); $('a1').style.opacity=cl((t-9.9)/.2);
+  $('ty').style.display=(t>9.9&&t<10.5)?'flex':'none';
   [...$('ty').children].forEach((d,i)=>d.style.opacity=.3+.7*Math.max(0,Math.sin(t*9-i*.9)));
-  $('r1').style.display=t>=7.9?'block':'none'; inn($('r1'),t,7.9,.3,20);
-  $('m2').style.display=t>=8.9?'block':'none'; inn($('m2'),t,8.9,.3,30);
-  $('r2').style.display=t>=9.6?'block':'none'; inn($('r2'),t,9.6,.3,20);
-  // 4 cómo venís
-  scene($('s4'),t,11.1,14.9);
-  inn($('t4'),t,11.15,.4); inn($('p4'),t,11.35,.5,120);
-  const g1=eio((t-11.9)/1.1),g2=eio((t-12.2)/1.1),g3=eio((t-12.6)/1.2);
+  show('r1',t,10.5); inn($('r1'),t,10.5,.3,20);
+  show('m2',t,11.3); inn($('m2'),t,11.3,.3,30);
+  show('r2',t,12.0); inn($('r2'),t,12.0,.3,20);
+  // 5 paso 2 13.2–16.8
+  scene($('s5'),t,13.2,16.8);
+  inn($('t5'),t,13.25,.4); inn($('p5'),t,13.45,.5,120);
+  const g1=eio((t-14.0)/1.1),g2=eio((t-14.3)/1.1),g3=eio((t-14.7)/1.2);
   $('b1').style.width=(g1*100)+'%'; $('v1').textContent=fmt(8400000*g1);
   $('b2').style.width=(g2*70)+'%'; $('v2').textContent=fmt(5900000*g2);
   $('v3').textContent=fmt(2500000*g3);
-  // 5 consejos
-  scene($('s5'),t,15.1,19.0);
-  inn($('t5'),t,15.15,.4);
-  [['k1',15.6],['k2',16.4],['k3',17.2]].forEach(([id,t0])=>{const k=back((t-t0)/.55),e=$(id);e.style.opacity=cl((t-t0)/.25);e.style.transform=`translateX(${(1-k)*-900}px)`});
-  $('ej5').style.opacity=cl((t-15.8)/.3);
-  // 6 negocio y plata
-  scene($('s6'),t,19.2,22.4);
-  inn($('t6'),t,19.25,.4); pop($('x1'),t,19.7,.55); pop($('x2'),t,20.0,.55);
-  // 7 cierre
-  scene($('s7'),t,22.6,99);
-  inn($('br'),t,22.65,.45,40); pop($('cg'),t,23.0,.6); inn($('cs'),t,23.6,.4,30); inn($('ef'),t,24.0,.45,40);
+  // 6 paso 3 17–20.8
+  scene($('s6'),t,17.0,20.8);
+  inn($('t6'),t,17.05,.4);
+  [['k1',17.5],['k2',18.3],['k3',19.1]].forEach(([id,t0])=>{const k=back((t-t0)/.55),e=$(id);e.style.opacity=cl((t-t0)/.25);e.style.transform=`translateX(${(1-k)*-900}px)`});
+  $('ej6').style.opacity=cl((t-17.7)/.3);
+  // 7 lo que ofrecemos 21–25.4
+  scene($('s7'),t,21.0,25.4);
+  inn($('t7'),t,21.05,.4);
+  ['f1','f2','f3','f4','f5','f6'].forEach((id,i)=>pop($(id),t,21.5+i*.22,.45));
+  inn($('fw'),t,23.4,.45,30);
+  // 8 cierre 25.6–29.5
+  scene($('s8'),t,25.6,99);
+  inn($('br'),t,25.65,.45,40); pop($('cg'),t,26.0,.6); inn($('cg2'),t,26.4,.45,50); inn($('cs'),t,26.9,.4,30); inn($('ef'),t,27.3,.45,40);
 };
 render(0);
 </script>

@@ -1,12 +1,20 @@
-GUION DE VOZ · VIDEO DE PRESENTACIÓN PARA TIKTOK (26 s)
-=======================================================
+GUION DE VOZ · VIDEO DE PRESENTACIÓN PARA TIKTOK (29,5 s)
+=========================================================
 
-0,0 – 2,9 s   "¿Todavía anotás tu plata en una libreta? Hay una forma más fácil."
-3,1 – 5,9 s   "Conocé eos: tus finanzas, con inteligencia artificial."
-6,1 – 10,9 s  "Anotás tus ventas y gastos con un mensaje, como si le escribieras a un amigo."
-11,1 – 14,9 s "Y te dice cómo venís: cuánto entró, cuánto salió y cuánto ganaste."
-15,1 – 19,0 s "Te aconseja con tus propios números: dónde ahorrar y qué vender más."
-19,2 – 22,4 s "Para tu negocio y para tu plata."
-22,6 – 26,0 s "Probalo un mes gratis, sin tarjeta. Descargá eos en el App Store."
+QUÉ HACEMOS
+0,0 – 2,9 s   "¿Sabés en qué se te va la plata? Te presentamos una forma más fácil."
+3,1 – 6,9 s   "Esto es eos: gestionamos tus finanzas con inteligencia artificial, para tu plata personal y tu negocio."
+
+CÓMO FUNCIONA
+7,1 – 8,6 s   "Funciona en tres pasos."
+8,8 – 13,0 s  "Uno: le escribís o le mandás un audio, como a un amigo."
+13,2 – 16,8 s "Dos: eos lo ordena por vos. Ves cuánto entró, cuánto salió y cuánto ganaste."
+17,0 – 20,8 s "Tres: te avisa y te aconseja, y cada mañana te manda un resumen."
+
+LO QUE OFRECEMOS
+21,0 – 25,4 s "Tu plata, tus ventas, tus clientes y tus metas, todo en un solo lugar. Para personas, emprendedores y empresas."
+
+CIERRE
+25,6 – 29,5 s "Probalo un mes gratis, sin tarjeta. Descargá eos en el App Store."
 
 "eos" se dice "é-os".
