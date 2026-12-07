@@ -1,0 +1,11 @@
+GUION DE VOZ · VIDEO "¿POR QUÉ ELEGIR EOS?" (31,5 s)
+====================================================
+
+0,0 – 3,9 s   "¿Por qué elegir eos? Te damos seis motivos."
+3,9 – 7,8 s   "Uno: está hecho para Paraguay. En guaraníes, en dólares, y te habla como hablamos acá."
+7,8 – 11,7 s  "Dos: le hablás como a una persona. Le escribís o le mandás un audio."
+11,7 – 15,6 s "Tres: te asesora con tus números, no con consejos genéricos."
+15,6 – 19,5 s "Cuatro: te avisa antes de que no te alcance."
+19,5 – 23,4 s "Cinco: tus datos son tuyos. No los vendemos ni entrenamos inteligencia artificial con ellos."
+23,4 – 27,3 s "Seis: probalo sin riesgo. Un mes gratis, sin tarjeta."
+27,3 – 31,5 s "Elegí crecer. Elegí eos."

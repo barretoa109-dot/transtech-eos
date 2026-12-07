@@ -1,0 +1,52 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#888;font-family:Inter,Arial,sans-serif}
+section{width:1080px;position:relative;overflow:hidden;margin:0 0 40px;background:#f8fbff;color:#07132a}
+.dots{position:absolute;inset:0;background-image:radial-gradient(rgba(22,86,189,.10) 1.5px,transparent 1.5px);background-size:28px 28px}
+.glow{position:absolute;width:900px;height:900px;border-radius:50%;background:radial-gradient(closest-side,rgba(127,179,255,.45),rgba(127,179,255,0))}
+.neo{font-family:'Inter Display',Inter,sans-serif;font-weight:600}
+.tag{position:absolute;display:inline-flex;align-items:center;gap:10px;padding:10px 20px;border-radius:99px;background:#1656bd;color:#fff;font-size:22px;font-weight:700}
+.tag i{width:10px;height:10px;border-radius:50%;background:#7fb3ff}
+h1{position:absolute;font-weight:800;line-height:.92;letter-spacing:-.05em}
+h1 .neo{color:#1656bd;letter-spacing:-.04em}
+.grid{position:absolute;display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px}
+.cd{position:relative;background:#fff;border-radius:32px;padding:26px 26px 24px;border:1px solid #dbe7f7;box-shadow:0 16px 36px rgba(17,63,140,.08);display:flex;flex-direction:column}
+.cd .n{position:absolute;right:22px;top:18px;font-size:22px;font-weight:800;color:#b8cbe8}
+.cd .ic{width:68px;height:68px;border-radius:20px;background:#e9f0fb;display:grid;place-items:center;font-size:38px}
+.cd b{display:block;font-size:31px;font-weight:800;letter-spacing:-1.1px;line-height:1.05;margin-top:auto;padding-top:16px}
+.cd span{display:block;font-size:20px;line-height:1.3;color:#616978;margin-top:8px}
+.w2{grid-column:span 2}.w3{grid-column:span 3}
+.blue{background:#1656bd;color:#fff;border:0}.blue .ic{background:#113f8c}.blue span{color:#dbe7f7}.blue .n{color:#7fb3ff}
+.ink{background:#07132a;color:#fff;border:0;flex-direction:row;align-items:center;gap:22px}.ink .ic{background:#1656bd;flex:none}.ink span{color:#bcd6ff}.ink b{margin-top:0;padding-top:0}.ink .n{color:#33456b}
+.cd.w2 b{font-size:40px}
+.foot{position:absolute;display:flex;align-items:center;justify-content:space-between;border-top:2px solid #07132a;padding-top:28px}
+.badge{height:74px}
+.web{font-size:25px;font-weight:700;letter-spacing:-.3px}
+.brand{display:flex;align-items:center;gap:12px}.brand img{width:56px;height:56px}.brand .neo{font-size:66px;letter-spacing:-3px;line-height:1;padding-bottom:9px}
+</style></head><body>
+<template id="cards">
+ <div class="cd w2 blue"><div class="n">01</div><div class="ic">🇵🇾</div><b>Hecho para Paraguay</b><span>En guaraníes y en dólares, y te habla como hablamos acá.</span></div>
+ <div class="cd"><div class="n">02</div><div class="ic">💬</div><b>Le hablás como a una persona</b><span>Escribile o mandale un audio.</span></div>
+ <div class="cd"><div class="n">03</div><div class="ic">🧠</div><b>Te asesora con tus números</b><span>Nada de consejos genéricos.</span></div>
+ <div class="cd"><div class="n">04</div><div class="ic">🔔</div><b>Te avisa antes</b><span>Antes de que no te alcance.</span></div>
+ <div class="cd"><div class="n">05</div><div class="ic">🔒</div><b>Tus datos son tuyos</b><span>No los vendemos ni entrenamos IA con ellos.</span></div>
+ <div class="cd w3 ink"><div class="n">06</div><div class="ic">🎁</div><div><b>1 mes gratis, sin tarjeta</b><span>Probalo sin riesgo. Después seguís en el plan Gratis.</span></div></div>
+</template>
+
+<section id="p1" style="height:1440px">
+ <div class="dots"></div><div class="glow" style="left:380px;top:-240px"></div>
+ <div class="tag" style="left:72px;top:90px"><i></i>6 motivos</div>
+ <h1 style="left:66px;top:150px;font-size:132px">¿Por qué<br>elegir <span class="neo">eos</span>?</h1>
+ <div class="grid" style="left:72px;right:72px;top:440px;grid-template-rows:275px 275px 175px"></div>
+ <div class="foot" style="left:72px;right:72px;top:1290px"><img class="badge" src="app-store-badge.svg" alt="Download on the App Store"><div class="web">www.transtech.com.py</div><div class="brand"><img src="logo-eos.svg"><span class="neo">eos</span></div></div>
+</section>
+
+<section id="p2" style="height:1920px">
+ <div class="dots"></div><div class="glow" style="left:300px;top:-100px"></div>
+ <div class="tag" style="left:90px;top:170px;font-size:26px;padding:12px 24px"><i></i>6 motivos</div>
+ <h1 style="left:82px;top:240px;font-size:168px">¿Por qué<br>elegir<br><span class="neo">eos</span>?</h1>
+ <div class="grid" style="left:90px;right:90px;top:760px;grid-template-rows:305px 305px 190px"></div>
+ <div class="foot" style="left:90px;right:90px;top:1665px;border-top:0;padding-top:0"><img class="badge" src="app-store-badge.svg" alt="Download on the App Store"><div class="web">www.transtech.com.py</div><div class="brand"><img src="logo-eos.svg"><span class="neo">eos</span></div></div>
+</section>
+<script>document.querySelectorAll('.grid').forEach(g=>g.innerHTML=document.getElementById('cards').innerHTML)</script>
+</body></html>
