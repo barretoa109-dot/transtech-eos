@@ -21,6 +21,7 @@ import { actualizarCotizacion } from "@/lib/finanzas/cotizacion";
 import { enviarResumenesSemanales, fuenteResumenSupabase } from "@/lib/resumen/enviar";
 import { enviarTableroDeLosViernes } from "@/lib/metricas/tablero-semanal";
 import { enviarPrimerosDias } from "@/lib/email/primeros-dias";
+import { enviarFinDePrueba } from "@/lib/email/fin-de-prueba";
 import { adminSinTipos } from "@/lib/supabase/sin-tipos";
 import { variableDeConexion } from "@/lib/agentes/agentes";
 import { VERSIONES } from "@/lib/agentes/versiones.generado";
@@ -404,6 +405,48 @@ export async function GET(request: Request) {
       if (resumen.enviados + resumen.fallidos > 0) console.log("Primeros días:", resumen);
     } catch (error) {
       console.error("Primeros días: falló el envío:", error);
+    }
+  });
+
+  /*
+   * El aviso de fin de la prueba de un mes (3 días antes y al terminar), en su
+   * PROPIO `after`. El botón lleva a /planes en la web (Polar): va por correo,
+   * fuera de la app. Misma baja que los motivacionales. Ver
+   * `lib/email/fin-de-prueba.ts`.
+   */
+  after(async () => {
+    try {
+      const clave = process.env.RESEND_API_KEY;
+      const secreto = process.env.CRON_SECRET;
+      if (!clave || !secreto) {
+        console.error("Fin de prueba: falta RESEND_API_KEY o CRON_SECRET; no se manda.");
+        return;
+      }
+
+      const resend = new Resend(clave);
+      const resumen = await enviarFinDePrueba(adminSinTipos(), {
+        appUrl: baseUrlApp(),
+        secreto,
+        enviar: async ({ para, asunto, html, texto, urlBaja, replyTo }) => {
+          const { error } = await resend.emails.send({
+            from: process.env.EOS_BRIEFING_FROM || "EOS <no-reply@transtech.com.py>",
+            to: para,
+            replyTo,
+            subject: asunto,
+            html,
+            text: texto,
+            headers: {
+              "List-Unsubscribe": `<${urlBaja}>`,
+              "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+            },
+          });
+          if (error) throw new Error(error.message ?? "Resend rechazó el envío.");
+        },
+      });
+
+      if (resumen.enviados + resumen.fallidos + resumen.sinCupo > 0) console.log("Fin de prueba:", resumen);
+    } catch (error) {
+      console.error("Fin de prueba: falló el envío:", error);
     }
   });
 
