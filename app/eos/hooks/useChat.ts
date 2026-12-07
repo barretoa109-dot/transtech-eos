@@ -474,6 +474,16 @@ export function useChat({
           return [...copia, mensajeEOS];
         });
 
+        /*
+         * La vista previa se saca en el MISMO momento en que entra la burbuja
+         * final, no en el `finally`: si esperara a `cargarBriefing`, durante esa
+         * carga se veía la respuesta dos veces (la burbuja con sus botones y,
+         * debajo, la misma respuesta en vivo con «Pensó N s»).
+         */
+        setVivo(VIVO_VACIO);
+        setPensando(false);
+        setCargando(false);
+
         await cargarBriefing(usuarioId);
       } catch (error) {
         console.error("ERROR EOS:", error);
