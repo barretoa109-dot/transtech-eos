@@ -38,6 +38,9 @@ const FLUJOS = {
   decisiones: { id: "xwFkncvx2T7DYAm8", archivo: "eos-registro-decisiones-resultados-v6.json" },
   // Entró el 29 de septiembre de 2026, al revivirlo (el nodo de Resend de la comunidad ya no existía).
   correo: { id: "fUrFN1LTuqiUlKgq", archivo: "eos-correo-ventas.json" },
+  // Entró el 5 de diciembre de 2026 (parche 2026-12-05-reloj-transferencias).
+  // Lo crea el parche, así que su id no se conoce de antemano: se busca por nombre.
+  transferencias: { nombre: "EOS - Reloj de transferencias", archivo: "eos-reloj-transferencias.json" },
 };
 
 function env() {
@@ -69,13 +72,28 @@ async function traer(id, intentos = 6) {
   return null;
 }
 
+async function idPorNombre(nombre) {
+  let cursor = "";
+  do {
+    const r = await fetch(`${BASE}/api/v1/workflows?limit=250${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`, {
+      headers: { "X-N8N-API-KEY": N8N_API_KEY },
+    });
+    if (!r.ok) throw new Error(`GET workflows ${r.status}`);
+    const pagina = await r.json();
+    const w = (pagina.data ?? []).find((x) => x.name === nombre);
+    if (w) return w.id;
+    cursor = pagina.nextCursor ?? "";
+  } while (cursor);
+  throw new Error(`No existe en n8n el workflow "${nombre}" (¿falta correr su parche?).`);
+}
+
 const pedidos = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(FLUJOS);
 
 for (const nombre of pedidos) {
   const flujo = FLUJOS[nombre];
   if (!flujo) throw new Error(`No conozco el workflow "${nombre}". Son: ${Object.keys(FLUJOS).join(", ")}`);
 
-  const w = await traer(flujo.id);
+  const w = await traer(flujo.id ?? (await idPorNombre(flujo.nombre)));
   for (const n of w.nodes) delete n.credentials;
 
   const destino = path.join(RAIZ, "n8n", "workflows", flujo.archivo);
