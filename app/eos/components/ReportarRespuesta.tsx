@@ -60,7 +60,7 @@ export default function ReportarRespuesta({ mensajeId, texto }: { mensajeId: str
         title="Reportar"
         aria-label="Reportar esta respuesta de EOS"
       >
-        <Flag size={13} aria-hidden="true" />
+        <Flag size={17} aria-hidden="true" />
       </button>
 
       {abierto ? (

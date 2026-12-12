@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Mic, Plus, Play, Send, X } from "lucide-react";
+import { ArrowUp, Mic, Plus, Play, X } from "lucide-react";
 
 import { formatoDuracion } from "@/lib/eos/videos";
 import MessageBubble from "./MessageBubble";
@@ -663,7 +663,7 @@ function Composer({
         <div className="composer-row2">
           <div className="composer-row2-left">
             <button type="button" className="icon-btn" onClick={onArchivoClick} aria-label="Adjuntar archivo">
-              <Plus size={18} />
+              <Plus size={20} />
             </button>
           </div>
           <div className="composer-row2-right">
@@ -692,7 +692,7 @@ function Composer({
                 aria-pressed={dictado.estado !== "inactivo"}
                 title={dictado.estado === "inactivo" ? "Dictar el mensaje" : "Dejar de dictar"}
               >
-                <Mic size={18} />
+                <Mic size={20} />
               </button>
             )}
             <button
@@ -702,7 +702,7 @@ function Composer({
               disabled={!listo || cargando}
               aria-label="Enviar"
             >
-              <Send size={16} />
+              <ArrowUp size={20} strokeWidth={2.2} />
             </button>
           </div>
         </div>
