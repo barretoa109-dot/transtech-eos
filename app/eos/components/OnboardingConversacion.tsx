@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
@@ -18,6 +18,15 @@ import {
 import FinanzasBuzon from "./FinanzasBuzon";
 import { createClient } from "@/lib/supabase/client";
 import { RUBROS } from "@/lib/eos/rubros";
+import {
+  aTextoEditable,
+  cuentasParaGuardar,
+  fijosParaGuardar,
+  leerMontoEscrito,
+  type CuentaEscrita as Cuenta,
+  type FijoEscrito as Fijo,
+} from "@/lib/eos/onboarding-datos";
+import { formatearMonto } from "@/lib/finanzas/formato";
 
 /**
  * La conversación fundacional.
@@ -59,8 +68,8 @@ type Paso =
 const ORDEN: Paso[] = [
   "bienvenida",
   "cuentas",
-  "ingresos",
   "gastos_fijos",
+  "ingresos",
   "deudas",
   "preocupaciones",
   "correo",
@@ -68,7 +77,11 @@ const ORDEN: Paso[] = [
 ];
 
 /*
- * El camino corto (01/12/2026): tres preguntas y a ver el resultado.
+ * El camino corto: cuánto tenés, qué tenés que pagar, y tu Saldo Libre Real.
+ *
+ * Desde el 23/12/2026 pide el saldo: sin él el panel responde "sin configurar"
+ * y la persona terminaba los pasos sin ver su número. Los ingresos pasaron a
+ * "sumar más", porque el cálculo no los suma hasta que entran.
  *
  * Antes eran ocho pasos —hasta deudas y "qué te preocupa"— y la pantalla final
  * contaba renglones ("Cuentas: 2"). Quien llega con plata ajustada no
@@ -76,8 +89,8 @@ const ORDEN: Paso[] = [
  * minutos, cuánto le queda. Deudas, preocupaciones y avisos del banco siguen
  * existiendo, pero son un "sumar más" opcional desde el cierre.
  */
-const CORTO: Paso[] = ["bienvenida", "cuentas", "ingresos", "gastos_fijos", "cierre"];
-const EXTRAS: Paso[] = ["deudas", "preocupaciones", "correo"];
+const CORTO: Paso[] = ["bienvenida", "cuentas", "gastos_fijos", "cierre"];
+const EXTRAS: Paso[] = ["ingresos", "deudas", "preocupaciones", "correo"];
 
 const gs = (n: number) => `₲ ${Math.round(n).toLocaleString("es-PY")}`;
 
@@ -99,8 +112,8 @@ const TIPOS_DEUDA = [
   { valor: "otro", etiqueta: "Otro" },
 ];
 
-type Cuenta = { nombre: string; tipo: string; recibe_avisos: boolean };
-type Fijo = { tipo: "ingreso" | "gasto"; descripcion: string; monto: string; dia_del_mes: string };
+/** Lo que hace falta del panel para mostrar el número al cerrar. */
+type SaldoLibre = { moneda: string; tenes: number; libre: number };
 type Deuda = {
   id?: string;
   acreedor: string;
@@ -111,7 +124,7 @@ type Deuda = {
   preocupa: boolean;
 };
 
-const CUENTA_VACIA: Cuenta = { nombre: "", tipo: "banco", recibe_avisos: false };
+const CUENTA_VACIA: Cuenta = { nombre: "", tipo: "banco", recibe_avisos: false, saldo: "" };
 const DEUDA_VACIA: Deuda = {
   acreedor: "",
   tipo: "prestamo",
@@ -133,6 +146,10 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
   const [sumarMas, setSumarMas] = useState(false);
 
   const [cuentas, setCuentas] = useState<Cuenta[]>([{ ...CUENTA_VACIA }]);
+  /** Lo último que quedó guardado: sin cambios no se vuelve a escribir. */
+  const cuentasGuardadasRef = useRef("[]");
+  /** `undefined` mientras se calcula; `null` si no hay saldo con qué calcular. */
+  const [saldoLibre, setSaldoLibre] = useState<SaldoLibre | null | undefined>(undefined);
   const [fijos, setFijos] = useState<Fijo[]>([]);
   const [deudas, setDeudas] = useState<Deuda[]>([{ ...DEUDA_VACIA }]);
   const [preocupacion, setPreocupacion] = useState("");
@@ -161,19 +178,34 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
         setEvitaMirar(onb?.onboarding?.evita_mirar ?? "");
 
         const cuentasGuardadas: Cuenta[] = (cts?.cuentas ?? []).map(
-          (c: { nombre: string; tipo: string; recibe_avisos: boolean }) => ({
+          (c: {
+            nombre: string;
+            tipo: string;
+            recibe_avisos: boolean;
+            saldo_declarado: number | null;
+            institucion: string | null;
+            moneda: string;
+          }) => ({
             nombre: c.nombre,
             tipo: c.tipo,
             recibe_avisos: c.recibe_avisos,
+            saldo: aTextoEditable(c.saldo_declarado),
+            institucion: c.institucion,
+            moneda: c.moneda,
           }),
         );
-        if (cuentasGuardadas.length > 0) setCuentas(cuentasGuardadas);
+        if (cuentasGuardadas.length > 0) {
+          setCuentas(cuentasGuardadas);
+          cuentasGuardadasRef.current = JSON.stringify(cuentasParaGuardar(cuentasGuardadas));
+        }
 
         const fijosGuardados: Fijo[] = (fjs?.fijos ?? []).map(
-          (f: { tipo: "ingreso" | "gasto"; descripcion: string; monto: number; dia_del_mes: number }) => ({
+          (f: { id: string; tipo: "ingreso" | "gasto"; descripcion: string; monto: number; dia_del_mes: number }) => ({
+            // Con el id, el fijo se actualiza y no pierde el registro de lo ya pagado.
+            id: f.id,
             tipo: f.tipo,
             descripcion: f.descripcion,
-            monto: String(f.monto),
+            monto: aTextoEditable(f.monto),
             dia_del_mes: String(f.dia_del_mes),
           }),
         );
@@ -192,8 +224,8 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
             id: d.id,
             acreedor: d.acreedor,
             tipo: d.tipo,
-            saldo_declarado: String(d.saldo_declarado),
-            cuota_monto: d.cuota_monto === null ? "" : String(d.cuota_monto),
+            saldo_declarado: aTextoEditable(d.saldo_declarado),
+            cuota_monto: aTextoEditable(d.cuota_monto),
             cuota_dia: d.cuota_dia === null ? "" : String(d.cuota_dia),
             preocupa: d.preocupa,
           }),
@@ -238,30 +270,25 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
   );
 
   async function guardarCuentas() {
-    const utiles = cuentas.filter((c) => c.nombre.trim().length >= 2);
+    const utiles = cuentasParaGuardar(cuentas);
+    // Guardar reemplaza la lista y le pone fecha de hoy al saldo: si no cambió
+    // nada, no se toca, para no separar los movimientos de su cuenta.
+    const firma = JSON.stringify(utiles);
+    if (firma === cuentasGuardadasRef.current) return;
     const res = await fetch("/api/finanzas/cuentas", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ cuentas: utiles }),
     });
     if (!res.ok) throw new Error("No pudimos guardar tus cuentas.");
+    cuentasGuardadasRef.current = firma;
   }
 
   async function guardarFijos() {
-    const utiles = fijos.filter(
-      (f) => f.descripcion.trim().length >= 2 && Number(f.monto) > 0 && Number(f.dia_del_mes) >= 1,
-    );
     const res = await fetch("/api/finanzas/fijos", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        fijos: utiles.map((f) => ({
-          tipo: f.tipo,
-          descripcion: f.descripcion,
-          monto: Number(f.monto),
-          dia_del_mes: Number(f.dia_del_mes),
-        })),
-      }),
+      body: JSON.stringify({ fijos: fijosParaGuardar(fijos) }),
     });
     if (!res.ok) throw new Error("No pudimos guardar tus ingresos y gastos fijos.");
   }
@@ -272,7 +299,7 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
    * declarar: perderlo por un cierre de pestaña sería imperdonable.
    */
   async function guardarDeudas() {
-    const nuevas = deudas.filter((d) => !d.id && d.acreedor.trim().length >= 2 && Number(d.saldo_declarado) >= 0);
+    const nuevas = deudas.filter((d) => !d.id && d.acreedor.trim().length >= 2);
 
     for (const d of nuevas) {
       const res = await fetch("/api/finanzas/deudas", {
@@ -281,8 +308,8 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
         body: JSON.stringify({
           acreedor: d.acreedor,
           tipo: d.tipo,
-          saldo_declarado: Number(d.saldo_declarado) || 0,
-          cuota_monto: d.cuota_monto === "" ? null : Number(d.cuota_monto),
+          saldo_declarado: leerMontoEscrito(d.saldo_declarado, d.acreedor) ?? 0,
+          cuota_monto: leerMontoEscrito(d.cuota_monto, `la cuota de ${d.acreedor}`),
           cuota_dia: d.cuota_dia === "" ? null : Number(d.cuota_dia),
           preocupa: d.preocupa,
         }),
@@ -295,16 +322,43 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
     }
   }
 
+  /*
+   * El número del cierre lo calcula el panel, no esta pantalla: si las cuentas
+   * se hicieran acá, un día el onboarding y el Inicio mostrarían dos cifras.
+   */
+  useEffect(() => {
+    if (paso !== "cierre") return;
+    let vigente = true;
+    fetch("/api/finanzas/estado", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((e) => {
+        if (!vigente) return;
+        setSaldoLibre(
+          e?.configurado && !e.sin_datos
+            ? { moneda: e.moneda, tenes: Number(e.saldo_estimado), libre: Number(e.disponible_real) }
+            : null,
+        );
+      })
+      .catch(() => {
+        if (vigente) setSaldoLibre(null);
+      });
+    return () => {
+      vigente = false;
+      // Al volver al cierre se calcula de nuevo: no se muestra un número viejo.
+      setSaldoLibre(undefined);
+    };
+  }, [paso]);
+
   const secuencia = sumarMas ? ORDEN : CORTO;
 
-  /** Desde el cierre: seguir con deudas, preocupaciones y avisos del banco. */
+  /** Desde el cierre: seguir con ingresos, deudas, preocupaciones y avisos del banco. */
   async function sumarMasDatos() {
     setError("");
     setGuardando(true);
     try {
-      await marcarPaso("deudas");
+      await marcarPaso("ingresos");
       setSumarMas(true);
-      setPaso("deudas");
+      setPaso("ingresos");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Algo no se pudo guardar.");
     } finally {
@@ -321,7 +375,7 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
       const siguiente = secuencia[indice + 1];
 
       if (paso === "cuentas") await guardarCuentas();
-      if (paso === "gastos_fijos") await guardarFijos();
+      if (paso === "gastos_fijos" || paso === "ingresos") await guardarFijos();
       if (paso === "deudas") await guardarDeudas();
 
       if (paso === "cierre") {
@@ -572,10 +626,10 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
 
       {paso === "cuentas" && (
         <>
-          <div className="fin-setup-pregunta">¿Dónde tenés tu plata?</div>
+          <div className="fin-setup-pregunta">¿Cuánta plata tenés hoy?</div>
           <div className="fin-setup-ayuda">
-            Bancos, cooperativas, billeteras, el efectivo del cajón. Todavía no necesito montos:
-            solo saber qué existe.
+            Banco, cooperativa, billetera o efectivo. Con un saldo aproximado ya puedo decirte
+            cuánto tenés libre de verdad.
           </div>
 
           <div className="onb-lista">
@@ -606,6 +660,20 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
                     </option>
                   ))}
                 </select>
+                {cuenta.tipo !== "tarjeta_credito" && (
+                  <input
+                    className="onb-campo onb-monto"
+                    inputMode="decimal"
+                    placeholder={cuenta.moneda === "USD" ? "Saldo US$" : "Saldo ₲"}
+                    aria-label={`Saldo de ${cuenta.nombre || "la cuenta"}`}
+                    value={cuenta.saldo}
+                    onChange={(e) =>
+                      setCuentas((prev) =>
+                        prev.map((c, j) => (j === i ? { ...c, saldo: e.target.value } : c)),
+                      )
+                    }
+                  />
+                )}
                 <label className="onb-check">
                   <input
                     type="checkbox"
@@ -638,6 +706,10 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
             onClick={() => setCuentas((prev) => [...prev, { ...CUENTA_VACIA }])}
           >
             <Plus size={13} /> Agregar otra
+          </button>
+
+          <button type="button" className="fin-toggle" onClick={() => void saltarAlChat()} disabled={guardando}>
+            Prefiero mandarle a EOS un extracto o una foto
           </button>
 
           {cuentasCiegas > 0 && (
@@ -816,19 +888,54 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
 
       {paso === "cierre" && (() => {
         const suma = (t: "ingreso" | "gasto") =>
-          fijos.filter((f) => f.tipo === t && Number(f.monto) > 0).reduce((a, f) => a + Number(f.monto), 0);
+          fijos.filter((f) => f.tipo === t).reduce((a, f) => a + montoSeguro(f.monto), 0);
         const entra = suma("ingreso");
         const sale = suma("gasto");
         const sobra = entra - sale;
-        const hayNumeros = entra > 0 || sale > 0;
-        const cuota = deudas.filter((d) => d.acreedor.trim() && Number(d.cuota_monto) > 0).reduce((a, d) => a + Number(d.cuota_monto), 0);
+        const hayNumeros = entra > 0;
+
+        if (saldoLibre === undefined) {
+          return <p className="empty-note" role="status">Calculando tu Saldo Libre Real…</p>;
+        }
+        const cuota = deudas.filter((d) => d.acreedor.trim()).reduce((a, d) => a + montoSeguro(d.cuota_monto), 0);
 
         return (
           <>
             <div className="fin-setup-pregunta">
-              {hayNumeros ? "Este es tu mes, en limpio." : "Listo. Empezamos cuando quieras."}
+              {saldoLibre
+                ? "Este es tu Saldo Libre Real."
+                : hayNumeros
+                  ? "Este es tu mes, en limpio."
+                  : "Listo. Empezamos cuando quieras."}
             </div>
-            {hayNumeros ? (
+            {saldoLibre && (
+              <>
+                <div className="fin-rows onb-resumen">
+                  <div className="fin-row">
+                    <span className="fin-row-label">Tenés hoy</span>
+                    <span className="fin-row-value">{formatearMonto(saldoLibre.tenes, saldoLibre.moneda)}</span>
+                  </div>
+                  <div className="fin-row">
+                    <span className="fin-row-label">Ya comprometido</span>
+                    <span className="fin-row-value">
+                      {formatearMonto(saldoLibre.tenes - saldoLibre.libre, saldoLibre.moneda)}
+                    </span>
+                  </div>
+                  <div className="fin-row">
+                    <span className="fin-row-label">
+                      <b>{saldoLibre.libre >= 0 ? "Saldo Libre Real" : "Te falta para cubrir lo que viene"}</b>
+                    </span>
+                    <span className="fin-row-value">
+                      <b>{formatearMonto(Math.abs(saldoLibre.libre), saldoLibre.moneda)}</b>
+                    </span>
+                  </div>
+                </div>
+                <div className="fin-setup-ayuda">
+                  Es lo que tenés menos lo que ya sabés que vas a pagar. Cambia con cada gasto que me cuentes.
+                </div>
+              </>
+            )}
+            {saldoLibre ? null : hayNumeros ? (
               <>
                 <div className="fin-rows onb-resumen">
                   <div className="fin-row">
@@ -862,13 +969,13 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
               </>
             ) : (
               <div className="fin-setup-ayuda">
-                Todavía no cargaste ingresos ni gastos fijos. Desde tu panel podés contarme lo que
-                entra y sale como se lo contarías a un amigo, y yo lo anoto.
+                Todavía no me dijiste cuánto tenés, así que no puedo calcular tu Saldo Libre Real. Podés
+                volver atrás y ponerlo, o contármelo después por el chat.
               </div>
             )}
             {!sumarMas && (
               <button type="button" className="fin-toggle" onClick={() => void sumarMasDatos()} disabled={guardando}>
-                <Plus size={13} /> Sumar mis deudas y avisos del banco (opcional, 2 minutos)
+                <Plus size={13} /> Sumar mis ingresos, deudas y avisos del banco (opcional, 2 minutos)
               </button>
             )}
           </>
@@ -931,6 +1038,15 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
   );
 }
 
+/** El monto para mostrar un total: lo que no se entiende ya lo avisó el guardado. */
+function montoSeguro(crudo: string): number {
+  try {
+    return leerMontoEscrito(crudo, "") ?? 0;
+  } catch {
+    return 0;
+  }
+}
+
 /**
  * Ingresos y gastos fijos comparten pantalla y tabla, pero se preguntan por
  * separado. Mezclarlos en una sola lista obligaría al usuario a clasificar cada
@@ -952,7 +1068,7 @@ function ListaFijos({
   const ayuda =
     tipo === "ingreso"
       ? "Sueldo, cobros de clientes, alquileres que cobrás. Con el monto aproximado y el día alcanza."
-      : "Alquiler, colegio, sueldos, servicios. Lo que sabés que va a salir aunque no lo mires.";
+      : "Alquiler, colegio, sueldos, servicios. Con uno alcanza para empezar.";
 
   function agregar() {
     setFijos((prev) => [...prev, { tipo, descripcion: "", monto: "", dia_del_mes: "" }]);
