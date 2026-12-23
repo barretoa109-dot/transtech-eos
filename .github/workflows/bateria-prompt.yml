@@ -18,6 +18,8 @@ on:
       - "lib/gateway/respuesta.ts"
       - "lib/eos/enrutamiento-modelo.ts"
       - "evals/bateria/**"
+      # Un cambio en este archivo se prueba a sí mismo.
+      - ".github/workflows/bateria-prompt.yml"
 
 jobs:
   bateria:
