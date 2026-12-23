@@ -99,3 +99,36 @@
   --sombra: rgba(0, 0, 0, 0.4);
   --sombra-flota: none;
 }
+
+/*
+ * Pantallas con más gama de color (los iPhone y los Android de gama media para
+ * arriba): los mismos acentos, con el mismo tono y la misma claridad, un 14 %
+ * más vivos donde la pantalla lo permite. En las demás no cambia nada. Si se
+ * cambia un acento de arriba, hay que cambiarlo también acá.
+ */
+@media (color-gamut: p3) {
+  .eos-app {
+    --blue: color(display-p3 0.126 0.317 0.764);
+    --blue-dark: color(display-p3 0.126 0.317 0.764);
+    --blue-solido: color(display-p3 0.126 0.317 0.764);
+    --blue-solido-fuerte: color(display-p3 0.101 0.264 0.601);
+    --green: color(display-p3 0.160 0.452 0.335);
+    --green-texto: color(display-p3 0.160 0.452 0.335);
+    --amber: color(display-p3 0.546 0.322 0.004);
+    --red: color(display-p3 0.676 0.152 0.121);
+    --red-texto: color(display-p3 0.676 0.152 0.121);
+    --red-solido: color(display-p3 0.676 0.152 0.121);
+  }
+  .eos-app[data-eos-theme="dark"] {
+    --blue: color(display-p3 0.567 0.700 0.973);
+    --blue-dark: color(display-p3 0.673 0.780 0.993);
+    --blue-solido: color(display-p3 0.160 0.364 0.844);
+    --blue-solido-fuerte: color(display-p3 0.135 0.315 0.743);
+    --green: color(display-p3 0.496 0.821 0.660);
+    --green-texto: color(display-p3 0.496 0.821 0.660);
+    --amber: color(display-p3 0.874 0.648 0.352);
+    --red: color(display-p3 0.935 0.604 0.566);
+    --red-texto: color(display-p3 0.935 0.604 0.566);
+    --red-solido: color(display-p3 0.676 0.152 0.121);
+  }
+}

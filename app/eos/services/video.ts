@@ -98,6 +98,7 @@ async function tomarCuadros(video: HTMLVideoElement, segundos: number[]): Promis
     video.currentTime = segundo;
     await esperar(video, "seeked");
 
+    pincel.imageSmoothingQuality = "high";
     pincel.drawImage(video, 0, 0, medida.ancho, medida.alto);
 
     const blob = await new Promise<Blob | null>((resolve) =>
