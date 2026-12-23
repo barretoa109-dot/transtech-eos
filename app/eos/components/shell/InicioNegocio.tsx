@@ -10,7 +10,7 @@ import { useNegocio } from "../negocio/useNegocio";
 import { seccionDeParte } from "../espacios";
 import Hoja from "./Hoja";
 import { FilaAprobaciones } from "./InicioPersonal";
-import { Grupo, LineaDeTiempo, NumeroGrande, SaldoAncla, SaldoPorCargar, TituloSaldo, VerTodos, soloNumero, type EventoLinea } from "./piezas";
+import { Grupo, LineaDeTiempo, NumeroGrande, SaldoPorCargar, VerTodos, soloNumero, type EventoLinea } from "./piezas";
 import { useShell } from "./ShellContext";
 
 /**
@@ -89,9 +89,8 @@ export default function InicioNegocio({
 
   return (
     <div className="eo-inicio">
-      {!fallo && principal && principal.monto !== null ? <SaldoAncla valor={principal.monto} moneda={moneda} /> : null}
       <div className="eo-protagonista">
-        <TituloSaldo />
+        <h1>Saldo Libre Real</h1>
 
         {fallo ? (
           <div className="eo-saldo-vacio">

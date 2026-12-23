@@ -20,7 +20,7 @@ import FinanzasCandidatos from "../FinanzasCandidatos";
 import FinanzasConciliar from "../FinanzasConciliar";
 import Traza from "../Traza";
 import Hoja from "./Hoja";
-import { Grupo, LineaDeTiempo, NumeroGrande, SaldoAncla, SaldoPorCargar, TituloSaldo, VerTodos, soloNumero, type EventoLinea } from "./piezas";
+import { Grupo, LineaDeTiempo, NumeroGrande, VerTodos, soloNumero, type EventoLinea } from "./piezas";
 import { useShell } from "./ShellContext";
 
 /** Lo que el Inicio usa de `/api/finanzas/estado`. */
@@ -127,9 +127,8 @@ export default function InicioPersonal({
 
   return (
     <div className="eo-inicio">
-      {lectura === "lista" && libre && !estado?.sin_datos ? <SaldoAncla valor={libre.monto} moneda={moneda} /> : null}
       <div className="eo-protagonista">
-        <TituloSaldo />
+        <h1>Saldo Libre Real</h1>
 
         {lectura === "cargando" ? (
           <div className="eo-espera" role="status" aria-label="Calculando tu saldo libre">
@@ -185,17 +184,19 @@ export default function InicioPersonal({
                 </button>
               </>
             ) : lectura === "sin-configurar" ? (
-              <SaldoPorCargar
-                falta="Falta cargar cuánta plata tenés hoy"
-                accion="Cargar mi saldo"
-                onCargar={() => irA("cuentas", "cuentas")}
-              />
+              <>
+                <p>Decile a EOS cuánta plata tenés hoy y acá vas a ver cuánto podés gastar.</p>
+                <button type="button" className="eo-boton" onClick={() => irA("cuentas", "cuentas")}>
+                  Cargar mi saldo
+                </button>
+              </>
             ) : (
-              <SaldoPorCargar
-                falta="Falta anotar tu primer gasto o ingreso"
-                accion="Anotar algo"
-                onCargar={() => capturar()}
-              />
+              <>
+                <p>Anotá tu primer gasto o ingreso y acá aparece cuánto te queda libre.</p>
+                <button type="button" className="eo-boton" onClick={() => capturar()}>
+                  Anotar algo
+                </button>
+              </>
             )}
           </div>
         )}

@@ -1,11 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { ChevronDown, ChevronRight, Eye, EyeOff } from "lucide-react";
+import { ChevronDown, ChevronRight } from "lucide-react";
 
 import { formatearMonto } from "@/lib/finanzas/formato";
 import type { Espacio } from "../espacios";
-import { useShell } from "./ShellContext";
 
 /** Un bloque que se pliega: "Próximos pagos · 3 ⌄". */
 export function Grupo({ titulo, cantidad, children }: { titulo: string; cantidad?: number; children: ReactNode }) {
@@ -40,24 +39,6 @@ function partir(valor: number, moneda: string): { simbolo: string; numero: strin
   const texto = formatearMonto(Math.abs(valor), moneda);
   const corte = texto.search(/\d/);
   return { simbolo: texto.slice(0, corte).trim(), numero: (valor < 0 ? "−" : "") + texto.slice(corte) };
-}
-
-/** El nombre del dato protagonista, con el ojo que tapa los montos al lado de lo que tapa. */
-export function TituloSaldo() {
-  const { montosOcultos, alternarMontos } = useShell();
-  return (
-    <div className="eo-titulo-saldo">
-      <h1>Saldo Libre Real</h1>
-      <button
-        type="button"
-        aria-label={montosOcultos ? "Mostrar los montos" : "Ocultar los montos"}
-        aria-pressed={montosOcultos}
-        onClick={alternarMontos}
-      >
-        {montosOcultos ? <EyeOff size={20} /> : <Eye size={20} />}
-      </button>
-    </div>
-  );
 }
 
 /** El dato protagonista de la pantalla. Cuenta desde el valor anterior hasta el nuevo. */
@@ -214,18 +195,6 @@ export function SaldoPorCargar({ falta, accion, onCargar }: { falta: string; acc
         {accion}
       </button>
       <p>{falta}</p>
-    </div>
-  );
-}
-
-/** El saldo, chico y fijo arriba, cuando el grande ya quedó atrás al bajar. */
-export function SaldoAncla({ valor, moneda }: { valor: number; moneda: string }) {
-  return (
-    <div className="eo-ancla" aria-hidden="true">
-      <div>
-        <span>Saldo Libre Real</span>
-        <b className="eo-plata">{formatearMonto(valor, moneda)}</b>
-      </div>
     </div>
   );
 }

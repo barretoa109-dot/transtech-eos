@@ -11,7 +11,7 @@
  */
 
 .eos-app .eo-marco {
-  --alto-arriba: calc(72px + env(safe-area-inset-top));
+  --alto-arriba: calc(80px + env(safe-area-inset-top));
   position: relative;
   flex: 1;
   min-width: 0;
@@ -413,7 +413,7 @@
 }
 .eos-app .eo-tapa .eo-redondo {
   position: absolute;
-  top: calc(12px + env(safe-area-inset-top));
+  top: calc(16px + env(safe-area-inset-top));
   left: 16px;
   border-color: transparent;
   background: var(--panel);
@@ -584,7 +584,6 @@
   transition: border-color 0.2s;
 }
 .eos-app .eo-arriba.corrida { border-color: var(--line); }
-.eos-app .eo-hueco { width: 48px; }
 .eos-app .eo-par {
   display: flex;
   align-items: center;
@@ -608,7 +607,7 @@
   position: absolute;
   inset: 0;
   overflow: hidden auto;
-  padding: calc(var(--alto-arriba) + 12px) 20px calc(128px + env(safe-area-inset-bottom));
+  padding: calc(var(--alto-arriba) + 8px) 20px calc(184px + env(safe-area-inset-bottom));
   opacity: 0;
   visibility: hidden;
   transform: translateY(10px);
@@ -629,7 +628,7 @@
   position: absolute;
   z-index: 5;
   inset: auto 0 0;
-  padding: 24px 16px calc(20px + env(safe-area-inset-bottom));
+  padding: 36px 16px calc(20px + env(safe-area-inset-bottom));
   background: linear-gradient(transparent, var(--bg) 46%);
   pointer-events: none;
 }
@@ -641,6 +640,7 @@
 .eos-app .eo-barra-fila {
   display: flex;
   gap: 8px;
+  margin-top: 8px;
 }
 .eos-app .eo-barra {
   position: relative;
@@ -664,15 +664,10 @@
 .eos-app .eo-barra button {
   position: relative;
   flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
+  display: grid;
+  place-items: center;
   border-radius: var(--redondo);
   color: var(--muted);
-  font-size: 12px;
-  font-weight: 500;
   transition: color 0.2s;
 }
 .eos-app .eo-barra button svg { transition: transform 0.3s var(--ease); }
@@ -694,40 +689,6 @@
 .eos-app[data-hoja] .eo-mas-azul svg { transform: rotate(135deg); }
 
 /* ---------- Inicio ---------- */
-/* No ocupa lugar: cuelga de la barra de arriba y aparece cuando el saldo grande ya pasó. */
-.eos-app .eo-ancla {
-  position: sticky;
-  z-index: 3;
-  top: 0;
-  height: 0;
-}
-.eos-app .eo-ancla > div {
-  position: absolute;
-  inset: 0 -20px auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  height: 44px;
-  padding: 0 20px;
-  border-bottom: 1px solid var(--line);
-  background: var(--bg);
-  color: var(--muted);
-  font-size: 15px;
-  opacity: 0;
-  transform: translateY(-100%);
-  transition: opacity 0.2s, transform 0.3s var(--ease);
-  pointer-events: none;
-}
-.eos-app .lejos .eo-ancla > div {
-  opacity: 1;
-  transform: none;
-}
-.eos-app .eo-ancla b {
-  color: var(--ink);
-  font-size: 17px;
-  font-weight: 600;
-}
 .eos-app .eo-por-cargar {
   display: flex;
   flex-wrap: wrap;
@@ -741,7 +702,6 @@
   padding: 0 18px;
   font-size: 15px;
 }
-.eos-app .eo-saldo-vacio .eo-por-cargar p,
 .eos-app .eo-por-cargar p {
   flex-basis: 100%;
   max-width: none;
@@ -750,18 +710,6 @@
   font-size: 16px;
   font-weight: 400;
   letter-spacing: 0;
-}
-.eos-app .eo-titulo-saldo {
-  display: flex;
-  align-items: center;
-  height: 24px;
-}
-.eos-app .eo-titulo-saldo button {
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  color: var(--muted);
 }
 .eos-app .eo-protagonista h1 {
   color: var(--muted);
@@ -1075,7 +1023,7 @@
   height: 100%;
 }
 .eos-app .eo-chat .messages {
-  padding: calc(var(--alto-arriba) + 12px) 20px 12px;
+  padding: calc(var(--alto-arriba) + 8px) 20px 12px;
   gap: 20px;
   scrollbar-width: none;
 }
@@ -1337,37 +1285,6 @@
   font-size: 16px;
 }
 .eos-app .eo-seccion :is(.fijos-leyenda, .cal-resumen) { margin-top: 14px; }
-/* Las tres cuentas de la Agenda, iguales de alto y una al lado de la otra. Lo atrasado se nota por el fondo. */
-.eos-app .eo-seccion .cal-resumen {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 8px;
-}
-.eos-app .eo-seccion .cal-resumen-card {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  padding: 14px;
-  border-color: var(--line);
-}
-.eos-app .eo-seccion .cal-resumen-card.es-alerta { border-color: transparent; }
-.eos-app .eo-seccion .cal-dia.fuera { background: none; opacity: 0.6; }
-.eos-app .eo-seccion .cal-resumen-card svg { display: none; }
-.eos-app .eo-seccion .cal-resumen-card > span {
-  color: var(--muted);
-  font-size: 14px;
-  font-weight: 400;
-  line-height: 1.25;
-}
-.eos-app .eo-seccion .cal-resumen-card strong {
-  order: -1;
-  font-size: 28px;
-  font-weight: 600;
-  letter-spacing: -0.03em;
-}
-.eos-app .eo-seccion .cal-resumen-card small { display: none; }
-.eos-app .eo-seccion .cal-resumen-card.es-alerta span { color: var(--red); }
-.eos-app .eo-seccion .cal-alerta { border-color: var(--line); }
 .eos-app .eo-seccion .neg-tabla-acciones { flex-wrap: nowrap; }
 .eos-app .eo-seccion .neg-tabla-acciones:has(> .confirmar-caja, > .anular-caja, > .neg-costos) { flex-wrap: wrap; }
 @media (hover: hover) and (min-width: 700px) {
@@ -1733,7 +1650,7 @@
   position: absolute;
   z-index: 45;
   right: 16px;
-  bottom: calc(100px + env(safe-area-inset-bottom));
+  bottom: calc(158px + env(safe-area-inset-bottom));
   left: 16px;
   max-width: 480px;
   margin: 0 auto;
@@ -1748,7 +1665,6 @@
   transform: translateY(24px) scale(0.94);
   transition: transform 0.42s var(--ease), opacity 0.24s, visibility 0s 0.24s;
 }
-.eos-app:has(.eo-muelle.en-chat) .eo-toast { bottom: calc(164px + env(safe-area-inset-bottom)); }
 .eos-app .eo-toast.visible {
   opacity: 1;
   visibility: visible;
@@ -1883,9 +1799,8 @@
   .eos-app .eo-vista:has(> .eo-chat) { padding: 0; }
   .eos-app .eo-chat .messages { padding-top: 96px; }
   .eos-app .eo-chat-caja { padding-bottom: 24px; }
-  .eos-app :is(.eo-muelle, .eo-ancla) { display: none; }
-  .eos-app .eo-toast,
-  .eos-app:has(.eo-muelle.en-chat) .eo-toast { bottom: 32px; }
+  .eos-app .eo-muelle { display: none; }
+  .eos-app .eo-toast { bottom: 32px; }
 
   .eos-app .eo-inicio {
     max-width: 1040px;

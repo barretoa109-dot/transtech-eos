@@ -20,7 +20,6 @@ export type Shell = {
   /** Un aviso corto arriba de la barra. */
   avisar: (texto: string) => void;
   montosOcultos: boolean;
-  alternarMontos: () => void;
 };
 
 const Contexto = createContext<Shell | null>(null);

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronLeft, MessageCircle } from "lucide-react";
 
 import { SECCIONES, type SeccionId } from "../espacios";
-import { FilaChips } from "./piezas";
+import { FilaChips, inicialesDe } from "./piezas";
 import { useShell } from "./ShellContext";
 
 /** Acá no hay nada que preguntarle a EOS: se configura, se escribe o todavía no existe. */
@@ -19,6 +19,7 @@ const SIN_PREGUNTA: SeccionId[] = ["ajustes", "ayuda"];
 export default function Seccion({
   id,
   parte,
+  nombre,
   saliendo,
   onParte,
   onVolver,
@@ -27,13 +28,14 @@ export default function Seccion({
 }: {
   id: SeccionId;
   parte: string;
+  nombre: string;
   saliendo: boolean;
   onParte: (parte: string) => void;
   onVolver: () => void;
   onSalio: () => void;
   children: ReactNode;
 }) {
-  const { preguntarSobre } = useShell();
+  const { irA, preguntarSobre } = useShell();
   const { etiqueta, detalle, Icono, partes, proximamente } = SECCIONES[id];
   const [bajo, setBajo] = useState(false);
   const cuerpo = useRef<HTMLDivElement | null>(null);
@@ -58,7 +60,9 @@ export default function Seccion({
         </button>
         <b aria-hidden="true">{etiqueta}</b>
         {proximamente || SIN_PREGUNTA.includes(id) ? (
-          <span className="eo-hueco" />
+          <button type="button" className="eo-redondo eo-solo-angosto" aria-label="Cuenta y ajustes" onClick={() => irA("ajustes")}>
+            <span className="eo-avatar">{inicialesDe(nombre)}</span>
+          </button>
         ) : (
           <button
             type="button"
