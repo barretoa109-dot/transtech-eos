@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Activity, Sparkles } from "lucide-react";
 
+import { leerMonto } from "@/lib/finanzas/gastoRapido";
 import { formatearMonto } from "@/lib/finanzas/formato";
 
 type Indicador = {
@@ -263,6 +264,14 @@ function Escenario({ moneda }: { moneda: string }) {
   const fmt = (n: number) => formatearMonto(n, moneda);
 
   async function preguntar() {
+    // "1.500.000" y "300 mil" se leen igual que en el alta rápida de gastos.
+    const leido = leerMonto(monto);
+    if (!leido) {
+      setResultado(null);
+      setError("No entendí el monto. Escribilo con números, por ejemplo 1.500.000.");
+      return;
+    }
+
     setCalculando(true);
     setError("");
 
@@ -271,7 +280,7 @@ function Escenario({ moneda }: { moneda: string }) {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          monto: Number(monto.replace(/[^\d,.-]/g, "").replace(",", ".")),
+          monto: leido.monto,
           cuotas: Number(cuotas) || 1,
         }),
       });

@@ -11,6 +11,10 @@
  *
  *     saldo de hoy = declarado + cobros posteriores − pagos posteriores
  *
+ * Entran las tres formas en que se mueve la plata del negocio: los cobros y
+ * pagos de la cuenta corriente, lo vendido y comprado al contado, y los gastos
+ * e ingresos directos (un alquiler pagado, un retiro). Ver `movimientosDeCaja`.
+ *
  * Es la misma cuenta que ya hace `lib/finanzas` para la caja personal, y sirve
  * por lo mismo: el número mejora solo a medida que el negocio usa el ERP, sin
  * pedirle a nadie que actualice nada a mano.
@@ -56,6 +60,50 @@ export type MovimientoCaja = {
   moneda: string;
   monto: number;
 };
+
+/** Una venta o compra, con lo que hace falta para saber si movió la caja. */
+export type DocumentoDeCaja = {
+  fecha: string;
+  moneda: string;
+  total: number;
+  condicion: string;
+  /** El movimiento de plata que generó. Null si todavía no se cobró o pagó. */
+  movimiento_id: string | null;
+  /** Cuántos cobros o pagos tiene en la cuenta corriente. */
+  cobros: number;
+};
+
+/**
+ * Todo lo que movió la caja, sin contar nada dos veces.
+ *
+ * Una venta al contado NO deja fila en la cuenta corriente: solo su movimiento
+ * financiero (v69). Hasta el 23/12/2026 el saldo miraba nada más la cuenta
+ * corriente, así que un comercio que vende al contado veía la caja quieta.
+ *
+ * Un documento al contado que se cobró DESPUÉS sí tiene fila en la cuenta
+ * corriente (v107), y esa ya cuenta. Por eso solo entran los que no tienen
+ * ninguna. Y uno al contado sin `movimiento_id` todavía no movió plata.
+ */
+export function movimientosDeCaja(datos: {
+  /** La cuenta corriente, ya con signo. */
+  cuentaCorriente: MovimientoCaja[];
+  ventas: DocumentoDeCaja[];
+  compras: DocumentoDeCaja[];
+  /** Plata del negocio que no pasó por una venta ni una compra, con signo. */
+  directos: MovimientoCaja[];
+}): MovimientoCaja[] {
+  const alContado = (docs: DocumentoDeCaja[], signo: 1 | -1) =>
+    docs
+      .filter((d) => d.condicion === "contado" && d.movimiento_id !== null && d.cobros === 0)
+      .map((d) => ({ fecha: d.fecha, moneda: d.moneda, monto: signo * d.total }));
+
+  return [
+    ...datos.cuentaCorriente,
+    ...alContado(datos.ventas, 1),
+    ...alContado(datos.compras, -1),
+    ...datos.directos,
+  ];
+}
 
 export type SaldoMoneda = {
   moneda: string;
@@ -141,7 +189,7 @@ export function saldoDeHoy(
       desde === undefined
         ? 0
         : movimientos
-            .filter((m) => m.moneda === moneda && m.fecha > desde)
+            .filter((m) => m.moneda === moneda && m.fecha > desde && m.fecha <= hoy)
             .reduce((s, m) => s + m.monto, 0);
 
     const edad = desde === undefined ? 0 : Math.max(0, dias(desde, hoy));
