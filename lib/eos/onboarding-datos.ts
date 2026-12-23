@@ -9,12 +9,14 @@ import { numeroEscrito } from "../finanzas/gastoRapido.ts";
  */
 
 export type CuentaEscrita = {
+  /** Lo pone el servidor al guardar: corregir después actualiza, no duplica. */
+  id?: string;
   nombre: string;
   tipo: string;
-  recibe_avisos: boolean;
   saldo: string;
-  institucion?: string | null;
-  moneda?: string;
+  moneda: "PYG" | "USD";
+  /** La fecha del extracto. Si la persona corrige el monto, pasa a ser de hoy. */
+  saldo_el?: string | null;
 };
 
 export type FijoEscrito = {
@@ -33,9 +35,12 @@ const NOMBRE_POR_TIPO: Record<string, string> = {
   efectivo: "Efectivo",
 };
 
-/** Un número guardado, en la forma en que `leerMontoEscrito` lo vuelve a leer igual. */
+/** Un número guardado, escrito como acá ("1.500.000") y que `leerMontoEscrito` vuelve a leer igual. */
 export function aTextoEditable(valor: number | null | undefined): string {
-  return valor === null || valor === undefined ? "" : String(valor).replace(".", ",");
+  if (valor === null || valor === undefined) return "";
+  const [entero, decimales] = String(valor).split(".");
+  const conMiles = entero.replace(/\B(?=(\d{3})+$)/g, ".");
+  return decimales ? `${conMiles},${decimales}` : conMiles;
 }
 
 /** `null` si está vacío. Tira un error legible si hay algo que no es un monto. */
@@ -49,20 +54,19 @@ export function leerMontoEscrito(crudo: string, deQue: string): number | null {
 
 export function cuentasParaGuardar(cuentas: CuentaEscrita[]) {
   return cuentas.flatMap((c) => {
-    // El saldo de una tarjeta es deuda, no plata disponible: no se pide acá.
-    const saldo = c.tipo === "tarjeta_credito" ? null : leerMontoEscrito(c.saldo, c.nombre.trim() || "tu cuenta");
+    const saldo = leerMontoEscrito(c.saldo, c.nombre.trim() || "tu cuenta");
     const escrito = c.nombre.trim();
     // Con el saldo alcanza: no se pierde un dato porque falte ponerle nombre.
     const nombre = escrito.length >= 2 ? escrito : saldo !== null ? (NOMBRE_POR_TIPO[c.tipo] ?? "Mi cuenta") : "";
     if (!nombre) return [];
     return [
       {
+        ...(c.id ? { id: c.id } : {}),
         nombre,
         tipo: c.tipo,
-        recibe_avisos: c.recibe_avisos,
+        moneda: c.moneda,
         saldo_declarado: saldo,
-        institucion: c.institucion ?? null,
-        moneda: c.moneda ?? "PYG",
+        saldo_declarado_el: saldo === null ? null : (c.saldo_el ?? null),
       },
     ];
   });

@@ -3,7 +3,7 @@ import { test } from "node:test";
 
 import { aTextoEditable, cuentasParaGuardar, fijosParaGuardar, leerMontoEscrito } from "./onboarding-datos.ts";
 
-const cuenta = { nombre: "Ueno", tipo: "banco", recibe_avisos: false, saldo: "" };
+const cuenta = { nombre: "Ueno", tipo: "banco", saldo: "", moneda: "PYG" as const };
 
 test("los montos se leen como se escriben acá", () => {
   assert.equal(leerMontoEscrito("1.500.000", "x"), 1_500_000);
@@ -15,6 +15,7 @@ test("los montos se leen como se escriben acá", () => {
 });
 
 test("un monto guardado vuelve a leerse igual, con decimales también", () => {
+  assert.equal(aTextoEditable(1_500_000), "1.500.000");
   for (const n of [0, 1_500_000, 1500.5, 20.25]) assert.equal(leerMontoEscrito(aTextoEditable(n), "x"), n);
 });
 
@@ -29,14 +30,12 @@ test("un saldo sin nombre se guarda igual; un renglón vacío, no", () => {
   assert.deepEqual(cuentasParaGuardar([{ ...cuenta, nombre: "" }]), []);
 });
 
-test("una tarjeta de crédito no suma como plata", () => {
-  assert.equal(cuentasParaGuardar([{ ...cuenta, tipo: "tarjeta_credito", saldo: "900.000" }])[0].saldo_declarado, null);
-});
-
-test("la moneda y la institución de una cuenta ya cargada no se pierden", () => {
-  const [c] = cuentasParaGuardar([{ ...cuenta, moneda: "USD", institucion: "Ueno Bank" }]);
+test("la moneda, la fecha del extracto y el id viajan con la cuenta", () => {
+  const [c] = cuentasParaGuardar([{ ...cuenta, id: "a", moneda: "USD", saldo: "100", saldo_el: "2026-11-30" }]);
+  assert.equal(c.id, "a");
   assert.equal(c.moneda, "USD");
-  assert.equal(c.institucion, "Ueno Bank");
+  assert.equal(c.saldo_declarado_el, "2026-11-30");
+  assert.equal(cuentasParaGuardar([{ ...cuenta, saldo_el: "2026-11-30" }])[0].saldo_declarado_el, null);
 });
 
 test("un vencimiento a medio llenar avisa qué falta en vez de perderse", () => {

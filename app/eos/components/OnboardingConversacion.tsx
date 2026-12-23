@@ -5,14 +5,13 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
-  Columns2,
-  Landmark,
   Loader2,
   PiggyBank,
   Plus,
   ShieldCheck,
   ShoppingBag,
   Trash2,
+  Upload,
 } from "lucide-react";
 
 import FinanzasBuzon from "./FinanzasBuzon";
@@ -26,7 +25,11 @@ import {
   type CuentaEscrita as Cuenta,
   type FijoEscrito as Fijo,
 } from "@/lib/eos/onboarding-datos";
+import { MAX_BASE64_TOTAL } from "@/lib/eos/adjuntos";
+import { hoyEnParaguay } from "@/lib/fecha";
 import { formatearMonto } from "@/lib/finanzas/formato";
+import type { ResultadoLectura } from "@/lib/finanzas/leerExtracto";
+import { convertirArchivoABase64 } from "../services/uploads";
 
 /**
  * La conversación fundacional.
@@ -50,7 +53,6 @@ import { formatearMonto } from "@/lib/finanzas/formato";
 
 type Paso =
   | "bienvenida"
-  | "rubro"
   | "cuentas"
   | "ingresos"
   | "gastos_fijos"
@@ -60,37 +62,48 @@ type Paso =
   | "cierre";
 
 /*
- * El cuestionario de plata personal, en orden. `rubro` NO está acá a
- * propósito: es la rama del negocio, no un paso del cuestionario — no suma al
- * "N de 8" ni avanza con `avanzar()`, y por eso tampoco se guarda en el
- * servidor (recargar en esa pantalla devuelve a la elección, que es correcto).
- */
-const ORDEN: Paso[] = [
-  "bienvenida",
-  "cuentas",
-  "gastos_fijos",
-  "ingresos",
-  "deudas",
-  "preocupaciones",
-  "correo",
-  "cierre",
-];
-
-/*
- * El camino corto: cuánto tenés, qué tenés que pagar, y tu Saldo Libre Real.
+ * Las tres acciones, en el orden del documento rector (23/12/2026): cargar un
+ * extracto o una foto, registrar un vencimiento y elegir Personal o Negocio.
+ * Después, el cierre muestra el Saldo Libre Real.
  *
- * Desde el 23/12/2026 pide el saldo: sin él el panel responde "sin configurar"
- * y la persona terminaba los pasos sin ver su número. Los ingresos pasaron a
- * "sumar más", porque el cálculo no los suma hasta que entran.
+ * El ámbito se elige al final, así que hasta ahí nada se guarda en la base:
+ * escribirlo antes como "personal" mezclaría la plata del negocio con la de la
+ * casa. Mientras tanto vive en esta pestaña (`leerBorrador`).
  *
- * Antes eran ocho pasos —hasta deudas y "qué te preocupa"— y la pantalla final
- * contaba renglones ("Cuentas: 2"). Quien llega con plata ajustada no
- * necesita declarar sus deudas para empezar a ver su mes: necesita ver, en dos
- * minutos, cuánto le queda. Deudas, preocupaciones y avisos del banco siguen
- * existiendo, pero son un "sumar más" opcional desde el cierre.
+ * "bienvenida" es el nombre con que la base conoce a la elección. Se mantiene
+ * porque WhatsApp lee el mismo paso y el servidor solo acepta los conocidos.
  */
-const CORTO: Paso[] = ["bienvenida", "cuentas", "gastos_fijos", "cierre"];
+const CORTO: Paso[] = ["cuentas", "gastos_fijos", "bienvenida", "cierre"];
+/** Ya guardado en un ámbito: volver atrás es para corregir, no para elegir de nuevo. */
+const CORRECCION: Paso[] = ["cuentas", "gastos_fijos", "cierre"];
+/** "Sumar más" desde el cierre. Es de la plata personal. */
 const EXTRAS: Paso[] = ["ingresos", "deudas", "preocupaciones", "correo"];
+const SECUENCIA_EXTRAS: Paso[] = [...EXTRAS, "cierre"];
+
+type Modo = "personal" | "negocio";
+
+type Borrador = { usuario: string; paso: Paso; cuentas: Cuenta[]; vencimientos: Fijo[]; modo: Modo | null };
+const CLAVE_BORRADOR = "eos-onboarding-borrador";
+
+/** Lo que quedó a medio cargar en esta pestaña, solo si es de la misma persona. */
+function leerBorrador(usuario: string | null): Borrador | null {
+  if (!usuario) return null;
+  try {
+    const b = JSON.parse(sessionStorage.getItem(CLAVE_BORRADOR) ?? "null") as Borrador | null;
+    return b?.usuario === usuario && Array.isArray(b.cuentas) && Array.isArray(b.vencimientos) ? b : null;
+  } catch {
+    return null;
+  }
+}
+
+function guardarBorrador(borrador: Borrador | null) {
+  try {
+    if (borrador) sessionStorage.setItem(CLAVE_BORRADOR, JSON.stringify(borrador));
+    else sessionStorage.removeItem(CLAVE_BORRADOR);
+  } catch {
+    // Sin almacenamiento se pierde la comodidad de recargar, nada más.
+  }
+}
 
 const gs = (n: number) => `₲ ${Math.round(n).toLocaleString("es-PY")}`;
 
@@ -100,7 +113,6 @@ const TIPOS_CUENTA = [
   { valor: "financiera", etiqueta: "Financiera" },
   { valor: "billetera", etiqueta: "Billetera" },
   { valor: "efectivo", etiqueta: "Efectivo" },
-  { valor: "tarjeta_credito", etiqueta: "Tarjeta" },
 ];
 
 const TIPOS_DEUDA = [
@@ -113,7 +125,29 @@ const TIPOS_DEUDA = [
 ];
 
 /** Lo que hace falta del panel para mostrar el número al cerrar. */
-type SaldoLibre = { moneda: string; tenes: number; libre: number };
+type SaldoLibre = { moneda: string; tenes: number; libre: number; faltantes?: string[] };
+
+async function leerSaldoPersonal(): Promise<SaldoLibre | null> {
+  const r = await fetch("/api/finanzas/estado", { cache: "no-store" });
+  const e = r.ok ? await r.json() : null;
+  return e?.configurado && !e.sin_datos
+    ? { moneda: e.moneda, tenes: Number(e.saldo_estimado), libre: Number(e.disponible_real) }
+    : null;
+}
+
+async function leerSaldoNegocio(): Promise<SaldoLibre | null> {
+  const r = await fetch("/api/empresa/saldo-libre", { cache: "no-store" });
+  const monedas = ((r.ok ? await r.json() : null)?.monedas ?? []) as {
+    moneda: string;
+    monto: number | null;
+    caja: number | null;
+    faltantes: string[];
+  }[];
+  const conCaja = monedas.filter((m) => m.monto !== null && m.caja !== null);
+  const m = conCaja.find((x) => x.moneda === "PYG") ?? conCaja[0];
+  return m ? { moneda: m.moneda, tenes: Number(m.caja), libre: Number(m.monto), faltantes: m.faltantes } : null;
+}
+
 type Deuda = {
   id?: string;
   acreedor: string;
@@ -124,7 +158,8 @@ type Deuda = {
   preocupa: boolean;
 };
 
-const CUENTA_VACIA: Cuenta = { nombre: "", tipo: "banco", recibe_avisos: false, saldo: "" };
+const CUENTA_VACIA: Cuenta = { nombre: "", tipo: "banco", saldo: "", moneda: "PYG" };
+const VENCIMIENTO_VACIO: Fijo = { tipo: "gasto", descripcion: "", monto: "", dia_del_mes: "" };
 const DEUDA_VACIA: Deuda = {
   acreedor: "",
   tipo: "prestamo",
@@ -135,22 +170,28 @@ const DEUDA_VACIA: Deuda = {
 };
 
 export default function OnboardingConversacion({ onListo }: { onListo?: (vista?: string) => void }) {
-  const [paso, setPaso] = useState<Paso>("bienvenida");
+  const [paso, setPaso] = useState<Paso>("cuentas");
   const [cargando, setCargando] = useState(true);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
   const [rubroElegido, setRubroElegido] = useState<string | null>(null);
-  /** "Las dos cosas": después del rubro sigue el cuestionario, no el chat. */
-  const [tambienPersonal, setTambienPersonal] = useState(false);
+  /** El ámbito en que ya quedó guardado lo cargado. `null` hasta elegirlo. */
+  const [modo, setModo] = useState<Modo | null>(null);
   /** Quien eligió "sumar más" en el cierre recorre también deudas, preocupaciones y correo. */
   const [sumarMas, setSumarMas] = useState(false);
 
-  const [cuentas, setCuentas] = useState<Cuenta[]>([{ ...CUENTA_VACIA }]);
-  /** Lo último que quedó guardado: sin cambios no se vuelve a escribir. */
-  const cuentasGuardadasRef = useRef("[]");
+  const [cuentas, setCuentas] = useState<Cuenta[]>([]);
+  const [vencimientos, setVencimientos] = useState<Fijo[]>([{ ...VENCIMIENTO_VACIO }]);
+  const [leyendo, setLeyendo] = useState(false);
+  /** Qué pasó con el archivo que subió, en una frase. */
+  const [avisoLectura, setAvisoLectura] = useState("");
+  const usuarioRef = useRef<string | null>(null);
+  const archivoRef = useRef<HTMLInputElement>(null);
   /** `undefined` mientras se calcula; `null` si no hay saldo con qué calcular. */
   const [saldoLibre, setSaldoLibre] = useState<SaldoLibre | null | undefined>(undefined);
   const [fijos, setFijos] = useState<Fijo[]>([]);
+  /** El guardado de fijos reemplaza la lista: sin haberla leído, la borraría. */
+  const fijosLeidosRef = useRef(false);
   const [deudas, setDeudas] = useState<Deuda[]>([{ ...DEUDA_VACIA }]);
   const [preocupacion, setPreocupacion] = useState("");
   const [evitaMirar, setEvitaMirar] = useState("");
@@ -162,54 +203,44 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
 
     Promise.all([
       fetch("/api/onboarding", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)),
-      fetch("/api/finanzas/cuentas", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)),
-      fetch("/api/finanzas/fijos", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)),
+      leerFijosGuardados().catch(() => null),
       fetch("/api/finanzas/deudas", { cache: "no-store" }).then((r) => (r.ok ? r.json() : null)),
+      createClient()
+        .auth.getSession()
+        .then(({ data }) => data.session?.user.id ?? null)
+        .catch(() => null),
     ])
-      .then(([onb, cts, fjs, dds]) => {
+      .then(([onb, fjs, dds, usuario]) => {
         if (!activo) return;
 
         const guardado = onb?.onboarding?.paso as Paso | "completado" | undefined;
-        if (guardado && guardado !== "completado" && ORDEN.includes(guardado as Paso)) {
+        const borrador = guardado === "completado" ? null : leerBorrador(usuario);
+        usuarioRef.current = usuario;
+
+        if (borrador) {
+          setCuentas(borrador.cuentas);
+          if (borrador.vencimientos.length > 0) setVencimientos(borrador.vencimientos);
+          setModo(borrador.modo);
+        }
+
+        if (guardado && EXTRAS.includes(guardado as Paso)) {
           setPaso(guardado as Paso);
-          if (EXTRAS.includes(guardado as Paso)) setSumarMas(true);
+          setModo("personal");
+          setSumarMas(true);
+        } else if (guardado === "cierre") {
+          setPaso("cierre");
+          setModo(borrador?.modo ?? "personal");
+        } else if (borrador && CORTO.includes(borrador.paso) && borrador.paso !== "cierre") {
+          // Lo que todavía no se guardó solo se puede retomar si sigue en esta pestaña.
+          setPaso(borrador.paso);
         }
         setPreocupacion(onb?.onboarding?.preocupacion_principal ?? "");
         setEvitaMirar(onb?.onboarding?.evita_mirar ?? "");
 
-        const cuentasGuardadas: Cuenta[] = (cts?.cuentas ?? []).map(
-          (c: {
-            nombre: string;
-            tipo: string;
-            recibe_avisos: boolean;
-            saldo_declarado: number | null;
-            institucion: string | null;
-            moneda: string;
-          }) => ({
-            nombre: c.nombre,
-            tipo: c.tipo,
-            recibe_avisos: c.recibe_avisos,
-            saldo: aTextoEditable(c.saldo_declarado),
-            institucion: c.institucion,
-            moneda: c.moneda,
-          }),
-        );
-        if (cuentasGuardadas.length > 0) {
-          setCuentas(cuentasGuardadas);
-          cuentasGuardadasRef.current = JSON.stringify(cuentasParaGuardar(cuentasGuardadas));
+        if (fjs) {
+          setFijos(fjs);
+          fijosLeidosRef.current = true;
         }
-
-        const fijosGuardados: Fijo[] = (fjs?.fijos ?? []).map(
-          (f: { id: string; tipo: "ingreso" | "gasto"; descripcion: string; monto: number; dia_del_mes: number }) => ({
-            // Con el id, el fijo se actualiza y no pierde el registro de lo ya pagado.
-            id: f.id,
-            tipo: f.tipo,
-            descripcion: f.descripcion,
-            monto: aTextoEditable(f.monto),
-            dia_del_mes: String(f.dia_del_mes),
-          }),
-        );
-        setFijos(fijosGuardados);
 
         const deudasGuardadas: Deuda[] = (dds?.deudas ?? []).map(
           (d: {
@@ -269,28 +300,153 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
     [],
   );
 
-  async function guardarCuentas() {
-    const utiles = cuentasParaGuardar(cuentas);
-    // Guardar reemplaza la lista y le pone fecha de hoy al saldo: si no cambió
-    // nada, no se toca, para no separar los movimientos de su cuenta.
-    const firma = JSON.stringify(utiles);
-    if (firma === cuentasGuardadasRef.current) return;
-    const res = await fetch("/api/finanzas/cuentas", {
-      method: "PUT",
+  // El borrador sigue a la pantalla. Se borra al terminar.
+  useEffect(() => {
+    if (cargando || !usuarioRef.current) return;
+    guardarBorrador({ usuario: usuarioRef.current, paso, cuentas, vencimientos, modo });
+  }, [cargando, paso, cuentas, vencimientos, modo]);
+
+  /** La primera acción: leer el saldo de un extracto o una foto. */
+  async function leerArchivo(archivo: File | undefined) {
+    if (!archivo) return;
+    setError("");
+    setAvisoLectura("");
+    setLeyendo(true);
+
+    // Si no salió del archivo, el saldo se pregunta: ese es el único caso en que hace falta.
+    const preguntar = (aviso: string, parcial: Partial<Cuenta> = {}) => {
+      setAvisoLectura(aviso);
+      setCuentas((prev) =>
+        prev.some((c) => !c.saldo.trim()) ? prev : [...prev, { ...CUENTA_VACIA, ...parcial }],
+      );
+    };
+
+    try {
+      if (!archivo.type.startsWith("image/") && archivo.type !== "application/pdf") {
+        throw new Error("Subí una foto o un PDF.");
+      }
+      const listo = await convertirArchivoABase64(archivo);
+      if (listo.base64.length > MAX_BASE64_TOTAL) {
+        throw new Error("El archivo es muy pesado. Probá con una foto o captura del saldo.");
+      }
+
+      const res = await fetch("/api/onboarding/extracto", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ tipo: listo.tipo, base64: listo.base64 }),
+      });
+      const cuerpo = (await res.json().catch(() => null)) as (ResultadoLectura & { error?: string }) | null;
+      if (!res.ok || !cuerpo) throw new Error(cuerpo?.error ?? "No pude leer el archivo. Probá de nuevo.");
+
+      if (cuerpo.estado === "sin_lectura") {
+        preguntar("No pude leer el archivo. Decime cuánto tenés y seguimos.");
+        return;
+      }
+      if (cuerpo.estado === "no_es_extracto") {
+        preguntar("Ahí no encontré una cuenta. Probá con otra foto, o decime cuánto tenés.");
+        return;
+      }
+
+      const { saldo, moneda, fecha, entidad, tipo, es_tarjeta } = cuerpo.extracto;
+      if (es_tarjeta) {
+        preguntar("Eso es lo que debés, no lo que tenés. Decime cuánta plata tenés hoy.");
+        return;
+      }
+      if (saldo === null) {
+        preguntar("Leí el archivo, pero no veo el saldo con claridad. Decime cuánto tenés.", {
+          nombre: entidad ?? "",
+          tipo,
+        });
+        return;
+      }
+
+      const nueva: Cuenta = {
+        nombre: entidad ?? "",
+        tipo,
+        moneda,
+        saldo: aTextoEditable(saldo),
+        saldo_el: fecha,
+      };
+      setCuentas((prev) =>
+        prev.some((c) => c.nombre === nueva.nombre && c.saldo === nueva.saldo && c.moneda === moneda)
+          ? prev
+          : [...prev.filter((c) => c.id || c.nombre.trim() || c.saldo.trim()), nueva],
+      );
+      setAvisoLectura(
+        `Leí ${formatearMonto(saldo, moneda)}${fecha ? ` al ${fechaCorta(fecha)}` : ""}. Si hoy tenés otro monto, corregilo.`,
+      );
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "No pude leer el archivo. Probá de nuevo.");
+    } finally {
+      setLeyendo(false);
+    }
+  }
+
+  /** Escribe saldo y vencimiento en el ámbito elegido. Repetirlo actualiza, no duplica. */
+  async function asignar(destino: Modo) {
+    const cuentasListas = cuentasParaGuardar(cuentas);
+    const vencimientosListos = fijosParaGuardar(vencimientos);
+
+    const res = await fetch("/api/onboarding/asignar", {
+      method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ cuentas: utiles }),
+      body: JSON.stringify({ modo: destino, cuentas: cuentasListas, vencimientos: vencimientosListos }),
     });
-    if (!res.ok) throw new Error("No pudimos guardar tus cuentas.");
-    cuentasGuardadasRef.current = firma;
+    const cuerpo = (await res.json().catch(() => null)) as {
+      error?: string;
+      cuentas?: string[];
+      vencimientos?: string[];
+    } | null;
+    if (!res.ok) throw new Error(cuerpo?.error ?? "No pudimos guardar tus datos. Probá de nuevo.");
+
+    // Con el id de cada renglón, una corrección posterior cae en la misma fila.
+    setModo(destino);
+    setCuentas(
+      cuentasListas.map((c, i) => ({
+        id: cuerpo?.cuentas?.[i],
+        nombre: c.nombre,
+        tipo: c.tipo,
+        moneda: c.moneda,
+        saldo: aTextoEditable(c.saldo_declarado),
+        saldo_el: c.saldo_declarado_el,
+      })),
+    );
+    if (vencimientosListos.length > 0) {
+      setVencimientos(
+        vencimientosListos.map((v, i) => ({
+          id: cuerpo?.vencimientos?.[i],
+          tipo: "gasto",
+          descripcion: v.descripcion,
+          monto: aTextoEditable(v.monto),
+          dia_del_mes: String(v.dia_del_mes),
+        })),
+      );
+    }
+  }
+
+  /** La tercera acción. Es la que guarda todo lo anterior. */
+  async function elegirModo(destino: Modo) {
+    setError("");
+    setGuardando(true);
+    try {
+      await asignar(destino);
+      await marcarPaso("cierre");
+      setPaso("cierre");
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Algo no se pudo guardar.");
+    } finally {
+      setGuardando(false);
+    }
   }
 
   async function guardarFijos() {
+    if (!fijosLeidosRef.current) throw new Error("No pudimos leer lo que ya tenías cargado. Recargá la página.");
     const res = await fetch("/api/finanzas/fijos", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ fijos: fijosParaGuardar(fijos) }),
     });
-    if (!res.ok) throw new Error("No pudimos guardar tus ingresos y gastos fijos.");
+    if (!res.ok) throw new Error("No pudimos guardar tus ingresos.");
   }
 
   /**
@@ -329,15 +485,9 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
   useEffect(() => {
     if (paso !== "cierre") return;
     let vigente = true;
-    fetch("/api/finanzas/estado", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((e) => {
-        if (!vigente) return;
-        setSaldoLibre(
-          e?.configurado && !e.sin_datos
-            ? { moneda: e.moneda, tenes: Number(e.saldo_estimado), libre: Number(e.disponible_real) }
-            : null,
-        );
+    (modo === "negocio" ? leerSaldoNegocio() : leerSaldoPersonal())
+      .then((s) => {
+        if (vigente) setSaldoLibre(s);
       })
       .catch(() => {
         if (vigente) setSaldoLibre(null);
@@ -347,15 +497,18 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
       // Al volver al cierre se calcula de nuevo: no se muestra un número viejo.
       setSaldoLibre(undefined);
     };
-  }, [paso]);
+  }, [paso, modo]);
 
-  const secuencia = sumarMas ? ORDEN : CORTO;
+  const secuencia = sumarMas ? SECUENCIA_EXTRAS : modo ? CORRECCION : CORTO;
 
   /** Desde el cierre: seguir con ingresos, deudas, preocupaciones y avisos del banco. */
   async function sumarMasDatos() {
     setError("");
     setGuardando(true);
     try {
+      // Se vuelve a leer: el vencimiento recién guardado ya está en esa lista.
+      setFijos(await leerFijosGuardados());
+      fijosLeidosRef.current = true;
       await marcarPaso("ingresos");
       setSumarMas(true);
       setPaso("ingresos");
@@ -374,23 +527,33 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
       const indice = secuencia.indexOf(paso);
       const siguiente = secuencia[indice + 1];
 
-      if (paso === "cuentas") await guardarCuentas();
-      if (paso === "gastos_fijos" || paso === "ingresos") await guardarFijos();
+      if (paso === "cuentas") cuentasParaGuardar(cuentas);
+      if (paso === "gastos_fijos") {
+        if (modo) await asignar(modo);
+        else fijosParaGuardar(vencimientos);
+      }
+      if (paso === "ingresos") await guardarFijos();
       if (paso === "deudas") await guardarDeudas();
 
       if (paso === "cierre") {
         await marcarPaso("completado");
-        // Cae en su panel personal, con su mes a la vista; no en un chat vacío.
-        onListo?.(tambienPersonal || !rubroElegido ? "p-inicio" : undefined);
+        guardarBorrador(null);
+        // Lo personal cae en su panel, con el número a la vista; el negocio, en
+        // el chat, que es donde se anota la primera venta.
+        onListo?.(modo === "negocio" ? undefined : "p-inicio");
         return;
       }
 
-      await marcarPaso(
-        siguiente,
-        paso === "preocupaciones"
-          ? { preocupacion_principal: preocupacion, evita_mirar: evitaMirar }
-          : undefined,
-      );
+      // Antes de elegir el ámbito el avance vive en el borrador. Marcarlo en el
+      // servidor haría que WhatsApp tome el próximo mensaje como una respuesta.
+      if (sumarMas) {
+        await marcarPaso(
+          siguiente,
+          paso === "preocupaciones"
+            ? { preocupacion_principal: preocupacion, evita_mirar: evitaMirar }
+            : undefined,
+        );
+      }
 
       setPaso(siguiente);
     } catch (e) {
@@ -415,6 +578,7 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
 
     try {
       await marcarPaso("completado");
+      guardarBorrador(null);
       onListo?.();
     } catch (e) {
       setError(e instanceof Error ? e.message : "No pudimos guardar el cambio.");
@@ -424,55 +588,24 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
   }
 
   /**
-   * El camino del negocio (fila D3 del plan de diferenciación): elegir el
-   * rubro y directo al chat, con ejemplos de ese rubro.
-   *
-   * Antes el primer paso era el cuestionario de plata personal y el negocio
-   * era un botón secundario. Los datos dicen lo contrario: quienes se quedan
-   * usan EOS para su negocio, y 3 de 5 cuentas reales nunca recibieron valor.
-   * El cuestionario sigue intacto, en su propio camino.
-   *
-   * Con "las dos cosas" el rubro no termina la conversación: sigue el
-   * cuestionario de plata personal, que es lo que esa opción prometió.
-   *
-   * El rubro va a los metadatos de la cuenta. Si no se pudo guardar, se sigue
-   * igual: sin rubro, el chat muestra los ejemplos generales.
+   * El rubro va a los metadatos de la cuenta y solo cambia los ejemplos del
+   * chat. Es opcional y va después del número: no es una de las tres acciones.
    */
-  async function empezarConNegocio(clave: string) {
-    setError("");
+  async function elegirRubro(clave: string) {
     setRubroElegido(clave);
-    setGuardando(true);
-
-    try {
-      const { error: errorRubro } = await createClient().auth.updateUser({ data: { rubro: clave } });
-      if (errorRubro) console.error("Onboarding: no se pudo guardar el rubro:", errorRubro.message);
-
-      if (tambienPersonal) {
-        await marcarPaso("cuentas");
-        setPaso("cuentas");
-        return;
-      }
-
-      await marcarPaso("completado");
-      onListo?.();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "No pudimos guardar el cambio.");
+    const { error: errorRubro } = await createClient().auth.updateUser({ data: { rubro: clave } });
+    if (errorRubro) {
+      console.error("Onboarding: no se pudo guardar el rubro:", errorRubro.message);
       setRubroElegido(null);
-    } finally {
-      setGuardando(false);
     }
   }
 
   function retroceder() {
-    // Desde los rubros se vuelve a la elección, que es de dónde se llegó:
-    // `rubro` no está en ORDEN y su índice sería -1.
-    if (paso === "rubro") {
-      setPaso("bienvenida");
-      return;
-    }
-
+    setError("");
     const indice = secuencia.indexOf(paso);
     if (indice > 0) setPaso(secuencia[indice - 1]);
+    // El primero de los extras vuelve al cierre, que es desde donde se llegó.
+    else if (sumarMas) setPaso("cierre");
   }
 
   if (cargando) {
@@ -484,10 +617,6 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
   }
 
   const indice = secuencia.indexOf(paso);
-  const cuentasCiegas = cuentas.filter((c) => c.nombre.trim() && !c.recibe_avisos).length;
-  /** Las dos pantallas de elección no son parte del "N de 8". */
-  const enCuestionario = paso !== "bienvenida" && paso !== "rubro";
-
   return (
     <div className="card fin-card">
       <div className="fin-head">
@@ -495,100 +624,58 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
           <ShieldCheck size={14} />
           EMPECEMOS
         </span>
-        {/* En la elección y en los rubros no: "1 de 8" le haría creer al dueño
-            de un negocio que le esperan ocho pasos, cuando a él le alcanza con
-            un toque. */}
-        {enCuestionario && (
+        {/* El cierre es el resultado, no una acción más: no se cuenta. */}
+        {paso !== "cierre" && (
           <span className="fin-setup-progreso">
-            {indice + 1} de {secuencia.length}
+            {indice + 1} de {secuencia.length - 1}
           </span>
         )}
       </div>
 
-      {enCuestionario && (
-        <div className="fin-setup-barra">
-          <div
-            className="fin-setup-barra-fill"
-            style={{ width: `${((indice + 1) / secuencia.length) * 100}%` }}
-          />
-        </div>
-      )}
+      <div className="fin-setup-barra">
+        <div
+          className="fin-setup-barra-fill"
+          style={{ width: `${((indice + 1) / secuencia.length) * 100}%` }}
+        />
+      </div>
 
-      {/*
-       * Los tres caminos, con el mismo peso.
-       *
-       * Antes el negocio era el camino principal y la plata personal un link
-       * chico abajo. EOS sirve igual a un negocio que a una persona —la plata
-       * de cada ámbito ya vive separada por columna— y dejar uno de los dos
-       * como letra chica escondía la mitad del producto. "Las dos cosas" es el
-       * caso real de quien tiene un negocio Y quiere ordenar lo suyo: empieza
-       * por el rubro y sigue con el cuestionario.
-       */}
       {paso === "bienvenida" && (
         <>
-          <div className="fin-setup-pregunta">¿Qué querés ordenar?</div>
+          <div className="fin-setup-pregunta">¿Esta plata es tuya o de tu negocio?</div>
           <div className="fin-setup-ayuda">
-            Las tres valen lo mismo. Nunca mezclo tu plata personal con la del negocio, elijas lo
-            que elijas.
+            Ahí guardo lo que cargaste. Nunca mezclo tu plata personal con la del negocio, y después
+            podés sumar la otra.
           </div>
 
           <div className="onb-caminos">
             <button
               type="button"
-              className="onb-camino onb-camino-negocio"
-              onClick={() => {
-                setTambienPersonal(false);
-                setPaso("rubro");
-              }}
-              disabled={guardando}
-            >
-              <span className="onb-camino-icono">
-                <ShoppingBag size={18} />
-              </span>
-              <span className="onb-camino-texto">
-                <span className="onb-camino-titulo">Mi negocio</span>
-                <span className="onb-camino-sub">
-                  Elegís el rubro y anotás tu primera venta, con tu stock y tu caja.
-                </span>
-              </span>
-              <ArrowRight size={16} className="onb-camino-flecha" />
-            </button>
-
-            <button
-              type="button"
               className="onb-camino onb-camino-personal"
-              onClick={() => void avanzar()}
+              onClick={() => void elegirModo("personal")}
               disabled={guardando}
             >
               <span className="onb-camino-icono">
                 <PiggyBank size={18} />
               </span>
               <span className="onb-camino-texto">
-                <span className="onb-camino-titulo">Mi plata personal</span>
-                <span className="onb-camino-sub">
-                  Cuentas, ingresos, gastos fijos y deudas. Una sola vez, sin juzgarte.
-                </span>
+                <span className="onb-camino-titulo">Personal</span>
+                <span className="onb-camino-sub">Tu plata y los gastos de tu casa.</span>
               </span>
               <ArrowRight size={16} className="onb-camino-flecha" />
             </button>
 
             <button
               type="button"
-              className="onb-camino onb-camino-ambos"
-              onClick={() => {
-                setTambienPersonal(true);
-                setPaso("rubro");
-              }}
+              className="onb-camino onb-camino-negocio"
+              onClick={() => void elegirModo("negocio")}
               disabled={guardando}
             >
               <span className="onb-camino-icono">
-                <Columns2 size={18} />
+                <ShoppingBag size={18} />
               </span>
               <span className="onb-camino-texto">
-                <span className="onb-camino-titulo">Las dos cosas</span>
-                <span className="onb-camino-sub">
-                  Empezamos por el negocio y después ordenamos tu plata, por separado.
-                </span>
+                <span className="onb-camino-titulo">Negocio</span>
+                <span className="onb-camino-sub">La caja, las ventas y los pagos de tu negocio.</span>
               </span>
               <ArrowRight size={16} className="onb-camino-flecha" />
             </button>
@@ -596,41 +683,43 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
         </>
       )}
 
-      {paso === "rubro" && (
-        <>
-          <div className="fin-setup-pregunta">¿A qué se dedica tu negocio?</div>
-          <div className="fin-setup-ayuda">
-            Elegí lo más parecido y empezamos hablando: me contás una venta como se la contarías a
-            alguien de confianza y yo la anoto, con tu stock y tu caja.
-          </div>
-          <div className="chip-row onb-rubros" role="group" aria-label="Rubro de tu negocio">
-            {RUBROS.map((r) => (
-              <button
-                key={r.clave}
-                type="button"
-                className={`chip${rubroElegido === r.clave ? " active" : ""}`}
-                onClick={() => void empezarConNegocio(r.clave)}
-                disabled={guardando}
-              >
-                {r.etiqueta}
-              </button>
-            ))}
-          </div>
-          {tambienPersonal && (
-            <div className="fin-setup-ayuda">
-              Después del rubro seguimos con tu plata personal, como elegiste.
-            </div>
-          )}
-        </>
-      )}
-
       {paso === "cuentas" && (
         <>
-          <div className="fin-setup-pregunta">¿Cuánta plata tenés hoy?</div>
+          <div className="fin-setup-pregunta">Mostrame un extracto o una foto de tu saldo.</div>
           <div className="fin-setup-ayuda">
-            Banco, cooperativa, billetera o efectivo. Con un saldo aproximado ya puedo decirte
-            cuánto tenés libre de verdad.
+            Sirve el PDF del banco o una captura de la app. Leo solo el saldo y no guardo el archivo.
           </div>
+
+          <button
+            type="button"
+            className="reco-btn"
+            onClick={() => archivoRef.current?.click()}
+            disabled={leyendo || guardando}
+          >
+            {leyendo ? (
+              <>
+                <Loader2 size={12} className="fin-spin onb-icono" /> Leyendo tu saldo…
+              </>
+            ) : (
+              <>
+                <Upload size={12} className="onb-icono" /> {cuentas.length > 0 ? "Subir otro" : "Subir extracto o foto"}
+              </>
+            )}
+          </button>
+          <input
+            ref={archivoRef}
+            type="file"
+            accept="image/*,application/pdf"
+            hidden
+            onChange={(e) => {
+              const archivo = e.target.files?.[0];
+              // Vaciarlo deja volver a elegir el mismo archivo si algo falló.
+              e.target.value = "";
+              void leerArchivo(archivo);
+            }}
+          />
+
+          {avisoLectura && <p className="fin-setup-ayuda" role="status">{avisoLectura}</p>}
 
           <div className="onb-lista">
             {cuentas.map((cuenta, i) => (
@@ -660,33 +749,20 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
                     </option>
                   ))}
                 </select>
-                {cuenta.tipo !== "tarjeta_credito" && (
-                  <input
-                    className="onb-campo onb-monto"
-                    inputMode="decimal"
-                    placeholder={cuenta.moneda === "USD" ? "Saldo US$" : "Saldo ₲"}
-                    aria-label={`Saldo de ${cuenta.nombre || "la cuenta"}`}
-                    value={cuenta.saldo}
-                    onChange={(e) =>
-                      setCuentas((prev) =>
-                        prev.map((c, j) => (j === i ? { ...c, saldo: e.target.value } : c)),
-                      )
-                    }
-                  />
-                )}
-                <label className="onb-check">
-                  <input
-                    type="checkbox"
-                    checked={cuenta.recibe_avisos}
-                    onChange={(e) =>
-                      setCuentas((prev) =>
-                        prev.map((c, j) => (j === i ? { ...c, recibe_avisos: e.target.checked } : c)),
-                      )
-                    }
-                  />
-                  Me llegan avisos por correo
-                </label>
-                {cuentas.length > 1 && (
+                <input
+                  className="onb-campo onb-monto"
+                  inputMode="decimal"
+                  placeholder={cuenta.moneda === "USD" ? "Saldo US$" : "Saldo ₲"}
+                  aria-label={`Saldo de ${cuenta.nombre || "la cuenta"}`}
+                  value={cuenta.saldo}
+                  onChange={(e) =>
+                    setCuentas((prev) =>
+                      // Un monto escrito a mano es de hoy, no de la fecha del extracto.
+                      prev.map((c, j) => (j === i ? { ...c, saldo: e.target.value, saldo_el: null } : c)),
+                    )
+                  }
+                />
+                {!cuenta.id && (
                   <button
                     type="button"
                     className="fin-toggle onb-quitar"
@@ -705,26 +781,28 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
             className="fin-toggle"
             onClick={() => setCuentas((prev) => [...prev, { ...CUENTA_VACIA }])}
           >
-            <Plus size={13} /> Agregar otra
+            <Plus size={13} /> {cuentas.length > 0 ? "Agregar otra cuenta" : "Prefiero escribir cuánto tengo"}
           </button>
 
-          <button type="button" className="fin-toggle" onClick={() => void saltarAlChat()} disabled={guardando}>
-            Prefiero mandarle a EOS un extracto o una foto
-          </button>
-
-          {cuentasCiegas > 0 && (
-            <p className="fin-setup-ayuda onb-honestidad">
-              <Landmark size={13} /> De {cuentasCiegas === 1 ? "esa cuenta" : `esas ${cuentasCiegas} cuentas`} no
-              voy a ver los movimientos. Te lo voy a decir cada vez que te muestre un número, para que
-              sepas qué parte estoy mirando.
-            </p>
-          )}
         </>
       )}
 
-      {(paso === "ingresos" || paso === "gastos_fijos") && (
+      {paso === "gastos_fijos" && (
         <ListaFijos
-          tipo={paso === "ingresos" ? "ingreso" : "gasto"}
+          tipo="gasto"
+          pregunta="¿Qué es lo próximo que tenés que pagar?"
+          ayuda="Alquiler, colegio, sueldos, una cuota. Con uno alcanza: lo descuento de tu saldo antes de que venza."
+          fijos={vencimientos}
+          setFijos={setVencimientos}
+          conservarGuardados
+        />
+      )}
+
+      {paso === "ingresos" && (
+        <ListaFijos
+          tipo="ingreso"
+          pregunta="¿De dónde entra tu plata?"
+          ayuda="Sueldo, cobros de clientes, alquileres que cobrás. Con el monto aproximado y el día alcanza."
           fijos={fijos}
           setFijos={setFijos}
         />
@@ -894,6 +972,8 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
         const sobra = entra - sale;
         const hayNumeros = entra > 0;
 
+        const saldoViejo = cuentas.map((c) => c.saldo_el ?? "").filter((f) => f && f < hoyEnParaguay()).sort()[0];
+
         if (saldoLibre === undefined) {
           return <p className="empty-note" role="status">Calculando tu Saldo Libre Real…</p>;
         }
@@ -903,7 +983,9 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
           <>
             <div className="fin-setup-pregunta">
               {saldoLibre
-                ? "Este es tu Saldo Libre Real."
+                ? modo === "negocio"
+                  ? "Este es el Saldo Libre Real de tu negocio."
+                  : "Este es tu Saldo Libre Real."
                 : hayNumeros
                   ? "Este es tu mes, en limpio."
                   : "Listo. Empezamos cuando quieras."}
@@ -933,6 +1015,15 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
                 <div className="fin-setup-ayuda">
                   Es lo que tenés menos lo que ya sabés que vas a pagar. Cambia con cada gasto que me cuentes.
                 </div>
+                {saldoViejo && (
+                  <div className="fin-setup-ayuda">
+                    Parte del saldo de tu extracto, que es del {fechaCorta(saldoViejo)}. Si hoy tenés otro monto,
+                    volvé atrás y corregilo.
+                  </div>
+                )}
+                {saldoLibre.faltantes?.map((f) => (
+                  <div key={f} className="fin-setup-ayuda">{f}</div>
+                ))}
               </>
             )}
             {saldoLibre ? null : hayNumeros ? (
@@ -973,10 +1064,28 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
                 volver atrás y ponerlo, o contármelo después por el chat.
               </div>
             )}
-            {!sumarMas && (
+            {!sumarMas && modo !== "negocio" && (
               <button type="button" className="fin-toggle" onClick={() => void sumarMasDatos()} disabled={guardando}>
                 <Plus size={13} /> Sumar mis ingresos, deudas y avisos del banco (opcional, 2 minutos)
               </button>
+            )}
+            {modo === "negocio" && (
+              <>
+                <div className="fin-setup-ayuda">¿A qué se dedica tu negocio? Es opcional, y me sirve para darte ejemplos.</div>
+                <div className="chip-row onb-rubros" role="group" aria-label="Rubro de tu negocio">
+                  {RUBROS.map((r) => (
+                    <button
+                      key={r.clave}
+                      type="button"
+                      className={`chip${rubroElegido === r.clave ? " active" : ""}`}
+                      onClick={() => void elegirRubro(r.clave)}
+                      disabled={guardando}
+                    >
+                      {r.etiqueta}
+                    </button>
+                  ))}
+                </div>
+              </>
             )}
           </>
         );
@@ -984,26 +1093,8 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
 
       {error && <p className="fin-setup-error" role="alert">{error}</p>}
 
-      {/*
-       * En la elección no hay pie: los tres caminos SON las acciones. En los
-       * rubros, solo volver — elegir uno ya avanza.
-       */}
-      {paso === "bienvenida" ? null : paso === "rubro" ? (
-        <div className="fin-setup-acciones">
-          <button type="button" className="fin-toggle" onClick={retroceder} disabled={guardando}>
-            <ArrowLeft size={13} />
-            Atrás
-          </button>
-          {guardando && rubroElegido && (
-            <span className="fin-setup-ayuda">
-              <Loader2 size={12} className="fin-spin onb-icono" />
-              {tambienPersonal ? "Guardando…" : "Preparando tu chat…"}
-            </span>
-          )}
-        </div>
-      ) : (
       <div className="fin-setup-acciones">
-        {indice > 0 ? (
+        {indice > 0 || sumarMas ? (
           <button type="button" className="fin-toggle" onClick={retroceder} disabled={guardando}>
             <ArrowLeft size={13} />
             Atrás
@@ -1014,28 +1105,51 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
           </button>
         )}
 
-        <button type="button" className="reco-btn" onClick={() => void avanzar()} disabled={guardando}>
-          {guardando ? (
-            <>
-              <Loader2 size={12} className="fin-spin onb-icono" />
-              Guardando…
-            </>
-          ) : paso === "cierre" ? (
-            <>
-              <Check size={12} className="onb-icono" />
-              Empezar
-            </>
-          ) : (
-            <>
-              Seguir
-              <ArrowRight size={12} className="onb-icono onb-icono-der" />
-            </>
-          )}
-        </button>
+        {/* En la elección, los dos caminos SON la acción. */}
+        {paso !== "bienvenida" && (
+          <button type="button" className="reco-btn" onClick={() => void avanzar()} disabled={guardando || leyendo}>
+            {guardando ? (
+              <>
+                <Loader2 size={12} className="fin-spin onb-icono" />
+                Guardando…
+              </>
+            ) : paso === "cierre" ? (
+              <>
+                <Check size={12} className="onb-icono" />
+                Empezar
+              </>
+            ) : (
+              <>
+                Seguir
+                <ArrowRight size={12} className="onb-icono onb-icono-der" />
+              </>
+            )}
+          </button>
+        )}
       </div>
-      )}
     </div>
   );
+}
+
+/** Los fijos personales ya guardados, con su id para no perder lo ya pagado. */
+async function leerFijosGuardados(): Promise<Fijo[]> {
+  const r = await fetch("/api/finanzas/fijos", { cache: "no-store" });
+  if (!r.ok) throw new Error("No pudimos leer lo que ya tenías cargado. Probá de nuevo.");
+  const { fijos } = (await r.json()) as {
+    fijos?: { id: string; tipo: "ingreso" | "gasto"; descripcion: string; monto: number; dia_del_mes: number }[];
+  };
+  return (fijos ?? []).map((f) => ({
+    id: f.id,
+    tipo: f.tipo,
+    descripcion: f.descripcion,
+    monto: aTextoEditable(f.monto),
+    dia_del_mes: String(f.dia_del_mes),
+  }));
+}
+
+/** "2026-11-30" como se escribe acá: 30/11/2026. */
+function fechaCorta(iso: string): string {
+  return iso.split("-").reverse().join("/");
 }
 
 /** El monto para mostrar un total: lo que no se entiende ya lo avisó el guardado. */
@@ -1054,21 +1168,21 @@ function montoSeguro(crudo: string): number {
  */
 function ListaFijos({
   tipo,
+  pregunta,
+  ayuda,
   fijos,
   setFijos,
+  conservarGuardados = false,
 }: {
   tipo: "ingreso" | "gasto";
+  pregunta: string;
+  ayuda: string;
   fijos: Fijo[];
   setFijos: React.Dispatch<React.SetStateAction<Fijo[]>>;
+  /** Donde guardar solo suma o corrige, "quitar" un renglón guardado no haría nada. */
+  conservarGuardados?: boolean;
 }) {
   const propios = fijos.map((f, i) => ({ f, i })).filter(({ f }) => f.tipo === tipo);
-
-  const pregunta =
-    tipo === "ingreso" ? "¿De dónde entra tu plata?" : "¿Qué se te va todos los meses, sí o sí?";
-  const ayuda =
-    tipo === "ingreso"
-      ? "Sueldo, cobros de clientes, alquileres que cobrás. Con el monto aproximado y el día alcanza."
-      : "Alquiler, colegio, sueldos, servicios. Con uno alcanza para empezar.";
 
   function agregar() {
     setFijos((prev) => [...prev, { tipo, descripcion: "", monto: "", dia_del_mes: "" }]);
@@ -1114,14 +1228,16 @@ function ListaFijos({
                 )
               }
             />
-            <button
-              type="button"
-              className="fin-toggle onb-quitar"
-              onClick={() => setFijos((prev) => prev.filter((_, j) => j !== i))}
-              aria-label="Quitar"
-            >
-              <Trash2 size={13} />
-            </button>
+            {!(conservarGuardados && f.id) && (
+              <button
+                type="button"
+                className="fin-toggle onb-quitar"
+                onClick={() => setFijos((prev) => prev.filter((_, j) => j !== i))}
+                aria-label="Quitar"
+              >
+                <Trash2 size={13} />
+              </button>
+            )}
           </div>
         ))}
       </div>
