@@ -4,11 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import {
   AlertCircle,
   ArrowDownLeft,
-  ArrowLeftRight,
   ArrowUpRight,
-  ChevronDown,
   Lock,
-  MessageCircle,
   Pencil,
   RefreshCw,
   Trash2,
@@ -17,8 +14,7 @@ import {
 
 import { formatearMonto } from "@/lib/finanzas/formato";
 import { DESTINOS } from "@/lib/finanzas/destinos";
-import { leerMonto, numeroEscrito } from "@/lib/finanzas/gastoRapido";
-import { hoyEnParaguay, sumarDias } from "@/lib/fecha";
+import { numeroEscrito } from "@/lib/finanzas/gastoRapido";
 
 /*
   El bloque financiero personal vivía en Dashboard y esta pantalla era una
@@ -30,11 +26,6 @@ import FinanzasPanel from "./FinanzasPanel";
 import FinanzasPulso, { FinanzasPuedoComprar } from "./FinanzasPulso";
 import TuImpacto from "./TuImpacto";
 import FinanzasSetup from "./FinanzasSetup";
-import FinanzasBuzon from "./FinanzasBuzon";
-import AvisosDescartados from "./AvisosDescartados";
-import { SubNav, seccionDe, type Seccion } from "./SeccionNav";
-import { useEtiquetaEspacio } from "./EspacioContext";
-import { useAnotarRapido } from "../hooks/useAnotarRapido";
 import FinanzasTrayectoria from "./FinanzasTrayectoria";
 import FinanzasCalendario from "./FinanzasCalendario";
 import FinanzasPresupuesto from "./FinanzasPresupuesto";
@@ -120,42 +111,7 @@ const VENTANAS = [
   ["trimestre", "90 días"],
 ] as const;
 
-/**
- * Las pestañas y sus partes, con la pregunta que contesta cada una.
- *
- * ============================================================
- * POR QUÉ PREGUNTAS Y NO NOMBRES DE TABLA
- * ============================================================
- *
- * Personal llegó a diecisiete tarjetas apiladas. Cada una funcionaba y el
- * conjunto era ilegible: quien entraba a ver si podía comprar algo tenía que
- * pasar por su patrimonio, sus tarjetas y su fondo de emergencia para llegar.
- *
- * Los nombres son la pregunta que trae la persona, no el módulo que la
- * contesta. "Tengo y debo" y no "Cuentas, patrimonio y pasivos": el segundo
- * describe el código, el primero describe a quien lo mira.
- *
- * ============================================================
- * CINCO PESTAÑAS, NO SIETE CHIPS
- * ============================================================
- *
- * Eran siete chips del mismo peso. Ahora son cinco pestañas, el mismo
- * esqueleto que Negocio (`SeccionNav`), con la misma lista de componentes:
- * "En qué se fue" entró a "Mi mes" —es la otra mitad de cómo viene el mes—,
- * y "Lo que tengo" con "Lo que debo" son una sola pestaña porque quien se
- * pregunta una se pregunta la otra. La configuración que vivía adentro del
- * panel de arriba (datos base, fijos, buzón del banco) pasó al engranaje.
- *
- * ============================================================
- * EL ALTA RÁPIDA NO ESTÁ ACÁ ADENTRO
- * ============================================================
- *
- * Es lo que más se usa —anotar un gasto es la acción diaria— y esconderla
- * detrás de una pestaña la haría desaparecer. Queda arriba, siempre visible,
- * junto con el panel de "¿estoy bien?".
- */
-export type SeccionPersonal = "hoy" | "mes" | "viene" | "tengo" | "metas" | "informes" | "ajustes";
-
+/** Cada parte de las secciones de Personal. Los nombres y las explicaciones viven en `espacios.ts`. */
 export type Subarea =
   | "estoy"
   | "comprar"
@@ -174,73 +130,7 @@ export type Subarea =
   | "tarjetas"
   | "fondo"
   | "objetivos"
-  | "base"
-  | "buzon";
-
-const SECCIONES: Seccion<SeccionPersonal, Subarea>[] = [
-  {
-    clave: "hoy",
-    etiqueta: "Hoy",
-    subs: [
-      { clave: "estoy", etiqueta: "¿Cómo estoy?", detalle: "Tu número, qué cambió y por qué" },
-    ],
-  },
-  {
-    clave: "mes",
-    etiqueta: "Mi mes",
-    subs: [
-      { clave: "presupuesto", etiqueta: "Cuánto me queda", detalle: "Lo que tenés para el día a día y cómo venís" },
-      { clave: "fue", etiqueta: "En qué se fue", detalle: "A dónde va tu plata" },
-      { clave: "movimientos", etiqueta: "Movimientos", detalle: "Todo lo anotado, para revisar o corregir" },
-      { clave: "categorias", etiqueta: "Categorías", detalle: "Tus rubros, lo por clasificar y lo que EOS aprendió" },
-    ],
-  },
-  {
-    clave: "viene",
-    etiqueta: "Lo que viene",
-    subs: [
-      { clave: "curva", etiqueta: "Próximos 45 días", detalle: "Cómo va a quedar tu saldo" },
-      { clave: "calendario", etiqueta: "Calendario de pagos", detalle: "Qué vence y cuándo" },
-    ],
-  },
-  {
-    clave: "tengo",
-    etiqueta: "Tengo y debo",
-    subs: [
-      { clave: "cuentas", etiqueta: "Cuentas", detalle: "Bancos, billeteras, cooperativas y efectivo" },
-      { clave: "patrimonio", etiqueta: "Patrimonio", detalle: "Lo que tenés menos lo que debés" },
-      { clave: "deudas", etiqueta: "Deudas", detalle: "A quién le debés y en qué orden pagar" },
-      { clave: "tarjetas", etiqueta: "Tarjetas", detalle: "Límites, cierres y vencimientos" },
-    ],
-  },
-  {
-    clave: "metas",
-    etiqueta: "Mis metas",
-    subs: [
-      { clave: "fondo", etiqueta: "Fondo de emergencia", detalle: "Tu colchón para imprevistos" },
-      { clave: "objetivos", etiqueta: "Objetivos", detalle: "Lo que querés lograr, en plata por mes" },
-    ],
-  },
-  {
-    clave: "informes",
-    etiqueta: "Informes",
-    subs: [
-      { clave: "impacto", etiqueta: "Tu impacto", detalle: "Lo que EOS hizo por vos este mes" },
-      { clave: "progreso", etiqueta: "Tu progreso", detalle: "Cómo viene tu plata, no solo cuánto trabajo te ahorró" },
-      { clave: "balance", etiqueta: "Llevate tu balance", detalle: "Tus movimientos en PDF, Excel o Word" },
-      { clave: "comprar", etiqueta: "¿Puedo comprarlo?", detalle: "Probá una compra antes de hacerla" },
-    ],
-  },
-  {
-    clave: "ajustes",
-    etiqueta: "Ajustes",
-    ajuste: true,
-    subs: [
-      { clave: "base", etiqueta: "Mis datos base", detalle: "Lo que EOS te preguntó una sola vez" },
-      { clave: "buzon", etiqueta: "Avisos del banco", detalle: "Reenviá los correos del banco y EOS anota solo" },
-    ],
-  },
-];
+  | "base";
 
 /**
  * Qué decir cuando una subpestaña queda en blanco.
@@ -251,20 +141,6 @@ const SECCIONES: Seccion<SeccionPersonal, Subarea>[] = [
  * pantalla vacía se lee como algo roto. Esto dice qué va a aparecer ahí y
  * cómo llegar. Las subpestañas que siempre muestran algo no están.
  */
-/** El título de cada sección de Personal, ahora que cada una es una entrada del menú. */
-const ENCABEZADOS: Record<SeccionPersonal, { titulo: string; sub: string }> = {
-  hoy: {
-    titulo: "Inicio",
-    sub: "Cómo estás hoy. Acá cuenta solo tu plata personal: lo del negocio está en su propio espacio.",
-  },
-  mes: { titulo: "Ingresos y gastos", sub: "Lo que entró y salió de tu bolsillo, en qué se fue y cada movimiento." },
-  viene: { titulo: "Lo que viene", sub: "Qué vence, qué cobrás y cómo va a quedar tu saldo." },
-  tengo: { titulo: "Tengo y debo", sub: "Tus cuentas, tu patrimonio, tus deudas y tus tarjetas." },
-  metas: { titulo: "Mis metas", sub: "Lo que querés lograr, dicho en plata por mes." },
-  informes: { titulo: "Informes", sub: "Tu balance para llevar y la prueba de una compra antes de hacerla." },
-  ajustes: { titulo: "Ajustes de Personal", sub: "Lo que EOS te preguntó una sola vez y los avisos del banco." },
-};
-
 const VACIO: Partial<Record<Subarea, string>> = {
   estoy: "Acá vas a ver tu puntaje financiero, qué cambió y por qué.",
   presupuesto: "Acá vas a ver cuánto te queda para el día a día hasta tu próximo cobro.",
@@ -315,57 +191,31 @@ function AvisoSinConfigurar({ texto, onConfigurar }: { texto: string; onConfigur
 }
 
 type GastosViewProps = {
-  /** Abre el chat completo. Sin esto, lo único que se puede hacer acá es
-      anotar una línea o tocar los datos ya cargados — para preguntar algo
-      ("¿cuánto gasté en comida este mes?") no había ningún camino visible
-      de vuelta al chat. */
-  onOpenChat?: () => void;
-  /** La sección que eligió el menú del espacio (05/10/2026). */
-  seccion?: SeccionPersonal;
-  /** La parte que abrir primero, cuando se llega desde otra sección. */
-  subInicial?: Subarea;
-  /** Ir a una parte de OTRA sección: lo resuelve el menú. */
-  onNavegar?: (seccion: SeccionPersonal, sub: Subarea) => void;
+  /** Qué parte mostrar. La elige la sección, que también dibuja el título y las pestañas. */
+  parte: Subarea;
+  /** Ir a otra parte, de esta sección o de otra. */
+  onIrAParte: (parte: Subarea) => void;
+  /** Abre la hoja para anotar un gasto o un ingreso. */
+  onAnotar?: () => void;
 };
 
-export default function GastosView({ onOpenChat, seccion = "hoy", subInicial, onNavegar }: GastosViewProps) {
-  const etiquetaEspacio = useEtiquetaEspacio();
-  const confSeccion = SECCIONES.find((x) => x.clave === seccion) ?? SECCIONES[0];
+export default function GastosView({ parte: subarea, onIrAParte, onAnotar }: GastosViewProps) {
   const [movimientos, setMovimientos] = useState<Movimiento[]>([]);
   const [totales, setTotales] = useState<Total[]>([]);
   const [ventana, setVentana] = useState<"semana" | "mes" | "trimestre">("mes");
   // Destino por el que se filtra la lista de movimientos, si se llegó desde "En qué se fue".
   const [filtroDestino, setFiltroDestino] = useState<{ clave: string; etiqueta: string } | null>(null);
-  const [subarea, setSubarea] = useState<Subarea>(
-    subInicial && seccionDe(SECCIONES, subInicial) === seccion ? subInicial : confSeccion.subs[0].clave,
-  );
   /**
-   * Sube cuando algo de Ajustes cambia lo que el panel de arriba calcula
-   * (los datos base, los fijos). La `key` del panel lo vuelve a leer.
+   * Sube cuando algo cambia lo que las tarjetas calculan (un movimiento, los
+   * datos base). La `key` de cada una las vuelve a leer.
    */
   const [versionPanel, setVersionPanel] = useState(0);
-  /**
-   * Si el detalle completo de "¿Cómo estoy?" está abierto. El resumen de
-   * arriba (las 4 tarjetas) ya responde "¿estoy bien?" con el mismo
-   * disponible real; repetirlo entero debajo, siempre abierto, era la
-   * duplicación más visible de la pantalla (maqueta de reorganización de
-   * Personal, 2026-10).
-   */
-  const [detalleInicioAbierto, setDetalleInicioAbierto] = useState(false);
   const [editandoBase, setEditandoBase] = useState(false);
   const [cargando, setCargando] = useState(true);
   const [nuncaCargo, setNuncaCargo] = useState(true);
   const [error, setError] = useState("");
 
-  function irA(destino: Subarea) {
-    const suya = seccionDe(SECCIONES, destino);
-    if (suya !== seccion && onNavegar) {
-      onNavegar(suya, destino);
-      return;
-    }
-    setSubarea(destino);
-    setEditandoBase(false);
-  }
+  const configurar = () => onIrAParte("base");
 
   /** Qué fila está abierta para editar. Una sola por vez. */
   const [editando, setEditando] = useState<string | null>(null);
@@ -387,14 +237,8 @@ export default function GastosView({ onOpenChat, seccion = "hoy", subInicial, on
   const [hayTarjetas, setHayTarjetas] = useState(false);
   const [hayDeudas, setHayDeudas] = useState(false);
 
-  /*
-   * Fuera de Inicio el panel no se muestra, pero las demás secciones igual
-   * necesitan saber si las finanzas están configuradas: es lo que decide si
-   * "Lo que viene" muestra la curva o el aviso de por dónde empezar. Se
-   * pregunta lo mismo que pregunta el panel, y con el mismo criterio.
-   */
+  /** Decide si una proyección se muestra o si va el aviso de por dónde empezar. */
   useEffect(() => {
-    if (seccion === "hoy") return;
     let vigente = true;
     fetch("/api/finanzas/estado", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
@@ -405,7 +249,7 @@ export default function GastosView({ onOpenChat, seccion = "hoy", subInicial, on
     return () => {
       vigente = false;
     };
-  }, [seccion, versionPanel]);
+  }, [versionPanel]);
 
   const cargar = useCallback(() => {
     setCargando(true);
@@ -430,50 +274,6 @@ export default function GastosView({ onOpenChat, seccion = "hoy", subInicial, on
     const timer = window.setTimeout(() => void cargar(), 0);
     return () => window.clearTimeout(timer);
   }, [cargar]);
-
-  /** Qué pestaña de la ficha de alta está elegida. "transferencia" no manda nada: solo señala el camino al chat. */
-  const [tipoAlta, setTipoAlta] = useState<"gasto" | "ingreso" | "transferencia">("gasto");
-
-  /*
-   * Categoría y fecha de la ficha de alta: por defecto, nada tocado — EOS
-   * sigue infiriendo las dos del texto, como siempre. Pero quedan ahí por si
-   * la persona quiere decidirlas ella (pedido real de uso, 12/10/2026): "la
-   * elige EOS sola" sin forma de cambiarlo se leía como un campo roto, no
-   * como una elección. Se resetean después de guardar.
-   */
-  const [categoriaAlta, setCategoriaAlta] = useState("");
-  const [fechaAlta, setFechaAlta] = useState("");
-
-  /*
-   * Cuenta de la ficha de alta: igual de opcional que categoría y fecha.
-   * Se trae la lista real de `GET /api/finanzas/cuentas` (la misma que usa
-   * "Tus cuentas") una sola vez; si la persona tiene exactamente una cuenta
-   * de tipo "efectivo" —el caso típico de esta ficha, que es la del
-   * efectivo— se preselecciona, sin forzar a elegir en los demás casos.
-   */
-  const [cuentas, setCuentas] = useState<{ id: string; nombre: string; tipo: string }[]>([]);
-  const [cuentaAlta, setCuentaAlta] = useState("");
-
-  useEffect(() => {
-    fetch("/api/finanzas/cuentas", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((datos) => {
-        const lista = Array.isArray(datos?.cuentas) ? datos.cuentas : [];
-        setCuentas(lista);
-        const efectivo = lista.filter((c: { tipo: string }) => c.tipo === "efectivo");
-        if (efectivo.length === 1) setCuentaAlta(efectivo[0].id);
-      })
-      .catch(() => {});
-  }, []);
-
-  const { texto, setTexto, guardando, entendido, errorAlta, anotar } = useAnotarRapido(async () => {
-    await cargar();
-    // El panel de arriba y las tarjetas de la pestaña también cambian con este
-    // movimiento: sin esto, el saldo seguía igual hasta recargar la página.
-    setVersionPanel((v) => v + 1);
-    setCategoriaAlta("");
-    setFechaAlta("");
-  });
 
   /*
    * Corregir la categoría a mano.
@@ -578,250 +378,11 @@ export default function GastosView({ onOpenChat, seccion = "hoy", subInicial, on
   }
 
   return (
-    <div className="view" id="view-personal">
-      <div className="page page-in gastos">
-        {/*
-          El encabezado es el mismo patrón que Negocio, y es a propósito: desde
-          la v136 son dos lugares separados de verdad —la plata de cada uno vive
-          en filas distintas— y tienen que leerse como contrapartes y no como
-          una sección y su pestaña.
-
-          La segunda línea dice explícitamente que esto no toca el negocio. Es
-          lo que alguien necesita saber antes de anotar su sueldo acá y quedarse
-          con la duda de si le acaba de ensuciar el resultado del mes.
-        */}
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
-          <div className="page-header">
-            <div className="page-eyebrow">{etiquetaEspacio}</div>
-            <div className="page-title">{ENCABEZADOS[seccion].titulo}</div>
-            <div className="page-sub">{ENCABEZADOS[seccion].sub}</div>
-          </div>
-          {onOpenChat && (
-            <button type="button" className="ghost-btn" onClick={onOpenChat} style={{ flexShrink: 0 }}>
-              <MessageCircle size={14} style={{ display: "inline", marginRight: 6, verticalAlign: -2 }} />
-              Preguntale a EOS
-            </button>
-          )}
-        </div>
-
-        {/*
-          "¿Estoy bien?" arriba de todo, antes que cualquier número suelto.
-
-          Es la doctrina de EOS Finanzas, y acá se cumple por primera vez en la
-          sección de la persona: hasta hoy este panel vivía en Dashboard, al
-          lado de los indicadores del negocio, y Personal empezaba por un campo
-          de texto vacío. Quien entraba a ver cómo estaba encontraba un
-          formulario.
-
-          Arriba quedan el panel y lo que EOS necesita que confirmes —la
-          conciliación y los movimientos que detectó—, que aparece solo cuando
-          hay algo. Los datos base, los fijos y el buzón del banco se
-          configuran una vez y viven en el engranaje de Ajustes.
-        */}
-        {seccion === "hoy" && (
-          <FinanzasPanel
-            key={`resumen-${versionPanel}`}
-            modo="resumen"
-            sinAjustes
-            onConfiguradoChange={setFinanzasConfigurada}
-            onVerDetalle={() => irA("estoy")}
-          />
-        )}
-
-        {/*
-          La ficha de alta: antes era una línea sola; ahora es una ficha con
-          pestañas, como se ve en el resto del menú (05/10/2026). Sigue siendo
-          UNA frase la que arma el movimiento — categoría, fecha y cuenta se
-          infieren o quedan sin asignar por defecto — pero las tres se pueden
-          tocar a mano (pedido real de uso, 12/10 y 12/10/2026 otra vez: "la
-          elige EOS sola" sin forma de cambiarlo no era un valor por defecto,
-          era un campo roto, y lo mismo pasaba con "Cuenta" fija en
-          "Efectivo"). `cuenta_id` recién existe desde la v240: un movimiento
-          sin cuenta elegida queda sin asignar, no se le inventa una.
-        */}
-        {(seccion === "hoy" || seccion === "mes") && (() => {
-          const previa = texto.trim() ? leerMonto(texto) : null;
-          const simbolo = (previa?.moneda ?? "PYG") === "USD" ? "US$" : "₲";
-          const montoPreview = previa ? new Intl.NumberFormat("es-PY").format(previa.monto) : "0";
-          const hoy = hoyEnParaguay();
-          const fechaInferida = /\banteayer\b/i.test(texto)
-            ? sumarDias(hoy, -2)
-            : /\bayer\b/i.test(texto)
-              ? sumarDias(hoy, -1)
-              : hoy;
-          const fechaFicha = fechaAlta || fechaInferida;
-
-          return (
-            <div className="alta-ficha">
-              <div className="alta-ficha-head">
-                <span className="alta-ficha-ico" aria-hidden="true">EOS</span>
-                <strong>Nueva transacción</strong>
-              </div>
-
-              <div className="alta-ficha-tabs" role="tablist" aria-label="Qué tipo de movimiento es">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={tipoAlta === "gasto"}
-                  className={`alta-ficha-tab tab-gasto ${tipoAlta === "gasto" ? "activa" : ""}`}
-                  onClick={() => setTipoAlta("gasto")}
-                >
-                  <ArrowDownLeft size={14} /> Gasto
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={tipoAlta === "ingreso"}
-                  className={`alta-ficha-tab tab-ingreso ${tipoAlta === "ingreso" ? "activa" : ""}`}
-                  onClick={() => setTipoAlta("ingreso")}
-                >
-                  <ArrowUpRight size={14} /> Ingreso
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={tipoAlta === "transferencia"}
-                  className={`alta-ficha-tab tab-transferencia ${tipoAlta === "transferencia" ? "activa" : ""}`}
-                  onClick={() => setTipoAlta("transferencia")}
-                >
-                  <ArrowLeftRight size={14} /> Transferencia
-                </button>
-              </div>
-
-              {tipoAlta === "transferencia" ? (
-                <div className="alta-ficha-transferencia">
-                  <p>Una transferencia entre tus cuentas no es ni ingreso ni gasto: decíselo a EOS en el chat y la anota en las dos cuentas a la vez.</p>
-                  {onOpenChat && (
-                    <button type="button" className="ghost-btn" onClick={onOpenChat}>
-                      <MessageCircle size={14} /> Ir al chat
-                    </button>
-                  )}
-                </div>
-              ) : (
-                <>
-                  <div className="alta-ficha-monto">
-                    {simbolo} {montoPreview}
-                  </div>
-
-                  <input
-                    className="alta-ficha-input"
-                    aria-label={tipoAlta === "ingreso" ? "Anotar un ingreso" : "Anotar un gasto"}
-                    placeholder={
-                      tipoAlta === "ingreso" ? "«cobré el sueldo 3.500.000»" : "«gasté 35 mil en el almuerzo»"
-                    }
-                    value={texto}
-                    maxLength={200}
-                    onChange={(e) => setTexto(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter")
-                        void anotar(tipoAlta, { categoria: categoriaAlta, fecha: fechaAlta, cuentaId: cuentaAlta });
-                    }}
-                  />
-
-                  <div className="alta-ficha-meta">
-                    <div className="alta-ficha-meta-fila">
-                      <span>Categoría</span>
-                      <select
-                        className="alta-ficha-meta-select"
-                        aria-label="Categoría — si no elegís, la infiere EOS del texto"
-                        value={categoriaAlta}
-                        onChange={(e) => setCategoriaAlta(e.target.value)}
-                      >
-                        <option value="">La elige EOS sola</option>
-                        {DESTINOS.filter((d) => d.clave !== "otros").map((d) => (
-                          <option key={d.clave} value={d.clave}>
-                            {d.etiqueta}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div className="alta-ficha-meta-fila">
-                      <span>Fecha</span>
-                      <input
-                        type="date"
-                        className="alta-ficha-meta-fecha"
-                        aria-label="Fecha — si no la cambiás, EOS la infiere del texto (hoy, ayer, anteayer)"
-                        value={fechaFicha}
-                        max={hoy}
-                        onChange={(e) => setFechaAlta(e.target.value)}
-                      />
-                    </div>
-                    <div className="alta-ficha-meta-fila">
-                      <span>Cuenta</span>
-                      {cuentas.length > 0 ? (
-                        <select
-                          className="alta-ficha-meta-select"
-                          aria-label="Cuenta — opcional"
-                          value={cuentaAlta}
-                          onChange={(e) => setCuentaAlta(e.target.value)}
-                        >
-                          <option value="">Sin elegir</option>
-                          {cuentas.map((c) => (
-                            <option key={c.id} value={c.id}>
-                              {c.nombre}
-                            </option>
-                          ))}
-                        </select>
-                      ) : (
-                        <span className="valor">Sin cuentas creadas</span>
-                      )}
-                    </div>
-                  </div>
-
-                  <button
-                    type="button"
-                    className={`btn-pri alta-ficha-guardar ${tipoAlta === "ingreso" ? "ingreso-anotar" : "gasto-anotar"}`}
-                    disabled={guardando}
-                    onClick={() =>
-                      void anotar(tipoAlta, { categoria: categoriaAlta, fecha: fechaAlta, cuentaId: cuentaAlta })
-                    }
-                  >
-                    {guardando ? "Anotando…" : tipoAlta === "ingreso" ? "Guardar ingreso" : "Guardar gasto"}
-                  </button>
-                </>
-              )}
-            </div>
-          );
-        })()}
-        {(seccion === "hoy" || seccion === "mes") && tipoAlta !== "transferencia" && (
-          <p className="sec-decile-ayuda">
-            Escribilo como lo contás: EOS entiende el monto, la fecha (si decís &ldquo;ayer&rdquo; o &ldquo;anteayer&rdquo;) y en qué fue, y
-            arma la categoría sola.
-          </p>
-        )}
-
-        {/*
-          Lo que EOS entendió se queda hasta la próxima carga a propósito: es la
-          única defensa contra un error de lectura en un flujo que, por diseño,
-          no pide confirmación.
-        */}
-        {entendido && <p className="gastos-entendido">{entendido}</p>}
-        {errorAlta && <p className="neg-error" role="alert">{errorAlta}</p>}
-
-      {/*
-        "Hoy" tiene una sola subpestaña ("estoy"): SubNav ya oculta la fila de
-        chips cuando hay una sola, pero seguía dejando su línea de
-        descripción flotando sin nada que describir. Acá directamente no se
-        monta — las demás secciones, con más de una subpestaña, siguen
-        viéndolo igual que siempre.
-      */}
-      {confSeccion.subs.length > 1 && (
-        <SubNav subs={confSeccion.subs} sub={subarea} onSub={irA} ariaLabel={`Partes de ${ENCABEZADOS[seccion].titulo}`} />
-      )}
-
+    <div className="gastos">
       <div className="sec-contenido" key={versionPanel}>
       {subarea === "estoy" && (
         <>
-          <button
-            type="button"
-            className="fin-toggle"
-            onClick={() => setDetalleInicioAbierto((v) => !v)}
-            aria-expanded={detalleInicioAbierto}
-          >
-            <ChevronDown size={13} className={detalleInicioAbierto ? "fin-chevron-open" : ""} />
-            {detalleInicioAbierto ? "Ocultar el detalle completo" : "Ver el detalle completo"}
-          </button>
-          {detalleInicioAbierto && <FinanzasPanel key={versionPanel} modo="detalle" sinAjustes />}
+          <FinanzasPanel sinAjustes onConfiguradoChange={setFinanzasConfigurada} />
           <FinanzasPulso moneda={monedaPrincipal} conEscenario={false} />
           <ComoVenis />
           <TuImpacto />
@@ -832,7 +393,7 @@ export default function GastosView({ onOpenChat, seccion = "hoy", subInicial, on
         (finanzasConfigurada === false ? (
           <AvisoSinConfigurar
             texto="Para decirte si una compra te deja bien parado, EOS necesita saber cuánto tenés hoy y qué gastos fijos ya sabés que llegan."
-            onConfigurar={onNavegar ? () => onNavegar("ajustes", "base") : undefined}
+            onConfigurar={configurar}
           />
         ) : (
           <FinanzasPuedoComprar moneda={monedaPrincipal} />
@@ -878,7 +439,7 @@ export default function GastosView({ onOpenChat, seccion = "hoy", subInicial, on
           <div className="neg-empty-state">
             <Wallet size={28} />
             <strong>Todavía no anotaste nada en este período</strong>
-            <p>Escribí arriba lo primero que se te ocurra que gastaste hoy. Con eso alcanza para empezar.</p>
+            <p>Tocá el botón «+» y escribí lo primero que gastaste hoy. Con eso alcanza para empezar.</p>
           </div>
         ) : (
           totales.map((t) => (
@@ -928,7 +489,7 @@ export default function GastosView({ onOpenChat, seccion = "hoy", subInicial, on
       {(subarea === "curva" || subarea === "calendario") && finanzasConfigurada === false && (
         <AvisoSinConfigurar
           texto="Para proyectar lo que se viene, EOS necesita un punto de partida: cuánto tenés hoy y qué gastos fijos ya sabés que llegan."
-          onConfigurar={onNavegar ? () => onNavegar("ajustes", "base") : undefined}
+          onConfigurar={configurar}
         />
       )}
       {subarea === "curva" && <FinanzasTrayectoria />}
@@ -948,7 +509,7 @@ export default function GastosView({ onOpenChat, seccion = "hoy", subInicial, on
       {subarea === "patrimonio" && finanzasConfigurada === false && (
         <AvisoSinConfigurar
           texto="Para ver tu patrimonio, EOS necesita cuánto tenés hoy; sumale lo que quieras declarar —casa, auto, inversiones— y vas a ver lo que tenés menos lo que debés."
-          onConfigurar={onNavegar ? () => onNavegar("ajustes", "base") : undefined}
+          onConfigurar={configurar}
         />
       )}
       {subarea === "patrimonio" && <FinanzasPatrimonio moneda={monedaPrincipal} />}
@@ -962,7 +523,7 @@ export default function GastosView({ onOpenChat, seccion = "hoy", subInicial, on
         finanzasConfigurada === false && (
         <AvisoSinConfigurar
           texto="Contale a EOS tus deudas y tarjetas —a quién le debés, cuánto y desde cuándo— y las vas a ver acá ordenadas, con un plan de pago."
-          onConfigurar={onNavegar ? () => onNavegar("ajustes", "base") : undefined}
+          onConfigurar={configurar}
         />
       )}
       {subarea === "deudas" && (
@@ -981,7 +542,7 @@ export default function GastosView({ onOpenChat, seccion = "hoy", subInicial, on
       {(subarea === "fondo" || subarea === "objetivos") && finanzasConfigurada === false && (
         <AvisoSinConfigurar
           texto="Decile a EOS para qué estás juntando —un fondo, un viaje, lo que sea— y con cuánto contás, y te dice el aporte por mes y si vas al ritmo."
-          onConfigurar={onNavegar ? () => onNavegar("ajustes", "base") : undefined}
+          onConfigurar={configurar}
         />
       )}
       {subarea === "fondo" && <FinanzasFondo moneda={monedaPrincipal} />}
@@ -1015,12 +576,6 @@ export default function GastosView({ onOpenChat, seccion = "hoy", subInicial, on
           </div>
         ))}
 
-      {subarea === "buzon" && (
-        <>
-          <AvisosDescartados />
-          <FinanzasBuzon explicarAusencia />
-        </>
-      )}
 
       {/*
         "¿En qué se fue?" en tres partes de "Mi mes": el desglose por destino,
@@ -1030,11 +585,11 @@ export default function GastosView({ onOpenChat, seccion = "hoy", subInicial, on
         <FinanzasDestino
           onRevisarPorClasificar={() => {
             setFiltroDestino(null);
-            irA("movimientos");
+            onIrAParte("movimientos");
           }}
           onVerDestino={(clave, etiqueta) => {
             setFiltroDestino({ clave, etiqueta });
-            irA("movimientos");
+            onIrAParte("movimientos");
           }}
         />
       )}
@@ -1242,12 +797,22 @@ export default function GastosView({ onOpenChat, seccion = "hoy", subInicial, on
           <p className="prose">{VACIO[subarea]}</p>
           <p className="prose" style={{ marginTop: 8 }}>
             {finanzasConfigurada === false
-              ? "Para empezar, tocá «Configurar mis finanzas» en el panel de arriba: son unas pocas preguntas, una sola vez."
-              : "Anotá tus movimientos arriba o contáselos a EOS en el chat, y esto se completa solo."}
+              ? "Para empezar, contestá tus datos base: son unas pocas preguntas, una sola vez."
+              : "Anotá tus movimientos o contáselos a EOS en el chat, y esto se completa solo."}
           </p>
+          {finanzasConfigurada === false ? (
+            <button type="button" className="reco-btn" onClick={configurar}>
+              Completar mis datos base
+            </button>
+          ) : (
+            onAnotar && (
+              <button type="button" className="reco-btn" onClick={onAnotar}>
+                Anotar un movimiento
+              </button>
+            )
+          )}
         </div>
       )}
-      </div>
     </div>
   );
 }

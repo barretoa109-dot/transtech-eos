@@ -1,6 +1,18 @@
+import type { Viewport } from "next";
+import { cookies } from "next/headers";
+
 import { createClient } from "@/lib/supabase/server";
 
-import ChatPage, { type DatosIniciales } from "./ChatPage";
+import ChatPage, { type DatosIniciales, type Llegada } from "./ChatPage";
+
+/** La barra del teléfono del mismo color que la app: `--bg` de `app-tokens.css`. */
+export const viewport: Viewport = {
+  colorScheme: "light dark",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#F9F9F7" },
+    { media: "(prefers-color-scheme: dark)", color: "#0B0D10" },
+  ],
+};
 
 /*
  * Esta pantalla se arma en el servidor para una sola cosa: saber quién es
@@ -21,7 +33,18 @@ import ChatPage, { type DatosIniciales } from "./ChatPage";
  * prerenderizada. Es el costo a cambio de eso, y en los hechos ya se
  * comportaba así por el middleware.
  */
-export default async function Page() {
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const { vista, parte } = await searchParams;
+  const llegada: Llegada = {
+    vista: typeof vista === "string" ? vista : null,
+    parte: typeof parte === "string" ? parte : null,
+    espacio: (await cookies()).get("eos-espacio")?.value === "negocio" ? "negocio" : "personal",
+  };
+
   const supabase = await createClient();
 
   const {
@@ -33,7 +56,7 @@ export default async function Page() {
    * el cliente tiene su propia red de contención. Se entrega en null y la
    * pantalla se resuelve sola, como antes de este cambio.
    */
-  if (!user) return <ChatPage inicial={null} />;
+  if (!user) return <ChatPage inicial={null} llegada={llegada} />;
 
   const { data: usuario } = await supabase
     .from("usuarios")
@@ -50,5 +73,5 @@ export default async function Page() {
     rubro: typeof user.user_metadata?.rubro === "string" ? user.user_metadata.rubro : null,
   };
 
-  return <ChatPage inicial={inicial} />;
+  return <ChatPage inicial={inicial} llegada={llegada} />;
 }

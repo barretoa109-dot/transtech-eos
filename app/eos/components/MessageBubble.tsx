@@ -633,7 +633,7 @@ export default function MessageBubble({
           border-radius: 999px;
           background: rgba(8, 12, 20, 0.72);
           color: #fff;
-          font-size: 11px;
+          font-size: 13px;
           font-weight: 700;
           line-height: 16px;
         }
@@ -682,10 +682,10 @@ export default function MessageBubble({
         .message-bubble {
           width: fit-content;
           max-width: 100%;
-          padding: 14px 16px;
-          border-radius: 18px;
-          font-size: 14px;
-          line-height: 1.72;
+          padding: 10px 16px;
+          border-radius: 22px;
+          font-size: 17px;
+          line-height: 1.5;
           box-sizing: border-box;
           /* El chip flotante se ubica contra la burbuja, no contra la ventana. */
           position: relative;
@@ -714,8 +714,8 @@ export default function MessageBubble({
           background: var(--panel);
           color: var(--blue);
           font-family: inherit;
-          font-size: 11px;
-          font-weight: 850;
+          font-size: 13px;
+          font-weight: 600;
           white-space: nowrap;
           cursor: pointer;
           user-select: none;
@@ -727,8 +727,8 @@ export default function MessageBubble({
         }
 
         .message-user {
-          border: 1px solid var(--linea-azul);
-          border-top-right-radius: 4px;
+          border: 0;
+          border-radius: 22px;
           background: var(--blue-light);
           color: var(--ink);
           box-shadow: none;
@@ -750,7 +750,7 @@ export default function MessageBubble({
         }
 
         .message-content :global(strong) {
-          font-weight: 900;
+          font-weight: 600;
         }
 
         .message-content :global(code) {
@@ -775,7 +775,7 @@ export default function MessageBubble({
 
         .message-content :global(.message-inline-link) {
           color: var(--blue);
-          font-weight: 750;
+          font-weight: 600;
           text-decoration: underline;
           text-underline-offset: 3px;
         }
@@ -802,8 +802,8 @@ export default function MessageBubble({
         .message-heading {
           margin: 16px 0 8px;
           color: inherit;
-          font-size: 16px;
-          font-weight: 900;
+          font-size: 19px;
+          font-weight: 600;
           line-height: 1.3;
           letter-spacing: -0.02em;
         }
@@ -844,10 +844,10 @@ export default function MessageBubble({
           place-items: center;
           margin-top: 1px;
           border-radius: 8px;
-          background: rgba(37, 99, 235, 0.1);
+          background: var(--blue-light);
           color: var(--blue);
-          font-size: 10px;
-          font-weight: 900;
+          font-size: 13px;
+          font-weight: 600;
         }
 
         .message-user .message-numbered > span {
@@ -865,7 +865,7 @@ export default function MessageBubble({
           gap: 12px;
           margin-top: 12px;
           padding: 12px;
-          border: 1px solid rgba(37, 99, 235, 0.16);
+          border: 1px solid var(--linea-azul);
           border-radius: 15px;
           background: var(--blue-light);
           color: var(--ink);
@@ -881,9 +881,9 @@ export default function MessageBubble({
           gap: 12px;
           margin-top: 12px;
           padding: 13px;
-          border: 1px solid rgba(37, 99, 235, 0.2);
+          border: 1px solid var(--linea-azul);
           border-radius: 15px;
-          background: linear-gradient(135deg, var(--blue-light), var(--panel-suave));
+          background: var(--blue-light);
         }
 
         .message-approval-icon {
@@ -908,8 +908,8 @@ export default function MessageBubble({
           border-radius: 11px;
           background: var(--blue-solido);
           color: white;
-          font-size: 11px;
-          font-weight: 850;
+          font-size: 13px;
+          font-weight: 600;
           text-decoration: none;
         }
 
@@ -937,8 +937,8 @@ export default function MessageBubble({
         }
 
         .message-file-text strong {
-          font-size: 12px;
-          font-weight: 850;
+          font-size: 14px;
+          font-weight: 600;
         }
 
         .message-file-text small {
@@ -1008,8 +1008,8 @@ export default function MessageBubble({
           }
 
           .message-bubble {
-            padding: 14px 15px;
-            font-size: 13px;
+            padding: 10px 16px;
+            font-size: 17px;
           }
 
           .message-approval {

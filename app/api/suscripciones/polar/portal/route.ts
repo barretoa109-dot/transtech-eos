@@ -32,7 +32,7 @@ export async function POST(request: Request) {
   const origen = (process.env.NEXT_PUBLIC_SITE_URL || new URL(request.url).origin).replace(/\/+$/, "");
 
   try {
-    const url = await crearPortalPolar(config, user.id, `${origen}/eos/chat?vista=perfil`);
+    const url = await crearPortalPolar(config, user.id, `${origen}/eos/chat?vista=ajustes&parte=plan`);
     return NextResponse.json({ url }, { headers: { "cache-control": "no-store" } });
   } catch (e) {
     // Sin cliente en Polar con ese id: nunca pagó con tarjeta en la web.

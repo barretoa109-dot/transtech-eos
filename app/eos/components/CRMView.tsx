@@ -1,7 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { BellRing, Handshake, MessageCircle, TrendingUp, Users } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
 import ConversacionesWA from "./ConversacionesWA";
 import SeguimientosCRM from "./SeguimientosCRM";
 import FichaCliente from "./FichaCliente";
@@ -9,7 +8,6 @@ import Embudo from "./negocio/Embudo";
 import FilaContacto from "./negocio/FilaContacto";
 import type { Contacto } from "./negocio/tipos";
 import SoloEnWeb from "@/components/app-nativa/SoloEnWeb";
-import { useEtiquetaEspacio } from "./EspacioContext";
 
 /**
  * El CRM, separado del ERP.
@@ -44,37 +42,19 @@ import { useEtiquetaEspacio } from "./EspacioContext";
  * encargo pide evitar.
  */
 
-type Pestania = "seguimientos" | "oportunidades" | "contactos" | "conversaciones";
-
-const PESTANIAS: { clave: Pestania; etiqueta: string; detalle: string; icono: typeof TrendingUp }[] = [
-  { clave: "seguimientos", etiqueta: "Para retomar", detalle: "A quién escribirle hoy", icono: BellRing },
-  { clave: "oportunidades", etiqueta: "Oportunidades", detalle: "Embudo y seguimiento", icono: TrendingUp },
-  { clave: "contactos", etiqueta: "Contactos", detalle: "Clientes y proveedores", icono: Users },
-  { clave: "conversaciones", etiqueta: "Conversaciones", detalle: "WhatsApp con tus clientes", icono: MessageCircle },
-];
+export type PestaniaCRM = "seguimientos" | "oportunidades" | "contactos" | "conversaciones";
 
 type CRMViewProps = {
-  /** Abre el chat completo — misma convención que en NegocioView/GastosView. */
-  onOpenChat?: () => void;
-  /** Con qué pestaña abrir, si algo de afuera lo pide (ver chat/page.tsx). */
-  pestaniaInicial?: Pestania;
+  /** Qué parte mostrar. La elige la sección, que también dibuja el título y las pestañas. */
+  parte: PestaniaCRM;
+  onIrAParte: (parte: PestaniaCRM) => void;
 };
 
-export default function CRMView({ onOpenChat, pestaniaInicial }: CRMViewProps) {
-  const etiquetaEspacio = useEtiquetaEspacio();
-  const [pestania, setPestania] = useState<Pestania>(pestaniaInicial ?? "seguimientos");
+export default function CRMView({ parte, onIrAParte }: CRMViewProps) {
   const [contactos, setContactos] = useState<Contacto[]>([]);
   const [sinModulo, setSinModulo] = useState(false);
   const [error, setError] = useState("");
   const [cargando, setCargando] = useState(true);
-
-  const resumen = useMemo(
-    () => ({
-      contactos: contactos.length,
-      clientes: contactos.filter((c) => c.es_cliente).length,
-    }),
-    [contactos],
-  );
 
   const cargar = useCallback(() => {
     return fetch("/api/erp/contactos", { cache: "no-store" })
@@ -113,109 +93,55 @@ export default function CRMView({ onOpenChat, pestaniaInicial }: CRMViewProps) {
 
   if (sinModulo) {
     return (
-      <div className="view" id="view-crm">
-        <div className="page page-in">
-          <div className="page-header">
-            <div className="page-eyebrow">{etiquetaEspacio}</div>
-            <div className="page-title">Clientes</div>
-            <div className="page-sub">Clientes, oportunidades y seguimiento, conectados con EOS.</div>
-          </div>
+      <div className="card">
+        <div className="card-title">Todavía no lo tenés activo</div>
+        <p className="prose">
+          Con Clientes, EOS lleva tus ventas por cerrar y lo que quedó pendiente con cada cliente, sobre el mismo
+          contexto que ya tiene de vos.
+        </p>
+        <SoloEnWeb>
+          <a className="reco-btn" href="/planes" style={{ display: "inline-flex", marginTop: 12 }}>
+            Ver cómo sumarlo
+          </a>
+        </SoloEnWeb>
+      </div>
+    );
+  }
 
-          <div className="card">
-            <div className="card-title">Todavía no lo tenés activo</div>
-            <p className="prose">
-              Con el CRM, EOS lleva tu embudo de ventas y lo que quedó pendiente con cada
-              cliente, sobre el mismo contexto que ya tiene de vos.
-            </p>
-            <SoloEnWeb>
-              <a className="reco-btn" href="/planes" style={{ display: "inline-flex", marginTop: 12 }}>
-                Ver cómo sumarlo
-              </a>
-            </SoloEnWeb>
-          </div>
+  if (error) {
+    return (
+      <div className="neg-load-error" role="alert">
+        <div>
+          <strong>No mostramos vacío si no pudimos verificar los datos</strong>
+          <p>{error}</p>
+          <button
+            type="button"
+            className="chip"
+            onClick={() => {
+              setError("");
+              setCargando(true);
+              void cargar();
+            }}
+          >
+            Reintentar
+          </button>
         </div>
       </div>
     );
   }
 
-  return (
-    <div className="view" id="view-crm">
-      <div className="page page-in">
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
-          <div className="page-header">
-            <div className="page-eyebrow">{etiquetaEspacio}</div>
-            <div className="page-title">Clientes</div>
-            <div className="page-sub">Clientes, oportunidades y seguimiento, conectados con EOS.</div>
-          </div>
-          {onOpenChat && (
-            <button type="button" className="ghost-btn" onClick={onOpenChat} style={{ flexShrink: 0 }}>
-              Preguntale a EOS
-            </button>
-          )}
-        </div>
+  if (cargando) return <p className="empty-note">Cargando tus clientes…</p>;
 
-        {!cargando && !error && (
-          <div className="neg-resumen" aria-label="Resumen comercial">
-            <button type="button" className="neg-resumen-card is-primary" onClick={() => setPestania("oportunidades")}>
-              <Handshake size={17} />
-              <span>Oportunidades</span>
-              <strong>Ver embudo</strong>
-              <small>Seguimiento y avance</small>
-            </button>
-            <button type="button" className="neg-resumen-card" onClick={() => setPestania("contactos")}>
-              <Users size={17} />
-              <span>Contactos</span>
-              <strong>{resumen.contactos}</strong>
-              <small>{resumen.clientes} clientes</small>
-            </button>
-          </div>
-        )}
-
-        <div className="neg-nav-groups" role="navigation" aria-label="Áreas del CRM">
-          <div className="neg-nav-group">
-            <div className="neg-nav">
-              {PESTANIAS.map((p) => (
-                <button
-                  key={p.clave}
-                  type="button"
-                  className={`neg-nav-item ${pestania === p.clave ? "active" : ""}`}
-                  onClick={() => setPestania(p.clave)}
-                  aria-current={pestania === p.clave ? "page" : undefined}
-                >
-                  <span>{p.etiqueta}</span>
-                  <small>{p.detalle}</small>
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-
-        {error && (
-          <div className="neg-load-error" role="alert">
-            <div>
-              <strong>No mostramos vacío si no pudimos verificar los datos</strong>
-              <p>{error}</p>
-              <button type="button" className="chip" onClick={() => { setError(""); setCargando(true); void cargar(); }}>
-                Reintentar
-              </button>
-            </div>
-          </div>
-        )}
-
-        {cargando ? (
-          <p className="empty-note">Cargando tu CRM…</p>
-        ) : error ? null : pestania === "seguimientos" ? (
-          <SeguimientosCRM onIrAConversaciones={() => setPestania("conversaciones")} />
-        ) : pestania === "oportunidades" ? (
-          <Embudo contactos={contactos} />
-        ) : pestania === "conversaciones" ? (
-          <ConversacionesWA />
-        ) : (
-          <Contactos contactos={contactos} onCambio={() => void cargar()} />
-        )}
-      </div>
-    </div>
-  );
+  switch (parte) {
+    case "seguimientos":
+      return <SeguimientosCRM onIrAConversaciones={() => onIrAParte("conversaciones")} />;
+    case "oportunidades":
+      return <Embudo contactos={contactos} />;
+    case "conversaciones":
+      return <ConversacionesWA />;
+    case "contactos":
+      return <Contactos contactos={contactos} onCambio={() => void cargar()} />;
+  }
 }
 
 /* ============================================================

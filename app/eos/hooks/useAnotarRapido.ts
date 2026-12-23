@@ -16,11 +16,8 @@ type Elegido = { categoria?: string; fecha?: string; cuentaId?: string };
  * Anotar un gasto o un ingreso con una frase, en un solo POST a
  * `/api/finanzas/rapido`.
  *
- * Usado por la ficha de Inicio/Ingresos y gastos (`GastosView`). El "+" del
- * celular vivía aparte (`CapturaRapidaMovil`) y hablaba con este mismo hook;
- * se sacó (05/10/2026 → reorganización del menú) porque el alta pasó a vivir
- * siempre arriba de "Ingresos y gastos", a un toque desde el menú — ya no
- * hacía falta un atajo flotante aparte.
+ * Lo usan la hoja "¿Qué pasó?" (`shell/Capturar`), que se abre desde cualquier
+ * pantalla con el botón "+", y `/eos/rapido`, la entrada de Siri.
  */
 export function useAnotarRapido(onGuardado?: () => void) {
   const [texto, setTexto] = useState("");
