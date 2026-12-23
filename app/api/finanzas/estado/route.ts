@@ -8,6 +8,7 @@ import {
   tramoHastaElProximoIngreso,
   type EgresoPanorama,
 } from "@/lib/finanzas/panorama";
+import { armarSaldoLibre } from "@/lib/finanzas/saldoLibre";
 import { noCuadran, trazarPanel } from "@/lib/finanzas/trazabilidad";
 import {
   agruparPorMoneda,
@@ -354,6 +355,9 @@ export async function GET() {
       estado,
       // ---- La moneda principal, en la raíz, como siempre ----
       disponible_real: bloquePrincipal.disponible_real,
+      saldo_libre: bloquePrincipal.saldo_libre,
+      // El panel lee el detalle de acá: sin esto las cifras no se pueden abrir.
+      trazas: bloquePrincipal.trazas,
       saldo_estimado: bloquePrincipal.saldo_estimado,
       ingresos: bloquePrincipal.ingresos,
       gastos: bloquePrincipal.gastos,
@@ -498,6 +502,8 @@ function armarBloque(datos: {
     estado,
     sin_datos: movimientos.length === 0,
     disponible_real: redondear(disponibleReal),
+    // El mismo número, con lo que hace falta para mostrarlo sin volver a calcular.
+    saldo_libre: armarSaldoLibre({ hoy: hoyISO, disponibleReal, tramo }),
     saldo_estimado: redondear(saldoEstimado),
     ingresos: redondear(ingresos),
     gastos: redondear(gastos),
