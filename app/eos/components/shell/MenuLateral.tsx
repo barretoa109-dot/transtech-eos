@@ -98,14 +98,11 @@ export default function MenuLateral({
                 </span>
               </button>
               {activa ? (
-                <div className="eo-arbol">
+                <div className="eo-cuadros">
                   {seccionesDe(o.espacio, ocultas).map((s) => (
                     <button key={s.id} type="button" onClick={() => irA(s.id)}>
-                      <s.Icono size={20} />
-                      <span>
-                        <b>{s.etiqueta}</b>
-                        <small>{s.detalle}</small>
-                      </span>
+                      <s.Icono size={24} />
+                      <span>{s.etiqueta}</span>
                       {avisos[s.id] ? <em aria-label={`${avisos[s.id]} para atender`}>{avisos[s.id]}</em> : null}
                     </button>
                   ))}

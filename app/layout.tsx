@@ -34,7 +34,8 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
   appleWebApp: {
     capable: true,
-    statusBarStyle: "black-translucent",
+    // "black-translucent" deja la hora siempre en blanco, ilegible en el tema claro.
+    statusBarStyle: "default",
     title: "TransTech EOS",
   },
   formatDetection: {
