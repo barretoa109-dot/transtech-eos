@@ -687,7 +687,10 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
         <>
           <div className="fin-setup-pregunta">Mostrame un extracto o una foto de tu saldo.</div>
           <div className="fin-setup-ayuda">
-            Sirve el PDF del banco o una captura de la app. Leo solo el saldo y no guardo el archivo.
+            Sirve el PDF del banco o una captura de la app. Leo solo el saldo.
+          </div>
+          <div className="fin-setup-ayuda">
+            Al subirlo, el archivo se envía a OpenAI para leerlo. EOS no lo guarda.
           </div>
 
           <button
