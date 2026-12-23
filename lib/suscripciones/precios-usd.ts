@@ -10,7 +10,7 @@ import type { CodigoPlan } from "../modulos/planes.ts";
  *
  * ESTE ARCHIVO NO COBRA. Lo que se cobra es el precio que tiene cargado cada
  * producto en Polar o en App Store Connect. Esto existe para que
- * `scripts/polar-productos.ts` compruebe que lo cargado coincide con lo
+ * `scripts/polar-productos.mts` compruebe que lo cargado coincide con lo
  * aprobado antes de anotar el producto, y para que el test avise si alguien
  * cambia un precio en guaraníes sin mirar el de dólares.
  *
