@@ -1,7 +1,8 @@
 /*
- * Los tokens de la app de EOS: color, letra, radios, sombra y movimiento.
+ * Los tokens de EOS, para la app (`.eos-app`) y la web pública (`.eos-web`):
+ * color, letra, radios, sombra y movimiento.
  *
- * Es el único lugar donde se eligen. `app/eos/chat/eosApp.css` y `shell.css`
+ * Es el único lugar donde se eligen. `eosApp.css`, `shell.css` y `web.css`
  * solo los usan. Diseño aprobado por el dueño el 23/12/2026.
  *
  *   - Neutros cálidos en claro y grafito en oscuro; nunca negro puro ni azul
@@ -17,7 +18,8 @@
  * `--red` y `--red-solido`.
  */
 
-.eos-app {
+.eos-app,
+.eos-web {
   color-scheme: light;
 
   --bg: #f9f9f7;

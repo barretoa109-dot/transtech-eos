@@ -253,7 +253,7 @@ export default function PlanesPage() {
             <span>TRANSTECH</span>
           </div>
           <div className="nav-actions">
-            <Link className="btn btn-outline" href="/eos">
+            <Link className="btn btn-outline" href="/">
               Volver a EOS
             </Link>
           </div>
@@ -310,7 +310,7 @@ export default function PlanesPage() {
               panel de tu plata, mientras quieras.
             </p>
           </div>
-          <a className="plan-btn gratis-btn" href="/eos">
+          <a className="plan-btn gratis-btn" href="/login">
             Empezar gratis
           </a>
         </div>

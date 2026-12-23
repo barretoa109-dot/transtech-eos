@@ -40,8 +40,8 @@ const HOJAS = ["app/eos/chat/eosApp.css", "app/eos/chat/shell.css"];
  * sano lo que no se revisó es peor que no revisar: el "sano" se cree.
  *
  * Se listan los archivos y no se busca `<style jsx>` por todo el árbol a
- * propósito: `app/eos/autonomy/page.tsx` y `app/eos/page.tsx` son páginas con
- * su propio fondo oscuro fijo, no viven adentro de `.eos-app` y sus colores
+ * propósito: `app/eos/autonomy/page.tsx` es una página con
+ * su propio fondo oscuro fijo, no vive adentro de `.eos-app` y sus colores
  * literales son correctos ahí. Una lista corta con el motivo escrito es más
  * honesta que una regla que después hay que llenar de excepciones.
  */

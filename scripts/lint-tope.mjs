@@ -60,7 +60,7 @@ import { execSync } from "node:child_process";
  * `useEffect`) y cae en la misma `react-hooks/set-state-in-effect` que ya
  * suma cuatro casos sin arreglo puntual — ver el comentario de arriba.
  */
-const TOPE = { errores: 21, avisos: 5 };
+const TOPE = { errores: 21, avisos: 2 };
 
 function contar() {
   let salida;
