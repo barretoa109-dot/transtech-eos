@@ -7,6 +7,7 @@ import { renderBriefing, type BriefingFila } from "@/lib/briefing/email";
 import { correrChequeos, enviarAlerta } from "@/lib/monitoreo/salud";
 import { avisarUsoAlto } from "@/lib/monitoreo/uso-alto";
 import { avisarRiesgos } from "@/lib/finanzas/avisarRiesgos";
+import { avisarVencimientos } from "@/lib/finanzas/avisarVencimientos";
 import { avisarAgenda } from "@/lib/calendario/avisar-agenda";
 import { avisarRiesgosNegocio } from "@/lib/erp/avisar-negocio";
 import { avisarSeguimientosCRM } from "@/lib/crm/avisar-crm";
@@ -181,6 +182,34 @@ export async function GET(request: Request) {
       console.log("Agenda: avisos del día", resumen);
     } catch (error) {
       console.error("Briefing: falló el aviso de agenda:", error);
+    }
+  });
+
+  // Lo que vence: a 7 días, a 72 horas y el mismo día, en todos los planes. En su
+  // propio `after`, antes de cualquier salida temprana, por lo mismo que la agenda.
+  after(async () => {
+    try {
+      const clave = process.env.RESEND_API_KEY;
+
+      const resumen = await avisarVencimientos(adminSinTipos(), {
+        hoy: hoyEnParaguay(),
+        enviarCorreo: clave
+          ? async ({ para, asunto, texto }) => {
+              const { error } = await new Resend(clave).emails.send({
+                from: process.env.EOS_BRIEFING_FROM || "EOS <no-reply@transtech.com.py>",
+                to: para,
+                subject: asunto,
+                text: texto,
+              });
+              // Sin esto, un correo rechazado quedaría anotado como avisado.
+              if (error) throw new Error(error.message ?? "Resend rechazó el envío.");
+            }
+          : undefined,
+      });
+
+      console.log("Vencimientos: avisos del día", resumen);
+    } catch (error) {
+      console.error("Briefing: falló el aviso de vencimientos:", error);
     }
   });
 
