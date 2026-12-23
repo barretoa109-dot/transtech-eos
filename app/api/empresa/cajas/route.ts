@@ -2,8 +2,9 @@ import { NextResponse } from "next/server";
 
 import { createClient } from "@/lib/supabase/server";
 import { exigirModulo, exigirModuloParaEscribir } from "@/lib/modulos/acceso";
-import { miEmpresa } from "@/lib/empresa/acceso";
-import { saldoDeHoy, type Caja, type MovimientoCaja } from "@/lib/empresa/caja";
+import { leerSaldosDeCaja, miEmpresa } from "@/lib/empresa/acceso";
+import type { Caja } from "@/lib/empresa/caja";
+import { adminSinTipos } from "@/lib/supabase/sin-tipos";
 import { hoyEnParaguay } from "@/lib/fecha";
 import { monedaConocida } from "@/lib/finanzas/monedas";
 
@@ -23,6 +24,9 @@ export const dynamic = "force-dynamic";
  *
  * `eos_mi_empresa_v109()` resuelve sola quién pregunta, así que tampoco hay
  * forma de pedir la caja de otro por error.
+ *
+ * La única excepción es el saldo por moneda, que se lee con
+ * `leerSaldosDeCaja`: ver el comentario en el GET.
  */
 
 const TIPOS = new Set(["efectivo", "banco", "cooperativa", "financiera", "billetera"]);
@@ -73,21 +77,21 @@ export async function GET() {
 
   const hoy = hoyEnParaguay();
 
-  const [cajasRes, movRes] = await Promise.all([
+  const [cajasRes, saldos] = await Promise.all([
     supabase
       .from("eos_empresa_cajas_v120")
       .select("id,nombre,tipo,moneda,saldo_declarado,saldo_declarado_el,activa")
       .order("creado_en", { ascending: true }),
     /*
-     * Los cobros y pagos que EOS vio. La dirección sale de qué documento
-     * cuelga: una venta cobrada entra, una compra pagada sale. La RLS ya
-     * limita esto a la empresa.
+     * El saldo sale de la misma función que usan contabilidad, el pronóstico y
+     * el saldo libre. Va con el cliente de servicio porque los movimientos de
+     * otro miembro del equipo no los deja ver la RLS y también mueven la caja;
+     * la empresa ya la resolvió la sesión, arriba.
      */
-    supabase
-      .from("eos_erp_cuenta_movimientos_v107")
-      .select("fecha,monto,moneda,venta_id")
-      .order("fecha", { ascending: true })
-      .limit(5000),
+    leerSaldosDeCaja(adminSinTipos(), empresaId, hoy).catch((error: unknown) => {
+      console.error("Cajas: no se pudo calcular el saldo:", error);
+      return null;
+    }),
   ]);
 
   const segunMovimientos = await calcularSegunMovimientos(supabase, cajasRes.data ?? []);
@@ -100,10 +104,9 @@ export async function GET() {
     );
   }
 
-  if (movRes.error) {
+  if (saldos === null) {
     // Sin los movimientos el saldo saldría igual al declarado, o sea viejo.
     // Mejor no responder que responder un saldo que se quedó en el pasado.
-    console.error("Cajas: no se pudieron leer los movimientos:", movRes.error);
     return NextResponse.json(
       { error: "No pudimos calcular tus saldos." },
       { status: 503, headers: noStore() },
@@ -120,17 +123,11 @@ export async function GET() {
     activa: c.activa === true,
   }));
 
-  const movimientos: MovimientoCaja[] = (movRes.data ?? []).map((m: Record<string, unknown>) => ({
-    fecha: String(m.fecha),
-    moneda: monedaConocida(m.moneda as string | null),
-    monto: (m.venta_id ? 1 : -1) * Number(m.monto ?? 0),
-  }));
-
   return NextResponse.json(
     {
       hoy,
       cajas: cajas.map((c) => ({ ...c, segun_movimientos: segunMovimientos.get(c.id) ?? null })),
-      saldos: saldoDeHoy(cajas, movimientos, hoy),
+      saldos,
     },
     { headers: noStore() },
   );

@@ -5,9 +5,11 @@ import {
   DIAS_PARA_DESCONFIAR,
   DIAS_PARA_REVISAR,
   confianzaPorEdad,
+  movimientosDeCaja,
   saldoDeHoy,
   saldosParaPronostico,
   type Caja,
+  type DocumentoDeCaja,
   type MovimientoCaja,
 } from "./caja.ts";
 
@@ -202,4 +204,52 @@ test("al pronóstico solo van las monedas donde algo se declaró", () => {
 
 test("sin ninguna caja, el pronóstico no recibe nada", () => {
   assert.deepEqual(saldosParaPronostico(saldoDeHoy([], [], HOY)), {});
+});
+
+// ---------------------------------------------------------------------------
+// Qué mueve la caja
+// ---------------------------------------------------------------------------
+
+const documento = (p: Partial<DocumentoDeCaja> = {}): DocumentoDeCaja => ({
+  fecha: dia(-2),
+  moneda: "PYG",
+  total: 300_000,
+  condicion: "contado",
+  movimiento_id: "m1",
+  cobros: 0,
+  ...p,
+});
+
+const armar = (p: Partial<Parameters<typeof movimientosDeCaja>[0]>) =>
+  movimientosDeCaja({ cuentaCorriente: [], ventas: [], compras: [], directos: [], ...p });
+
+test("una venta al contado entra y una compra al contado sale", () => {
+  const movimientos = armar({
+    ventas: [documento({ total: 900_000 })],
+    compras: [documento({ total: 400_000 })],
+  });
+  assert.equal(una([caja()], movimientos).saldo, 5_500_000);
+});
+
+test("lo cobrado después por cuenta corriente no se cuenta dos veces", () => {
+  const movimientos = armar({
+    cuentaCorriente: [mov({ monto: 300_000 })],
+    ventas: [documento({ cobros: 1 })],
+  });
+  assert.equal(una([caja()], movimientos).arrastrado, 300_000);
+});
+
+test("una venta a crédito o al contado sin cobrar no mueve la caja", () => {
+  const movimientos = armar({
+    ventas: [documento({ condicion: "credito" }), documento({ movimiento_id: null })],
+  });
+  assert.deepEqual(movimientos, []);
+});
+
+test("un gasto directo del negocio baja la caja", () => {
+  assert.equal(una([caja()], armar({ directos: [mov({ monto: -2_000_000 })] })).saldo, 3_000_000);
+});
+
+test("un movimiento con fecha futura todavía no está en la caja", () => {
+  assert.equal(una([caja()], [mov({ fecha: dia(1) })]).arrastrado, 0);
 });

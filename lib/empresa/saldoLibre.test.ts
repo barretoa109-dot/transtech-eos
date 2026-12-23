@@ -160,8 +160,3 @@ test("las monedas no se mezclan", () => {
     [["PYG", 10_000_000], ["USD", 300]],
   );
 });
-
-test("con un saldo de días anteriores avisa que falta lo vendido al contado", () => {
-  const [s] = calcular({ caja: cajaDe(10_000_000, "PYG", "2026-12-20") });
-  assert.match(s.faltantes.join(" "), /al contado/);
-});

@@ -141,14 +141,6 @@ export function saldoLibreDelNegocio(datos: {
           : `Hay ${cuotasSinDatos} deudas sin cuota o sin día de pago y no se restaron.`,
       );
     }
-    /*
-     * El arrastre de la caja sale de la cuenta corriente, y lo que se paga de
-     * una sola vez no deja fila ahí (ver `cobradoEfectivo`). Mientras sea así,
-     * un saldo de días anteriores no incluye esas ventas y compras.
-     */
-    if (filaCaja && filaCaja.dias_del_mas_viejo > 0) {
-      faltantes.push("La caja no incluye las ventas y compras al contado posteriores al saldo que cargaste.");
-    }
     if (filaCaja) faltantes.push(...filaCaja.avisos);
 
     return {
