@@ -879,3 +879,55 @@ test("streaming: un stream cortado antes del final cae a n8n (null), avisando qu
   assert.equal(resultado, null);
   assert.equal(reinicios, 1);
 });
+
+// ---------------------------------------------------------------------------
+// Una promesa no es una respuesta (04/12/2026)
+// ---------------------------------------------------------------------------
+
+test("si el modelo solo promete revisar, se le pregunta una vez más y queda la respuesta completa", async () => {
+  const fetchOriginal = globalThis.fetch;
+  const claveOriginal = process.env.OPENAI_API_KEY;
+  process.env.OPENAI_API_KEY = "sk-de-prueba";
+  const enviados: Array<Record<string, unknown>> = [];
+  const respuestas = [
+    JSON.stringify({ respuesta: "Voy a revisar los cobros y pagos del negocio de este mes.", acciones: [{ tipo: "VER_DASHBOARD", datos: {} }] }),
+    JSON.stringify({ respuesta: "Flujo de caja de diciembre\n\nEntró: Gs. 4.500.000\nSalió: Gs. 3.200.000", acciones: [] }),
+  ];
+  globalThis.fetch = (async (_url: unknown, opciones?: { body?: string }) => {
+    enviados.push(opciones?.body ? JSON.parse(opciones.body) : {});
+    return ok(respuestaDeOpenAI(respuestas[enviados.length - 1]));
+  }) as unknown as typeof fetch;
+
+  let reinicios = 0;
+  try {
+    const resultado = await conversar(payload({ mensaje: "Analizá el flujo de caja del mes" }), {
+      alReiniciar: () => {
+        reinicios += 1;
+      },
+    });
+    assert.equal(enviados.length, 2);
+    assert.equal(resultado?.estado, "respondido");
+    if (resultado?.estado !== "respondido") return;
+    assert.match(resultado.cuerpo.respuesta, /Gs\. 4\.500\.000/);
+    assert.equal(resultado.cuerpo.requiere_worker, false);
+    assert.deepEqual(resultado.cuerpo.acciones, []);
+    assert.equal(resultado.cuerpo.metadata.promesa, "completada");
+    assert.equal(resultado.cuerpo.tokens_salida, 10);
+    assert.equal(reinicios, 1);
+    const segundo = JSON.stringify(enviados[1]);
+    assert.match(segundo, /no hay una segunda vuelta/);
+  } finally {
+    globalThis.fetch = fetchOriginal;
+    if (claveOriginal === undefined) delete process.env.OPENAI_API_KEY;
+    else process.env.OPENAI_API_KEY = claveOriginal;
+  }
+});
+
+test("una respuesta con contenido no se vuelve a preguntar", async () => {
+  const { resultado } = await conFetchFalso(() =>
+    ok(respuestaDeOpenAI(JSON.stringify({ respuesta: "Este mes entraron Gs. 4.500.000.", acciones: [] }))),
+  );
+  assert.equal(resultado?.estado, "respondido");
+  if (resultado?.estado !== "respondido") return;
+  assert.equal(resultado.cuerpo.metadata.promesa, undefined);
+});
