@@ -356,6 +356,8 @@ export async function GET() {
       // ---- La moneda principal, en la raíz, como siempre ----
       disponible_real: bloquePrincipal.disponible_real,
       saldo_libre: bloquePrincipal.saldo_libre,
+      // El panel lee el detalle de acá: sin esto las cifras no se pueden abrir.
+      trazas: bloquePrincipal.trazas,
       saldo_estimado: bloquePrincipal.saldo_estimado,
       ingresos: bloquePrincipal.ingresos,
       gastos: bloquePrincipal.gastos,
