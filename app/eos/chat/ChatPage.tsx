@@ -6,6 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import "./eosApp.css";
 import "./shell.css";
 
+import { X } from "lucide-react";
 import ChatView from "../components/ChatView";
 import BriefingView from "../components/BriefingView";
 import DashboardView from "../components/DashboardView";
@@ -158,6 +159,8 @@ export default function EOSPage({ inicial, llegada }: { inicial: DatosIniciales 
   const [busqueda, setBusqueda] = useState("");
   const [busquedaMas, setBusquedaMas] = useState("");
   const [menuAbierto, setMenuAbierto] = useState(false);
+  /** Cuánto bajó cada lugar: 0 está arriba, 1 algo pasa por debajo de la barra, 2 el dato principal ya no se ve. */
+  const [bajada, setBajada] = useState<Record<Lugar, 0 | 1 | 2>>({ inicio: 0, chat: 0, mas: 0 });
   const [hoja, setHoja] = useState<"captura" | "chats" | null>(null);
   const [tipoCaptura, setTipoCaptura] = useState<TipoCaptura | undefined>(undefined);
   const [aviso, setAviso] = useState("");
@@ -599,6 +602,11 @@ export default function EOSPage({ inicial, llegada }: { inicial: DatosIniciales 
       if (cargando) setMensaje(texto);
       else void enviarMensaje(texto);
     },
+    preguntarSobre: (tema) => {
+      irA("chat");
+      // Lo que ya estaba escrito no se pisa.
+      if (!mensaje.trim()) setMensaje(`Sobre ${tema}: `);
+    },
     capturar: (tipo) => {
       setTipoCaptura(tipo);
       setHoja("captura");
@@ -607,6 +615,7 @@ export default function EOSPage({ inicial, llegada }: { inicial: DatosIniciales 
     subirArchivo: () => archivoRef.current?.click(),
     avisar: setAviso,
     montosOcultos,
+    alternarMontos,
   };
 
   function recibirArchivos(evento: React.ChangeEvent<HTMLInputElement>) {
@@ -719,7 +728,14 @@ export default function EOSPage({ inicial, llegada }: { inicial: DatosIniciales 
 
   const conSeccion = seccion !== null && !saliendo;
   const vista = (de: Lugar) => ({
-    className: `eo-vista${lugar === de ? " activa" : ""}`,
+    className: `eo-vista${lugar === de ? " activa" : ""}${bajada[de] === 2 ? " lejos" : ""}`,
+    // En la captura, porque el chat se desliza en una caja de adentro.
+    onScrollCapture: (e: React.UIEvent<HTMLElement>) => {
+      const caja = e.target as HTMLElement;
+      if (!caja.matches(".eo-vista, .messages")) return;
+      const nueva = caja.scrollTop > 104 ? 2 : caja.scrollTop > 4 ? 1 : 0;
+      setBajada((v) => (v[de] === nueva ? v : { ...v, [de]: nueva }));
+    },
     inert: lugar !== de,
   });
 
@@ -767,12 +783,12 @@ export default function EOSPage({ inicial, llegada }: { inicial: DatosIniciales 
               <div className={`eo-fondo${conSeccion ? " atras" : ""}`} inert={conSeccion || menuAbierto}>
                 <BarraSuperior
                   lugar={lugar}
+                  corrida={bajada[lugar] > 0}
                   espacio={espacio}
                   nombre={nombre}
                   onMenu={() => setMenuAbierto(true)}
                   onEspacio={cambiarEspacio}
                   onChats={() => setHoja("chats")}
-                  onOcultarMontos={alternarMontos}
                 />
 
                 <main {...vista("inicio")}>
@@ -827,12 +843,13 @@ export default function EOSPage({ inicial, llegada }: { inicial: DatosIniciales 
                     espacio={espacio}
                     ocultas={funcionesOcultas}
                     busqueda={busquedaMas}
+                    onBusqueda={setBusquedaMas}
                     avisos={avisosMenu}
                     activo={lugar === "mas" && !conSeccion}
                   />
                 </main>
 
-                <Muelle lugar={lugar} espacio={espacio} busqueda={busquedaMas} onBusqueda={setBusquedaMas} />
+                <Muelle lugar={lugar} />
               </div>
 
               {seccion ? (
@@ -840,7 +857,6 @@ export default function EOSPage({ inicial, llegada }: { inicial: DatosIniciales 
                   key={seccion.id}
                   id={seccion.id}
                   parte={seccion.parte}
-                  nombre={nombre}
                   saliendo={saliendo}
                   onParte={cambiarParte}
                   onVolver={volver}
@@ -855,14 +871,18 @@ export default function EOSPage({ inicial, llegada }: { inicial: DatosIniciales 
                 </Seccion>
               ) : null}
 
-              {menuAbierto ? (
-                <button
-                  type="button"
-                  className="eo-tapa"
-                  aria-label="Cerrar el menú"
-                  onClick={() => setMenuAbierto(false)}
-                />
-              ) : null}
+              {/* Oscurece la pantalla corrida y pone la X donde estaba el botón del menú. */}
+              <button
+                type="button"
+                className="eo-tapa"
+                aria-label="Cerrar el menú"
+                inert={!menuAbierto}
+                onClick={() => setMenuAbierto(false)}
+              >
+                <span className="eo-redondo">
+                  <X size={22} />
+                </span>
+              </button>
             </div>
           </div>
 

@@ -11,6 +11,8 @@ export type Shell = {
   irA: (destino: Destino, parte?: string) => void;
   /** Manda la frase al chat y abre el chat. */
   preguntar: (texto: string) => void;
+  /** Abre el chat con el tema ya escrito en la caja, sin mandar nada. */
+  preguntarSobre: (tema: string) => void;
   /** Abre la hoja "¿Qué pasó?". */
   capturar: (tipo?: TipoCaptura) => void;
   sacarFoto: () => void;
@@ -18,6 +20,7 @@ export type Shell = {
   /** Un aviso corto arriba de la barra. */
   avisar: (texto: string) => void;
   montosOcultos: boolean;
+  alternarMontos: () => void;
 };
 
 const Contexto = createContext<Shell | null>(null);

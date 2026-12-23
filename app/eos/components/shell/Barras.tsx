@@ -1,33 +1,33 @@
 "use client";
 
-import { CalendarDays, Eye, EyeOff, History, House, LayoutGrid, MessageCircle, Plus, TextAlignStart } from "lucide-react";
+import { History, House, LayoutGrid, MessageCircle, Plus, TextAlignStart } from "lucide-react";
 
 import type { Destino, Espacio, Lugar } from "../espacios";
-import CajaDeTexto from "./CajaDeTexto";
 import { Segmento, inicialesDe } from "./piezas";
 import { useShell } from "./ShellContext";
 
 export function BarraSuperior({
   lugar,
+  corrida,
   espacio,
   nombre,
   onMenu,
   onEspacio,
   onChats,
-  onOcultarMontos,
 }: {
   lugar: Lugar;
+  /** Hay contenido pasando por debajo: la barra se separa con una línea. */
+  corrida: boolean;
   espacio: Espacio;
   nombre: string;
   onMenu: () => void;
   onEspacio: (espacio: Espacio) => void;
   onChats: () => void;
-  onOcultarMontos: () => void;
 }) {
-  const { irA, capturar, montosOcultos } = useShell();
+  const { irA, capturar } = useShell();
 
   return (
-    <header className="eo-arriba">
+    <header className={`eo-arriba${corrida ? " corrida" : ""}`}>
       <button type="button" className="eo-redondo eo-solo-angosto" aria-label="Abrir el menú" onClick={onMenu}>
         <TextAlignStart size={22} />
       </button>
@@ -40,25 +40,13 @@ export function BarraSuperior({
         <Plus size={20} /> Anotar o subir
       </button>
 
+      {/* La cuenta, siempre en el mismo lugar. En Chat se suman las conversaciones. */}
       <div className="eo-par">
         {lugar === "chat" ? (
           <button type="button" aria-label="Tus conversaciones" onClick={onChats}>
             <History size={22} />
           </button>
-        ) : lugar === "mas" ? (
-          <button type="button" aria-label="Agenda" onClick={() => irA("agenda")}>
-            <CalendarDays size={22} />
-          </button>
-        ) : (
-          <button
-            type="button"
-            aria-label={montosOcultos ? "Mostrar los montos" : "Ocultar los montos"}
-            aria-pressed={montosOcultos}
-            onClick={onOcultarMontos}
-          >
-            {montosOcultos ? <EyeOff size={22} /> : <Eye size={22} />}
-          </button>
-        )}
+        ) : null}
         <button type="button" aria-label="Cuenta y ajustes" onClick={() => irA("ajustes")}>
           <span className="eo-avatar">{inicialesDe(nombre)}</span>
         </button>
@@ -73,39 +61,18 @@ const LUGARES: { clave: Lugar; etiqueta: string; Icono: typeof House }[] = [
   { clave: "mas", etiqueta: "Más", Icono: LayoutGrid },
 ];
 
-/** La barra de abajo: escribir, moverse entre los tres lugares y anotar. */
-export function Muelle({
-  lugar,
-  espacio,
-  busqueda,
-  onBusqueda,
-}: {
-  lugar: Lugar;
-  espacio: Espacio;
-  busqueda: string;
-  onBusqueda: (valor: string) => void;
-}) {
-  const { irA, preguntar, capturar } = useShell();
+/**
+ * La barra de abajo: los tres lugares y una sola acción principal.
+ *
+ * En Inicio y Más la acción es el "+", que abre la caja para escribir, dictar
+ * o subir. En Chat la acción es la caja del chat, así que el "+" no aparece.
+ */
+export function Muelle({ lugar }: { lugar: Lugar }) {
+  const { irA, capturar } = useShell();
   const indice = LUGARES.findIndex((l) => l.clave === lugar);
 
   return (
     <div className={`eo-muelle en-${lugar}`}>
-      {/* El chat trae su propia caja, con adjuntos y citas. */}
-      {lugar === "inicio" ? (
-        <CajaDeTexto
-          key={espacio}
-          placeholder={espacio === "personal" ? "Anotá un gasto o preguntá" : "Anotá una venta o preguntá"}
-          onEnviar={preguntar}
-        />
-      ) : lugar === "mas" ? (
-        <CajaDeTexto
-          key="mas"
-          placeholder="Buscar una función"
-          onEnviar={() => undefined}
-          busqueda={{ valor: busqueda, onCambiar: onBusqueda }}
-        />
-      ) : null}
-
       <div className="eo-barra-fila">
         <nav className="eo-barra" aria-label="Principal">
           <i aria-hidden="true" style={{ transform: `translateX(${indice * 100}%)` }} />
@@ -121,9 +88,11 @@ export function Muelle({
             </button>
           ))}
         </nav>
-        <button type="button" className="eo-mas-azul" aria-label="Anotar o subir" onClick={() => capturar()}>
-          <Plus size={26} />
-        </button>
+        {lugar === "chat" ? null : (
+          <button type="button" className="eo-mas-azul" aria-label="Anotar o subir" onClick={() => capturar()}>
+            <Plus size={26} />
+          </button>
+        )}
       </div>
     </div>
   );
