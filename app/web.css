@@ -204,16 +204,10 @@
 }
 .ew-tel-barra b {
   flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
+  display: grid;
+  place-items: center;
   border-radius: var(--redondo);
   color: var(--muted);
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.2;
 }
 .ew-tel-barra b:first-child { background: var(--blue-light); color: var(--blue); }
 .ew-tel-barra i { width: 60px; height: 60px; background: var(--blue-solido); color: #fff; }

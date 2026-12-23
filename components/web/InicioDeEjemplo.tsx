@@ -52,16 +52,13 @@ export default function InicioDeEjemplo() {
         <div className="ew-tel-barra">
           <span>
             <b>
-              <House size={22} />
-              Inicio
+              <House size={24} />
             </b>
             <b>
-              <MessageCircle size={22} />
-              Chat
+              <MessageCircle size={24} />
             </b>
             <b>
-              <LayoutGrid size={22} />
-              Más
+              <LayoutGrid size={24} />
             </b>
           </span>
           <i>
