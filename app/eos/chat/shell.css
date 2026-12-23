@@ -1276,14 +1276,36 @@
 .eos-app .eo-seccion .fijos-leyenda > div { border: 0; }
 .eos-app .eo-seccion .fijos-totales > * { border-color: var(--line); }
 /* Pestañas adentro de una parte (Mi negocio): se corren de costado, no se aprietan. */
-.eos-app .eo-seccion .sec-nav { margin-top: 0; }
+/*
+  Las partes adentro de una parte (Mi negocio): píldoras que bajan de renglón.
+  En columnas iguales, los nombres largos se montaban uno sobre otro en el
+  celular; así se leen enteros y se ven todos sin deslizar.
+*/
+.eos-app .eo-seccion .sec-nav { margin: 0 0 12px; border-bottom: 0; }
+.eos-app .eo-seccion .sec-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  overflow: visible;
+}
 .eos-app .eo-seccion .sec-tab {
   flex: none;
+  max-width: 100%;
   min-height: 44px;
+  margin: 0;
+  padding: 0 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--redondo);
+  background: var(--panel);
+  color: var(--ink);
   font-size: 15px;
-  white-space: nowrap;
+  font-weight: 500;
 }
-.eos-app .eo-seccion .sec-tab-texto { white-space: nowrap; }
+.eos-app .eo-seccion .sec-tab.active {
+  border-color: transparent;
+  background: var(--blue-light);
+  color: var(--blue);
+}
 /* El ancho lo da el atributo que calcula el componente, no los 18 px de los íconos. */
 .eos-app .tray-svg { width: auto; }
 .eos-app svg text { stroke: none; }
