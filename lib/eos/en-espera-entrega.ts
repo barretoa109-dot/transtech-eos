@@ -59,7 +59,7 @@ export function entregaEnEspera(admin: ClienteEnEspera) {
         const resultado = await enviarAviso(suscripciones, {
           titulo: "EOS",
           cuerpo: resumirParaPush(texto, 160),
-          url: "/eos/chat",
+          url: "/eos/chat?vista=chat",
           tag: "eos-en-espera",
         });
         if (resultado.enviados > 0) llego = true;
@@ -71,7 +71,7 @@ export function entregaEnEspera(admin: ClienteEnEspera) {
     const nativo = await avisarNativo(admin as unknown as ClienteSinTipos, fila.usuario_id, {
       titulo: "EOS ya te respondió",
       cuerpo: resumirParaPush(texto, 160),
-      url: "/eos/chat",
+      url: "/eos/chat?vista=chat",
     });
     if (nativo.enviados > 0) llego = true;
 

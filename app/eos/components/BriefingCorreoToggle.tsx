@@ -88,12 +88,12 @@ export default function BriefingCorreoToggle() {
       <div className="card">
         <div className="card-title">
           <Mail size={14} style={{ display: "inline", marginRight: 6, verticalAlign: -2 }} />
-          Recibirlo por correo
+          Briefing del día por correo
         </div>
         <p className="prose">
           {prefs.canal_email
-            ? "Cada mañana te llega este briefing por correo. No hace falta que entres a buscarlo."
-            : "Podés recibir este briefing por correo cada mañana, sin tener que entrar a buscarlo."}
+            ? "Cada mañana te llega el briefing por correo. No hace falta que entres a buscarlo."
+            : "Podés recibir el briefing por correo cada mañana, sin tener que entrar a buscarlo."}
         </p>
         {boton("canal_email")}
       </div>

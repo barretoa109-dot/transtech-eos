@@ -4,8 +4,8 @@
  *     npm run tema
  *
  * El modo oscuro de EOS funciona porque casi todos los colores de
- * `eosApp.css` salen de un token, y los tokens se redefinen en el bloque
- * `[data-eos-theme="dark"]`. Un `#fff` escrito a mano en una regla nueva no
+ * `eosApp.css` y `shell.css` salen de un token, y los tokens se redefinen en el
+ * bloque `[data-eos-theme="dark"]` de `eos-design/app-tokens.css`. Un `#fff` escrito a mano en una regla nueva no
  * rompe nada en claro —se ve idéntico— y deja una mancha blanca en una
  * pantalla negra que nadie va a notar hasta que un usuario la reporte.
  *
@@ -22,7 +22,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const HOJA = path.join(RAIZ, "app/eos/chat/eosApp.css");
+const HOJAS = ["app/eos/chat/eosApp.css", "app/eos/chat/shell.css"];
 
 /**
  * Los componentes del shell que traen su CSS adentro, en `<style jsx>`.
@@ -58,32 +58,7 @@ const CON_STYLED_JSX = [
  * mueve con cualquier edición de arriba y la excepción dejaría de aplicar
  * justo cuando se agrega código nuevo.
  */
-const PERMITIDAS = new Map([
-  [
-    "background: radial-gradient(circle at 30% 30%, #a9c6ee, #113f8c 70%)",
-    "Una de las manchas de aurora del fondo. Es decoración con desenfoque, no una superficie con texto encima.",
-  ],
-  [
-    "background: linear-gradient(180deg, rgba(255, 255, 255, 0), #fff 30%)",
-    "El degradado que funde la lista de mensajes con el compositor. Tiene su propia regla en el bloque oscuro.",
-  ],
-  [
-    "color: var(--ink, #111)",
-    "Respaldo de un token que siempre está definido: el literal no llega a usarse nunca.",
-  ],
-  [
-    "color: var(--red, #dc2626)",
-    "Igual que el anterior: `--red` existe en los dos temas.",
-  ],
-  [
-    "background: #a9c8f0",
-    "Un tramo de la barra de composición del gasto. Son los colores de los DATOS, no de la interfaz: distinguen categorías entre sí y se leen igual sobre cualquier fondo.",
-  ],
-  [
-    "background: #cbd5e1",
-    'El tramo "otros" de la misma barra. Mismo motivo.',
-  ],
-]);
+const PERMITIDAS = new Map([]);
 
 function luminancia(hex) {
   let h = hex.replace("#", "");
@@ -150,13 +125,13 @@ function revisar(rutaRelativa, { conBloques }) {
   });
 }
 
-revisar(path.relative(RAIZ, HOJA).split(path.sep).join("/"), { conBloques: true });
+for (const hoja of HOJAS) revisar(hoja, { conBloques: true });
 for (const componente of CON_STYLED_JSX) revisar(componente, { conBloques: false });
 
 const huerfanas = [...PERMITIDAS.keys()].filter((k) => !permitidasVistas.has(k));
 
 if (problemas.length === 0 && huerfanas.length === 0) {
-  console.log(`Modo oscuro sano: ni en la hoja del shell ni en los ${CON_STYLED_JSX.length} componentes con styled-jsx.`);
+  console.log(`Modo oscuro sano: ni en las hojas de la app ni en los ${CON_STYLED_JSX.length} componentes con styled-jsx.`);
   process.exit(0);
 }
 

@@ -179,6 +179,7 @@ export default function FilaProducto({ producto, diasRestantes, onCambio }: Prop
         el IVA y da una ganancia que no existe.
       */}
       <span
+        data-etiqueta="Margen"
         className={`n${margen.conocido && margen.pierde ? " neg-tabla-perdida" : ""}`}
         title={
           margen.conocido
@@ -189,7 +190,7 @@ export default function FilaProducto({ producto, diasRestantes, onCambio }: Prop
         {margen.conocido ? `${Math.round(margen.margen)}%` : "—"}
       </span>
 
-      <span className={`n${producto.controla_stock && producto.stock_actual < 0 ? " neg-tabla-perdida" : ""}`}>
+      <span data-etiqueta="Stock" className={`n${producto.controla_stock && producto.stock_actual < 0 ? " neg-tabla-perdida" : ""}`}>
         {producto.controla_stock ? producto.stock_actual : "—"}
       </span>
 

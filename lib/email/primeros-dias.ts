@@ -98,7 +98,7 @@ export function redactarPrimerosDias(
       ...(datos.whatsappVinculado
         ? []
         : [
-            "Todo eso también funciona desde tu WhatsApp, como si le escribieras a una persona. Se conecta en tu perfil, en un minuto.",
+            "Todo eso también funciona desde tu WhatsApp, como si le escribieras a una persona. Se conecta en Cuenta y ajustes, en un minuto.",
           ]),
     ];
     if (!datos.whatsappVinculado) {
@@ -270,7 +270,7 @@ export async function enviarPrimerosDias(
     const urlBaja = urlDeBaja(appUrl, u.id, secreto);
     const { asunto, html, texto } = redactarPrimerosDias(paso, datos, {
       chat: `${appUrl}/eos/chat`,
-      perfil: `${appUrl}/eos/chat?vista=perfil`,
+      perfil: `${appUrl}/eos/chat?vista=ajustes&parte=conexiones`,
       baja: urlBaja,
     });
 

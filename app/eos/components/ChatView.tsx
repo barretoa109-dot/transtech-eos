@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Mic, Plus, Play, Send, X } from "lucide-react";
+import Image from "next/image";
+import { ArrowUp, Camera, CalendarClock, Mic, Plus, Play, Receipt, Tag, Users, Wallet, X, type LucideIcon } from "lucide-react";
 
+import { ZONA_PARAGUAY } from "@/lib/fecha";
 import { formatoDuracion } from "@/lib/eos/videos";
 import MessageBubble from "./MessageBubble";
 import PrimerAja from "./negocio/PrimerAja";
@@ -10,6 +12,7 @@ import type { ArchivoAdjunto, Mensaje } from "../types/chat";
 import { debeEnviarConEnter } from "@/lib/eos/composer";
 import { fusionarDictado } from "@/lib/eos/dictado";
 import type { Cita } from "@/lib/eos/cita";
+import type { Espacio } from "./espacios";
 import { useDictado, type Dictado } from "./useDictado";
 import RespuestaEnVivo from "./RespuestaEnVivo";
 import type { EstadoEnVivo } from "../hooks/useChat";
@@ -18,138 +21,106 @@ import { archivoDesdeCompartido } from "@/lib/app-nativa/compartido";
 import { activarPushNativo, escucharToquesDePush } from "@/lib/push/cliente";
 import { comienzo, rubroDe } from "@/lib/eos/rubros";
 
-type PromptCard = {
-  key: string;
-  icon: React.ReactNode;
-  title: string;
-  subtitle: string;
-  /** Se manda tal cual al tocar la tarjeta. */
-  prompt?: string;
+type Tarjeta = {
+  clave: string;
+  Icono: LucideIcon;
+  titulo: string;
+  detalle: string;
   /** Se escribe en la caja y se deja para que la persona lo complete. */
-  relleno?: string;
+  relleno: string;
   /** Además de escribir el relleno, abre el selector de fotos. */
   adjuntar?: boolean;
 };
 
-const PROMPTS: PromptCard[] = [
-  {
-    key: "finanzas",
-    icon: (
-      <svg viewBox="0 0 24 24">
-        <line x1="12" y1="1" x2="12" y2="23" />
-        <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
-      </svg>
-    ),
-    title: "Finanzas",
-    subtitle: "Analizá el flujo de caja del mes",
-    prompt: "Analizá el flujo de caja del mes",
-  },
-  {
-    key: "negocio",
-    icon: (
-      <svg viewBox="0 0 24 24">
-        <path d="M3 3v18h18" />
-        <path d="M18 17V9M13 17V5M8 17v-3" />
-      </svg>
-    ),
-    title: "Negocio",
-    subtitle: "Resumen de objetivos del Q3",
-    prompt: "Dame un resumen de mis objetivos actuales",
-  },
-  {
-    key: "documentos",
-    icon: (
-      <svg viewBox="0 0 24 24">
-        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-        <polyline points="14 2 14 8 20 8" />
-      </svg>
-    ),
-    title: "Documentos",
-    subtitle: "Buscá en tus documentos",
-    prompt: "Buscá en mis documentos",
-  },
-  {
-    key: "tareas",
-    icon: (
-      <svg viewBox="0 0 24 24">
-        <polyline points="9 11 12 14 22 4" />
-        <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
-      </svg>
-    ),
-    title: "Tareas",
-    subtitle: "¿Qué tengo pendiente hoy?",
-    prompt: "¿Qué tengo pendiente hoy?",
-  },
-];
+/** Preguntas que se mandan tal cual al tocarlas. Solo preguntas: ninguna anota nada. */
+const IDEAS: Record<Espacio, string[]> = {
+  personal: [
+    "¿Me alcanza hasta fin de mes?",
+    "¿En qué se fue mi plata este mes?",
+    "¿Qué tengo pendiente hoy?",
+    "Dame un resumen de mis objetivos",
+    "Buscá en mis documentos",
+  ],
+  negocio: [
+    "Analizá el flujo de caja del mes",
+    "¿Quién me debe?",
+    "¿Qué tengo pendiente hoy?",
+    "Dame un resumen de mis objetivos",
+    "Buscá en mis documentos",
+  ],
+};
 
 /*
  * Las tarjetas de una cuenta que nunca escribió.
  *
- * Las de arriba piden análisis, y en una cuenta vacía no hay nada que
+ * Las preguntas de arriba piden análisis, y en una cuenta vacía no hay nada que
  * analizar: el 26 de septiembre de 2026 un cliente nuevo tocó "Analizá el
  * flujo de caja del mes", EOS le dijo que no había métricas, y no volvió a
  * escribir. Estas invitan a cargar el primer dato. No mandan nada: dejan el
  * comienzo de la frase en la caja para que la persona la termine con lo suyo.
  */
-const PROMPTS_CUENTA_NUEVA: PromptCard[] = [
-  {
-    key: "venta",
-    icon: PROMPTS[0].icon,
-    title: "Ventas",
-    subtitle: "Anotá tu primera venta",
-    relleno: "Vendí ",
-  },
-  {
-    key: "gasto",
-    icon: PROMPTS[1].icon,
-    title: "Gastos",
-    subtitle: "Anotá un gasto de hoy",
-    relleno: "Pagué ",
-  },
-  {
-    key: "cliente",
-    icon: PROMPTS[2].icon,
-    title: "Clientes",
-    subtitle: "Agregá un cliente",
-    relleno: "Agregá a mi cliente ",
-  },
+const TARJETAS_NEGOCIO: Tarjeta[] = [
+  { clave: "venta", Icono: Tag, titulo: "Ventas", detalle: "Anotá tu primera venta", relleno: "Vendí " },
+  { clave: "gasto", Icono: Receipt, titulo: "Gastos", detalle: "Anotá un gasto de hoy", relleno: "Pagué " },
+  { clave: "cliente", Icono: Users, titulo: "Clientes", detalle: "Agregá un cliente", relleno: "Agregá a mi cliente " },
   /*
    * La foto del cuaderno (punto 2 del plan de aceptación, 21/11/2026).
    * Cargar el catálogo a mano es lo que más frena a una cuenta nueva, y EOS ya
    * carga una lista de 20 productos desde una foto con su precio (20/20 en
-   * `evals/bateria/foto-catalogo.mts`). Lo que faltaba era decirlo. Reemplaza
-   * a "Tareas", que no es lo primero que hace un negocio en EOS.
+   * `evals/bateria/foto-catalogo.mts`). Lo que faltaba era decirlo.
    */
   {
-    key: "foto-lista",
-    icon: (
-      <svg viewBox="0 0 24 24">
-        <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
-        <circle cx="12" cy="13" r="4" />
-      </svg>
-    ),
-    title: "Tu lista de productos",
-    subtitle: "Mandá una foto del cuaderno y la cargo",
+    clave: "foto-lista",
+    Icono: Camera,
+    titulo: "Tu lista de productos",
+    detalle: "Mandá una foto del cuaderno y la cargo",
     relleno: "Cargá los productos de esta foto, con su precio y stock",
     adjuntar: true,
   },
 ];
 
+const TARJETAS_PERSONAL: Tarjeta[] = [
+  { clave: "gasto", Icono: Receipt, titulo: "Gastos", detalle: "Anotá un gasto de hoy", relleno: "Gasté " },
+  { clave: "ingreso", Icono: Wallet, titulo: "Ingresos", detalle: "Anotá lo que cobraste", relleno: "Cobré " },
+  {
+    clave: "fijo",
+    Icono: CalendarClock,
+    titulo: "Pagos de todos los meses",
+    detalle: "Contame uno y lo descuento de tu saldo",
+    relleno: "Todos los meses pago ",
+  },
+  {
+    clave: "extracto",
+    Icono: Camera,
+    titulo: "Tu extracto del banco",
+    detalle: "Mandalo en foto o archivo y anoto los movimientos",
+    relleno: "Anotá los movimientos de este extracto",
+    adjuntar: true,
+  },
+];
+
 /*
- * Las mismas cuatro tarjetas, pero con ejemplos del rubro que la persona
- * eligió al empezar (`lib/eos/rubros.ts`). "Vendí 3 lechones a 450 mil" le
- * dice a un criador de cerdos que esto es para él; "Vendí 2 remeras", no.
- * Tampoco mandan nada: el ejemplo se muestra y en la caja queda el comienzo.
+ * Las tarjetas del negocio, con ejemplos del rubro que la persona eligió al
+ * empezar (`lib/eos/rubros.ts`). "Vendí 3 lechones a 450 mil" le dice a un
+ * criador de cerdos que esto es para él; "Vendí 2 remeras", no. Tampoco mandan
+ * nada: el ejemplo se muestra y en la caja queda el comienzo.
  */
-function tarjetasDeCuentaNueva(rubro: string | null | undefined): PromptCard[] {
+function tarjetasDeCuentaNueva(espacio: Espacio, rubro: string | null | undefined): Tarjeta[] {
+  if (espacio === "personal") return TARJETAS_PERSONAL;
   const r = rubroDe(rubro);
-  if (!r) return PROMPTS_CUENTA_NUEVA;
+  if (!r) return TARJETAS_NEGOCIO;
 
   return [
-    { ...PROMPTS_CUENTA_NUEVA[0], subtitle: `Ej.: «${r.venta}»`, relleno: comienzo(r.venta) },
-    { ...PROMPTS_CUENTA_NUEVA[1], title: "Compras", subtitle: `Ej.: «${r.compra}»`, relleno: comienzo(r.compra) },
-    { ...PROMPTS_CUENTA_NUEVA[2], key: "tercero", title: r.tercero.titulo, subtitle: r.tercero.subtitulo, relleno: r.tercero.relleno },
-    PROMPTS_CUENTA_NUEVA[3],
+    { ...TARJETAS_NEGOCIO[0], detalle: `Ej.: «${r.venta}»`, relleno: comienzo(r.venta) },
+    { ...TARJETAS_NEGOCIO[1], titulo: "Compras", detalle: `Ej.: «${r.compra}»`, relleno: comienzo(r.compra) },
+    {
+      ...TARJETAS_NEGOCIO[2],
+      clave: "tercero",
+      titulo: r.tercero.titulo,
+      detalle: r.tercero.subtitulo,
+      relleno: r.tercero.relleno,
+    },
+    TARJETAS_NEGOCIO[3],
   ];
 }
 
@@ -158,7 +129,8 @@ function tarjetasDeCuentaNueva(rubro: string | null | undefined): PromptCard[] {
  * cualquier asistente: "Hola, Marta" no dice nada que la persona no sepa ya.
  */
 function saludoDeLaHora(): string {
-  const hora = new Date().getHours();
+  // La hora de Paraguay, no la del aparato: el servidor y el teléfono tienen que decir lo mismo.
+  const hora = Number(new Intl.DateTimeFormat("en-US", { hour: "numeric", hourCycle: "h23", timeZone: ZONA_PARAGUAY }).format(new Date()));
   if (hora < 6) return "Buenas noches";
   if (hora < 12) return "Buen día";
   if (hora < 19) return "Buenas tardes";
@@ -179,6 +151,7 @@ const PREGUNTAS_INICIO = [
 ];
 
 type ChatViewProps = {
+  espacio: Espacio;
   historial: Mensaje[];
   nombre: string;
   mensaje: string;
@@ -205,9 +178,12 @@ type ChatViewProps = {
   rubro?: string | null;
   /** Ya se sabe quién es: hasta entonces no hay nombre que saludar. */
   usuarioCargado?: boolean;
+  /** Llegó algo compartido desde otra app: hay que mostrar el chat. */
+  onCompartido?: () => void;
 };
 
 export default function ChatView({
+  espacio,
   historial,
   nombre,
   mensaje,
@@ -228,9 +204,9 @@ export default function ChatView({
   cuentaNueva = false,
   rubro = null,
   usuarioCargado = true,
+  onCompartido,
 }: ChatViewProps) {
   const started = historial.length > 0;
-  const [focused, setFocused] = useState(false);
   const [esMovil, setEsMovil] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -263,6 +239,7 @@ export default function ChatView({
 
     compartirRecibidoNativo()
       .addListener("compartido", ({ texto, archivo }) => {
+        onCompartido?.();
         // Una imagen (foto, comprobante) entra como adjunto, igual que con el clip.
         if (archivo) {
           onArchivosSeleccionados([archivoDesdeCompartido(archivo)]);
@@ -281,7 +258,7 @@ export default function ChatView({
       vigente = false;
       void escucha?.remove();
     };
-  }, [onMensajeChange, onArchivosSeleccionados]);
+  }, [onMensajeChange, onArchivosSeleccionados, onCompartido]);
 
   /*
    * El permiso de notificaciones se pide después del primer momento de valor:
@@ -307,21 +284,15 @@ export default function ChatView({
   }, []);
 
   const primerNombre = nombre.split(" ")[0] || nombre;
-  const palabrasSaludo = `${saludoDeLaHora()}, ${primerNombre}`.split(" ");
-  // Rota con la hora en vez de Math.random: React no deja llamar algo impuro en el render.
-  const preguntaInicio = PREGUNTAS_INICIO[new Date().getMinutes() % PREGUNTAS_INICIO.length];
+  // Rota con el minuto en vez de Math.random: React no deja llamar algo impuro en el render.
+  const [preguntaInicio] = useState(() => PREGUNTAS_INICIO[new Date().getMinutes() % PREGUNTAS_INICIO.length]);
 
   function enviar(texto?: string) {
     onEnviar(texto);
   }
 
-  function tocarTarjeta(tarjeta: PromptCard) {
-    if (tarjeta.prompt) {
-      enviar(tarjeta.prompt);
-      return;
-    }
-
-    onMensajeChange(tarjeta.relleno ?? "");
+  function tocarTarjeta(tarjeta: Tarjeta) {
+    onMensajeChange(tarjeta.relleno);
     if (tarjeta.adjuntar) fileInputRef.current?.click();
     requestAnimationFrame(() => {
       const caja = document.querySelector<HTMLTextAreaElement>("#view-chat textarea");
@@ -355,152 +326,132 @@ export default function ChatView({
   }
 
   return (
-    <div className="view" id="view-chat" style={{ display: "flex", flexDirection: "column" }}>
-      {!started && !usuarioCargado && (
-        /*
-         * Todavía no se sabe quién es. Antes acá se dibujaba el saludo con un
-         * nombre de relleno ("Buenas tardes, Usuario") y al llegar el real
-         * cambiaba a la vista. Mejor esperar: el bloque entra una sola vez,
-         * ya con el nombre del cliente y con su animación de entrada.
-         */
-        <div className="hero-wrap">
+    <div className="eo-chat" id="view-chat">
+      <div className="messages" ref={chatRef}>
+        {!started && !usuarioCargado && (
+          /*
+           * Todavía no se sabe quién es. Antes acá se dibujaba el saludo con un
+           * nombre de relleno ("Buenas tardes, Usuario") y al llegar el real
+           * cambiaba a la vista. Mejor esperar: el bloque entra una sola vez.
+           */
           <div className="neg-loading" role="status">
             <span /> Cargando…
           </div>
-        </div>
-      )}
+        )}
 
-      {!started && usuarioCargado && (
-        <div className="hero-wrap">
-          <div className="greet-stage">
-            <div className="greet">
-              {palabrasSaludo.map((palabra, idx) => (
-                <span
-                  key={`${palabra}-${idx}`}
-                  className="word"
-                  style={{ animationDelay: `${0.05 + idx * 0.11}s, 1.4s` }}
-                >
-                  {palabra}
-                </span>
-              ))}
-            </div>
-          </div>
-          <div className="greet-sub">{preguntaInicio}</div>
+        {!started && usuarioCargado && (
+          <div className="eo-saludo">
+            <span className="eo-logo">
+              <Image src="/transtech-logo.png" alt="" width={62} height={62} />
+            </span>
+            <h1 suppressHydrationWarning>
+              {saludoDeLaHora()}, {primerNombre}
+            </h1>
+            <p suppressHydrationWarning>{preguntaInicio}</p>
 
-          <div className="prompts">
-            {(cuentaNueva ? tarjetasDeCuentaNueva(rubro) : PROMPTS).map((p) => (
-              <button key={p.key} type="button" className="prompt-card" onClick={() => tocarTarjeta(p)}>
-                <div className="ic">{p.icon}</div>
-                <div className="t">{p.title}</div>
-                <div className="s">{p.subtitle}</div>
-              </button>
-            ))}
-          </div>
-
-          <div className="composer-wrap">
-            <Composer
-              mensaje={mensaje}
-              cargando={cargando}
-              archivosAdjuntos={archivosAdjuntos}
-              focused={focused}
-              setFocused={setFocused}
-              onMensajeChange={onMensajeChange}
-              onKeyDown={manejarTecla}
-              onEnviar={() => enviar()}
-              onArchivoClick={() => fileInputRef.current?.click()}
-              onQuitarArchivo={onQuitarArchivo}
-              obtenerEtiquetaArchivo={obtenerEtiquetaArchivo}
-              formatearTamanio={formatearTamanio}
-              dictado={dictado}
-              cita={cita}
-              onQuitarCita={() => onCitaChange(null)}
-            />
-          </div>
-        </div>
-      )}
-
-      {started && (
-        <div className="chat-wrap">
-          <div className="messages" ref={chatRef}>
-            {historial.map((m, i) => {
-              /*
-               * Solo la ÚLTIMA burbuja de EOS puede regenerarse: `regenerarRespuesta`
-               * (en useChat.ts) resuelve "el último mensaje del usuario" y "la
-               * última respuesta de EOS" sin más contexto, así que ofrecerlo en un
-               * intercambio viejo regeneraría el más reciente, no el que se tocó.
-               *
-               * Esto es también el "reintentar" del punto 14 de la lista de
-               * lanzamiento: un mensaje que terminó en error es una burbuja de EOS
-               * como cualquier otra (`estado: "error"`), así que el mismo botón
-               * sirve para las dos cosas sin duplicar nada.
-               */
-              const esUltimaDeEOS = m.rol === "eos" && i === historial.length - 1;
-
-              return (
-                <div className="msg-col" key={m.id ?? i}>
-                  <MessageBubble
-                    rol={m.rol}
-                    texto={m.texto}
-                    nombre={nombre}
-                    mensajeId={m.id ?? String(i)}
-                    onRegenerar={esUltimaDeEOS ? onRegenerar : undefined}
-                    regenerando={esUltimaDeEOS && cargando}
-                    onPreguntarSobre={onCitaChange}
-                    imagenes={m.imagenes}
-                  />
-                  {esUltimaDeEOS && m.estado === "completado" && m.accion ? (
-                    <PrimerAja accion={m.accion} />
-                  ) : null}
-                </div>
-              );
-            })}
-            {cargando && (
-              <div className="msg-row assistant">
-                <div className="assistant-content">
-                  <div className="assistant-name">
-                    <span className="think-dot" />
-                    EOS
-                  </div>
-                  {vivo?.activo ? (
-                    <RespuestaEnVivo vivo={vivo} />
-                  ) : (
-                    <div className="typing">
-                      <span />
-                      <span />
-                      <span />
-                    </div>
-                  )}
-                  {fase === "buscando_web" && (
-                    <p className="estado-busqueda" role="status" aria-live="polite">
-                      Estoy buscando información actual…
-                    </p>
-                  )}
-                </div>
+            {cuentaNueva ? (
+              <div className="eo-tarjeta">
+                {tarjetasDeCuentaNueva(espacio, rubro).map((t) => (
+                  <button key={t.clave} type="button" className="eo-fila" onClick={() => tocarTarjeta(t)}>
+                    <span className="eo-icono">
+                      <t.Icono size={22} />
+                    </span>
+                    <span className="eo-fila-texto">
+                      <b>{t.titulo}</b>
+                      <small>{t.detalle}</small>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            ) : (
+              <div className="eo-ideas">
+                {IDEAS[espacio].map((idea) => (
+                  <button key={idea} type="button" onClick={() => enviar(idea)}>
+                    {idea}
+                  </button>
+                ))}
               </div>
             )}
           </div>
+        )}
 
-          <div className="composer-wrap docked">
-            <Composer
-              mensaje={mensaje}
-              cargando={cargando}
-              archivosAdjuntos={archivosAdjuntos}
-              focused={focused}
-              setFocused={setFocused}
-              onMensajeChange={onMensajeChange}
-              onKeyDown={manejarTecla}
-              onEnviar={() => enviar()}
-              onArchivoClick={() => fileInputRef.current?.click()}
-              onQuitarArchivo={onQuitarArchivo}
-              obtenerEtiquetaArchivo={obtenerEtiquetaArchivo}
-              formatearTamanio={formatearTamanio}
-              dictado={dictado}
-              cita={cita}
-              onQuitarCita={() => onCitaChange(null)}
-            />
+        {historial.map((m, i) => {
+          /*
+           * Solo la ÚLTIMA burbuja de EOS puede regenerarse: `regenerarRespuesta`
+           * (en useChat.ts) resuelve "el último mensaje del usuario" y "la
+           * última respuesta de EOS" sin más contexto, así que ofrecerlo en un
+           * intercambio viejo regeneraría el más reciente, no el que se tocó.
+           *
+           * Esto es también el "reintentar" del punto 14 de la lista de
+           * lanzamiento: un mensaje que terminó en error es una burbuja de EOS
+           * como cualquier otra (`estado: "error"`), así que el mismo botón
+           * sirve para las dos cosas sin duplicar nada.
+           */
+          const esUltimaDeEOS = m.rol === "eos" && i === historial.length - 1;
+
+          return (
+            <div className="msg-col" key={m.id ?? i}>
+              <MessageBubble
+                rol={m.rol}
+                texto={m.texto}
+                nombre={nombre}
+                mensajeId={m.id ?? String(i)}
+                onRegenerar={esUltimaDeEOS ? onRegenerar : undefined}
+                regenerando={esUltimaDeEOS && cargando}
+                onPreguntarSobre={onCitaChange}
+                imagenes={m.imagenes}
+              />
+              {esUltimaDeEOS && m.estado === "completado" && m.accion ? (
+                <PrimerAja accion={m.accion} />
+              ) : null}
+            </div>
+          );
+        })}
+        {cargando && (
+          <div className="msg-row assistant">
+            <div className="assistant-content">
+              <div className="assistant-name">
+                <span className="think-dot" />
+                EOS
+              </div>
+              {vivo?.activo ? (
+                <RespuestaEnVivo vivo={vivo} />
+              ) : (
+                <div className="typing">
+                  <span />
+                  <span />
+                  <span />
+                </div>
+              )}
+              {fase === "buscando_web" && (
+                <p className="estado-busqueda" role="status" aria-live="polite">
+                  Estoy buscando información actual…
+                </p>
+              )}
+            </div>
           </div>
-        </div>
-      )}
+        )}
+
+        <p className="eo-ia">EOS es una IA y puede equivocarse.</p>
+      </div>
+
+      <div className="eo-chat-caja">
+        <Composer
+          mensaje={mensaje}
+          cargando={cargando}
+          archivosAdjuntos={archivosAdjuntos}
+          onMensajeChange={onMensajeChange}
+          onKeyDown={manejarTecla}
+          onEnviar={() => enviar()}
+          onArchivoClick={() => fileInputRef.current?.click()}
+          onQuitarArchivo={onQuitarArchivo}
+          obtenerEtiquetaArchivo={obtenerEtiquetaArchivo}
+          formatearTamanio={formatearTamanio}
+          dictado={dictado}
+          cita={cita}
+          onQuitarCita={() => onCitaChange(null)}
+        />
+      </div>
 
       {/* `multiple`: es lo que hace que el selector deje marcar más de una foto. */}
       <input ref={fileInputRef} type="file" multiple hidden onChange={manejarArchivoInput} />
@@ -512,8 +463,6 @@ type ComposerProps = {
   mensaje: string;
   cargando: boolean;
   archivosAdjuntos: ArchivoAdjunto[];
-  focused: boolean;
-  setFocused: (v: boolean) => void;
   onMensajeChange: (v: string) => void;
   onKeyDown: (e: React.KeyboardEvent<HTMLTextAreaElement>) => void;
   onEnviar: () => void;
@@ -530,8 +479,6 @@ function Composer({
   mensaje,
   cargando,
   archivosAdjuntos,
-  focused,
-  setFocused,
   onMensajeChange,
   onKeyDown,
   onEnviar,
@@ -648,22 +595,20 @@ function Composer({
         </div>
       )}
 
-      <div className={`composer ${focused ? "focused" : ""}`}>
+      <div className="composer">
         <textarea
           ref={textareaRef}
           rows={1}
           aria-label="Escribile a EOS"
-          placeholder="Escribile a EOS..."
+          placeholder="Mensaje"
           value={mensaje}
           onChange={(e) => onMensajeChange(e.target.value)}
           onKeyDown={onKeyDown}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
         />
         <div className="composer-row2">
           <div className="composer-row2-left">
             <button type="button" className="icon-btn" onClick={onArchivoClick} aria-label="Adjuntar archivo">
-              <Plus size={18} />
+              <Plus size={22} />
             </button>
           </div>
           <div className="composer-row2-right">
@@ -692,7 +637,7 @@ function Composer({
                 aria-pressed={dictado.estado !== "inactivo"}
                 title={dictado.estado === "inactivo" ? "Dictar el mensaje" : "Dejar de dictar"}
               >
-                <Mic size={18} />
+                <Mic size={20} />
               </button>
             )}
             <button
@@ -702,7 +647,7 @@ function Composer({
               disabled={!listo || cargando}
               aria-label="Enviar"
             >
-              <Send size={16} />
+              <ArrowUp size={20} />
             </button>
           </div>
         </div>
