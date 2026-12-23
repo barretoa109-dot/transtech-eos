@@ -11,12 +11,15 @@ import FinanzasFijos from "./FinanzasFijos";
 import { formatearMonto } from "@/lib/finanzas/formato";
 import Traza, { Cifra } from "./Traza";
 import type { ClaveCifra, Trazado } from "@/lib/finanzas/trazabilidad";
+import type { SaldoLibre } from "@/lib/finanzas/saldoLibre";
 import { nombreDeMoneda } from "@/lib/finanzas/monedas";
 import SoloEnWeb from "@/components/app-nativa/SoloEnWeb";
 
 type Estado = "seguro" | "atencion" | "accion";
 
 type EstadoFinanciero = {
+  /** Ver `lib/finanzas/saldoLibre.ts`. */
+  saldo_libre: SaldoLibre;
   configurado: true;
   sin_datos: boolean;
   /** Sin Constitución: el punto de partida es el saldo declarado de las cuentas, con reserva y ahorro en cero. */
@@ -869,7 +872,7 @@ function formatearFecha(iso: string) {
  * Mismo formato que el resumen de Negocio, a propósito: las dos secciones se
  * leen igual. Cada número sale del mismo estado que la tarjeta completa —que
  * sigue entera en Hoy › ¿Cómo estoy?, con la traza de cada cifra—, así que
- * acá no se calcula nada distinto. Lo único que se deriva es el "por día":
+ * acá no se calcula nada. El "por día" viene resuelto en `saldo_libre`:
  * el disponible real repartido en los días que faltan hasta el próximo
  * ingreso que EOS ya estimó. Sin ese ingreso, no se inventa un plazo.
  */
@@ -883,10 +886,8 @@ function ResumenPersonal({
   onVerDetalle?: () => void;
 }) {
   const ingreso = data.prevision.proximo_ingreso;
-  const dias = ingreso ? diasHasta(ingreso.fecha) : null;
-  const porDia = dias !== null && dias > 0 ? Math.max(0, data.disponible_real) / dias : null;
-  const porPagar = data.compromisos.total + data.prevision.gastos_previsibles.total;
-  const cuantos = data.compromisos.cantidad + data.prevision.gastos_previsibles.cantidad;
+  const porDia = ingreso ? data.saldo_libre.por_dia : null;
+  const { total: porPagar, cantidad: cuantos } = data.saldo_libre.pagos;
   const estado =
     data.estado === "seguro"
       ? { texto: "Vas bien", tono: "ok" }
@@ -938,12 +939,4 @@ function ResumenPersonal({
       </button>
     </div>
   );
-}
-
-/** Días enteros desde hoy (reloj de quien mira) hasta una fecha `YYYY-MM-DD`. */
-function diasHasta(iso: string): number {
-  const hoy = new Date();
-  const desde = Date.UTC(hoy.getFullYear(), hoy.getMonth(), hoy.getDate());
-  const [a, m, d] = iso.slice(0, 10).split("-").map(Number);
-  return Math.round((Date.UTC(a, m - 1, d) - desde) / 86_400_000);
 }
