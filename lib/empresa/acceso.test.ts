@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { empresaDe, filtroDeEmpresa } from "./acceso.ts";
+import { empresaDe, filtroDeEmpresa, leerSaldosDeCaja, saldosDeCaja } from "./acceso.ts";
 
 const USUARIO = "11111111-1111-4111-8111-111111111111";
 const EMPRESA = "22222222-2222-4222-8222-222222222222";
@@ -55,4 +55,122 @@ test("empresaDe devuelve null cuando no hay empresa, y nunca una cadena vacía",
 test("empresaDe devuelve el id cuando lo hay", async () => {
   const admin = { rpc: async () => ({ data: EMPRESA, error: null }) };
   assert.equal(await empresaDe(admin, USUARIO), EMPRESA);
+});
+
+// ---------------------------------------------------------------------------
+// El saldo de caja, leído de la base
+// ---------------------------------------------------------------------------
+
+type Fila = Record<string, unknown>;
+
+/** Una base de mentira que aplica los filtros y corta en mil filas, como la real. */
+function baseFalsa(tablas: Record<string, Fila[]>, principales: Record<string, string>, falla = "") {
+  return {
+    rpc: async (_: string, args: { p_usuario_id: string }) => ({
+      data: principales[args.p_usuario_id] ?? null,
+      error: null,
+    }),
+    from(tabla: string) {
+      let filas = tablas[tabla] ?? [];
+      const filtrar = (f: (x: Fila) => boolean) => {
+        filas = filas.filter(f);
+        return consulta;
+      };
+      const consulta = {
+        select: () => consulta,
+        order: () => consulta,
+        eq: (c: string, v: unknown) => filtrar((x) => x[c] === v),
+        neq: (c: string, v: unknown) => filtrar((x) => x[c] !== v),
+        gt: (c: string, v: string) => filtrar((x) => String(x[c]) > v),
+        in: (c: string, v: unknown[]) => filtrar((x) => v.includes(x[c])),
+        not: (c: string) => filtrar((x) => x[c] !== null),
+        range: (a: number, b: number) => {
+          filas = filas.slice(a, b + 1);
+          return consulta;
+        },
+        then: (ok: (r: unknown) => unknown) =>
+          Promise.resolve(
+            tabla === falla ? { data: null, error: { message: "se cayó" } } : { data: filas.slice(0, 1000), error: null },
+          ).then(ok),
+      };
+      return consulta;
+    },
+  };
+}
+
+const HOY = "2026-12-23";
+const AJENO = "33333333-3333-4333-8333-333333333333";
+
+const cajaDeclarada = {
+  id: "c1",
+  nombre: "Caja",
+  tipo: "efectivo",
+  moneda: "PYG",
+  saldo_declarado: 1_000_000,
+  saldo_declarado_el: "2026-12-01",
+  activa: true,
+  empresa_id: EMPRESA,
+};
+
+const venta = (p: Fila = {}): Fila => ({
+  empresa_id: EMPRESA,
+  fecha: "2026-12-10",
+  moneda: "PYG",
+  total: 1_000,
+  condicion: "contado",
+  estado: "cobrada",
+  movimiento_id: "m",
+  cobros: [],
+  ...p,
+});
+
+const gasto = (p: Fila = {}): Fila => ({
+  usuario_id: USUARIO,
+  ambito: "negocio",
+  origen: "manual",
+  tipo: "gasto",
+  fecha: "2026-12-10",
+  moneda: "PYG",
+  monto: 100_000,
+  ...p,
+});
+
+const miembros = [
+  { empresa_id: EMPRESA, usuario_id: USUARIO },
+  { empresa_id: EMPRESA, usuario_id: AJENO },
+];
+
+test("suma todas las ventas al contado aunque pasen de mil", async () => {
+  const base = baseFalsa(
+    { eos_empresa_cajas_v120: [cajaDeclarada], eos_erp_ventas: Array.from({ length: 2_300 }, () => venta()) },
+    {},
+  );
+  const [s] = await leerSaldosDeCaja(base as never, EMPRESA, HOY);
+  assert.equal(s.saldo, 3_300_000);
+});
+
+test("no suma lo de otra empresa, ni lo personal, ni dos veces lo del ERP", async () => {
+  const base = baseFalsa(
+    {
+      eos_empresa_cajas_v120: [cajaDeclarada],
+      eos_empresa_miembros: miembros,
+      eos_erp_ventas: [venta(), venta({ empresa_id: "otra", total: 9_000_000 })],
+      eos_movimientos_financieros: [
+        gasto(),
+        gasto({ ambito: "personal" }),
+        gasto({ origen: "erp", tipo: "ingreso", monto: 1_000 }),
+        // Está invitado a este negocio, pero su empresa principal es otra.
+        gasto({ usuario_id: AJENO, monto: 7_000_000 }),
+      ],
+    },
+    { [USUARIO]: EMPRESA, [AJENO]: "otra" },
+  );
+  const [s] = await leerSaldosDeCaja(base as never, EMPRESA, HOY);
+  assert.equal(s.saldo, 1_000_000 + 1_000 - 100_000);
+});
+
+test("si una lectura falla no devuelve un saldo a medias", async () => {
+  const base = baseFalsa({ eos_empresa_cajas_v120: [cajaDeclarada] }, {}, "eos_erp_compras");
+  await assert.rejects(leerSaldosDeCaja(base as never, EMPRESA, HOY));
+  assert.deepEqual(await saldosDeCaja(base as never, EMPRESA, HOY), []);
 });
