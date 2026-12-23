@@ -1,40 +1,32 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import {
   AlertTriangle,
-  BadgeDollarSign,
-  Handshake,
   MoreHorizontal,
-  Package,
   Pencil,
   Plus,
   Search,
-  ShoppingCart,
 } from "lucide-react";
 import { formatearMonto } from "@/lib/finanzas/formato";
 import { useEscape } from "./useEscape";
 import { calcularVenta, tasaValida, type LineaVenta, type TasaIva } from "@/lib/erp/impuestos";
 import { avisoMonedasMezcladas, monedaDelDocumento } from "@/lib/erp/moneda-documento";
-import { pendientes, vigentes } from "@/lib/erp/pendientes";
 import { calcularMargen, textoMargen } from "@/lib/erp/margen";
-import { proyectarAgotamiento } from "@/lib/erp/agotamiento";
 import Compras from "./negocio/Compras";
 import Cartera from "./negocio/Cartera";
-import { SubNav, seccionDe, type Seccion } from "./SeccionNav";
-import { useEtiquetaEspacio } from "./EspacioContext";
 import { diaMes, hoyIso } from "./negocio/fecha";
 import Pronostico from "./negocio/Pronostico";
 import Inventario from "./negocio/Inventario";
 import ResultadoView from "./negocio/Resultado";
 import Rentabilidad from "./negocio/Rentabilidad";
-import Emisor from "./negocio/Emisor";
 import Confirmar from "./negocio/Confirmar";
 import Anular from "./negocio/Anular";
 import FilaProducto from "./negocio/FilaProducto";
 import CorregirCosto from "./negocio/CorregirCosto";
 import ImportarProductos from "./negocio/ImportarProductos";
 import type { Contacto, Producto } from "./negocio/tipos";
+import { useNegocio, type Venta, type VentaItem } from "./negocio/useNegocio";
 import SoloEnWeb from "@/components/app-nativa/SoloEnWeb";
 
 /**
@@ -50,7 +42,7 @@ import SoloEnWeb from "@/components/app-nativa/SoloEnWeb";
  * motor de indicadores ya trataban por separado (`eos_erp_*` vs `eos_crm_*`,
  * familias de KPI separadas, y hasta el módulo que se factura es distinto)
  * en una sola pantalla y un solo título confuso. El CRM ahora es su propia
- * sección (`CRMView.tsx`, accesible con `onOpenCRM`); acá quedan solo las
+ * sección (`CRMView.tsx`); acá quedan solo las
  * operaciones del negocio: vender, comprar, cobrar, pagar, el catálogo y el
  * stock.
  *
@@ -67,34 +59,6 @@ import SoloEnWeb from "@/components/app-nativa/SoloEnWeb";
  * manda si alguna vez no coinciden.
  */
 
-
-type VentaItem = {
-  id: string;
-  producto_id: string | null;
-  descripcion: string;
-  cantidad: number;
-  precio_unitario: number;
-  iva: number;
-  total: number;
-  orden: number;
-  /** El costo congelado al venderse. Null cuando no se sabía. */
-  costo_unitario: number | null;
-};
-
-type Venta = {
-  id: string;
-  fecha: string;
-  moneda: string;
-  total: number;
-  iva_total: number;
-  condicion: string;
-  estado: string;
-  movimiento_id: string | null;
-  /** Solo tiene sentido a crédito (v168). Null: sin plazo pactado. */
-  vence_el: string | null;
-  contacto: { id: string; nombre: string } | null;
-  items: VentaItem[];
-};
 
 /**
  * Qué se vendió, para el renglón de la lista.
@@ -134,656 +98,84 @@ export type Pestania =
   | "resultado"
   | "rentabilidad"
   | "productos"
-  | "inventario"
-  | "emisor";
-
-export type SeccionNegocio = "vender" | "comprar" | "catalogo" | "numeros" | "ajustes";
-
-/** "resumen" no es una sección con pestañas: es la portada del negocio. */
-export type VistaNegocio = "resumen" | SeccionNegocio;
-
-const ENCABEZADOS: Record<VistaNegocio, { titulo: string; sub: string }> = {
-  resumen: {
-    titulo: "Resumen",
-    sub: "Cómo viene el negocio. Acá cuentan solo sus números: tu plata personal está en su propio espacio.",
-  },
-  vender: { titulo: "Ventas y cobros", sub: "Lo que vendiste y lo que te falta cobrar." },
-  comprar: {
-    titulo: "Compras y gastos",
-    sub: "Facturas de proveedores y gastos sueltos. Lo que se repite cada mes está en Fijos y recurrentes.",
-  },
-  catalogo: { titulo: "Catálogo", sub: "Lo que vende el negocio: precios, costos, margen y stock." },
-  numeros: { titulo: "Números y reportes", sub: "Qué quedó, qué viene y cuánto deja cada cosa." },
-  ajustes: { titulo: "Facturación", sub: "Los datos que van impresos en cada comprobante." },
-};
-
-/*
- * Cuatro pestañas con verbos y la facturación aparte, en el engranaje.
- *
- * El orden es el del día de trabajo, no el del organigrama: primero lo que
- * entra, después lo que sale, después el catálogo, y al final lo que se mira
- * de vez en cuando.
- *
- * Hasta esta reorganización eran nueve pestañas en cuatro bloques ("Operar",
- * "Catálogo", "Analizar", "Configurar") que ocupaban media pantalla antes de
- * la primera venta. Ninguna pantalla cambió: cada `clave` sigue renderizando
- * el mismo panel. Lo único que se movió es Cartera, que se partió en las dos
- * mitades que ya tenía por dentro —"Me deben" y "Debo"— para que cada una
- * quede donde se la busca: lo que te deben al lado de lo que vendiste, lo que
- * debés al lado de lo que compraste.
- *
- * Las tres primeras viven en este archivo porque comparten el estado de la
- * carga; las demás son pantallas propias en `./negocio`, que es lo que
- * mantiene este archivo legible.
- */
-const SECCIONES: Seccion<SeccionNegocio, Pestania>[] = [
-  {
-    clave: "vender",
-    etiqueta: "Vender",
-    subs: [
-      { clave: "ventas", etiqueta: "Ventas", detalle: "Lo que vendiste y cobraste" },
-      { clave: "cobrar", etiqueta: "Por cobrar", detalle: "Lo que te deben, del atraso más viejo al más nuevo" },
-    ],
-  },
-  {
-    clave: "comprar",
-    etiqueta: "Comprar",
-    subs: [
-      { clave: "compras", etiqueta: "Compras", detalle: "Facturas de proveedores y gastos" },
-      { clave: "pagar", etiqueta: "Por pagar", detalle: "Lo que les debés a tus proveedores" },
-    ],
-  },
-  {
-    clave: "catalogo",
-    etiqueta: "Catálogo",
-    subs: [
-      { clave: "productos", etiqueta: "Productos", detalle: "Precios, costos, margen y stock" },
-      { clave: "inventario", etiqueta: "Inventario", detalle: "Valor, rotación y stock quieto" },
-    ],
-  },
-  {
-    clave: "numeros",
-    etiqueta: "Números",
-    subs: [
-      { clave: "resultado", etiqueta: "Resultado", detalle: "Qué quedó y con qué contás" },
-      { clave: "pronostico", etiqueta: "Pronóstico", detalle: "La caja de los próximos 90 días" },
-      { clave: "rentabilidad", etiqueta: "Rentabilidad", detalle: "Márgenes y crecimiento" },
-      { clave: "indicadores", etiqueta: "Indicadores", detalle: "Hallazgos, indicadores y el puntaje del negocio" },
-    ],
-  },
-  {
-    clave: "ajustes",
-    etiqueta: "Facturación",
-    ajuste: true,
-    subs: [{ clave: "emisor", etiqueta: "Datos del emisor", detalle: "Lo que va impreso en cada comprobante" }],
-  },
-];
-
-
-/** Un renglón de "EOS te avisa": qué pasa y a qué pantalla lleva. */
-type Aviso = { clave: string; tono: "mal" | "atencion"; texto: ReactNode; accion: string; ir: Pestania };
-
-/** Un pago a proveedor vencido, como lo devuelve Cartera. */
-type PagoVencido = { id: string; saldo: number; moneda: string; vence_el: string | null; contacto_nombre: string | null };
+  | "inventario";
 
 type NegocioViewProps = {
-  /** Abre el chat completo — ver la misma nota en GastosView. */
-  onOpenChat?: () => void;
-  /** Lleva a la sección de CRM — ver el comentario de cabecera del archivo. */
-  onOpenCRM?: () => void;
-  /**
-   * Manda una frase al chat, que es quien sabe registrar ventas, compras y
-   * cobros hablando. Esta pantalla no tiene un intérprete propio como el de
-   * Personal (`/api/finanzas/rapido`): duplicar el del chat sería tener dos
-   * formas de entender "vendí 3 cajas a Juan" que tarde o temprano difieren.
-   */
-  onDecirleAEOS?: (texto: string) => void;
-  /** Qué abrió el menú del espacio (05/10/2026). */
-  vista?: VistaNegocio;
-  /** La pestaña que abrir primero, cuando se llega desde otra sección. */
-  subInicial?: Pestania;
-  /** Ir a una pestaña de OTRA sección: lo resuelve el menú. */
-  onNavegar?: (seccion: SeccionNegocio, sub: Pestania) => void;
-  /** Lo que antes era Dashboard, ahora una pestaña de Números. Lo arma la página. */
+  /** Qué parte mostrar. La elige la sección, que también dibuja el título y las pestañas. */
+  parte: Pestania;
+  /** Hallazgos, indicadores y el puntaje. Los arma la página. */
   indicadores?: ReactNode;
-  /** Si el negocio apagó el catálogo, la tarjeta de productos del resumen no se muestra. */
-  sinCatalogo?: boolean;
 };
 
-export default function NegocioView({
-  onOpenChat,
-  onOpenCRM,
-  onDecirleAEOS,
-  vista = "resumen",
-  subInicial,
-  onNavegar,
-  indicadores,
-  sinCatalogo = false,
-}: NegocioViewProps) {
-  const etiquetaEspacio = useEtiquetaEspacio();
-  const confSeccion = vista === "resumen" ? null : SECCIONES.find((x) => x.clave === vista) ?? null;
-  const [pestania, setPestania] = useState<Pestania>(
-    confSeccion
-      ? subInicial && seccionDe(SECCIONES, subInicial) === vista
-        ? subInicial
-        : confSeccion.subs[0].clave
-      : "ventas",
-  );
-  /** La última subpestaña abierta de cada sección, para volver a donde estaba. */
-  const [contactos, setContactos] = useState<Contacto[]>([]);
-  const [productos, setProductos] = useState<Producto[]>([]);
-  const [ventas, setVentas] = useState<Venta[]>([]);
-  const [pagosVencidos, setPagosVencidos] = useState<PagoVencido[]>([]);
-  const [sinModulo, setSinModulo] = useState(false);
-  const [error, setError] = useState("");
-  const [cargando, setCargando] = useState(true);
-  const [frase, setFrase] = useState("");
-
-  function irA(destino: Pestania) {
-    const suya = seccionDe(SECCIONES, destino);
-    if (suya !== vista && onNavegar) {
-      onNavegar(suya, destino);
-      return;
-    }
-    setPestania(destino);
-  }
-
-  function decirle() {
-    const texto = frase.trim();
-    if (!texto || !onDecirleAEOS) return;
-    onDecirleAEOS(texto);
-    setFrase("");
-  }
-
-  const resumen = useMemo(() => {
-    const porCobrar = pendientes(ventas);
-    const bajoMinimo = productos.filter((producto) => producto.bajo_minimo);
-    const hoy = hoyIso();
-    const vencidas = porCobrar
-      .filter((v) => v.vence_el && v.vence_el < hoy)
-      .sort((a, b) => String(a.vence_el).localeCompare(String(b.vence_el)));
-    const sobrepedidos = productos.filter((p) => p.controla_stock && p.stock_actual < 0);
-
-    /*
-     * El margen del catálogo: el promedio de los productos que tienen costo.
-     * Los que no lo tienen no entran —no se inventa su margen— y si ninguno
-     * lo tiene, la tarjeta lo dice en vez de mostrar un cero.
-     */
-    const margenes = productos
-      .map((p) => calcularMargen({ costo: p.costo, precio_venta: p.precio_venta, iva: tasaValida(p.iva) }))
-      .filter((m): m is Extract<typeof m, { conocido: true }> => m.conocido);
-    const margenCatalogo =
-      margenes.length === 0 ? null : margenes.reduce((suma, m) => suma + m.margen, 0) / margenes.length;
-
-    return {
-      ventas: vigentes(ventas).length,
-      porCobrar: porCobrar.length,
-      productos: productos.length,
-      bajoMinimo,
-      contactos: contactos.length,
-      vencidas,
-      sobrepedidos,
-      margenCatalogo,
-      /** Productos que piden atención, sin contar dos veces al que está en las dos listas. */
-      catalogoAtencion: productos.filter((p) => p.bajo_minimo || (p.controla_stock && p.stock_actual < 0)).length,
-    };
-  }, [contactos, productos, ventas]);
-
-  /*
-   * El pulso en plata (01/12/2026): lo primero que ve un comerciante al abrir.
-   *
-   * El Resumen abría con conteos ("Ventas: 3"), que no dicen si el día fue
-   * bueno. Esto dice cuánto vendió hoy y este mes, y cuánto le deben. Solo
-   * suma guaraníes: sumar monedas distintas daría una cifra falsa, y una cifra
-   * falsa en la primera pantalla es peor que no tener cifra.
-   */
-  const pulso = useMemo(() => {
-    const hoy = hoyIso();
-    const mes = hoy.slice(0, 7);
-    const enPyg = vigentes(ventas).filter((v) => (v.moneda || "PYG").toUpperCase() === "PYG");
-    const suma = (lista: typeof enPyg) => lista.reduce((a, v) => a + (Number(v.total) || 0), 0);
-    const deHoy = enPyg.filter((v) => v.fecha.slice(0, 10) === hoy);
-    return {
-      hoy: suma(deHoy),
-      ventasHoy: deHoy.length,
-      mes: suma(enPyg.filter((v) => v.fecha.slice(0, 7) === mes)),
-      teDeben: suma(pendientes(enPyg)),
-      sinVentas: vigentes(ventas).length === 0,
-    };
-  }, [ventas]);
-
-  /*
-   * Cuántos días alcanza el stock al ritmo de venta del último mes.
-   *
-   * Es la misma cuenta que usa el aviso de stock del servidor
-   * (`lib/erp/agotamiento`), hecha con las ventas que esta pantalla ya trajo.
-   * Solo devuelve los que se acaban pronto: del resto no se dice un número.
-   */
-  const diasRestantes = useMemo(() => {
-    const proyeccion = proyectarAgotamiento({
-      hoy: hoyIso(),
-      productos: productos.map((p) => ({
-        id: p.id,
-        nombre: p.nombre,
-        stock_actual: p.stock_actual,
-        stock_minimo: p.stock_minimo,
-        controla_stock: p.controla_stock,
-        activo: true,
-      })),
-      salidas: vigentes(ventas).flatMap((v) =>
-        (v.items ?? [])
-          .filter((i) => i.producto_id)
-          .map((i) => ({ producto_id: i.producto_id as string, fecha: v.fecha, cantidad: Number(i.cantidad) })),
-      ),
-    });
-    return new Map(proyeccion.map((p) => [p.id, p.dias_restantes]));
-  }, [productos, ventas]);
-
-  /*
-   * "EOS te avisa": lo que pide atención, con nombre, monto y fecha, y el
-   * botón que lleva a resolverlo.
-   *
-   * Todo sale de datos que esta pantalla ya tenía —las ventas, el catálogo— más
-   * los vencidos de Cartera. Nada se calcula distinto de como lo calcula la
-   * pantalla a la que lleva el botón. Cuando no hay nada, el bloque no
-   * aparece: un "todo en orden" fijo termina siendo ruido que nadie lee.
-   */
-  const avisos = useMemo<Aviso[]>(() => {
-    const lista: Aviso[] = [];
-    const { vencidas } = resumen;
-
-    if (vencidas.length > 0) {
-      const v = vencidas[0];
-      const nombre = v.contacto?.nombre ?? "Un consumidor final";
-      lista.push({
-        clave: "cobrar",
-        tono: "mal",
-        texto:
-          vencidas.length === 1 ? (
-            <>
-              <strong>{nombre}</strong> te debe {formatearMonto(v.total, v.moneda)} desde el {diaMes(v.vence_el as string)}
-            </>
-          ) : (
-            <>
-              <strong>{nombre}</strong> y {vencidas.length - 1} más tienen ventas vencidas sin cobrar
-            </>
-          ),
-        accion: "Cobrar",
-        ir: "cobrar",
-      });
-    }
-
-    if (pagosVencidos.length > 0) {
-      const p = pagosVencidos[0];
-      const proveedor = p.contacto_nombre ?? "un proveedor";
-      lista.push({
-        clave: "pagar",
-        tono: "mal",
-        texto:
-          pagosVencidos.length === 1 ? (
-            <>
-              Pago a <strong>{proveedor}</strong> de {formatearMonto(p.saldo, p.moneda)}
-              {p.vence_el ? ` venció el ${diaMes(p.vence_el)}` : " vencido"}
-            </>
-          ) : (
-            <>
-              {pagosVencidos.length} pagos a proveedores vencidos, el más viejo a <strong>{proveedor}</strong>
-            </>
-          ),
-        accion: "Ver",
-        ir: "pagar",
-      });
-    }
-
-    const seAcaba = productos
-      .filter((p) => diasRestantes.has(p.id))
-      .sort((a, b) => (diasRestantes.get(a.id) ?? 0) - (diasRestantes.get(b.id) ?? 0))[0];
-    if (seAcaba) {
-      const dias = diasRestantes.get(seAcaba.id) ?? 0;
-      lista.push({
-        clave: "agota",
-        tono: "atencion",
-        texto: (
-          <>
-            <strong>{seAcaba.nombre}</strong> se acaba en {dias} {dias === 1 ? "día" : "días"} al ritmo de ventas del
-            último mes
-          </>
-        ),
-        accion: "Ver",
-        ir: "productos",
-      });
-    }
-
-    if (resumen.sobrepedidos.length > 0) {
-      const p = resumen.sobrepedidos[0];
-      lista.push({
-        clave: "sobrepedidos",
-        tono: "atencion",
-        texto: (
-          <>
-            Vendiste {Math.abs(p.stock_actual)} <strong>{p.nombre}</strong> más de lo que tenías en stock
-            {resumen.sobrepedidos.length > 1 ? ` (y ${resumen.sobrepedidos.length - 1} productos más)` : ""}
-          </>
-        ),
-        accion: "Ver",
-        ir: "productos",
-      });
-    }
-
-    const bajos = resumen.bajoMinimo.filter((p) => !(p.controla_stock && p.stock_actual < 0));
-    if (bajos.length > 0) {
-      lista.push({
-        clave: "stock",
-        tono: "atencion",
-        texto: (
-          <>
-            <strong>{bajos[0].nombre}</strong> quedó por debajo de su stock mínimo
-            {bajos.length > 1 ? ` (y ${bajos.length - 1} más)` : ""}
-          </>
-        ),
-        accion: "Ver",
-        ir: "productos",
-      });
-    }
-
-    return lista.slice(0, 3);
-  }, [resumen, pagosVencidos, productos, diasRestantes]);
-
-
-  /*
-   * No prende el cartel de "cargando" al empezar.
-   *
-   * El estado ya nace en true para la primera carga; en las siguientes —cuando
-   * se agrega un producto o se cobra una venta— la lista se actualiza sin
-   * parpadear en blanco. Y de paso evita un setState síncrono dentro del
-   * efecto, que dispara un render en cascada.
-   */
-  /*
-   * Cadena de promesas y no `async`, igual que el resto de los paneles.
-   *
-   * La regla de React que prohíbe llamar setState de forma síncrona dentro de
-   * un efecto mira la función que se invoca, no si adentro hay awaits. Con la
-   * cadena, los setState quedan dentro de callbacks y el efecto solo dispara
-   * la carga — que es exactamente lo que hace, y lo que la regla quiere.
-   */
-  const cargar = useCallback(() => {
-    // Los pagos vencidos a proveedores solo alimentan el aviso de arriba. Van
-    // por su lado y en silencio: si fallan, falta un aviso, no la pantalla.
-    fetch("/api/erp/cartera?tipo=pagar", { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d: { vencidos?: PagoVencido[] } | null) => setPagosVencidos(d?.vencidos ?? []))
-      .catch(() => setPagosVencidos([]));
-
-    return Promise.all([
-      fetch("/api/erp/contactos", { cache: "no-store" }),
-      fetch("/api/erp/productos", { cache: "no-store" }),
-      fetch("/api/erp/ventas", { cache: "no-store" }),
-    ])
-      .then(async (respuestas) => {
-        if (respuestas.some((r) => r.status === 401)) {
-          throw new Error("SESSION_EXPIRED");
-        }
-
-        // 403 es "no contrataste el módulo", y eso no es un error: es una
-        // invitación. Mostrar "algo salió mal" ahí sería mentirle al usuario
-        // sobre por qué no ve nada.
-        //
-        // Esta pantalla ya es ERP puro (ver el comentario de cabecera): sin
-        // productos o sin ventas es directamente "sin ERP", sin un estado
-        // intermedio para cuando solo tiene CRM — ese caso ahora vive en
-        // `CRMView.tsx`, que tiene su propia puerta.
-        const sinErp = respuestas[1].status === 403 || respuestas[2].status === 403;
-        if (sinErp) {
-          setSinModulo(true);
-          return;
-        }
-
-        if (respuestas.some((r) => !r.ok)) {
-          throw new Error("BUSINESS_UNAVAILABLE");
-        }
-
-        const [contactosData, productosData, ventasData] = await Promise.all(
-          respuestas.map((r) => r.json().catch(() => null)),
-        );
-
-        setSinModulo(false);
-        setError("");
-        setContactos(contactosData?.contactos ?? []);
-        setProductos(productosData?.productos ?? []);
-        setVentas(ventasData?.ventas ?? []);
-      })
-      .catch((err) => {
-        console.error("No se pudo cargar el negocio:", err);
-        setError(
-          err instanceof Error && err.message === "SESSION_EXPIRED"
-            ? "Tu sesión venció. Volvé a iniciar sesión para cargar los datos reales de tu negocio."
-            : "No pudimos cargar los datos de tu negocio. No los mostramos como vacíos porque podrían existir: reintentá la carga.",
-        );
-      })
-      .finally(() => setCargando(false));
-  }, []);
-
-  useEffect(() => {
-    void cargar();
-  }, [cargar]);
+export default function NegocioView({ parte, indicadores }: NegocioViewProps) {
+  const { contactos, productos, ventas, sinModulo, error, cargando, diasRestantes, cargar, reintentar } = useNegocio();
 
   if (sinModulo) {
     return (
-      <div className="view" id="view-negocio">
-        <div className="page page-in">
-          <div className="page-header">
-            <div className="page-eyebrow">{etiquetaEspacio}</div>
-            <div className="page-title">{ENCABEZADOS[vista].titulo}</div>
-            <div className="page-sub">
-              Ventas, compras, inventario y facturación conectados a tu panel financiero.
-            </div>
-          </div>
-
-          <div className="card">
-            <div className="card-title">Todavía no lo tenés activo</div>
-            <p className="prose">
-              El módulo de gestión se contrata aparte. Con él, cada venta que cargues aparece
-              sola en tu disponible real: no hay que anotar la plata dos veces.
-            </p>
-            <SoloEnWeb>
-              <a className="reco-btn" href="/planes" style={{ display: "inline-flex", marginTop: 12 }}>
-                Ver cómo sumarlo
-              </a>
-            </SoloEnWeb>
-          </div>
-
-          {/*
-            Los indicadores y el puntaje (lo que era Dashboard) no dependen del
-            módulo de gestión: los tenía cualquiera y los sigue teniendo, en el
-            Resumen y en Números.
-          */}
-          {(vista === "resumen" || vista === "numeros") && indicadores}
-        </div>
-      </div>
+      <>
+        <SinGestion />
+        {/* Los indicadores y el puntaje no dependen del módulo de gestión. */}
+        {parte === "indicadores" && indicadores}
+      </>
     );
   }
 
+  if (error) return <NegocioSinLeer error={error} onReintentar={reintentar} />;
+  if (cargando) return <p className="empty-note">Cargando tu negocio…</p>;
+
+  const alCambiar = () => void cargar();
+
+  switch (parte) {
+    case "indicadores":
+      return indicadores ?? <p className="empty-note">No hay indicadores para mostrar.</p>;
+    case "ventas":
+      return <Ventas ventas={ventas} contactos={contactos} productos={productos} onCambio={alCambiar} />;
+    case "compras":
+      return <Compras contactos={contactos} productos={productos} onCambio={alCambiar} />;
+    case "cobrar":
+    case "pagar":
+      return <Cartera key={parte} tipo={parte} onCambio={alCambiar} />;
+    case "pronostico":
+      return <Pronostico />;
+    case "inventario":
+      return <Inventario />;
+    case "resultado":
+      return <ResultadoView />;
+    case "rentabilidad":
+      return <Rentabilidad productos={productos} />;
+    case "productos":
+      return <Productos productos={productos} diasRestantes={diasRestantes} onCambio={alCambiar} />;
+  }
+}
+
+/** El módulo de gestión no está contratado: no es un error, es una invitación. */
+export function SinGestion() {
   return (
-    <div className="view" id="view-negocio">
-      <div className="page page-in">
-        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
-          <div className="page-header">
-            <div className="page-eyebrow">{etiquetaEspacio}</div>
-            <div className="page-title">{ENCABEZADOS[vista].titulo}</div>
-            <div className="page-sub">{ENCABEZADOS[vista].sub}</div>
-          </div>
-          {onOpenChat && (
-            <button type="button" className="ghost-btn" onClick={onOpenChat} style={{ flexShrink: 0 }}>
-              Preguntale a EOS
-            </button>
-          )}
-        </div>
+    <div className="card">
+      <div className="card-title">Todavía no lo tenés activo</div>
+      <p className="prose">
+        El módulo de gestión se contrata aparte. Con él, cada venta que cargues aparece sola en tus números: no hay que
+        anotar la plata dos veces.
+      </p>
+      <SoloEnWeb>
+        <a className="reco-btn" href="/planes" style={{ display: "inline-flex", marginTop: 12 }}>
+          Ver cómo sumarlo
+        </a>
+      </SoloEnWeb>
+    </div>
+  );
+}
 
-        {vista === "resumen" && !cargando && !error && (
-          <div className="neg-resumen is-negocio" aria-label="Tu negocio en plata">
-            {pulso.sinVentas ? (
-              <button type="button" className="neg-resumen-card is-primary" onClick={() => irA("ventas")}>
-                <BadgeDollarSign size={17} />
-                <span>Tu primera venta</span>
-                <strong>Anotala en 10 segundos</strong>
-                <small>Escribile a EOS «vendí 2 a 50 mil» y acá aparece lo que vendés, lo que cobrás y lo que te deben.</small>
-              </button>
-            ) : (
-              <>
-                <button type="button" className="neg-resumen-card is-primary" onClick={() => irA("ventas")}>
-                  <BadgeDollarSign size={17} />
-                  <span>Vendiste hoy</span>
-                  <strong>{formatearMonto(pulso.hoy, "PYG")}</strong>
-                  <small>
-                    {pulso.ventasHoy === 0
-                      ? "Todavía no anotaste ventas hoy"
-                      : `${pulso.ventasHoy} ${pulso.ventasHoy === 1 ? "venta" : "ventas"}`}
-                  </small>
-                </button>
-                <button type="button" className="neg-resumen-card" onClick={() => irA("ventas")}>
-                  <ShoppingCart size={17} />
-                  <span>Este mes</span>
-                  <strong>{formatearMonto(pulso.mes, "PYG")}</strong>
-                  <small>Ventas del mes en curso</small>
-                </button>
-                <button type="button" className="neg-resumen-card" onClick={() => irA("ventas")}>
-                  <Handshake size={17} />
-                  <span>Te deben</span>
-                  <strong>{formatearMonto(pulso.teDeben, "PYG")}</strong>
-                  <small className={resumen.vencidas.length ? "is-alert" : ""}>
-                    {resumen.vencidas.length
-                      ? `${resumen.vencidas.length} ya venció`
-                      : pulso.teDeben > 0
-                        ? "Nada vencido"
-                        : "Cobros al día"}
-                  </small>
-                </button>
-              </>
-            )}
-          </div>
-        )}
-
-        {vista === "resumen" && !cargando && !error && (
-          <div className="neg-resumen is-negocio" aria-label="Resumen operativo del negocio">
-            <button type="button" className="neg-resumen-card" onClick={() => irA("ventas")}>
-              <ShoppingCart size={17} />
-              <span>Ventas</span>
-              <strong>{resumen.ventas}</strong>
-              <small>{resumen.porCobrar ? `${resumen.porCobrar} por cobrar` : "Cobros al día"}</small>
-            </button>
-            {!sinCatalogo && (
-            <button type="button" className="neg-resumen-card" onClick={() => irA("productos")}>
-              <Package size={17} />
-              <span>Productos</span>
-              <strong>{resumen.productos}</strong>
-              <small className={resumen.bajoMinimo.length ? "is-alert" : ""}>
-                {resumen.bajoMinimo.length ? `${resumen.bajoMinimo.length} con stock bajo` : "Stock controlado"}
-              </small>
-            </button>
-            )}
-            {onOpenCRM && (
-              <button type="button" className="neg-resumen-card is-primary" onClick={onOpenCRM}>
-                <Handshake size={17} />
-                <span>CRM</span>
-                <strong>{resumen.contactos} contactos</strong>
-                <small>Oportunidades y seguimiento</small>
-              </button>
-            )}
-            <button type="button" className="neg-resumen-card" onClick={() => irA("rentabilidad")}>
-              <BadgeDollarSign size={17} />
-              <span>Rentabilidad</span>
-              <strong>{resumen.margenCatalogo === null ? "Ver márgenes" : `${Math.round(resumen.margenCatalogo)}%`}</strong>
-              <small>{resumen.margenCatalogo === null ? "Cargá los costos para verlo" : "Margen del catálogo"}</small>
-            </button>
-          </div>
-        )}
-
-        {vista === "resumen" && !cargando && !error && avisos.length > 0 && (
-          <div className="sec-avisos" role="region" aria-label="EOS te avisa">
-            <div className="sec-avisos-titulo">EOS te avisa</div>
-            {avisos.map((a) => (
-              <div className="sec-aviso" key={a.clave}>
-                <span className={`sec-aviso-punto is-${a.tono}`} aria-hidden="true" />
-                <span className="sec-aviso-texto">{a.texto}</span>
-                <button type="button" className="chip" onClick={() => irA(a.ir)}>
-                  {a.accion}
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
-
-        {(vista === "resumen" || vista === "vender" || vista === "comprar") && onDecirleAEOS && !error && (
-          <div className="sec-decile">
-            <span className="sec-decile-ico" aria-hidden="true">EOS</span>
-            <input
-              className="sec-decile-input"
-              aria-label="Contale a EOS lo que pasó en el negocio"
-              placeholder="Decile a EOS: «vendí 3 cajas de agua a Juan, me paga el 30»"
-              value={frase}
-              maxLength={500}
-              onChange={(e) => setFrase(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") decirle();
-              }}
-            />
-            <button type="button" className="btn-pri" disabled={!frase.trim()} onClick={decirle}>
-              Anotar
-            </button>
-          </div>
-        )}
-
-        {confSeccion && (
-          <SubNav subs={confSeccion.subs} sub={pestania} onSub={irA} ariaLabel={`Partes de ${ENCABEZADOS[vista].titulo}`} />
-        )}
-
-        {error && (
-          <div className="neg-load-error" role="alert">
-            <AlertTriangle size={18} />
-            <div>
-              <strong>No mostramos ceros si no pudimos verificar los datos</strong>
-              <p>{error}</p>
-              <button type="button" className="chip" onClick={() => { setError(""); setCargando(true); void cargar(); }}>
-                Reintentar
-              </button>
-            </div>
-          </div>
-        )}
-
-        {cargando ? (
-          <p className="empty-note">Cargando tu negocio…</p>
-        ) : error ? null : vista === "resumen" ? (
-          <ResultadoView />
-        ) : pestania === "indicadores" ? (
-          indicadores ?? <p className="empty-note">No hay indicadores para mostrar.</p>
-        ) : pestania === "ventas" ? (
-          <Ventas
-            ventas={ventas}
-            contactos={contactos}
-            productos={productos}
-            onCambio={() => void cargar()}
-          />
-        ) : pestania === "compras" ? (
-          <Compras
-            contactos={contactos}
-            productos={productos}
-            onCambio={() => void cargar()}
-          />
-        ) : pestania === "cobrar" || pestania === "pagar" ? (
-          <Cartera key={pestania} tipo={pestania} onCambio={() => void cargar()} />
-        ) : pestania === "pronostico" ? (
-          <Pronostico />
-        ) : pestania === "inventario" ? (
-          <Inventario />
-        ) : pestania === "resultado" ? (
-          <ResultadoView />
-        ) : pestania === "rentabilidad" ? (
-          <Rentabilidad productos={productos} />
-        ) : pestania === "productos" ? (
-          <Productos productos={productos} diasRestantes={diasRestantes} onCambio={() => void cargar()} />
-        ) : (
-          <Emisor />
-        )}
+export function NegocioSinLeer({ error, onReintentar }: { error: string; onReintentar: () => void }) {
+  return (
+    <div className="neg-load-error" role="alert">
+      <AlertTriangle size={18} />
+      <div>
+        <strong>No mostramos ceros si no pudimos verificar los datos</strong>
+        <p>{error}</p>
+        <button type="button" className="chip" onClick={onReintentar}>
+          Reintentar
+        </button>
       </div>
     </div>
   );

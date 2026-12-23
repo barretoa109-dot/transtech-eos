@@ -33,11 +33,11 @@ export default function EliminarCuentaPage() {
       <Seccion titulo="Desde la aplicación o la web">
         <Lista>
           <li style={li}>
-            Iniciá sesión y entrá a tu{" "}
-            <a href="/eos/chat?vista=perfil" style={enlace}>
-              Perfil
+            Iniciá sesión y entrá a{" "}
+            <a href="/eos/chat?vista=ajustes" style={enlace}>
+              Cuenta y ajustes
             </a>{" "}
-            (tu nombre, al pie de la barra lateral).
+            (en Más, o tocando tus iniciales arriba a la derecha).
           </li>
           <li style={li}>
             Si querés quedarte con tu información, primero tocá <strong>Descargar mis datos</strong>.

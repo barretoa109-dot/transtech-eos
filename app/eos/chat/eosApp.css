@@ -1,3 +1,5 @@
+@import "../../eos-design/app-tokens.css";
+
 /* Full port of the app.html mockup's stylesheet, namespaced under .eos-app
    so it only applies within the logged-in EOS shell. This lives as a plain
    (non-styled-jsx) stylesheet because the shell is composed from many child
@@ -5,233 +7,24 @@
    only reaches elements authored in the same component's own JSX tree. */
 
 .eos-app {
-  --blue: #1656bd;
-  --blue-dark: #113f8c;
-  --blue-light: #e9f0fb;
-  --ink: #07132a;
-  /*
-   * Un punto más oscuro que el `#6b7280` original.
-   *
-   * Medido con el banco de contraste al armar el modo oscuro: el gris viejo
-   * pasaba sobre blanco (4,83) pero NO sobre las tarjetas con tinte —las
-   * métricas del negocio, los estados vacíos—, donde daba 4,15 y 4,42 contra
-   * los 4,5 que pide WCAG AA. Y ahí es donde vive casi todo el texto gris del
-   * producto: las etiquetas de las cifras y las notas al pie de cada número.
-   *
-   * `#616978` da 4,74 en el peor de esos fondos y 5,53 sobre blanco, sin
-   * perder la diferencia con `--ink`, que es para lo que el gris está.
-   */
-  --muted: #616978;
-  --line: #e5e7eb;
-  --line-soft: #f0f1f3;
-  --panel: #ffffff;
-  --bg-sidebar: #f9f9fb;
-  /*
-   * Los tres, un poco más oscuros que el mockup original.
-   *
-   * `--amber`/`--green`/`--red` sobre sus propios `-light` (las tarjetas de
-   * aviso, `.neg-estado`, `.neg-feedback`) daban entre 3.0 y 3.1 de contraste
-   * — la mitad de lo que pide WCAG AA para texto normal (4.5). Con el aviso
-   * marcado `role="alert"`/`role="status"` para que un lector de pantalla lo
-   * anuncie, dejar el texto casi ilegible para quien sí lo ve a color habría
-   * sido corregir una mitad del problema y no la otra. Se bajó la luminosidad
-   * manteniendo el mismo tono hasta pasar 4.5:1 contra el fondo `-light`
-   * correspondiente Y contra blanco (varios usos, como `.neg-error`, no
-   * tienen fondo propio).
-   */
-  --green: #0c7d62;
-  --green-light: #ecfdf5;
-  --amber: #a45a05;
-  --amber-light: #fffbeb;
-  --red: #c11f1f;
-  --red-light: #fef2f2;
-
-  /*
-   * ============================================================
-   * LOS TOKENS QUE NACIERON CON EL MODO OSCURO
-   * ============================================================
-   *
-   * No son colores nuevos: son los que ya estaban escritos a mano por toda la
-   * hoja. Mientras hubo un solo tema daba igual dónde vivieran; con dos, un
-   * `#fff` suelto es una mancha blanca en una pantalla negra, y encontrarlos
-   * de a uno cuando alguien reporta "se ve mal" no es una forma de trabajar.
-   *
-   * `--blue-solido` existe por una razón que no es de orden.
-   *
-   *   `--blue` se usa para DOS cosas: pintar el fondo de un botón (con texto
-   *   blanco encima) y escribir texto azul sobre un fondo claro. En modo claro
-   *   un mismo azul sirve para las dos. En oscuro no puede: el texto necesita
-   *   un azul CLARO para leerse sobre el fondo negro, y un botón de ese azul
-   *   claro con letras blancas encima no se lee (2,4:1).
-   *
-   *   Entonces se separan. `--blue` es el del texto y los bordes; los ocho
-   *   botones sólidos pasan a `--blue-solido`, que en oscuro se queda en un
-   *   azul fuerte con blanco encima a 5,2:1.
-   */
-
-  /** Fondo de los botones azules, siempre con texto blanco encima. */
-  --blue-solido: #1656bd;
-  --blue-solido-fuerte: #113f8c;
-
-  /** Una superficie apenas separada del panel: tarjetas dentro de tarjetas. */
-  --panel-suave: #f8fbff;
-  --linea-azul: #dbe7f7;
-
-  /**
-   * El rojo y el verde cuando son TEXTO sobre el panel.
-   *
-   * `--red` y `--green` se usan también como fondo; estos dos nunca, así que
-   * en oscuro pueden aclararse todo lo necesario para leerse sin arrastrar
-   * consigo el color de un fondo.
-   */
-  --red-texto: #b3423f;
-  --green-texto: #18794e;
-
-  /**
-   * El rojo cuando es FONDO con blanco encima: hoy, el micrófono grabando.
-   *
-   * Es la misma separación que `--blue` / `--blue-solido` y por el mismo
-   * motivo. En oscuro `--red` se aclara para poder leerse como texto, y un
-   * botón de ese rojo claro con un ícono blanco encima queda en 2,2:1 —
-   * medido—. Este se queda oscuro en los dos temas.
-   */
-  --red-solido: #c11f1f;
-
-  /** La sombra de las tarjetas. En oscuro casi no existe: ahí manda el borde. */
-  --sombra: rgba(15, 23, 42, 0.08);
-
-  --ease: cubic-bezier(0.22, 1, 0.36, 1);
-
   width: 100vw;
   height: 100dvh;
   display: flex;
   overflow: hidden;
-  font-family: var(--font-inter), Inter, Arial, Helvetica, sans-serif;
-  background: var(--panel);
+  font-family: var(--letra);
+  font-size: 17px;
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  -webkit-font-smoothing: antialiased;
+  background: var(--bg);
   color: var(--ink);
 }
 
-/* ============================================================
-   MODO OSCURO
-   ============================================================
-
-   Se prende con `data-eos-theme="dark"` en el mismo elemento `.eos-app`. Ese
-   atributo ya existía —lo usan `eos-design/tokens.css` y el fondo ambiental
-   desde el rediseño de agosto, y la pantalla de login entra en oscuro por él—
-   así que reutilizarlo hace que el fondo con la aurora y la retícula cambien
-   solos, sin una regla más.
-
-   Quién lo decide: `useTema` (app/eos/components/useTema.ts). Respeta lo que
-   la persona eligió y, si nunca eligió, sigue la preferencia del sistema.
-
-   NO se hace con `@media (prefers-color-scheme: dark)` a secas. Esa consulta
-   no se puede desactivar desde la aplicación: quien tiene el teléfono en
-   oscuro pero quiere EOS en claro —porque está al sol, porque le cuesta leer
-   texto claro sobre fondo negro— se quedaría sin forma de pedirlo. La
-   preferencia del sistema es el valor por defecto, no la orden.
-
-   ------------------------------------------------------------
-   CÓMO SE ELIGIERON LOS COLORES
-   ------------------------------------------------------------
-
-   No es el tema claro con los valores invertidos. Invertir da grises sucios y
-   azules fosforescentes, porque el ojo no responde igual a un color claro
-   sobre fondo oscuro que al revés.
-
-   Tres reglas:
-
-   1. El fondo no es negro puro. `#0f1420` en vez de `#000`: sobre negro
-      absoluto, el texto blanco "vibra" y las sombras dejan de existir, así
-      que no queda forma de separar una tarjeta de su fondo.
-
-   2. El texto no es blanco puro. `#e8ecf5` da 14:1 sobre el panel — de sobra
-      para AA (4,5) y AAA (7)— sin el deslumbre del blanco sobre negro, que es
-      la queja número uno de los modos oscuros mal hechos.
-
-   3. Cada par texto/fondo se midió, no se estimó. Los tres colores de estado
-      —verde, ámbar, rojo— sobre sus fondos oscuros pasan 4,5:1, igual que en
-      claro. La corrección del modo claro (ver el comentario de arriba, donde
-      pasaron de 3,0 a 4,5) se habría perdido si acá se elegía a ojo.
-   ============================================================ */
-
-.eos-app[data-eos-theme="dark"] {
-  --blue: #7fb3ff;
-  --blue-dark: #a9ccff;
-  --blue-light: #16233d;
-
-  /* El del botón: azul fuerte, para que el blanco encima siga a 5,2:1. */
-  --blue-solido: #2563eb;
-  --blue-solido-fuerte: #1d4ed8;
-
-  --ink: #e8ecf5;
-  --muted: #9aa4b8;
-  --line: #2a3244;
-  --line-soft: #1c2433;
-
-  --panel: #131a26;
-  --panel-suave: #182131;
-  --linea-azul: #26374f;
-  --bg-sidebar: #0f1420;
-
-  --green: #4ade9f;
-  --green-light: #10261f;
-  --green-texto: #5ee3a8;
-  --amber: #f0b45e;
-  --amber-light: #2a2114;
-  --red: #ff8f8f;
-  --red-light: #2c1717;
-  --red-texto: #ff9a9a;
-
-  /*
-   * En oscuro la sombra no separa: lo que separa es el borde. Se deja apenas
-   * marcada para que las tarjetas flotantes —el menú del celular, el
-   * desplegable— no queden pegadas al fondo.
-   */
-  --sombra: rgba(0, 0, 0, 0.45);
-}
-
 /*
- * Lo que no se resuelve con tokens.
- *
- * Son los pocos lugares donde el valor venía escrito adentro de un gradiente
- * o de un `rgba` y sacarlo a un token habría significado inventar cinco
- * tokens que se usan una sola vez cada uno.
+ * Los colores, la letra y el modo oscuro viven en `eos-design/app-tokens.css`.
+ * El oscuro se prende con `data-eos-theme="dark"` en `.eos-app`; quién lo
+ * decide es `useTema` (la elección de la persona o, si no eligió, el sistema).
  */
-
-/*
- * El degradado que difumina el final de la lista de mensajes contra el
- * compositor. Escrito en blanco, en oscuro deja una banda clara flotando
- * justo encima del campo de texto.
- */
-.eos-app[data-eos-theme="dark"] .composer-wrap.docked {
-  background: linear-gradient(180deg, rgba(19, 26, 38, 0), var(--panel) 30%);
-}
-
-/*
- * Las superficies translúcidas: la barra de arriba cuando se scrollea, las
- * tarjetas de sugerencia, la tarjeta de un adjunto y el botón del menú en el
- * celular. Todas están escritas como blanco con transparencia.
- */
-.eos-app[data-eos-theme="dark"] .topbar.scrolled,
-.eos-app[data-eos-theme="dark"] .prompt-card,
-.eos-app[data-eos-theme="dark"] .file-preview,
-.eos-app[data-eos-theme="dark"] .mobile-menu-button {
-  background: rgba(24, 33, 49, 0.88);
-}
-
-/*
- * La retícula del fondo.
- *
- * `tokens.css` ya la aclara en oscuro, pero esa regla usa el tamaño y la
- * máscara de las páginas de marketing; el shell logueado tiene los suyos, más
- * chicos y centrados en otro punto. Acá se toma prestado solo el color.
- */
-.eos-app[data-eos-theme="dark"] .eos-grid-veil {
-  background-image: linear-gradient(rgba(148, 163, 184, 0.07) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(148, 163, 184, 0.07) 1px, transparent 1px);
-  -webkit-mask-image: radial-gradient(ellipse 60% 55% at 50% 40%, #000 30%, transparent 78%);
-  mask-image: radial-gradient(ellipse 60% 55% at 50% 40%, #000 30%, transparent 78%);
-}
 
 .eos-app * {
   box-sizing: border-box;
@@ -252,1078 +45,6 @@
 .eos-app a {
   color: inherit;
   text-decoration: none;
-}
-
-/* ============ ambient tech background ============
-   Overrides the shared marketing-page defaults from eos-design/tokens.css
-   with app.html's own (softer, smaller) values for the logged-in shell. */
-.eos-app .eos-aurora span {
-  filter: blur(60px);
-  opacity: 0.12;
-  background: radial-gradient(circle at 30% 30%, #6fa3e8, #1656bd 70%);
-  animation-duration: 22s;
-}
-.eos-app .eos-aurora span:nth-child(1) {
-  width: 520px;
-  height: 520px;
-  top: -160px;
-  left: -120px;
-  animation-delay: 0s;
-}
-.eos-app .eos-aurora span:nth-child(2) {
-  width: 420px;
-  height: 420px;
-  top: auto;
-  right: -100px;
-  bottom: -140px;
-  left: auto;
-  animation-duration: 26s;
-  animation-delay: -6s;
-  background: radial-gradient(circle at 30% 30%, #a9c6ee, #113f8c 70%);
-}
-.eos-app .eos-aurora span:nth-child(3) {
-  width: 300px;
-  height: 300px;
-  top: 40%;
-  right: 18%;
-  bottom: auto;
-  left: auto;
-  opacity: 0.08;
-  animation-duration: 19s;
-  animation-delay: -11s;
-}
-.eos-app .eos-grid-veil {
-  background-image: linear-gradient(rgba(22, 86, 189, 0.035) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(22, 86, 189, 0.035) 1px, transparent 1px);
-  background-size: 34px 34px;
-  -webkit-mask-image: radial-gradient(ellipse 60% 55% at 50% 40%, #000 30%, transparent 78%);
-  mask-image: radial-gradient(ellipse 60% 55% at 50% 40%, #000 30%, transparent 78%);
-}
-.eos-app .eos-tech-canvas {
-  transition: opacity 1.1s ease 0.2s;
-}
-
-/* ============ Sidebar ============ */
-.eos-sidebar {
-  width: 272px;
-  min-width: 272px;
-  height: 100%;
-  background: var(--bg-sidebar);
-  border-right: 1px solid var(--line);
-  display: flex;
-  flex-direction: column;
-  padding: 12px 10px;
-  position: relative;
-  z-index: 2;
-  transition: width 0.28s var(--ease), min-width 0.28s var(--ease), padding 0.28s var(--ease);
-}
-.eos-sidebar.collapsed {
-  width: 72px;
-  min-width: 72px;
-  padding: 12px 8px;
-}
-.eos-sidebar.collapsed .brand-word {
-  font-size: 13px;
-  letter-spacing: 0;
-}
-.eos-sidebar.collapsed .brand-sub,
-.eos-sidebar.collapsed .row-item span.label,
-.eos-sidebar.collapsed .search-row,
-.eos-sidebar.collapsed .section-label,
-.eos-sidebar.collapsed .conv,
-.eos-sidebar.collapsed .pname,
-.eos-sidebar.collapsed .plan {
-  opacity: 0;
-  pointer-events: none;
-  position: absolute;
-}
-.eos-sidebar.collapsed .side-top {
-  justify-content: center;
-}
-.eos-sidebar.collapsed .row-item {
-  justify-content: center;
-}
-.eos-sidebar.collapsed .profile-row {
-  justify-content: center;
-}
-
-.eos-app .side-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 6px 8px 14px;
-}
-.eos-app .brand {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-.eos-app .brand-logo {
-  height: 26px;
-  width: auto;
-  flex-shrink: 0;
-  display: block;
-}
-.eos-app .brand-word {
-  font-size: 19px;
-  font-weight: 800;
-  letter-spacing: -0.4px;
-  white-space: nowrap;
-  background: linear-gradient(90deg, #113f8c, #1656bd 55%, #2f72d6);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-.eos-app .brand-sub {
-  font-size: 10.5px;
-  color: var(--muted);
-  font-weight: 500;
-  margin-top: -1px;
-  white-space: nowrap;
-}
-.eos-app .sidebar-toggle {
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--muted);
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: background 0.15s, transform 0.2s;
-  border: none;
-  background: transparent;
-}
-.eos-app .sidebar-toggle:hover {
-  background: var(--line-soft);
-}
-.eos-app .sidebar-toggle:active {
-  transform: scale(0.9);
-}
-.eos-app .sidebar-toggle svg {
-  transition: transform 0.3s var(--ease);
-}
-.eos-sidebar.collapsed .sidebar-toggle svg {
-  transform: rotate(180deg);
-}
-
-.eos-app .row-item {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 9px 10px;
-  border-radius: 10px;
-  font-size: 13.5px;
-  font-weight: 500;
-  color: var(--ink);
-  cursor: pointer;
-  position: relative;
-  transition: background 0.15s ease, transform 0.12s ease;
-  border: none;
-  background: transparent;
-  width: 100%;
-  text-align: left;
-}
-.eos-app .row-item:hover {
-  background: var(--line-soft);
-}
-.eos-app .row-item:active {
-  transform: scale(0.98);
-}
-.eos-app .row-item .ic {
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--muted);
-  flex-shrink: 0;
-}
-.eos-app .row-item.new .ic {
-  background: var(--blue-light);
-  color: var(--blue);
-}
-.eos-app .row-item.new {
-  font-weight: 600;
-}
-
-/* "Ingresos y gastos" con el "+" de alta rápida al lado (05/10/2026: reemplaza al + flotante del celular). */
-.eos-app .nav-row-con-mas {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.eos-app .nav-row-con-mas .nav-item-con-mas {
-  flex: 1;
-  min-width: 0;
-  width: auto;
-}
-.eos-app .nav-mas-btn {
-  flex: none;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 26px;
-  height: 26px;
-  border: none;
-  border-radius: 7px;
-  background: var(--blue-solido);
-  color: #fff;
-  cursor: pointer;
-}
-.eos-app .nav-mas-btn:hover { background: var(--blue-solido-fuerte); }
-.eos-app .nav-mas-btn:active { transform: scale(0.94); }
-.eos-sidebar.collapsed .nav-mas-btn { display: none; }
-
-.eos-app .search-row {
-  margin: 4px 0 10px;
-  position: relative;
-}
-.eos-app .search-row input {
-  width: 100%;
-  border: 1px solid var(--line);
-  background: var(--panel);
-  border-radius: 10px;
-  padding: 8px 12px;
-  font-size: 13px;
-  color: var(--ink);
-  outline: none;
-  font-family: inherit;
-  transition: border-color 0.15s, box-shadow 0.15s;
-}
-.eos-app .search-row input::placeholder {
-  color: var(--muted);
-}
-.eos-app .search-row input:focus {
-  border-color: var(--blue);
-  box-shadow: 0 0 0 3px rgba(22, 86, 189, 0.12);
-}
-
-.eos-app .section-label {
-  font-size: 11px;
-  font-weight: 600;
-  color: var(--muted);
-  padding: 14px 10px 6px;
-  letter-spacing: 0.2px;
-}
-/* Independently scrollable conversation list, so a long real history
-   doesn't overflow past the fixed header/footer of the sidebar. */
-.eos-app .conv-scroll {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(22, 86, 189, 0.25) transparent;
-}
-.eos-app .conv-scroll::-webkit-scrollbar {
-  width: 6px;
-}
-.eos-app .conv-scroll::-webkit-scrollbar-thumb {
-  background: rgba(22, 86, 189, 0.22);
-  border-radius: 999px;
-}
-.eos-sidebar.collapsed .conv-scroll {
-  overflow: visible;
-}
-.eos-app .conv {
-  padding: 8px 10px;
-  border-radius: 9px;
-  font-size: 13.3px;
-  color: var(--ink);
-  cursor: pointer;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  transition: background 0.15s ease;
-  border-left: 2px solid transparent;
-  border-top: none;
-  border-right: none;
-  border-bottom: none;
-  background: transparent;
-  width: 100%;
-  text-align: left;
-}
-.eos-app .conv:hover {
-  background: var(--line-soft);
-}
-/* El pedazo del mensaje donde aparece lo buscado, debajo del título. */
-.eos-app .conv .frag {
-  font-size: 11.5px;
-  color: var(--muted);
-  font-weight: 400;
-  white-space: normal;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  line-height: 1.35;
-}
-.eos-app .conv .d {
-  font-size: 11px;
-  color: var(--muted);
-  font-weight: 400;
-}
-.eos-app .conv.active {
-  background: var(--blue-light);
-  color: var(--blue-dark);
-  font-weight: 600;
-  border-left: 2px solid var(--blue);
-}
-/* ---- Menú de tres puntos de cada chat (compartir, renombrar, archivar, eliminar) ---- */
-.eos-app .conv-row {
-  position: relative;
-}
-.eos-app .conv-row .conv {
-  padding-right: 36px;
-}
-.eos-app .conv .t {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.eos-app .conv-more {
-  position: absolute;
-  top: 50%;
-  right: 4px;
-  transform: translateY(-50%);
-  width: 28px;
-  height: 28px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border: none;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-  opacity: 0;
-  transition: opacity 0.15s ease, background 0.15s ease;
-}
-.eos-app .conv-row:hover .conv-more,
-.eos-app .conv-row.menu-open .conv-more,
-.eos-app .conv-more:focus-visible {
-  opacity: 1;
-}
-.eos-app .conv-more:hover,
-.eos-app .conv-row.menu-open .conv-more {
-  background: var(--line);
-  color: var(--ink);
-}
-/* En el celular no hay "pasar el mouse": los tres puntos se ven siempre. */
-@media (hover: none) {
-  .eos-app .conv-more {
-    opacity: 1;
-  }
-}
-.eos-sidebar.collapsed .conv-more {
-  display: none;
-}
-.eos-app .conv.editing {
-  cursor: default;
-  padding-right: 10px;
-}
-.eos-app .conv-rename {
-  width: 100%;
-  font: inherit;
-  font-weight: 500;
-  color: var(--ink);
-  background: var(--panel);
-  border: 1px solid var(--blue);
-  border-radius: 7px;
-  padding: 4px 8px;
-  outline: none;
-  box-shadow: 0 0 0 3px rgba(22, 86, 189, 0.12);
-}
-.eos-app .archived-toggle {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  width: 100%;
-  border: none;
-  background: transparent;
-  font-family: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-.eos-app .archived-toggle:hover {
-  color: var(--ink);
-}
-.eos-app .archived-toggle svg {
-  transition: transform 0.15s ease;
-}
-.eos-app .archived-toggle.open svg {
-  transform: rotate(90deg);
-}
-.eos-app .conv-menu {
-  position: absolute;
-  z-index: 30;
-  padding: 6px;
-  background: var(--panel);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  box-shadow: 0 16px 40px var(--sombra), 0 2px 8px var(--sombra);
-}
-.eos-app .conv-menu.up {
-  transform: translateY(-100%);
-}
-.eos-app .conv-menu button {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 9px 10px;
-  border: none;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--ink);
-  font-family: inherit;
-  font-size: 13.5px;
-  text-align: left;
-  cursor: pointer;
-}
-.eos-app .conv-menu button:hover,
-.eos-app .conv-menu button:focus-visible {
-  background: var(--line-soft);
-  outline: none;
-}
-.eos-app .conv-menu button.danger {
-  color: var(--red-texto);
-}
-.eos-app .conv-menu button.danger:hover,
-.eos-app .conv-menu button.danger:focus-visible {
-  background: var(--red-light);
-}
-.eos-app .conv-aviso {
-  position: absolute;
-  left: 10px;
-  right: 10px;
-  bottom: 78px;
-  z-index: 30;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: var(--ink);
-  color: var(--panel);
-  font-size: 12.5px;
-  line-height: 1.4;
-  box-shadow: 0 10px 30px var(--sombra);
-}
-
-.eos-app .nav-item.active-view {
-  background: var(--blue-light);
-  color: var(--blue-dark);
-}
-.eos-app .nav-item.active-view .ic {
-  background: var(--panel);
-  color: var(--blue);
-}
-
-/* Ajustes de Personal: configuración de una sola vez, no una pregunta del
-   día a día — queda chico y al pie en vez de competir con el resto. */
-.eos-app .nav-item-chico {
-  padding: 6px 10px;
-  font-size: 12.5px;
-  color: var(--muted);
-  opacity: 0.9;
-}
-.eos-app .nav-item-chico .ic {
-  width: 22px;
-  height: 22px;
-}
-.eos-app .nav-item-chico.active-view {
-  opacity: 1;
-}
-
-.eos-app .side-bottom {
-  margin-top: auto;
-  padding-top: 10px;
-  border-top: 1px solid var(--line);
-}
-.eos-app .profile-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px;
-  border-radius: 10px;
-  cursor: pointer;
-  transition: background 0.15s;
-  border: none;
-  background: transparent;
-  width: 100%;
-  text-align: left;
-}
-.eos-app .profile-row:hover {
-  background: var(--line-soft);
-}
-.eos-app .avatar {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  flex-shrink: 0;
-  background: linear-gradient(135deg, #1656bd, #113f8c);
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 700;
-  font-size: 11px;
-}
-.eos-app .plan {
-  font-size: 11px;
-  color: var(--muted);
-  white-space: nowrap;
-}
-.eos-app .pname {
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-/* ============ mobile sidebar drawer (addition, not in the desktop-only mockup) ============ */
-.eos-app .mobile-menu-button,
-.eos-app .mobile-overlay {
-  display: none;
-}
-@media (max-width: 860px) {
-  .eos-sidebar {
-    position: fixed;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    z-index: 80;
-    width: min(85vw, 300px);
-    min-width: 0;
-    /* El panel ocupa toda la altura de la pantalla (top: 0); sin esto, el
-       logo y el nombre quedan tapados por el reloj / la isla dinámica del
-       iPhone. */
-    padding-top: env(safe-area-inset-top);
-    transform: translateX(-105%);
-    transition: transform 0.24s var(--ease);
-    box-shadow: 24px 0 70px rgba(7, 18, 38, 0.28);
-  }
-  .eos-sidebar.mobile-open {
-    transform: translateX(0);
-  }
-  .eos-app .mobile-menu-button {
-    display: flex;
-    position: fixed;
-    top: calc(14px + env(safe-area-inset-top));
-    left: 14px;
-    z-index: 65;
-    width: 42px;
-    height: 42px;
-    align-items: center;
-    justify-content: center;
-    border: 1px solid var(--line);
-    border-radius: 12px;
-    background: rgba(255, 255, 255, 0.95);
-    color: var(--ink);
-    box-shadow: 0 8px 25px rgba(15, 23, 42, 0.1);
-    backdrop-filter: blur(18px);
-    cursor: pointer;
-  }
-  .eos-app .mobile-overlay {
-    display: block;
-    position: fixed;
-    inset: 0;
-    z-index: 75;
-    visibility: hidden;
-    opacity: 0;
-    background: rgba(7, 18, 38, 0.48);
-    backdrop-filter: blur(4px);
-    transition: opacity 0.2s ease, visibility 0.2s ease;
-  }
-  .eos-app .mobile-overlay.open {
-    visibility: visible;
-    opacity: 1;
-  }
-}
-
-/* ============ Main ============ */
-.eos-app .main {
-  flex: 1;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  position: relative;
-  z-index: 1;
-  min-width: 0;
-}
-.eos-app .topbar {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 18px;
-  padding: 14px 28px;
-  /* Sin esto, en el iPhone la barra queda debajo de la isla dinámica / el
-     notch — el padding fijo de arriba no alcanza para esquivarla. */
-  padding-top: calc(14px + env(safe-area-inset-top));
-  border-bottom: 1px solid transparent;
-  position: relative;
-  z-index: 3;
-  transition: border-color 0.25s, background 0.25s, backdrop-filter 0.25s;
-}
-.eos-app .topbar.scrolled {
-  border-color: var(--line);
-  background: rgba(255, 255, 255, 0.75);
-  backdrop-filter: blur(10px);
-}
-/*
-  El interruptor del tema. Del tamaño de un objetivo táctil (34 px) aunque el
-  ícono sea de 15: en el celular queda en el borde de arriba, que es donde
-  peor se apunta.
-*/
-.eos-app .tema-btn {
-  width: 34px;
-  height: 34px;
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-  transition: color 0.15s, border-color 0.15s, background 0.15s;
-}
-.eos-app .tema-btn:hover {
-  color: var(--ink);
-  border-color: var(--blue);
-  background: var(--line-soft);
-}
-
-.eos-app .mas-opciones {
-  position: relative;
-}
-.eos-app .mas-opciones-pop {
-  top: calc(100% + 6px);
-  right: 0;
-  left: auto;
-  width: 190px;
-}
-
-/*
-  Ayuda, siempre a la vista (24/09/2026). Con texto y no solo ícono: un
-  salvavidas suelto no se lee como "acá pedís ayuda". El panel se abre debajo,
-  pegado al borde derecho, y en el celular ocupa el ancho menos el margen.
-*/
-.eos-app .ayuda-btn {
-  height: 34px;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0 12px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: transparent;
-  color: var(--muted);
-  font-size: 12.5px;
-  font-weight: 600;
-  cursor: pointer;
-  transition: color 0.15s, border-color 0.15s, background 0.15s;
-}
-.eos-app .ayuda-btn:hover,
-.eos-app .ayuda-btn[aria-expanded="true"] {
-  color: var(--ink);
-  border-color: var(--blue);
-  background: var(--line-soft);
-}
-.eos-app .ayuda-pop {
-  position: absolute;
-  top: calc(100% + 6px);
-  right: 16px;
-  width: min(440px, calc(100vw - 32px));
-  z-index: 20;
-  border-radius: 14px;
-  box-shadow: 0 18px 48px rgba(15, 23, 42, 0.18);
-}
-.eos-app .ayuda-pop .soporte-caja {
-  max-width: none;
-}
-/* En el celular no entran las cuatro cosas: se va el adorno ("Memoria
-   contextual"), queda lo que se usa. */
-@media (max-width: 560px) {
-  .eos-app .topbar {
-    padding: 14px 16px;
-    padding-top: calc(14px + env(safe-area-inset-top));
-    gap: 10px;
-  }
-  .eos-app .topbar .status.mem {
-    display: none;
-  }
-}
-
-.eos-app .status {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 12px;
-  color: var(--muted);
-  font-weight: 500;
-}
-.eos-app .status .dot-wrap {
-  position: relative;
-  width: 6px;
-  height: 6px;
-}
-.eos-app .status .dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--green);
-  position: relative;
-  z-index: 1;
-}
-.eos-app .status .dot-ping {
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  background: var(--green);
-  animation: eosPing 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
-}
-@keyframes eosPing {
-  0% {
-    transform: scale(1);
-    opacity: 0.6;
-  }
-  75%,
-  100% {
-    transform: scale(2.6);
-    opacity: 0;
-  }
-}
-.eos-app .status.mem {
-  color: var(--blue-dark);
-  cursor: pointer;
-  transition: transform 0.15s;
-}
-.eos-app .status.mem:hover {
-  transform: translateY(-1px);
-}
-.eos-app .status.mem svg {
-  animation: eosTwinkle 2.6s ease-in-out infinite;
-}
-@keyframes eosTwinkle {
-  0%,
-  100% {
-    opacity: 1;
-    transform: scale(1);
-  }
-  50% {
-    opacity: 0.55;
-    transform: scale(0.85);
-  }
-}
-
-/* ---- hero (empty state) ---- */
-.eos-app .hero-wrap {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: 0 24px;
-  overflow-y: auto;
-  transition: opacity 0.35s var(--ease);
-}
-.eos-app .greet-stage {
-  perspective: 900px;
-  margin-bottom: 6px;
-}
-.eos-app .greet {
-  font-size: 32px;
-  font-weight: 700;
-  letter-spacing: -0.5px;
-  text-align: center;
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 0 12px;
-  transform-style: preserve-3d;
-  transition: transform 0.3s ease-out;
-}
-.eos-app .greet .word {
-  display: inline-block;
-  background: linear-gradient(90deg, #113f8c, #1656bd 45%, #6fa3e8);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-  background-size: 220% auto;
-  opacity: 0;
-  transform: translateY(26px) rotateX(-70deg);
-  transform-origin: 50% 100%;
-  animation: eosWordIn 0.7s var(--ease) forwards, eosSheen 7s linear 1.4s infinite;
-}
-@keyframes eosWordIn {
-  to {
-    opacity: 1;
-    transform: translateY(0) rotateX(0);
-  }
-}
-@keyframes eosSheen {
-  to {
-    background-position: 220% center;
-  }
-}
-.eos-app .greet-sub {
-  font-size: 15px;
-  color: var(--muted);
-  text-align: center;
-  margin-bottom: 34px;
-  opacity: 0;
-  animation: eosRise 0.55s var(--ease) 0.5s forwards;
-}
-@keyframes eosRise {
-  from {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-.eos-app .prompts {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 12px;
-  max-width: 720px;
-  width: 100%;
-  margin-bottom: 34px;
-}
-.eos-app .prompt-card {
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  padding: 14px;
-  cursor: pointer;
-  background: rgba(255, 255, 255, 0.82);
-  backdrop-filter: blur(6px);
-  transition: border-color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease;
-  opacity: 0;
-  transform: translateY(10px);
-  animation: eosRise 0.5s var(--ease) forwards;
-  text-align: left;
-}
-.eos-app .prompt-card:nth-child(1) {
-  animation-delay: 0.62s;
-}
-.eos-app .prompt-card:nth-child(2) {
-  animation-delay: 0.68s;
-}
-.eos-app .prompt-card:nth-child(3) {
-  animation-delay: 0.74s;
-}
-.eos-app .prompt-card:nth-child(4) {
-  animation-delay: 0.8s;
-}
-.eos-app .prompt-card:hover {
-  border-color: var(--blue);
-  transform: translateY(-3px);
-  box-shadow: 0 10px 24px rgba(22, 86, 189, 0.12);
-}
-.eos-app .prompt-card:hover .ic {
-  transform: rotate(-6deg) scale(1.1);
-}
-.eos-app .prompt-card:active {
-  transform: translateY(-1px) scale(0.98);
-}
-.eos-app .prompt-card .ic {
-  color: var(--blue);
-  margin-bottom: 10px;
-  transition: transform 0.2s var(--ease);
-}
-.eos-app .prompt-card .t {
-  font-size: 13px;
-  font-weight: 600;
-  margin-bottom: 3px;
-}
-.eos-app .prompt-card .s {
-  font-size: 12px;
-  color: var(--muted);
-  line-height: 1.4;
-}
-
-.eos-app .composer-wrap {
-  width: 100%;
-  max-width: 720px;
-  padding-bottom: 10px;
-  opacity: 0;
-  animation: eosRise 0.5s var(--ease) 0.86s forwards;
-}
-.eos-app .composer-wrap.docked {
-  max-width: none;
-  padding: 14px 28px 20px;
-  margin: 0;
-  opacity: 1;
-  animation: none;
-  border-top: 1px solid var(--line);
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0), #fff 30%);
-}
-.eos-app .composer-wrap.docked .composer {
-  max-width: 720px;
-  margin: 0 auto;
-}
-.eos-app .composer {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  border: 1px solid var(--line);
-  border-radius: 26px;
-  padding: 14px 14px 10px;
-  box-shadow: 0 6px 20px rgba(17, 24, 39, 0.06);
-  transition: border-color 0.18s ease, box-shadow 0.18s ease;
-  background: var(--panel);
-}
-.eos-app .composer-row2 {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.eos-app .composer-row2-left,
-.eos-app .composer-row2-right {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-}
-.eos-app .composer.focused {
-  border-color: var(--blue);
-  box-shadow: 0 8px 26px rgba(22, 86, 189, 0.18);
-}
-.eos-app .composer input,
-.eos-app .composer textarea {
-  flex: 1;
-  border: none;
-  outline: none;
-  font-size: 14.5px;
-  font-family: inherit;
-  color: var(--ink);
-  background: transparent;
-  resize: none;
-}
-.eos-app .composer textarea {
-  flex: none;
-  width: 100%;
-  min-height: 24px;
-  max-height: 132px;
-  padding: 1px 0;
-  line-height: 1.5;
-  overflow-y: auto;
-}
-.eos-app .composer input::placeholder,
-.eos-app .composer textarea::placeholder {
-  color: var(--muted);
-}
-.eos-app .icon-btn {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--muted);
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: background 0.15s, transform 0.12s;
-  border: none;
-  background: transparent;
-}
-.eos-app .icon-btn:hover {
-  background: var(--line-soft);
-}
-.eos-app .icon-btn:active {
-  transform: scale(0.9);
-}
-.eos-app .send-btn {
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: var(--line);
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: background 0.18s, transform 0.15s;
-  border: none;
-}
-.eos-app .send-btn.ready {
-  background: var(--blue-solido);
-}
-.eos-app .send-btn.ready:hover {
-  background: var(--blue-solido-fuerte);
-  transform: scale(1.06);
-}
-.eos-app .send-btn:active {
-  transform: scale(0.88);
-}
-.eos-app .send-btn:disabled {
-  cursor: not-allowed;
-}
-/* ---- dictado ---- */
-/*
-  El micrófono prendido tiene que verse prendido desde el otro lado de la
-  mesa. Rojo y con latido: es la señal que ya significa "te están grabando"
-  en cualquier aplicación, y acá significa exactamente eso.
-*/
-.eos-app .icon-btn.escuchando {
-  color: #fff;
-  background: var(--red-solido);
-  animation: eos-dictado-latido 1.4s ease-in-out infinite;
-}
-.eos-app .icon-btn.escuchando:hover {
-  background: #9b1818;
-}
-@keyframes eos-dictado-latido {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(193, 31, 31, 0.45); }
-  50% { box-shadow: 0 0 0 6px rgba(193, 31, 31, 0); }
-}
-/*
-  Sin latido para quien pidió menos movimiento. El color y el texto de abajo
-  ya dicen lo mismo, así que no se pierde información: se pierde la animación.
-*/
-@media (prefers-reduced-motion: reduce) {
-  .eos-app .icon-btn.escuchando {
-    animation: none;
-  }
-}
-
-/*
-  Pidiendo el permiso NO es grabando.
-
-  Este estado no existía: el botón se ponía rojo apenas se tocaba, y si el
-  permiso estaba denegado se quedaba así para siempre. Rojo significa "te
-  están grabando" y no se puede usar para "estoy preguntando si puedo".
-*/
-.eos-app .icon-btn.pidiendo {
-  color: var(--blue);
-  background: var(--blue-light);
-  animation: none;
-}
-
-/*
-  Alto reservado aunque esté vacío: si el bloque apareciera al empezar a
-  dictar, el compositor entero saltaría hacia arriba justo cuando la persona
-  está mirando el campo.
-*/
-.eos-app .composer-dictado {
-  min-height: 16px;
-  margin-top: 6px;
-  text-align: center;
-  font-size: 11.5px;
-  line-height: 16px;
-}
-.eos-app .dictado-estado {
-  color: var(--muted);
-  font-style: italic;
-}
-.eos-app .dictado-error {
-  color: var(--red);
 }
 
 /* ---- chat state ---- */
@@ -1365,7 +86,7 @@
   color: var(--ink);
   border-radius: 18px 18px 4px 18px;
   padding: 11px 16px;
-  font-size: 14.5px;
+  font-size: 16px;
   line-height: 1.55;
   max-width: 70%;
   white-space: pre-wrap;
@@ -1378,9 +99,8 @@
   min-width: 0;
 }
 .eos-app .assistant-name {
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 0.3px;
+  font-size: 14px;
+  font-weight: 600;
   color: var(--blue-dark);
   margin-bottom: 6px;
   display: flex;
@@ -1394,6 +114,13 @@
   background: var(--blue-solido);
   animation: eosBreathe 1.1s ease-in-out infinite;
 }
+/* La entrada de cada pantalla. La usan también onboarding, suscripción y
+   anotar rápido, que no cargan `shell.css`. */
+@keyframes eosRise {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+
 @keyframes eosBreathe {
   0%,
   100% {
@@ -1406,13 +133,13 @@
   }
 }
 .eos-app .assistant-text {
-  font-size: 14.5px;
+  font-size: 16px;
   line-height: 1.65;
   color: var(--ink);
   white-space: pre-wrap;
 }
 .eos-app .assistant-text b {
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* Respuesta en streaming (RespuestaEnVivo.tsx) */
@@ -1421,7 +148,7 @@
   margin-bottom: 6px;
 }
 .eos-app .envivo-brillo {
-  font-size: 13.5px;
+  font-size: 15px;
   font-weight: 600;
   background: linear-gradient(90deg, var(--muted) 0%, var(--muted) 35%, var(--ink) 50%, var(--muted) 65%, var(--muted) 100%);
   background-size: 250% 100%;
@@ -1439,7 +166,7 @@
   }
 }
 .eos-app .envivo-penso {
-  font-size: 13px;
+  font-size: 15px;
   color: var(--muted);
 }
 .eos-app .envivo-nuevo {
@@ -1485,7 +212,7 @@
 }
 .eos-app .estado-busqueda {
   margin: 6px 0 0;
-  font-size: 13px;
+  font-size: 15px;
   color: var(--muted);
 }
 .eos-app .typing span:nth-child(3) {
@@ -1517,7 +244,7 @@
 .eos-app .msg-actions .a {
   width: 28px;
   height: 28px;
-  border-radius: 8px;
+  border-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1545,7 +272,7 @@
 .eos-app .view::-webkit-scrollbar-thumb,
 .eos-app .hero-wrap::-webkit-scrollbar-thumb {
   background: var(--line);
-  border-radius: 8px;
+  border-radius: 12px;
 }
 
 /*
@@ -1571,14 +298,14 @@
 }
 .eos-app .file-preview-lista.apretada .file-preview {
   padding: 6px 10px;
-  border-radius: 12px;
+  border-radius: var(--radio-campo);
   margin-bottom: 5px;
 }
 .eos-app .file-preview-lista.apretada .file-preview-ic {
   width: 26px;
   height: 26px;
-  border-radius: 8px;
-  font-size: 7.5px;
+  border-radius: 12px;
+  font-size: 12px;
 }
 /*
   En la versión compacta el renglón de arriba —"IMAGEN ADJUNTO · 240 KB"— se
@@ -1599,9 +326,8 @@
   gap: 14px;
   padding: 11px 14px;
   border: 1px solid rgba(22, 86, 189, 0.18);
-  border-radius: 16px;
+  border-radius: var(--radio);
   background: rgba(255, 255, 255, 0.96);
-  box-shadow: 0 14px 35px rgba(15, 23, 42, 0.08);
 }
 .eos-app .file-preview-info {
   min-width: 0;
@@ -1615,11 +341,11 @@
   flex-shrink: 0;
   display: grid;
   place-items: center;
-  border-radius: 11px;
+  border-radius: 14px;
   background: var(--blue-light);
   color: var(--blue);
-  font-size: 9px;
-  font-weight: 900;
+  font-size: 12px;
+  font-weight: 600;
 }
 /*
   Las fotos por adjuntar, en fila hacia la derecha, como en cualquier chat.
@@ -1645,7 +371,7 @@
   display: block;
   width: 100%;
   height: 100%;
-  border-radius: 12px;
+  border-radius: var(--radio-campo);
   object-fit: cover;
   border: 1px solid rgba(22, 86, 189, 0.18);
   background: var(--blue-light);
@@ -1662,8 +388,8 @@
   border-radius: 999px;
   background: rgba(8, 12, 20, 0.72);
   color: #fff;
-  font-size: 9px;
-  font-weight: 800;
+  font-size: 12px;
+  font-weight: 600;
   line-height: 14px;
   pointer-events: none;
 }
@@ -1691,14 +417,13 @@
 }
 .eos-app .file-preview-text small {
   color: var(--muted);
-  font-size: 8px;
-  font-weight: 900;
-  letter-spacing: 0.13em;
+  font-size: 12px;
+  font-weight: 600;
 }
 .eos-app .file-preview-text strong {
   overflow: hidden;
   color: var(--ink);
-  font-size: 11px;
+  font-size: 13px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -1706,11 +431,11 @@
   flex-shrink: 0;
   padding: 8px 12px;
   border: 1px solid rgba(239, 68, 68, 0.2);
-  border-radius: 10px;
+  border-radius: 14px;
   background: var(--red-light);
   color: var(--red);
-  font-size: 9px;
-  font-weight: 850;
+  font-size: 12px;
+  font-weight: 600;
   cursor: pointer;
 }
 
@@ -1743,20 +468,18 @@
   min-width: 0;
 }
 .eos-app .page-eyebrow {
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--blue);
-  letter-spacing: 1.2px;
-  text-transform: uppercase;
   margin-bottom: 4px;
 }
 .eos-app .page-title {
-  font-size: 26px;
-  font-weight: 800;
+  font-size: 28px;
+  font-weight: 600;
   letter-spacing: -0.4px;
 }
 .eos-app .page-sub {
-  font-size: 13.5px;
+  font-size: 15px;
   color: var(--muted);
   margin-top: 4px;
 }
@@ -1771,7 +494,7 @@
   padding: 7px 14px;
   border-radius: 999px;
   border: 1px solid var(--line);
-  font-size: 12.5px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--muted);
   cursor: default;
@@ -1808,18 +531,18 @@
   margin-top: 8px;
   padding: 10px;
   border: 1px solid rgba(179, 66, 63, 0.3);
-  border-radius: 10px;
+  border-radius: 14px;
   background: rgba(179, 66, 63, 0.05);
 }
 .eos-app .anular-aviso {
   margin: 0;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.4;
   color: var(--muted);
 }
 .eos-app .anular-error {
   margin: 0;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--red-texto);
 }
 .eos-app .anular-acciones {
@@ -1836,7 +559,7 @@
   margin-top: 8px;
   padding: 10px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 14px;
   background: var(--bg-soft, rgba(0, 0, 0, 0.02));
 }
 .eos-app .fila-editor-campos {
@@ -1864,11 +587,11 @@
   padding: 0 10px;
   min-height: 34px;
   border: 1px solid var(--line);
-  border-radius: 9px;
+  border-radius: 12px;
   background: var(--panel);
   color: var(--muted);
-  font-size: 11.5px;
-  font-weight: 650;
+  font-size: 13px;
+  font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
 }
@@ -1894,7 +617,7 @@
   border: 1px solid var(--line);
   background: var(--panel);
   color: var(--blue);
-  font-size: 13.5px;
+  font-size: 15px;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -1911,19 +634,19 @@
   max-width: 520px;
   padding: 18px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 20px;
   background: var(--panel);
   text-align: left;
 }
 .eos-app .soporte-titulo {
   margin: 0;
-  font-size: 15px;
-  font-weight: 700;
+  font-size: 17px;
+  font-weight: 600;
 }
 .eos-app .soporte-sub,
 .eos-app .soporte-alternativa {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 14px;
   line-height: 1.5;
   color: var(--muted);
 }
@@ -1934,12 +657,12 @@
 }
 .eos-app .soporte-error {
   margin: 0;
-  font-size: 12.5px;
+  font-size: 14px;
   color: var(--red-texto);
 }
 .eos-app .soporte-listo {
   margin: 0;
-  font-size: 14px;
+  font-size: 16px;
   line-height: 1.55;
 }
 .eos-app .soporte-acciones {
@@ -1963,7 +686,7 @@
   border: 1px solid var(--line);
   background: var(--panel);
   color: var(--muted);
-  font-size: 13.5px;
+  font-size: 15px;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -1979,14 +702,14 @@
 
 .eos-app .fila-editor-nota {
   margin: 0;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.4;
   color: var(--muted);
 }
 
 .eos-app .card {
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: var(--radio);
   background: var(--panel);
   padding: 20px 22px;
 }
@@ -1994,12 +717,12 @@
   margin-top: 14px;
 }
 .eos-app .card-title {
-  font-size: 14px;
-  font-weight: 700;
+  font-size: 16px;
+  font-weight: 600;
   margin-bottom: 4px;
 }
 .eos-app .card-sub {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--muted);
   margin-bottom: 14px;
 }
@@ -2013,7 +736,7 @@
 }
 .eos-app .kpi-card {
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: var(--radio);
   padding: 16px 18px;
   background: var(--panel);
   opacity: 0;
@@ -2023,25 +746,21 @@
 }
 .eos-app .kpi-card:hover {
   border-color: var(--blue);
-  box-shadow: 0 8px 20px rgba(22, 86, 189, 0.08);
-  transform: translateY(-2px);
 }
 .eos-app .kpi-card .l {
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
 }
 .eos-app .kpi-card .v {
-  font-size: 22px;
-  font-weight: 800;
+  font-size: 24px;
+  font-weight: 600;
   margin-top: 6px;
   letter-spacing: -0.3px;
 }
 .eos-app .kpi-card .d {
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 600;
   margin-top: 5px;
   display: flex;
   align-items: center;
@@ -2074,14 +793,14 @@
 }
 .eos-app .score-numero strong {
   font-size: 44px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: -1.5px;
   line-height: 1;
   color: var(--blue);
 }
 .eos-app .score-numero span {
-  font-size: 15px;
-  font-weight: 700;
+  font-size: 17px;
+  font-weight: 600;
   color: var(--muted);
 }
 .eos-app .score-lado {
@@ -2089,10 +808,8 @@
   flex: 1;
 }
 .eos-app .score-titulo {
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--muted);
 }
 .eos-app .score-dims {
@@ -2102,7 +819,7 @@
   margin-top: 6px;
 }
 .eos-app .score-dim {
-  font-size: 11.5px;
+  font-size: 13px;
   color: var(--muted);
   border: 1px solid var(--line);
   border-radius: 999px;
@@ -2115,12 +832,12 @@
    calculado sobre tres de siete dimensiones no es el mismo número que uno
    completo, y quien lo lee tiene que verlo sin buscarlo. */
 .eos-app .score-aviso {
-  font-size: 11.5px;
+  font-size: 13px;
   color: var(--amber);
   margin-top: 7px;
 }
 .eos-app .score-metodo {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--muted);
   margin-top: 8px;
 }
@@ -2133,7 +850,7 @@
   line-height: 1.45;
 }
 .eos-app .score-sin {
-  font-size: 11.5px;
+  font-size: 13px;
 }
 
 /* ---- cartera (cuenta corriente, v107) ---- */
@@ -2148,9 +865,9 @@
   gap: 10px;
   align-items: baseline;
   padding: 8px 12px;
-  border-radius: 10px;
+  border-radius: 14px;
   background: var(--bg-sidebar);
-  font-size: 13px;
+  font-size: 15px;
 }
 /* El tramo vencido se marca con la barra al costado, no pintando el monto:
    un número en rojo se lee como negativo, y acá es plata que existe. */
@@ -2161,11 +878,11 @@
   font-weight: 600;
 }
 .eos-app .cartera-tramo-monto {
-  font-weight: 700;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 .eos-app .cartera-tramo-cuenta {
-  font-size: 11.5px;
+  font-size: 13px;
   color: var(--muted);
   white-space: nowrap;
 }
@@ -2202,18 +919,18 @@
   align-items: flex-start;
   gap: 10px;
   padding: 10px 12px;
-  border-radius: 12px;
+  border-radius: var(--radio-campo);
   border: 1px solid var(--line);
   background: var(--panel);
 }
 .eos-app .hallazgo strong {
   display: block;
-  font-size: 13.5px;
+  font-size: 15px;
   line-height: 1.35;
 }
 .eos-app .hallazgo-evidencia {
   display: block;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--muted);
   margin-top: 2px;
 }
@@ -2252,14 +969,12 @@
   margin-top: 14px;
   padding-top: 12px;
   border-top: 1px solid var(--line-soft);
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1.45;
 }
 .eos-app .hallazgo-causas-titulo {
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--muted);
   margin-bottom: 6px;
 }
@@ -2270,7 +985,7 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 11.5px;
+  font-size: 13px;
   color: var(--muted);
   margin-top: 8px;
 }
@@ -2306,7 +1021,7 @@
 /* El motivo por el que no hay número ocupa el lugar de la variación: es
    información para el usuario, no una nota al pie. */
 .eos-app .kpi-falta {
-  font-size: 11.5px;
+  font-size: 13px;
   line-height: 1.35;
   color: var(--muted);
   margin-top: 5px;
@@ -2320,7 +1035,7 @@
 }
 
 .eos-app .kpi-confianza {
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.35;
   color: var(--amber);
   margin-top: 6px;
@@ -2336,7 +1051,6 @@
 }
 .eos-app .kpi-card.is-abierto {
   border-color: var(--blue);
-  box-shadow: 0 8px 20px rgba(22, 86, 189, 0.1);
 }
 .eos-app .kpi-card:focus-visible {
   outline: 2px solid var(--blue);
@@ -2346,7 +1060,7 @@
 /* ---- historia de un indicador ---- */
 .eos-app .kpi-detalle {
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: var(--radio);
   padding: 16px 18px;
   margin-top: 4px;
   background: var(--bg-sidebar);
@@ -2400,29 +1114,29 @@
    puntual: anidarla bajo `.chart-svg` fue justamente lo que dejó las de
    `.tray-svg` en 16px negrita del navegador. */
 .eos-app .kpi-linea .axis-label {
-  font-size: 10.5px;
+  font-size: 12.5px;
   font-weight: 500;
   fill: var(--muted);
 }
 .eos-app .kpi-historia-frase {
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 600;
   margin: 8px 0 0;
 }
 .eos-app .kpi-historia-hueco {
-  font-size: 12.5px;
+  font-size: 14px;
   color: var(--amber);
   margin: 6px 0 0;
 }
 .eos-app .kpi-historia-pie {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--muted);
   margin: 6px 0 0;
 }
 
 .eos-app .kpi-faltan {
   margin-top: 12px;
-  font-size: 12.5px;
+  font-size: 14px;
   color: var(--muted);
 }
 .eos-app .kpi-faltan summary {
@@ -2444,7 +1158,7 @@
   margin-bottom: 10px;
 }
 .eos-app .chart-legend {
-  font-size: 11.5px;
+  font-size: 13px;
   color: var(--muted);
   display: flex;
   align-items: center;
@@ -2458,7 +1172,7 @@
   display: inline-block;
 }
 .eos-app .chart-empty {
-  font-size: 13px;
+  font-size: 15px;
   color: var(--muted);
   text-align: center;
   padding: 30px 0;
@@ -2487,7 +1201,7 @@
   display: inline-flex;
   padding: 3px;
   gap: 2px;
-  border-radius: 10px;
+  border-radius: 14px;
   background: var(--line-soft);
   border: 1px solid var(--line);
 }
@@ -2496,10 +1210,10 @@
   background: transparent;
   color: var(--muted);
   font: inherit;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   padding: 5px 10px;
-  border-radius: 7px;
+  border-radius: 10px;
   cursor: pointer;
   white-space: nowrap;
   transition: background 0.2s var(--ease), color 0.2s var(--ease);
@@ -2530,22 +1244,22 @@
 }
 .eos-app .evo-numero {
   font-size: 34px;
-  font-weight: 800;
+  font-weight: 600;
   line-height: 1;
   letter-spacing: -0.02em;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
 .eos-app .evo-de {
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
   color: var(--muted);
 }
 .eos-app .evo-zona {
   margin-left: 8px;
   align-self: center;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
   padding: 3px 8px;
   border-radius: 999px;
 }
@@ -2565,8 +1279,8 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 15px;
+  font-weight: 600;
   padding-bottom: 3px;
 }
 .eos-app .evo-cambio span {
@@ -2594,16 +1308,14 @@
   text-align: right;
 }
 .eos-app .evo-stats dt {
-  font-size: 10.5px;
+  font-size: 12.5px;
   font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   color: var(--muted);
 }
 .eos-app .evo-stats dd {
   margin: 2px 0 0;
-  font-size: 15px;
-  font-weight: 700;
+  font-size: 17px;
+  font-weight: 600;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
@@ -2655,7 +1367,7 @@
 }
 .eos-app .evo-eje-y,
 .eos-app .evo-eje-x {
-  font-size: 10.5px;
+  font-size: 12.5px;
   font-weight: 500;
   fill: var(--muted);
   font-variant-numeric: tabular-nums;
@@ -2712,34 +1424,34 @@
   background: var(--panel);
   border: 1px solid var(--line);
   box-shadow: 0 8px 24px var(--sombra);
-  border-radius: 10px;
+  border-radius: 14px;
   padding: 8px 12px;
   min-width: 120px;
   text-align: center;
   z-index: 2;
 }
 .eos-app .evo-tt-fecha {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--muted);
   white-space: nowrap;
 }
 .eos-app .evo-tt-valor {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--muted);
   margin-top: 2px;
 }
 .eos-app .evo-tt-valor strong {
-  font-size: 18px;
-  font-weight: 800;
+  font-size: 20px;
+  font-weight: 600;
   color: var(--ink);
 }
 .eos-app .evo-tt-delta {
-  font-size: 11.5px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
   margin-top: 2px;
 }
 .eos-app .evo-nota {
-  font-size: 12.5px;
+  font-size: 14px;
   color: var(--muted);
   margin: 10px 0 0;
 }
@@ -2752,7 +1464,7 @@
 .eos-app .evo-nota.aviso {
   color: var(--amber);
   background: var(--amber-light);
-  border-radius: 10px;
+  border-radius: 14px;
   padding: 10px 12px;
 }
 @media (max-width: 520px) {
@@ -2823,15 +1535,13 @@
 }
 .eos-app .p-text {
   flex: 1;
-  font-size: 13.5px;
+  font-size: 15px;
 }
 .eos-app .p-tag {
-  font-size: 10.5px;
-  font-weight: 700;
+  font-size: 12.5px;
+  font-weight: 600;
   padding: 3px 9px;
   border-radius: 999px;
-  text-transform: uppercase;
-  letter-spacing: 0.3px;
 }
 .eos-app .p-tag.alta {
   background: var(--red-light);
@@ -2860,7 +1570,7 @@
 .eos-app .reco .ric {
   width: 32px;
   height: 32px;
-  border-radius: 9px;
+  border-radius: 12px;
   background: var(--blue-light);
   color: var(--blue);
   display: flex;
@@ -2869,24 +1579,24 @@
   flex-shrink: 0;
 }
 .eos-app .reco .rt {
-  font-size: 13.5px;
+  font-size: 15px;
   font-weight: 600;
   margin-bottom: 2px;
 }
 .eos-app .reco .rs {
-  font-size: 12.5px;
+  font-size: 14px;
   color: var(--muted);
   line-height: 1.5;
 }
 .eos-app .reco-btn {
   margin-top: 8px;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 600;
   color: var(--blue);
   background: var(--blue-light);
   border: none;
   padding: 6px 12px;
-  border-radius: 8px;
+  border-radius: 12px;
   cursor: pointer;
   transition: background 0.15s;
 }
@@ -2904,7 +1614,7 @@
 .eos-app .obj-top {
   display: flex;
   justify-content: space-between;
-  font-size: 13px;
+  font-size: 15px;
   margin-bottom: 6px;
 }
 .eos-app .obj-name {
@@ -2923,14 +1633,14 @@
 .eos-app .obj-fill {
   height: 100%;
   border-radius: 99px;
-  background: linear-gradient(90deg, #6fa3e8, var(--blue));
+  background: var(--blue-solido);
 }
 .eos-app .obj-fill.done {
-  background: linear-gradient(90deg, #34d399, var(--green));
+  background: var(--green);
 }
 
 .eos-app .prose {
-  font-size: 13.8px;
+  font-size: 15px;
   line-height: 1.7;
   color: var(--ink);
 }
@@ -2938,7 +1648,7 @@
   margin-top: 10px;
 }
 .eos-app .empty-note {
-  font-size: 13px;
+  font-size: 15px;
   color: var(--muted);
 }
 
@@ -2986,28 +1696,27 @@
 }
 .eos-app .tl-card {
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 20px;
   padding: 15px 18px;
   background: var(--panel);
   transition: border-color 0.15s, box-shadow 0.15s;
 }
 .eos-app .tl-card:hover {
   border-color: var(--blue);
-  box-shadow: 0 8px 20px rgba(22, 86, 189, 0.07);
 }
 .eos-app .tl-date {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--muted);
   font-weight: 600;
   margin-bottom: 6px;
 }
 .eos-app .tl-title {
-  font-size: 14.5px;
-  font-weight: 700;
+  font-size: 16px;
+  font-weight: 600;
   margin-bottom: 6px;
 }
 .eos-app .tl-outcome {
-  font-size: 13px;
+  font-size: 15px;
   color: var(--muted);
   line-height: 1.55;
   margin-bottom: 10px;
@@ -3016,8 +1725,8 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
   padding: 4px 10px;
   border-radius: 999px;
 }
@@ -3040,12 +1749,12 @@
   flex-wrap: wrap;
 }
 .eos-app .tag {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--muted);
   background: var(--line-soft);
   padding: 3px 9px;
-  border-radius: 7px;
+  border-radius: 10px;
 }
 
 /* ---- pattern / learnings cards ---- */
@@ -3056,20 +1765,18 @@
 }
 .eos-app .pattern-card {
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: var(--radio);
   padding: 18px 20px;
   background: var(--panel);
   transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s;
 }
 .eos-app .pattern-card:hover {
   border-color: var(--blue);
-  box-shadow: 0 10px 24px rgba(22, 86, 189, 0.09);
-  transform: translateY(-2px);
 }
 .eos-app .pattern-ic {
   width: 34px;
   height: 34px;
-  border-radius: 10px;
+  border-radius: 14px;
   background: var(--blue-light);
   color: var(--blue);
   display: flex;
@@ -3078,8 +1785,8 @@
   margin-bottom: 12px;
 }
 .eos-app .pattern-title {
-  font-size: 13.8px;
-  font-weight: 700;
+  font-size: 15px;
+  font-weight: 600;
   line-height: 1.4;
   margin-bottom: 10px;
 }
@@ -3090,7 +1797,7 @@
   margin-bottom: 8px;
 }
 .eos-app .conf-label {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--muted);
   font-weight: 600;
   white-space: nowrap;
@@ -3108,7 +1815,7 @@
   background: var(--blue-solido);
 }
 .eos-app .pattern-meta {
-  font-size: 11.5px;
+  font-size: 13px;
   color: var(--muted);
 }
 
@@ -3122,26 +1829,26 @@
 .eos-app .profile-avatar-lg {
   width: 58px;
   height: 58px;
-  border-radius: 16px;
+  border-radius: var(--radio);
   flex-shrink: 0;
-  background: linear-gradient(135deg, #1656bd, #113f8c);
+  background: var(--blue-solido);
   color: #fff;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-weight: 700;
-  font-size: 19px;
+  font-weight: 600;
+  font-size: 21px;
 }
 .eos-app .profile-name {
-  font-size: 18px;
-  font-weight: 800;
+  font-size: 20px;
+  font-weight: 600;
 }
 .eos-app .profile-hero .plan-badge {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  font-size: 11.5px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
   background: var(--blue-light);
   color: var(--blue-dark);
   padding: 4px 10px;
@@ -3150,13 +1857,13 @@
 }
 .eos-app .ghost-btn {
   margin-left: auto;
-  font-size: 12.5px;
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 600;
   color: var(--blue);
   background: var(--panel);
   border: 1px solid var(--blue);
   padding: 8px 16px;
-  border-radius: 9px;
+  border-radius: 12px;
   cursor: pointer;
   transition: background 0.15s;
 }
@@ -3170,7 +1877,7 @@
   align-items: center;
   padding: 12px 4px;
   border-bottom: 1px solid var(--line-soft);
-  font-size: 13.5px;
+  font-size: 15px;
 }
 .eos-app .field-row:last-child {
   border-bottom: none;
@@ -3186,7 +1893,7 @@
 .eos-app .field-hint {
   display: block;
   margin-top: 2px;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--muted);
   opacity: 0.75;
 }
@@ -3206,11 +1913,11 @@
   border-bottom: none;
 }
 .eos-app .toggle-text .tt {
-  font-size: 13.5px;
+  font-size: 15px;
   font-weight: 600;
 }
 .eos-app .toggle-text .ts {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--muted);
   margin-top: 1px;
 }
@@ -3225,10 +1932,10 @@
 .eos-app .usage-fill {
   height: 100%;
   border-radius: 99px;
-  background: linear-gradient(90deg, #6fa3e8, var(--blue));
+  background: var(--blue-solido);
 }
 .eos-app .usage-text {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--muted);
 }
 
@@ -3252,7 +1959,7 @@
   /* En dos columnas de teléfono un importe de millones a 22px no entra, y
      como ahora no puede envolver (white-space: nowrap) se desbordaría. */
   .eos-app .kpi-card .v {
-    font-size: 18px;
+    font-size: 20px;
   }
   .eos-app .kpi-card {
     padding: 14px;
@@ -3296,7 +2003,7 @@
   */
   .eos-app .composer input,
   .eos-app .composer textarea {
-    font-size: 16px;
+    font-size: 17px;
   }
 }
 
@@ -3316,7 +2023,7 @@
   gap: 12px;
 }
 .eos-app .como-venis-rango {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--muted);
 }
 .eos-app .como-venis-barras {
@@ -3344,8 +2051,8 @@
   padding: 0;
   color: var(--blue);
   font-family: inherit;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
 }
@@ -3361,19 +2068,19 @@
   gap: 2px;
 }
 .eos-app .tu-impacto-numero {
-  font-size: 22px;
-  font-weight: 800;
+  font-size: 24px;
+  font-weight: 600;
   line-height: 1.1;
 }
 .eos-app .tu-impacto-etiqueta {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--muted);
   line-height: 1.3;
 }
 .eos-app .tu-impacto-lineas {
   margin: 14px 0 0;
   padding-left: 18px;
-  font-size: 13px;
+  font-size: 15px;
   color: var(--ink);
   line-height: 1.6;
 }
@@ -3389,9 +2096,8 @@
   gap: 7px;
   padding: 6px 12px;
   border-radius: 999px;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.06em;
+  font-size: 13px;
+  font-weight: 600;
 }
 .eos-app .fin-badge-seguro {
   background: var(--green-light);
@@ -3411,7 +2117,7 @@
 }
 .eos-app .fin-sub {
   margin-top: 10px;
-  font-size: 13.5px;
+  font-size: 15px;
   color: var(--muted);
 }
 
@@ -3421,22 +2127,20 @@
   border-bottom: 1px solid var(--line-soft);
 }
 .eos-app .fin-main-label {
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
 }
 .eos-app .fin-main-value {
   margin-top: 6px;
   font-size: 38px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: -0.8px;
   line-height: 1.05;
 }
 .eos-app .fin-main-hint {
   margin-top: 6px;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--muted);
 }
 
@@ -3448,7 +2152,7 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
-  font-size: 13.5px;
+  font-size: 15px;
   line-height: 1.5;
   color: var(--ink);
 }
@@ -3470,17 +2174,15 @@
   gap: 8px;
 }
 .eos-app .fin-monedas-titulo {
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
 }
 .eos-app .fin-moneda {
   padding: 10px 12px;
   border: 1px solid var(--line);
   border-left: 3px solid var(--green);
-  border-radius: 8px;
+  border-radius: 12px;
   background: var(--panel);
 }
 .eos-app .fin-moneda-atencion {
@@ -3496,19 +2198,19 @@
   gap: 10px;
 }
 .eos-app .fin-moneda-nombre {
-  font-size: 12.5px;
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 600;
   color: var(--blue-dark);
 }
 .eos-app .fin-moneda-valor {
-  font-size: 17px;
-  font-weight: 800;
+  font-size: 18px;
+  font-weight: 600;
   color: var(--blue-dark);
   font-variant-numeric: tabular-nums;
 }
 .eos-app .fin-moneda-hint {
   margin-top: 3px;
-  font-size: 11.5px;
+  font-size: 13px;
   color: var(--muted);
   line-height: 1.45;
 }
@@ -3525,7 +2227,7 @@
   gap: 16px;
   padding: 11px 2px;
   border-bottom: 1px solid var(--line-soft);
-  font-size: 13.5px;
+  font-size: 15px;
 }
 .eos-app .fin-row:last-child {
   border-bottom: none;
@@ -3537,7 +2239,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
 }
 .eos-app .fin-row-value.is-ok {
@@ -3558,8 +2260,8 @@
   background: var(--panel);
   color: var(--blue);
   font-family: inherit;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 600;
   cursor: pointer;
   transition: background 0.15s, border-color 0.15s;
 }
@@ -3587,7 +2289,7 @@
   display: grid;
   place-items: center;
   border: 1px solid var(--line);
-  border-radius: 9px;
+  border-radius: 12px;
   background: var(--panel);
   color: var(--muted);
   cursor: pointer;
@@ -3600,8 +2302,8 @@
 }
 
 .eos-app .fin-setup-progreso {
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--muted);
 }
 .eos-app .fin-setup-barra {
@@ -3614,20 +2316,20 @@
 .eos-app .fin-setup-barra-fill {
   height: 100%;
   border-radius: 99px;
-  background: linear-gradient(90deg, #6fa3e8, var(--blue));
+  background: var(--blue-solido);
   transition: width 0.3s var(--ease);
 }
 
 .eos-app .fin-setup-pregunta {
   margin-top: 22px;
-  font-size: 21px;
-  font-weight: 800;
+  font-size: 23px;
+  font-weight: 600;
   letter-spacing: -0.3px;
   line-height: 1.3;
 }
 .eos-app .fin-setup-ayuda {
   margin-top: 8px;
-  font-size: 13px;
+  font-size: 15px;
   color: var(--muted);
   line-height: 1.6;
   max-width: 560px;
@@ -3640,7 +2342,7 @@
   margin-top: 20px;
   padding: 12px 16px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 20px;
   background: var(--panel);
   transition: border-color 0.15s, box-shadow 0.15s;
 }
@@ -3650,8 +2352,8 @@
 }
 .eos-app .fin-setup-simbolo,
 .eos-app .fin-setup-sufijo {
-  font-size: 22px;
-  font-weight: 700;
+  font-size: 24px;
+  font-weight: 600;
   color: var(--muted);
   flex-shrink: 0;
 }
@@ -3662,8 +2364,8 @@
   outline: none;
   background: transparent;
   font-family: inherit;
-  font-size: 26px;
-  font-weight: 800;
+  font-size: 28px;
+  font-weight: 600;
   letter-spacing: -0.5px;
   color: var(--ink);
 }
@@ -3679,10 +2381,10 @@
   margin-top: 12px;
   padding: 10px 13px;
   border: 1px solid var(--red);
-  border-radius: 11px;
+  border-radius: 14px;
   background: var(--red-light);
   color: var(--red);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
 }
 
@@ -3721,7 +2423,7 @@
   gap: 12px;
   padding: 12px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radio-campo);
   background: var(--panel);
   transition: border-color 0.15s, background 0.15s;
 }
@@ -3740,18 +2442,18 @@
   flex-wrap: wrap;
 }
 .eos-app .fin-cand-monto {
-  font-size: 16px;
-  font-weight: 800;
+  font-size: 17px;
+  font-weight: 600;
   letter-spacing: -0.2px;
 }
 .eos-app .fin-cand-tipo {
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 12px;
   background: var(--panel);
   color: var(--ink);
   font-family: inherit;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
   padding: 3px 6px;
   cursor: pointer;
 }
@@ -3760,20 +2462,18 @@
   border-radius: 999px;
   background: var(--amber-light);
   color: var(--amber);
-  font-size: 10px;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.3px;
+  font-size: 12.5px;
+  font-weight: 600;
 }
 .eos-app .fin-cand-desc {
   margin-top: 5px;
-  font-size: 12.5px;
+  font-size: 14px;
   color: var(--muted);
   line-height: 1.5;
 }
 .eos-app .fin-cand-fecha {
   margin-top: 4px;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--muted);
   opacity: 0.8;
 }
@@ -3799,17 +2499,17 @@
   align-items: center;
   padding: 12px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 20px;
   background: var(--panel);
 }
 .eos-app .onb-campo {
   min-width: 0;
   padding: 9px 11px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 14px;
   background: var(--panel);
   font-family: inherit;
-  font-size: 14px;
+  font-size: 16px;
   color: var(--ink);
   outline: none;
   transition: border-color 0.15s, box-shadow 0.15s;
@@ -3836,7 +2536,7 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font-size: 13px;
+  font-size: 15px;
   color: var(--muted);
   cursor: pointer;
 }
@@ -3917,7 +2617,7 @@
   margin-top: 12px;
   padding: 12px 14px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radio-campo);
   background: var(--panel);
   box-shadow: 0 8px 24px var(--sombra);
   font-weight: 600;
@@ -3930,9 +2630,8 @@
   display: flex;
   align-items: center;
   gap: 9px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  font-size: 13px;
+  font-weight: 600;
+  font-size: 15px;
   color: var(--muted);
 }
 
@@ -3950,15 +2649,13 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
 }
 .eos-app .fin-comp-base {
-  font-size: 13px;
-  font-weight: 800;
+  font-size: 15px;
+  font-weight: 600;
   color: var(--ink);
   text-transform: none;
   letter-spacing: normal;
@@ -4014,12 +2711,12 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--muted);
 }
 .eos-app .fin-comp-item b {
   color: var(--ink);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* ---- En qué se fue la plata (FinanzasDestino.tsx) ----
@@ -4092,7 +2789,7 @@
 }
 .eos-app .cat-resumen-card {
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radio-campo);
   padding: 12px 14px;
 }
 .eos-app .cat-resumen-top {
@@ -4102,14 +2799,14 @@
   margin-bottom: 8px;
 }
 .eos-app .cat-resumen-nombre {
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 15px;
+  font-weight: 600;
   color: var(--ink);
   flex: 1;
 }
 .eos-app .cat-resumen-tag {
-  font-size: 9.5px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 600;
   color: var(--muted);
   border: 1px solid var(--line);
   border-radius: 5px;
@@ -4122,15 +2819,15 @@
   gap: 8px;
 }
 .eos-app .cat-resumen-monto-fila strong {
-  font-size: 16px;
+  font-size: 17px;
   color: var(--ink);
 }
 .eos-app .cat-resumen-trend {
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--muted);
 }
 .eos-app .cat-resumen-trend.is-up {
@@ -4141,7 +2838,7 @@
 }
 .eos-app .cat-resumen-meta {
   margin-top: 4px;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--muted);
 }
 /* El nombre de un destino se puede tocar para ver sus movimientos. */
@@ -4165,9 +2862,9 @@
   gap: 10px;
   margin-top: 14px;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: 14px;
   background: var(--panel-suave);
-  font-size: 13px;
+  font-size: 15px;
   color: var(--ink);
 }
 .eos-app .por-clasificar .neg-ventanas {
@@ -4184,7 +2881,7 @@
   gap: 10px;
   padding: 9px 2px;
   border-bottom: 1px solid var(--line-soft);
-  font-size: 13px;
+  font-size: 15px;
 }
 .eos-app .dest-fila:last-child {
   border-bottom: none;
@@ -4205,12 +2902,12 @@
   cursor: help;
 }
 .eos-app .dest-monto {
-  font-weight: 700;
+  font-weight: 600;
   white-space: nowrap;
 }
 .eos-app .dest-peso {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 14px;
   text-align: right;
   white-space: nowrap;
 }
@@ -4219,8 +2916,8 @@
   align-items: center;
   justify-content: flex-end;
   gap: 3px;
-  font-size: 11.5px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--muted);
   white-space: nowrap;
 }
@@ -4246,17 +2943,15 @@
   gap: 12px;
 }
 .eos-app .dest-historia-titulo {
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
 }
 .eos-app .dest-historia-leyenda {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 11.5px;
+  font-size: 13px;
   color: var(--muted);
 }
 .eos-app .dest-sw {
@@ -4314,7 +3009,7 @@
   stroke-dasharray: 3 3;
 }
 .eos-app .dest-eje {
-  font-size: 10px;
+  font-size: 12.5px;
   fill: var(--muted);
 }
 
@@ -4324,18 +3019,16 @@
 .eos-app .dest-seccion {
   margin-top: 16px;
   margin-bottom: 8px;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
 }
 .eos-app .dest-punto.dest-ingreso {
   background: var(--green);
 }
 .eos-app .dest-interanual {
   margin: 6px 0 2px;
-  font-size: 12.5px;
+  font-size: 14px;
   color: var(--muted);
 }
 .eos-app .dest-interanual strong.is-up {
@@ -4416,7 +3109,7 @@
   en negrita.
 */
 .eos-app .tray-svg .axis-label {
-  font-size: 10.5px;
+  font-size: 12.5px;
   font-weight: 500;
   fill: var(--muted);
 }
@@ -4432,7 +3125,7 @@
 .eos-app .tray-banda-nota {
   margin: 8px 0 0;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 14px;
   line-height: 1.45;
 }
 .eos-app .tray-reserva {
@@ -4443,8 +3136,8 @@
 }
 .eos-app .tray-reserva-label {
   fill: var(--amber);
-  font-size: 10px;
-  font-weight: 700;
+  font-size: 12.5px;
+  font-weight: 600;
 }
 .eos-app .tray-area {
   fill: url(#trayGrad);
@@ -4470,8 +3163,8 @@
 }
 .eos-app .tray-cruce-label {
   fill: var(--red);
-  font-size: 10.5px;
-  font-weight: 800;
+  font-size: 12.5px;
+  font-weight: 600;
 }
 .eos-app .tray-hoy {
   fill: var(--blue-dark);
@@ -4481,10 +3174,10 @@
 .eos-app .tray-aviso {
   margin: 12px 0 0;
   padding: 11px 13px;
-  border-radius: 10px;
+  border-radius: 14px;
   background: var(--red-light);
   color: var(--red-texto);
-  font-size: 13.5px;
+  font-size: 15px;
   line-height: 1.5;
 }
 .eos-app .tray-aviso.is-ok {
@@ -4510,10 +3203,10 @@
   margin-top: 12px;
   padding: 8px 12px;
   border: 1px dashed var(--line);
-  border-radius: 10px;
+  border-radius: 14px;
   background: none;
   color: var(--blue);
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 600;
   cursor: pointer;
 }
@@ -4531,25 +3224,23 @@
 .eos-app .deuda-kpi {
   padding: 12px 14px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radio-campo);
   background: var(--bg-sidebar);
 }
 .eos-app .deuda-kpi-l {
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
 }
 .eos-app .deuda-kpi-v {
   margin-top: 5px;
-  font-size: 19px;
-  font-weight: 800;
+  font-size: 21px;
+  font-weight: 600;
   letter-spacing: -0.4px;
 }
 .eos-app .deuda-kpi-extra {
   margin-top: 3px;
-  font-size: 11.5px;
+  font-size: 13px;
   color: var(--muted);
 }
 
@@ -4573,8 +3264,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 14px;
-  font-weight: 700;
+  font-size: 16px;
+  font-weight: 600;
 }
 .eos-app .deuda-preocupa {
   display: inline-flex;
@@ -4583,9 +3274,8 @@
 .eos-app .deuda-estado {
   padding: 3px 9px;
   border-radius: 999px;
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.04em;
+  font-size: 12.5px;
+  font-weight: 600;
   white-space: nowrap;
 }
 .eos-app .deuda-estado.is-ok {
@@ -4608,24 +3298,24 @@
   margin-top: 6px;
 }
 .eos-app .deuda-saldo {
-  font-size: 15px;
-  font-weight: 800;
+  font-size: 17px;
+  font-weight: 600;
 }
 .eos-app .deuda-tipo {
   padding: 2px 8px;
   border-radius: 999px;
   background: var(--blue-light);
   color: var(--blue-dark);
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
 }
 .eos-app .deuda-cuota {
-  font-size: 12.5px;
+  font-size: 14px;
   color: var(--muted);
 }
 .eos-app .deuda-fuente {
   margin-top: 5px;
-  font-size: 11.5px;
+  font-size: 13px;
   color: var(--muted);
 }
 
@@ -4642,12 +3332,12 @@
   gap: 7px;
   padding: 9px 15px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 14px;
   background: var(--panel);
   color: var(--ink);
   font-family: inherit;
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 15px;
+  font-weight: 600;
   cursor: pointer;
   transition: border-color 0.15s, background 0.15s, color 0.15s;
 }
@@ -4677,7 +3367,7 @@
   margin: 10px 0 4px;
   padding: 10px 12px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 14px;
   background: var(--panel);
   text-decoration: none;
   color: inherit;
@@ -4691,7 +3381,7 @@
   justify-content: center;
   width: 34px;
   height: 34px;
-  border-radius: 8px;
+  border-radius: 12px;
   background: var(--blue-light);
   color: var(--blue);
   flex: none;
@@ -4706,12 +3396,12 @@
   min-width: 120px;
 }
 .eos-app .message-file-text strong {
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 15px;
+  font-weight: 600;
   color: var(--blue-dark);
 }
 .eos-app .message-file-text small {
-  font-size: 11px;
+  font-size: 13px;
   color: var(--muted);
 }
 .eos-app .message-file-formato {
@@ -4720,7 +3410,7 @@
   padding: 5px 11px;
   border: 1px solid var(--line);
   border-radius: 999px;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--blue-dark);
   text-decoration: none;
@@ -4753,7 +3443,7 @@
   min-width: 0;
   padding: 14px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 20px;
   background: var(--panel);
   color: var(--text);
   text-align: left;
@@ -4761,35 +3451,32 @@
   transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
 }
 .eos-app .neg-resumen-card:hover {
-  transform: translateY(-1px);
   border-color: rgba(26, 86, 219, 0.38);
   box-shadow: 0 8px 24px rgba(26, 86, 219, 0.08);
 }
 .eos-app .neg-resumen-card svg { color: var(--blue); }
 .eos-app .neg-resumen-card > span {
   color: var(--muted);
-  font-size: 11px;
-  font-weight: 750;
-  text-transform: uppercase;
-  letter-spacing: 0.35px;
+  font-size: 13px;
+  font-weight: 600;
 }
 .eos-app .neg-resumen-card strong {
   grid-column: 1 / -1;
-  font-size: 22px;
+  font-size: 24px;
   line-height: 1.1;
   letter-spacing: -0.35px;
 }
 .eos-app .neg-resumen-card small {
   grid-column: 1 / -1;
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: 13px;
 }
-.eos-app .neg-resumen-card small.is-alert { color: var(--amber); font-weight: 700; }
+.eos-app .neg-resumen-card small.is-alert { color: var(--amber); font-weight: 600; }
 .eos-app .neg-resumen-card.is-primary {
-  background: linear-gradient(145deg, var(--blue-light), var(--panel));
+  background: var(--panel);
   border-color: rgba(26, 86, 219, 0.25);
 }
-.eos-app .neg-resumen-card.is-primary strong { font-size: 15px; color: var(--blue-dark); }
+.eos-app .neg-resumen-card.is-primary strong { font-size: 17px; color: var(--blue-dark); }
 
 .eos-app .neg-nav-groups {
   display: flex;
@@ -4799,10 +3486,8 @@
 }
 .eos-app .neg-nav-group-label {
   margin: 0 0 6px 2px;
-  font-size: 10.5px;
-  font-weight: 750;
-  letter-spacing: 0.6px;
-  text-transform: uppercase;
+  font-size: 12.5px;
+  font-weight: 600;
   color: var(--muted);
 }
 .eos-app .neg-nav {
@@ -4811,25 +3496,25 @@
   gap: 6px;
   padding: 5px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 20px;
   background: var(--line-soft);
 }
 .eos-app .neg-nav-item {
   min-width: 0;
   padding: 9px 8px;
   border: 0;
-  border-radius: 10px;
+  border-radius: 14px;
   background: transparent;
   color: var(--muted);
   text-align: left;
   cursor: pointer;
 }
-.eos-app .neg-nav-item span { display: block; font-size: 12px; font-weight: 750; }
+.eos-app .neg-nav-item span { display: block; font-size: 14px; font-weight: 600; }
 .eos-app .neg-nav-item small {
   display: block;
   margin-top: 2px;
   overflow: hidden;
-  font-size: 9.5px;
+  font-size: 12px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -4844,11 +3529,11 @@
   margin-bottom: 18px;
   padding: 16px;
   border: 1px solid rgba(194, 123, 26, 0.3);
-  border-radius: 14px;
+  border-radius: 20px;
   background: var(--amber-light);
   color: var(--amber);
 }
-.eos-app .neg-load-error p { margin: 4px 0 10px; color: var(--muted); font-size: 12.5px; }
+.eos-app .neg-load-error p { margin: 4px 0 10px; color: var(--muted); font-size: 14px; }
 
 /*
   El renglón que reemplaza a una tarjeta del panel que no pudo leer sus datos.
@@ -4866,7 +3551,7 @@
   border-radius: 0 8px 8px 0;
   background: var(--amber-light);
   color: var(--amber);
-  font-size: 12.5px;
+  font-size: 14px;
 }
 .eos-app .neg-module-note {
   display: flex;
@@ -4876,11 +3561,11 @@
   margin-bottom: 18px;
   padding: 13px 15px;
   border: 1px solid rgba(26, 86, 219, 0.22);
-  border-radius: 13px;
+  border-radius: var(--radio-campo);
   background: var(--blue-light);
 }
-.eos-app .neg-module-note strong { color: var(--blue-dark); font-size: 13px; }
-.eos-app .neg-module-note p { margin: 3px 0 0; color: var(--muted); font-size: 11.5px; }
+.eos-app .neg-module-note strong { color: var(--blue-dark); font-size: 15px; }
+.eos-app .neg-module-note p { margin: 3px 0 0; color: var(--muted); font-size: 13px; }
 
 /* ------------------------------------------------------------------
    NAVEGACIÓN DE NEGOCIO Y PERSONAL (`SeccionNav.tsx`)
@@ -4921,8 +3606,8 @@
   border-bottom: 2.5px solid transparent;
   background: none;
   color: var(--muted);
-  font-size: 14px;
-  font-weight: 650;
+  font-size: 16px;
+  font-weight: 600;
   white-space: nowrap;
   cursor: pointer;
   transition: color 0.15s ease, border-color 0.15s ease;
@@ -4932,15 +3617,15 @@
   border-bottom-color: var(--blue);
   color: var(--blue);
 }
-.eos-app .sec-tab.is-ajuste { font-size: 13px; }
+.eos-app .sec-tab.is-ajuste { font-size: 15px; }
 .eos-app .sec-tab-aviso {
   min-width: 18px;
   padding: 0 6px;
   border-radius: 999px;
   background: var(--red-light);
   color: var(--red);
-  font-size: 10.5px;
-  font-weight: 750;
+  font-size: 12.5px;
+  font-weight: 600;
   line-height: 17px;
   text-align: center;
 }
@@ -4955,7 +3640,7 @@
 .eos-app .sec-sub-detalle {
   margin-left: 4px;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 14px;
 }
 
 .eos-app .sec-avisos {
@@ -4965,22 +3650,20 @@
   margin-bottom: 14px;
   padding: 12px 14px;
   border: 1px solid var(--linea-azul);
-  border-radius: 14px;
+  border-radius: 20px;
   background: var(--panel-suave);
 }
 .eos-app .sec-avisos-titulo {
   color: var(--blue);
-  font-size: 10.5px;
-  font-weight: 750;
-  letter-spacing: 0.6px;
-  text-transform: uppercase;
+  font-size: 12.5px;
+  font-weight: 600;
 }
 .eos-app .sec-aviso {
   display: grid;
   grid-template-columns: 8px minmax(0, 1fr) auto;
   align-items: center;
   gap: 10px;
-  font-size: 13px;
+  font-size: 15px;
 }
 .eos-app .sec-aviso .chip { cursor: pointer; padding: 4px 12px; }
 .eos-app .sec-aviso-punto {
@@ -4998,7 +3681,7 @@
   margin-bottom: 0;
   padding: 7px 7px 7px 10px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 20px;
   background: var(--panel);
 }
 .eos-app .sec-decile:focus-within { border-color: var(--blue); }
@@ -5011,8 +3694,8 @@
   border-radius: 50%;
   background: var(--blue-light);
   color: var(--blue);
-  font-size: 9.5px;
-  font-weight: 800;
+  font-size: 12px;
+  font-weight: 600;
 }
 .eos-app .sec-decile-input {
   flex: 1;
@@ -5022,7 +3705,7 @@
   background: transparent;
   color: var(--ink);
   font: inherit;
-  font-size: 13.5px;
+  font-size: 15px;
 }
 .eos-app .sec-decile-input::placeholder { color: var(--muted); }
 .eos-app .sec-decile .reco-btn { margin-top: 0; }
@@ -5037,7 +3720,7 @@
 */
 .eos-app .alta-ficha {
   border: 1px solid var(--line);
-  border-radius: 16px;
+  border-radius: var(--radio);
   background: var(--panel);
   padding: 16px 18px 18px;
 }
@@ -5052,13 +3735,13 @@
   place-items: center;
   width: 26px;
   height: 26px;
-  border-radius: 7px;
-  background: linear-gradient(135deg, var(--blue-solido), var(--blue-solido-fuerte));
+  border-radius: 10px;
+  background: var(--blue-solido);
   color: #fff;
-  font-size: 9px;
-  font-weight: 800;
+  font-size: 12px;
+  font-weight: 600;
 }
-.eos-app .alta-ficha-head strong { font-size: 13.5px; }
+.eos-app .alta-ficha-head strong { font-size: 15px; }
 
 .eos-app .alta-ficha-tabs {
   display: flex;
@@ -5070,12 +3753,12 @@
   align-items: center;
   gap: 6px;
   padding: 8px 13px;
-  border-radius: 9px;
+  border-radius: 12px;
   border: 1px solid var(--line);
   background: var(--panel);
   color: var(--muted);
-  font-size: 12.5px;
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 600;
   cursor: pointer;
 }
 .eos-app .alta-ficha-tab.tab-gasto.activa { border-color: var(--red); background: var(--red-light); color: var(--red-texto); }
@@ -5084,7 +3767,7 @@
 
 .eos-app .alta-ficha-monto {
   font-size: 32px;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: -0.4px;
   margin-bottom: 14px;
 }
@@ -5093,11 +3776,11 @@
   box-sizing: border-box;
   padding: 11px 13px;
   border: 1px solid var(--line);
-  border-radius: 11px;
+  border-radius: 14px;
   background: transparent;
   color: var(--ink);
   font: inherit;
-  font-size: 13.5px;
+  font-size: 15px;
   margin-bottom: 14px;
 }
 .eos-app .alta-ficha-input::placeholder { color: var(--muted); }
@@ -5110,7 +3793,7 @@
   justify-content: space-between;
   padding: 9px 0;
   border-bottom: 1px solid var(--line-soft);
-  font-size: 12.5px;
+  font-size: 14px;
 }
 .eos-app .alta-ficha-meta-fila .valor { color: var(--muted); }
 
@@ -5126,7 +3809,7 @@
   background: transparent;
   color: var(--muted);
   font: inherit;
-  font-size: 12.5px;
+  font-size: 14px;
   text-align: right;
   padding: 2px 0;
   max-width: 60%;
@@ -5140,14 +3823,14 @@
   outline: none;
 }
 
-.eos-app .alta-ficha-guardar { width: 100%; justify-content: center; padding: 11px; font-size: 13px; }
+.eos-app .alta-ficha-guardar { width: 100%; justify-content: center; padding: 11px; font-size: 15px; }
 
 .eos-app .alta-ficha-transferencia {
   border: 1px dashed var(--line);
-  border-radius: 12px;
+  border-radius: var(--radio-campo);
   padding: 14px;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 14px;
   line-height: 1.55;
 }
 .eos-app .alta-ficha-transferencia p { margin: 0 0 10px; }
@@ -5165,7 +3848,7 @@
     justify-content: center;
     min-width: 0;
     padding: 10px 2px 9px;
-    font-size: 12.5px;
+    font-size: 14px;
     line-height: 1.2;
     text-align: center;
     white-space: normal;
@@ -5177,7 +3860,7 @@
     right: 0;
     min-width: 15px;
     padding: 0 4px;
-    font-size: 9.5px;
+    font-size: 12px;
     line-height: 15px;
   }
   .eos-app .sec-tab.is-ajuste .sec-tab-texto { display: none; }
@@ -5197,7 +3880,7 @@
 @media (max-width: 420px) {
   .eos-app .neg-resumen { grid-template-columns: 1fr 1fr; gap: 7px; }
   .eos-app .neg-resumen-card { padding: 11px; }
-  .eos-app .neg-resumen-card strong { font-size: 18px; }
+  .eos-app .neg-resumen-card strong { font-size: 20px; }
 }
 
 .eos-app .neg-form {
@@ -5242,7 +3925,7 @@
   min-width: 0;
   padding: 13px 14px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radio-campo);
   background: color-mix(in srgb, var(--panel) 90%, var(--blue) 10%);
 }
 
@@ -5250,14 +3933,14 @@
   display: block;
   margin-bottom: 4px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .eos-app .neg-metrica strong {
   display: block;
   overflow: hidden;
   color: var(--ink);
-  font-size: 16px;
+  font-size: 17px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -5280,7 +3963,7 @@
   margin-top: 10px;
   padding: 14px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radio-campo);
   background: color-mix(in srgb, var(--panel) 92%, var(--blue) 8%);
 }
 
@@ -5291,7 +3974,7 @@
   gap: 10px;
   margin-bottom: 12px;
   color: var(--ink);
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 600;
 }
 
@@ -5306,14 +3989,14 @@
 .eos-app .neg-costos-nombre {
   min-width: 0;
   color: var(--ink);
-  font-size: 13px;
+  font-size: 15px;
 }
 
 .eos-app .neg-costos-nombre small {
   display: block;
   margin-top: 2px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .eos-app .neg-costos-fila .fila-margen {
@@ -5324,7 +4007,7 @@
 .eos-app .neg-costos-nota {
   margin: 6px 0 12px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.45;
 }
 
@@ -5354,10 +4037,10 @@
   margin: 12px 0 0;
   padding: 10px 12px;
   border: 1px solid color-mix(in srgb, var(--green, #16a34a) 35%, var(--line));
-  border-radius: 10px;
+  border-radius: 14px;
   background: color-mix(in srgb, var(--panel) 88%, var(--green, #16a34a) 12%);
   color: var(--ink);
-  font-size: 13px;
+  font-size: 15px;
 }
 
 /* El desplegable de categoría va chico: se usa poco y no debe competir con el monto. */
@@ -5365,7 +4048,7 @@
   margin-top: 6px;
   padding: 4px 8px;
   max-width: 190px;
-  font-size: 11px;
+  font-size: 13px;
 }
 
 .eos-app .gastos-signo {
@@ -5402,7 +4085,7 @@
   display: block;
   margin-top: 5px;
   color: var(--muted);
-  font-size: 10.5px;
+  font-size: 12.5px;
   line-height: 1.35;
 }
 
@@ -5410,7 +4093,7 @@
   margin-top: 6px;
   padding: 12px 14px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radio-campo);
 }
 
 .eos-app .neg-falta > summary {
@@ -5419,14 +4102,14 @@
   gap: 7px;
   color: var(--muted);
   cursor: pointer;
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .eos-app .neg-falta ul {
   margin: 12px 0 0;
   padding-left: 18px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.55;
 }
 
@@ -5436,8 +4119,8 @@
 .eos-app .neg-feedback {
   padding: 10px 12px;
   margin: 0 0 14px;
-  border-radius: 10px;
-  font-size: 12px;
+  border-radius: 14px;
+  font-size: 14px;
 }
 
 .eos-app .neg-feedback.is-ok {
@@ -5452,15 +4135,15 @@
   width: fit-content;
   margin-top: 4px;
   color: var(--green-texto);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
 }
 
 .eos-app .neg-form-title {
   margin: 17px 0 9px;
   color: var(--ink);
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 600;
 }
 
 .eos-app .neg-field {
@@ -5469,7 +4152,7 @@
   gap: 5px;
   min-width: 0;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
 }
 
@@ -5481,7 +4164,7 @@
   padding: 0 11px;
   margin-bottom: 10px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 14px;
   color: var(--muted);
   background: var(--panel);
 }
@@ -5508,7 +4191,7 @@
   gap: 10px;
   padding: 30px 20px;
   border: 1px dashed var(--line);
-  border-radius: 14px;
+  border-radius: 20px;
   color: var(--muted);
   text-align: center;
   background: color-mix(in srgb, var(--panel) 94%, var(--blue) 6%);
@@ -5517,13 +4200,13 @@
 .eos-app .neg-empty-state strong {
   margin-top: 9px;
   color: var(--ink);
-  font-size: 14px;
+  font-size: 16px;
 }
 
 .eos-app .neg-empty-state p {
   max-width: 510px;
   margin: 5px 0 12px;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.5;
 }
 
@@ -5536,7 +4219,7 @@
   justify-content: center;
   padding: 28px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .eos-app .neg-loading span {
@@ -5562,10 +4245,10 @@
   min-width: 0;
   padding: 9px 11px;
   border: 1px solid var(--line);
-  border-radius: 9px;
+  border-radius: 12px;
   background: var(--panel);
   font-family: inherit;
-  font-size: 13px;
+  font-size: 15px;
   color: var(--ink);
 }
 .eos-app .neg-input:focus {
@@ -5580,7 +4263,7 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  font-size: 13px;
+  font-size: 15px;
   color: var(--muted);
 }
 
@@ -5599,7 +4282,7 @@
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--panel);
-  font-size: 12.5px;
+  font-size: 14px;
   font-weight: 600;
   cursor: pointer;
   transition: border-color 0.15s, background 0.15s;
@@ -5628,21 +4311,21 @@
 .eos-app .neg-linea-nombre {
   flex: 1;
   min-width: 0;
-  font-size: 13px;
+  font-size: 15px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 .eos-app .neg-linea-total {
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 15px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 .eos-app .neg-quitar {
   border: none;
   background: none;
   color: var(--muted);
-  font-size: 17px;
+  font-size: 18px;
   line-height: 1;
   cursor: pointer;
   padding: 0 4px;
@@ -5657,12 +4340,12 @@
   margin-top: 8px;
   padding-top: 10px;
   border-top: 1px solid var(--line);
-  font-size: 12px;
+  font-size: 14px;
   color: var(--muted);
 }
 .eos-app .neg-total strong {
-  font-size: 20px;
-  font-weight: 800;
+  font-size: 22px;
+  font-weight: 600;
   color: var(--blue-dark);
   font-variant-numeric: tabular-nums;
 }
@@ -5690,16 +4373,16 @@
   gap: 2px;
 }
 .eos-app .neg-fila-texto strong {
-  font-size: 13.5px;
-  font-weight: 700;
+  font-size: 15px;
+  font-weight: 600;
 }
 .eos-app .neg-fila-texto small {
-  font-size: 11.5px;
+  font-size: 13px;
   color: var(--muted);
 }
 .eos-app .neg-fila-monto {
-  font-size: 13.5px;
-  font-weight: 700;
+  font-size: 15px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 .eos-app .neg-estado {
@@ -5710,8 +4393,8 @@
   border-radius: 999px;
   background: var(--line-soft);
   color: var(--muted);
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
 }
 .eos-app .neg-estado.is-ok {
   background: var(--green-light);
@@ -5723,7 +4406,7 @@
 }
 .eos-app .neg-error {
   margin: 8px 0 0;
-  font-size: 12.5px;
+  font-size: 14px;
   color: var(--red);
 }
 
@@ -5740,7 +4423,7 @@
   margin: 0 0 18px;
   padding: 14px;
   border: 1px solid var(--linea-azul);
-  border-radius: 14px;
+  border-radius: 20px;
   background: var(--panel-suave);
 }
 .eos-app .neg-inline-create .neg-field,
@@ -5749,7 +4432,7 @@
   margin: 0 0 16px;
   padding: 12px 14px;
   border: 1px solid var(--line-soft);
-  border-radius: 13px;
+  border-radius: var(--radio-campo);
   background: var(--panel);
 }
 .eos-app .neg-catalog-details summary {
@@ -5757,8 +4440,8 @@
   align-items: center;
   gap: 8px;
   color: var(--text);
-  font-size: 12px;
-  font-weight: 800;
+  font-size: 14px;
+  font-weight: 600;
   cursor: pointer;
 }
 .eos-app .neg-catalog-details[open] summary { margin-bottom: 12px; }
@@ -5767,8 +4450,8 @@
 .eos-app .neg-linea-nombre small {
   display: block;
   color: var(--muted);
-  font-size: 9px;
-  font-weight: 700;
+  font-size: 12px;
+  font-weight: 600;
 }
 .eos-app .neg-empty-state > svg { flex: 0 0 auto; color: var(--blue); }
 .eos-app .neg-empty-state.compact { padding: 14px; }
@@ -5785,7 +4468,7 @@
   min-width: 0;
   padding: 10px;
   border: 1px solid var(--line-soft);
-  border-radius: 12px;
+  border-radius: var(--radio-campo);
   background: color-mix(in srgb, var(--line-soft) 45%, white);
   scroll-snap-align: start;
 }
@@ -5795,10 +4478,8 @@
   justify-content: space-between;
   padding: 0 2px 9px;
   color: var(--text);
-  font-size: 11px;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: .35px;
+  font-size: 13px;
+  font-weight: 600;
 }
 .eos-app .crm-columna > header strong {
   min-width: 21px;
@@ -5811,7 +4492,7 @@
 .eos-app .crm-columna-vacia {
   margin: 10px 0;
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: 13px;
   text-align: center;
 }
 .eos-app .crm-oportunidad {
@@ -5819,7 +4500,7 @@
   gap: 8px;
   padding: 11px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 14px;
   background: var(--panel);
   box-shadow: 0 1px 2px rgb(7 19 42 / 4%);
 }
@@ -5831,7 +4512,7 @@
   height: 32px;
   flex: 0 0 32px;
   place-items: center;
-  border-radius: 9px;
+  border-radius: 12px;
   background: var(--blue-light);
   color: var(--blue);
 }
@@ -5854,18 +4535,18 @@
   gap: 7px;
   margin: 11px 0;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: 14px;
   background: var(--amber-light);
   color: var(--amber);
-  font-size: 11.5px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
 }
 .eos-app .neg-margin-table {
   display: grid;
   margin-top: 14px;
   overflow-x: auto;
   border: 1px solid var(--line-soft);
-  border-radius: 12px;
+  border-radius: var(--radio-campo);
 }
 .eos-app .neg-margin-head,
 .eos-app .neg-margin-row {
@@ -5879,19 +4560,17 @@
 .eos-app .neg-margin-head {
   background: var(--line-soft);
   color: var(--muted);
-  font-size: 9.5px;
-  font-weight: 850;
-  text-transform: uppercase;
-  letter-spacing: .35px;
+  font-size: 12px;
+  font-weight: 600;
 }
 .eos-app .neg-margin-row {
   border-top: 1px solid var(--line-soft);
-  font-size: 11.5px;
+  font-size: 13px;
 }
 .eos-app .neg-margin-row > span:not(:first-child) { text-align: right; font-variant-numeric: tabular-nums; }
 .eos-app .neg-margin-row strong,
 .eos-app .neg-margin-row small { display: block; }
-.eos-app .neg-margin-row small { margin-top: 2px; color: var(--muted); font-size: 9.5px; }
+.eos-app .neg-margin-row small { margin-top: 2px; color: var(--muted); font-size: 12px; }
 .eos-app .neg-growth-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -5901,14 +4580,14 @@
 .eos-app .neg-growth-grid article {
   padding: 14px;
   border: 1px solid var(--line-soft);
-  border-radius: 12px;
+  border-radius: var(--radio-campo);
   background: var(--panel);
 }
 .eos-app .neg-growth-grid article.needs-attention { border-color: rgba(194, 123, 26, .35); background: var(--amber-light); }
 .eos-app .neg-growth-grid article.is-ready { border-color: rgba(21, 128, 61, .2); }
-.eos-app .neg-growth-grid strong { display: block; font-size: 23px; }
-.eos-app .neg-growth-grid span { color: var(--text); font-size: 11px; font-weight: 800; }
-.eos-app .neg-growth-grid p { margin: 7px 0 0; color: var(--muted); font-size: 10.5px; line-height: 1.45; }
+.eos-app .neg-growth-grid strong { display: block; font-size: 24px; }
+.eos-app .neg-growth-grid span { color: var(--text); font-size: 13px; font-weight: 600; }
+.eos-app .neg-growth-grid p { margin: 7px 0 0; color: var(--muted); font-size: 12.5px; line-height: 1.45; }
 
 @media (max-width: 640px) {
   .eos-app .crm-pipeline { grid-template-columns: repeat(6, minmax(82vw, 1fr)); }
@@ -5934,23 +4613,21 @@
   flex: 1 1 90px;
   padding: 8px 10px;
   border: 1px solid var(--line);
-  border-radius: 9px;
+  border-radius: 12px;
   background: var(--panel);
   text-align: center;
 }
 .eos-app .neg-etapa-nombre {
   display: block;
-  font-size: 10.5px;
-  font-weight: 700;
+  font-size: 12.5px;
+  font-weight: 600;
   color: var(--muted);
-  text-transform: uppercase;
-  letter-spacing: 0.3px;
 }
 .eos-app .neg-etapa-cantidad {
   display: block;
   margin-top: 3px;
-  font-size: 18px;
-  font-weight: 800;
+  font-size: 20px;
+  font-weight: 600;
   color: var(--blue-dark);
   font-variant-numeric: tabular-nums;
 }
@@ -5991,16 +4668,16 @@
 .eos-app .mod-nombre {
   flex: 1;
   min-width: 0;
-  font-size: 13.5px;
+  font-size: 15px;
   font-weight: 600;
 }
 .eos-app .mod-vence {
-  font-size: 11.5px;
+  font-size: 13px;
   color: var(--muted);
 }
 .eos-app .mod-fila.is-avisa .mod-vence {
   color: var(--amber);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* ============================================================
@@ -6035,7 +4712,7 @@
 .eos-app .traza {
   margin-top: 14px;
   padding: 14px 16px;
-  border-radius: 12px;
+  border-radius: var(--radio-campo);
   background: var(--bg-sidebar);
   border: 1px solid var(--line);
 }
@@ -6052,11 +4729,11 @@
   min-width: 0;
 }
 .eos-app .traza-titulo strong {
-  font-size: 13.5px;
+  font-size: 15px;
 }
 .eos-app .traza-titulo span {
-  font-size: 17px;
-  font-weight: 700;
+  font-size: 18px;
+  font-weight: 600;
   color: var(--ink);
 }
 .eos-app .traza-volver,
@@ -6081,17 +4758,17 @@
 .eos-app .traza-aviso {
   margin: 10px 0 0;
   padding: 9px 11px;
-  border-radius: 9px;
+  border-radius: 12px;
   background: var(--amber-light);
   color: var(--amber);
-  font-size: 12.5px;
+  font-size: 14px;
   line-height: 1.45;
 }
 
 .eos-app .traza-ventana,
 .eos-app .traza-vacio {
   margin: 10px 0 6px;
-  font-size: 12.5px;
+  font-size: 14px;
   color: var(--muted);
 }
 
@@ -6112,7 +4789,7 @@
   gap: 10px;
   padding: 7px 2px;
   border-bottom: 1px solid var(--line-soft);
-  font-size: 13px;
+  font-size: 15px;
 }
 .eos-app .traza-lista li:last-child,
 .eos-app .traza-cuenta li:last-child {
@@ -6123,7 +4800,7 @@
   flex: none;
   width: 84px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: 14px;
 }
 .eos-app .traza-desc {
   flex: 1;
@@ -6143,7 +4820,7 @@
   flex: none;
   width: 12px;
   color: var(--muted);
-  font-weight: 700;
+  font-weight: 600;
 }
 .eos-app .traza-termino {
   flex: 1;
@@ -6166,7 +4843,7 @@
 .eos-app .traza-resultado {
   border-top: 1px solid var(--line);
   margin-top: 2px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 @media (max-width: 560px) {
@@ -6188,13 +4865,13 @@
 
 .eos-app .pattern-reco {
   margin: 8px 0 0;
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1.5;
   color: var(--ink);
 }
 .eos-app .pattern-corregido {
   color: var(--muted);
-  font-size: 12px;
+  font-size: 14px;
 }
 
 .eos-app .pattern-editor {
@@ -6202,7 +4879,7 @@
 }
 .eos-app .pattern-editor label {
   display: block;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--muted);
   margin-bottom: 6px;
 }
@@ -6210,11 +4887,11 @@
   width: 100%;
   resize: vertical;
   padding: 9px 11px;
-  border-radius: 10px;
+  border-radius: 14px;
   border: 1px solid var(--line);
   background: var(--panel);
   font: inherit;
-  font-size: 13px;
+  font-size: 15px;
   color: var(--ink);
 }
 .eos-app .pattern-editor textarea:focus-visible {
@@ -6263,12 +4940,12 @@
   margin-top: 8px;
   padding: 10px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 14px;
   background: var(--bg-sidebar);
 }
 .eos-app .confirmar-aviso {
   margin: 0;
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.45;
   color: var(--muted);
 }
@@ -6319,7 +4996,7 @@
    sobre esa creencia se fijan precios. */
 
 .eos-app .neg-margen {
-  font-size: 11.5px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--green);
   white-space: nowrap;
@@ -6330,7 +5007,7 @@
 
 .eos-app .fila-margen {
   margin: 8px 0 0;
-  font-size: 12.5px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--green);
 }
@@ -6347,17 +5024,15 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--muted);
   margin: 16px 0 8px;
 }
 /* Sin costo cargado no es cero: se dice con palabras y en gris, para que no
    se confunda con un producto que no vale nada. */
 .eos-app .inv-sin-costo {
-  font-size: 11.5px;
+  font-size: 13px;
   font-weight: 500;
   color: var(--muted);
 }
@@ -6376,27 +5051,25 @@
   justify-content: space-between;
   gap: 12px;
   padding: 12px 14px;
-  border-radius: 12px;
+  border-radius: var(--radio-campo);
   border: 1px solid var(--blue);
   background: var(--blue-light);
 }
 .eos-app .emp-invitacion strong {
   display: block;
-  font-size: 13.5px;
+  font-size: 15px;
 }
 .eos-app .emp-invitacion small {
   display: block;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--muted);
   margin-top: 2px;
 }
 
 .eos-app .emp-yo {
   margin-left: 6px;
-  font-size: 10.5px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
+  font-size: 12.5px;
+  font-weight: 600;
   color: var(--blue);
   background: var(--blue-light);
   padding: 1px 6px;
@@ -6410,15 +5083,13 @@
   flex-wrap: wrap;
 }
 .eos-app .emp-acciones .neg-input {
-  font-size: 12px;
+  font-size: 14px;
   padding: 5px 8px;
 }
 
 .eos-app .emp-subtitulo {
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.4px;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--muted);
   margin: 16px 0 8px;
 }
@@ -6431,7 +5102,7 @@
 /* La advertencia va en ámbar y ANTES del formulario: invitar da acceso a la
    plata del negocio, y eso se dice antes de que alguien toque el botón. */
 .eos-app .emp-advertencia {
-  font-size: 12.5px;
+  font-size: 14px;
   color: var(--amber);
   margin: 0 0 10px;
 }
@@ -6486,11 +5157,11 @@
 .eos-app .pron-supuestos {
   margin-top: 12px;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: 14px;
   background: var(--bg-sidebar);
 }
 .eos-app .pron-supuestos-titulo {
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--muted);
 }
@@ -6499,7 +5170,7 @@
   padding-left: 18px;
 }
 .eos-app .pron-supuestos li {
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1.5;
   color: var(--text);
 }
@@ -6513,7 +5184,7 @@
 }
 .eos-app .pron-faltantes p {
   margin: 4px 0;
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1.5;
   color: var(--muted);
 }
@@ -6529,10 +5200,10 @@
   border-bottom: none;
 }
 .eos-app .pron-escenario strong {
-  font-size: 14px;
+  font-size: 16px;
 }
 .eos-app .pron-escenario small {
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.45;
   color: var(--muted);
 }
@@ -6540,7 +5211,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  font-size: 13px;
+  font-size: 15px;
   font-variant-numeric: tabular-nums;
 }
 .eos-app .pron-escenario-cifras .is-mejor {
@@ -6593,7 +5264,7 @@
   align-items: baseline;
   gap: 12px;
   padding: 7px 0;
-  font-size: 14px;
+  font-size: 16px;
   border-bottom: 1px solid var(--line-soft);
 }
 .eos-app .res-linea strong {
@@ -6616,7 +5287,7 @@
    no en una nota al pie: quien la lee tarde ya mandó el número al contador. */
 .eos-app .res-advertencia {
   margin: 10px 0 0;
-  font-size: 13px;
+  font-size: 15px;
   line-height: 1.5;
   color: var(--muted);
 }
@@ -6642,7 +5313,7 @@
   padding: 8px 10px;
   border: 1px solid var(--linea-azul);
   border-left: 3px solid var(--blue-solido);
-  border-radius: 10px;
+  border-radius: 14px;
   background: var(--panel-suave);
   box-sizing: border-box;
 }
@@ -6661,7 +5332,7 @@
   -webkit-box-orient: vertical;
   overflow: hidden;
   color: var(--muted);
-  font-size: 11.5px;
+  font-size: 13px;
   line-height: 1.45;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -6674,11 +5345,11 @@
   display: grid;
   place-items: center;
   border: 0;
-  border-radius: 7px;
+  border-radius: 10px;
   background: transparent;
   color: var(--muted);
   font-family: inherit;
-  font-size: 15px;
+  font-size: 17px;
   line-height: 1;
   cursor: pointer;
 }
@@ -6729,14 +5400,14 @@
   min-width: 0;
   padding: 14px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 20px;
   background: var(--panel);
   color: var(--ink);
 }
 .eos-app .cal-resumen-card svg { color: var(--blue); }
-.eos-app .cal-resumen-card > span { font-size: 12px; font-weight: 600; color: var(--muted); }
-.eos-app .cal-resumen-card strong { grid-column: 1 / -1; font-size: 26px; line-height: 1.1; }
-.eos-app .cal-resumen-card small { grid-column: 1 / -1; font-size: 12px; color: var(--muted); }
+.eos-app .cal-resumen-card > span { font-size: 14px; font-weight: 600; color: var(--muted); }
+.eos-app .cal-resumen-card strong { grid-column: 1 / -1; font-size: 28px; line-height: 1.1; }
+.eos-app .cal-resumen-card small { grid-column: 1 / -1; font-size: 14px; color: var(--muted); }
 .eos-app .cal-resumen-card.es-alerta { border-color: var(--red); background: var(--red-light); }
 .eos-app .cal-resumen-card.es-alerta svg,
 .eos-app .cal-resumen-card.es-alerta strong { color: var(--red); }
@@ -6754,21 +5425,21 @@
 .eos-app .cal-mes {
   min-width: 170px;
   margin: 0;
-  font-size: 16px;
-  font-weight: 700;
+  font-size: 17px;
+  font-weight: 600;
   text-align: center;
   color: var(--ink);
 }
 /* Solo la primera letra: `capitalize` también mayusculiza "de" ("Septiembre De 2026"). */
 .eos-app .cal-mes::first-letter,
-.eos-app .cal-dia-titulo::first-letter { text-transform: uppercase; }
+.eos-app .cal-dia-titulo::first-letter { }
 .eos-app .cal-nav-btn {
   display: grid;
   place-items: center;
   width: 30px;
   height: 30px;
   border: 1px solid var(--line);
-  border-radius: 9px;
+  border-radius: 12px;
   background: var(--panel);
   color: var(--ink);
   cursor: pointer;
@@ -6785,7 +5456,7 @@
   border-radius: 999px;
   background: var(--panel);
   font-family: inherit;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--ink);
   cursor: pointer;
@@ -6809,17 +5480,15 @@
 }
 .eos-app .cal-semana span {
   padding: 6px 4px;
-  font-size: 11.5px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
   text-align: center;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
   color: var(--muted);
 }
 .eos-app .cal-grilla {
   gap: 1px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radio-campo);
   overflow: hidden;
   background: var(--line);
   transition: opacity 0.15s ease;
@@ -6850,8 +5519,8 @@
   min-width: 22px;
   padding: 1px 4px;
   border-radius: 999px;
-  font-size: 12.5px;
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 600;
   text-align: center;
 }
 .eos-app .cal-dia.es-hoy .cal-num { background: var(--blue-solido); color: #fff; }
@@ -6864,7 +5533,7 @@
   border-left: 3px solid var(--cat);
   border-radius: 4px;
   background: var(--cat-fondo);
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.35;
   color: var(--ink);
   text-overflow: ellipsis;
@@ -6872,7 +5541,7 @@
 }
 .eos-app .cal-chip.terminado { opacity: 0.6; text-decoration: line-through; }
 .eos-app .cal-chip.atrasado { border-left-color: var(--red); }
-.eos-app .cal-mas { padding-left: 5px; font-size: 11px; font-weight: 600; color: var(--muted); }
+.eos-app .cal-mas { padding-left: 5px; font-size: 13px; font-weight: 600; color: var(--muted); }
 .eos-app .cal-puntos { display: none; gap: 3px; flex-wrap: wrap; }
 
 .eos-app .cal-columnas {
@@ -6904,7 +5573,7 @@
   padding: 10px 12px;
   border: 1px solid var(--line);
   border-left: 4px solid var(--cat);
-  border-radius: 10px;
+  border-radius: 14px;
   background: var(--panel);
 }
 .eos-app .cal-item.terminado .cal-item-titulo { text-decoration: line-through; color: var(--muted); }
@@ -6915,22 +5584,22 @@
   align-items: center;
   gap: 4px 8px;
   margin-bottom: 3px;
-  font-size: 11.5px;
+  font-size: 13px;
   color: var(--muted);
 }
 .eos-app .cal-etiqueta {
   padding: 1px 7px;
   border-radius: 999px;
   background: var(--cat-fondo);
-  font-weight: 700;
+  font-weight: 600;
   color: var(--cat);
 }
-.eos-app .cal-atrasado { font-weight: 700; color: var(--red); }
-.eos-app .cal-hecho { font-weight: 700; color: var(--green); }
-.eos-app .cal-item-titulo { font-size: 14px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
-.eos-app .cal-item-sub { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 2px; font-size: 12.5px; color: var(--muted); }
+.eos-app .cal-atrasado { font-weight: 600; color: var(--red); }
+.eos-app .cal-hecho { font-weight: 600; color: var(--green); }
+.eos-app .cal-item-titulo { font-size: 16px; font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
+.eos-app .cal-item-sub { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 2px; font-size: 14px; color: var(--muted); }
 .eos-app .cal-item-sub strong { color: var(--ink); }
-.eos-app .cal-item-detalle { margin-top: 4px; font-size: 12.5px; color: var(--muted); overflow-wrap: anywhere; }
+.eos-app .cal-item-detalle { margin-top: 4px; font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
 .eos-app .cal-item-acciones {
   display: flex;
   flex-shrink: 0;
@@ -6950,10 +5619,10 @@
   width: 100%;
   padding: 7px 6px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 12px;
   background: transparent;
   font-family: inherit;
-  font-size: 13px;
+  font-size: 15px;
   text-align: left;
   color: var(--ink);
   cursor: pointer;
@@ -6962,13 +5631,13 @@
 .eos-app .cal-salto-titulo { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .eos-app .cal-salto small { flex-shrink: 0; color: var(--muted); }
 
-.eos-app .cal-nota { margin: 18px 0 0; font-size: 12px; color: var(--muted); }
+.eos-app .cal-nota { margin: 18px 0 0; font-size: 14px; color: var(--muted); }
 
 .eos-app .cal-form { margin-bottom: 18px; }
 .eos-app .cal-form-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin: 12px 0; }
 .eos-app .cal-campo { display: grid; align-content: start; gap: 4px; min-width: 0; }
-.eos-app .cal-campo > span { font-size: 12px; font-weight: 600; color: var(--muted); }
-.eos-app .cal-campo > small { font-size: 11.5px; color: var(--muted); }
+.eos-app .cal-campo > span { font-size: 14px; font-weight: 600; color: var(--muted); }
+.eos-app .cal-campo > small { font-size: 13px; color: var(--muted); }
 .eos-app .cal-campo .neg-input { flex: none; width: 100%; }
 .eos-app .cal-campo-ancho { grid-column: span 2; }
 .eos-app .cal-notas { resize: vertical; }
@@ -6983,7 +5652,7 @@
 
 @media (max-width: 560px) {
   .eos-app .cal-resumen { grid-template-columns: minmax(0, 1fr); }
-  .eos-app .cal-mes { min-width: 0; font-size: 15px; }
+  .eos-app .cal-mes { min-width: 0; font-size: 17px; }
   /* Con siete columnas en un teléfono, un título no entra: quedan los puntos. */
   .eos-app .cal-dia { min-height: 56px; padding: 4px; }
   .eos-app .cal-chips { display: none; }
@@ -7008,7 +5677,7 @@
   padding: 10px 6px;
   border-bottom: 1px solid var(--line-soft);
 }
-.eos-app .cal-sinfecha .cal-salto-titulo { white-space: normal; overflow: visible; font-size: 13.5px; font-weight: 600; }
+.eos-app .cal-sinfecha .cal-salto-titulo { white-space: normal; overflow: visible; font-size: 15px; font-weight: 600; }
 .eos-app .cal-sinfecha .cal-item-acciones { justify-content: flex-start; max-width: none; }
 .eos-app .cal-sinfecha:last-child { border-bottom: 0; }
 .eos-app .cal-sinfecha-texto { display: grid; min-width: 0; gap: 2px; }
@@ -7054,8 +5723,8 @@
   gap: 4px;
   min-width: 0;
   color: var(--muted);
-  font-size: 11px;
-  font-weight: 650;
+  font-size: 13px;
+  font-weight: 600;
 }
 .eos-app .fila-editor-campo.is-corto { flex: 0 1 130px; }
 .eos-app .fila-editor-campos .fila-editor-campo .neg-input { width: 100%; }
@@ -7075,11 +5744,11 @@
   gap: 6px;
   padding: 8px 14px;
   border: 1px solid var(--blue-solido);
-  border-radius: 9px;
+  border-radius: 12px;
   background: var(--blue-solido);
   color: var(--on-blue, #fff);
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 15px;
+  font-weight: 600;
   cursor: pointer;
 }
 .eos-app .btn-pri:hover { background: var(--blue-solido-fuerte, var(--blue-solido)); }
@@ -7089,11 +5758,11 @@
   gap: 6px;
   padding: 8px 14px;
   border: 1px solid var(--line);
-  border-radius: 9px;
+  border-radius: 12px;
   background: var(--panel);
   color: var(--ink);
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 15px;
+  font-weight: 600;
   cursor: pointer;
 }
 .eos-app .btn-link {
@@ -7101,8 +5770,8 @@
   border: 0;
   background: none;
   color: var(--blue);
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 15px;
+  font-weight: 600;
   cursor: pointer;
 }
 .eos-app .chip.is-primario {
@@ -7130,18 +5799,18 @@
   margin-bottom: 14px;
   padding: 12px 14px;
   border: 1px solid var(--amber);
-  border-radius: 12px;
+  border-radius: var(--radio-campo);
   background: var(--amber-light);
   color: var(--amber);
-  font-size: 13px;
+  font-size: 15px;
 }
 
 .eos-app .neg-pill {
   display: inline-block;
   padding: 2px 9px;
   border-radius: 999px;
-  font-size: 11.5px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
   white-space: nowrap;
 }
 .eos-app .neg-pill.is-ok { background: var(--green-light); color: var(--green-texto, var(--green)); }
@@ -7152,7 +5821,7 @@
 .eos-app .neg-tabla {
   margin-bottom: 14px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 20px;
   background: var(--panel);
   overflow: hidden;
 }
@@ -7164,14 +5833,14 @@
   min-width: 660px;
   padding: 11px 14px;
   border-top: 1px solid var(--line-soft);
-  font-size: 13px;
+  font-size: 15px;
 }
 .eos-app .neg-tabla-cab {
   border-top: 0;
   background: var(--bg-sidebar);
   color: var(--muted);
-  font-size: 11.5px;
-  font-weight: 650;
+  font-size: 13px;
+  font-weight: 600;
 }
 .eos-app .neg-tabla-fila.es-ventas { grid-template-columns: 52px minmax(110px, 1.1fr) minmax(110px, 1.2fr) 110px 120px minmax(210px, auto); }
 .eos-app .neg-tabla-fila.es-compras { grid-template-columns: 52px minmax(120px, 1.3fr) minmax(100px, 1fr) 110px 120px minmax(150px, auto); }
@@ -7179,9 +5848,9 @@
 .eos-app .neg-tabla .n { text-align: right; }
 .eos-app .neg-tabla-fecha { color: var(--ink); font-weight: 600; }
 .eos-app .neg-tabla-principal { display: flex; flex-direction: column; color: var(--ink); font-weight: 600; min-width: 0; }
-.eos-app .neg-tabla-principal small { color: var(--muted); font-size: 11.5px; font-weight: 400; }
+.eos-app .neg-tabla-principal small { color: var(--muted); font-size: 13px; font-weight: 400; }
 .eos-app .neg-tabla-sec { min-width: 0; color: var(--muted); }
-.eos-app .neg-tabla-monto { color: var(--ink); font-weight: 650; white-space: nowrap; }
+.eos-app .neg-tabla-monto { color: var(--ink); font-weight: 600; white-space: nowrap; }
 .eos-app .neg-tabla-acciones {
   display: flex;
   flex-wrap: wrap;
@@ -7205,16 +5874,16 @@
   gap: 6px;
   padding: 10px 12px;
   border: 1px dashed var(--line);
-  border-radius: 10px;
+  border-radius: 14px;
   background: var(--bg-sidebar);
 }
 .eos-app .neg-tabla-mas > .confirmar-caja,
 .eos-app .neg-tabla-mas > .anular-caja,
 .eos-app .neg-tabla-mas > .neg-costos { flex-basis: 100%; }
-.eos-app .neg-tabla-vacia { padding: 18px 14px; color: var(--muted); font-size: 13px; }
+.eos-app .neg-tabla-vacia { padding: 18px 14px; color: var(--muted); font-size: 15px; }
 .eos-app .neg-tabla-extra { grid-column: 1 / -1; }
-.eos-app .neg-tabla-perdida { color: var(--red-texto, var(--red)); font-weight: 700; }
-.eos-app .neg-tabla-codigo { font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; font-size: 12.5px; }
+.eos-app .neg-tabla-perdida { color: var(--red-texto, var(--red)); font-weight: 600; }
+.eos-app .neg-tabla-codigo { font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; font-size: 14px; }
 
 .eos-app .neg-kpis {
   display: grid;
@@ -7228,11 +5897,11 @@
   gap: 4px;
   padding: 16px 18px;
   border: 1px solid var(--line);
-  border-radius: 14px;
+  border-radius: 20px;
   background: var(--panel);
 }
-.eos-app .neg-kpi span { color: var(--muted); font-size: 12.5px; }
-.eos-app .neg-kpi strong { color: var(--ink); font-size: 22px; font-weight: 800; letter-spacing: -0.3px; }
+.eos-app .neg-kpi span { color: var(--muted); font-size: 14px; }
+.eos-app .neg-kpi strong { color: var(--ink); font-size: 24px; font-weight: 600; letter-spacing: -0.3px; }
 .eos-app .neg-kpi strong.is-bien { color: var(--green-texto, var(--green)); }
 .eos-app .neg-kpi strong.is-mal { color: var(--red-texto, var(--red)); }
 
@@ -7250,19 +5919,19 @@
 }
 .eos-app .neg-posicion { margin-bottom: 16px; }
 .eos-app .neg-posicion .neg-kpis { margin-bottom: 8px; }
-.eos-app .neg-posicion-lectura { display: flex; gap: 6px; align-items: flex-start; margin: 0; color: var(--muted); font-size: 12.5px; }
+.eos-app .neg-posicion-lectura { display: flex; gap: 6px; align-items: flex-start; margin: 0; color: var(--muted); font-size: 14px; }
 .eos-app .neg-resultado .card-title { display: flex; align-items: center; gap: 6px; }
-.eos-app .sec-decile-ayuda { margin: 6px 4px 0; color: var(--muted); font-size: 12px; }
+.eos-app .sec-decile-ayuda { margin: 6px 4px 0; color: var(--muted); font-size: 14px; }
 .eos-app .sec-decile + .sec-decile-ayuda + .gastos-entendido,
 .eos-app .sec-decile + .sec-decile-ayuda + .neg-error { margin-top: 10px; }
 .eos-app .sec-decile .btn-pri:disabled { opacity: 0.55; cursor: default; }
 .eos-app .card + .neg-tabla,
 .eos-app .card + .card + .neg-tabla { margin-top: 14px; }
 .eos-app .neg-tabla + .card { margin-top: 14px; }
-.eos-app .neg-resumen.is-personal .neg-resumen-card.is-primary strong { font-size: 22px; color: var(--blue-dark); }
+.eos-app .neg-resumen.is-personal .neg-resumen-card.is-primary strong { font-size: 24px; color: var(--blue-dark); }
 .eos-app .neg-resumen.is-personal { margin-bottom: 14px; }
 @media (max-width: 420px) {
-  .eos-app .neg-resumen.is-personal .neg-resumen-card.is-primary strong { font-size: 17px; }
+  .eos-app .neg-resumen.is-personal .neg-resumen-card.is-primary strong { font-size: 18px; }
 }
 .eos-app .fin-desde-cuentas {
   display: flex;
@@ -7273,15 +5942,15 @@
   margin: 0 0 14px;
   padding: 10px 14px;
   border: 1px solid var(--linea-azul);
-  border-radius: 12px;
+  border-radius: var(--radio-campo);
   background: var(--panel-suave);
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 14px;
 }
 .eos-app .fin-desde-cuentas p { flex: 1 1 260px; margin: 0; }
 .eos-app .fin-desde-cuentas .reco-btn { margin-top: 0; }
 .eos-app .fin-card .fin-desde-cuentas { margin: 12px 0 0; }
-.eos-app .fin-estimado-hoy { margin-top: 8px; padding: 8px 12px; border-radius: 10px; background: var(--blue-light); color: var(--ink); font-size: 13px; }
+.eos-app .fin-estimado-hoy { margin-top: 8px; padding: 8px 12px; border-radius: 14px; background: var(--blue-light); color: var(--ink); font-size: 15px; }
 .eos-app .fin-estimado-hoy strong { color: var(--blue); white-space: nowrap; }
 
 /* Lo que EOS necesita de vos en Inicio, en un solo aviso angosto en vez de
@@ -7291,10 +5960,10 @@
   margin: 0 0 14px;
   padding: 12px 14px;
   border: 1px solid var(--linea-azul);
-  border-radius: 12px;
+  border-radius: var(--radio-campo);
   background: var(--panel-suave);
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: 14px;
 }
 .eos-app .fin-aviso-compacto-linea {
   display: flex;
@@ -7316,7 +5985,7 @@
 /* Los rubros del primer paso (D3): se tocan, así que se ven tocables. */
 .eos-app .onb-rubros .chip {
   cursor: pointer;
-  font-size: 13.5px;
+  font-size: 15px;
   padding: 9px 16px;
 }
 .eos-app .onb-rubros .chip:hover:not(:disabled) {
@@ -7351,7 +6020,7 @@
   width: 100%;
   box-sizing: border-box;
   padding: 15px 16px;
-  border-radius: 12px;
+  border-radius: var(--radio-campo);
   background: var(--panel-suave);
   border: 1px solid var(--line);
   color: inherit;
@@ -7372,7 +6041,7 @@
   flex: 0 0 auto;
   width: 36px;
   height: 36px;
-  border-radius: 10px;
+  border-radius: 14px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -7393,14 +6062,14 @@
 }
 .eos-app .onb-camino-titulo {
   display: block;
-  font-size: 15px;
-  font-weight: 800;
+  font-size: 17px;
+  font-weight: 600;
   color: var(--ink);
 }
 .eos-app .onb-camino-sub {
   display: block;
   margin-top: 2px;
-  font-size: 12.5px;
+  font-size: 14px;
   line-height: 1.4;
   color: var(--muted);
 }
@@ -7422,7 +6091,7 @@
   padding: 4px 10px;
   border: 1px solid var(--line);
   border-radius: 999px;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--muted);
   background: var(--panel);
 }
@@ -7435,8 +6104,8 @@
   margin: 0 1px 0 3px;
   padding: 0 5px;
   border-radius: 999px;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 13px;
+  font-weight: 600;
   line-height: 1;
   vertical-align: 2px;
   text-decoration: none;
@@ -7453,9 +6122,8 @@
 }
 .eos-app .fuentes-web-titulo {
   margin: 0 0 8px;
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 0.02em;
+  font-size: 14px;
+  font-weight: 600;
   color: var(--muted);
 }
 .eos-app .fuentes-web-lista {
@@ -7469,7 +6137,7 @@
   flex-direction: column;
   overflow: hidden;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radio-campo);
   background: var(--panel);
   color: inherit;
   text-decoration: none;
@@ -7496,7 +6164,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--muted);
   min-width: 0;
 }
@@ -7512,8 +6180,8 @@
   min-width: 16px;
   height: 16px;
   border-radius: 999px;
-  font-size: 10px;
-  font-weight: 700;
+  font-size: 12.5px;
+  font-weight: 600;
   color: var(--blue-dark);
   background: var(--blue-light);
 }
@@ -7524,7 +6192,7 @@
   flex: none;
 }
 .eos-app .fuente-web-texto strong {
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 600;
   line-height: 1.35;
   color: var(--ink);
@@ -7534,7 +6202,7 @@
   overflow: hidden;
 }
 .eos-app .fuente-web-texto small {
-  font-size: 12px;
+  font-size: 14px;
   line-height: 1.4;
   color: var(--muted);
   display: -webkit-box;
@@ -7553,7 +6221,7 @@
   padding: 4px 0;
   border: 0;
   background: none;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 600;
   color: var(--blue);
   cursor: pointer;
@@ -7606,7 +6274,7 @@
   align-items: center;
   justify-content: center;
   border: 1px solid transparent;
-  border-radius: 8px;
+  border-radius: 12px;
   background: transparent;
   color: var(--muted);
   font-family: inherit;
@@ -7624,7 +6292,7 @@
   align-items: center;
   gap: 5px;
   padding: 0 9px;
-  font-size: 11px;
+  font-size: 13px;
   color: var(--muted);
 }
 .eos-app .reportar-panel {
@@ -7632,14 +6300,14 @@
   margin-top: 6px;
   padding: 12px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radio-campo);
   background: var(--panel);
   box-sizing: border-box;
 }
 .eos-app .reportar-titulo {
   margin: 0 0 8px;
-  font-size: 13px;
-  font-weight: 700;
+  font-size: 15px;
+  font-weight: 600;
   color: var(--ink);
 }
 .eos-app .reportar-motivos {
@@ -7654,31 +6322,31 @@
   background: transparent;
   color: var(--ink);
   font-family: inherit;
-  font-size: 12px;
+  font-size: 14px;
   cursor: pointer;
 }
 .eos-app .reportar-motivo-elegido {
   border-color: var(--blue);
   background: var(--blue-light);
   color: var(--blue-dark);
-  font-weight: 700;
+  font-weight: 600;
 }
 .eos-app .reportar-comentario {
   width: 100%;
   margin-top: 8px;
   padding: 8px 10px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 14px;
   background: transparent;
   color: var(--ink);
   font-family: inherit;
-  font-size: 13px;
+  font-size: 15px;
   resize: vertical;
   box-sizing: border-box;
 }
 .eos-app .reportar-error {
   margin: 6px 0 0;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--red);
 }
 .eos-app .reportar-acciones {
@@ -7690,10 +6358,10 @@
 .eos-app .reportar-cancelar,
 .eos-app .reportar-enviar {
   padding: 7px 12px;
-  border-radius: 9px;
+  border-radius: 12px;
   font-family: inherit;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 14px;
+  font-weight: 600;
   cursor: pointer;
 }
 .eos-app .reportar-cancelar {
@@ -7731,7 +6399,7 @@
   gap: 10px;
   padding: 8px 10px 8px 8px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radio-campo);
   background: var(--panel);
   color: var(--ink);
   text-align: left;
@@ -7746,7 +6414,7 @@
 .eos-app .espacio-ic {
   width: 32px;
   height: 32px;
-  border-radius: 9px;
+  border-radius: 12px;
   display: grid;
   place-items: center;
   background: var(--blue-light);
@@ -7756,7 +6424,7 @@
 .eos-app .espacio-ic.is-chico {
   width: 28px;
   height: 28px;
-  border-radius: 8px;
+  border-radius: 12px;
 }
 .eos-app .espacio-txt {
   display: flex;
@@ -7766,14 +6434,14 @@
   line-height: 1.25;
 }
 .eos-app .espacio-txt b {
-  font-size: 13.5px;
-  font-weight: 700;
+  font-size: 15px;
+  font-weight: 600;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .eos-app .espacio-txt span {
-  font-size: 11.5px;
+  font-size: 13px;
   color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
@@ -7792,15 +6460,14 @@
   padding: 6px;
   background: var(--panel);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: var(--radio-campo);
   box-shadow: 0 16px 40px var(--sombra), 0 2px 8px var(--sombra);
 }
 .eos-app .espacio-grupo {
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--muted);
   padding: 8px 10px 4px;
-  letter-spacing: 0.2px;
 }
 .eos-app .espacio-opcion {
   width: 100%;
@@ -7809,7 +6476,7 @@
   gap: 10px;
   padding: 7px 8px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 12px;
   background: transparent;
   color: var(--ink);
   text-align: left;
@@ -7837,7 +6504,7 @@
   padding: 8px 10px 6px;
   margin-top: 4px;
   border-top: 1px solid var(--line-soft);
-  font-size: 11.5px;
+  font-size: 13px;
   line-height: 1.4;
   color: var(--muted);
 }
@@ -7876,14 +6543,14 @@
   border-radius: 999px;
   background: var(--red-light);
   color: var(--red);
-  font-size: 10.5px;
-  font-weight: 750;
+  font-size: 12.5px;
+  font-weight: 600;
   line-height: 17px;
   text-align: center;
 }
 .eos-app .side-nota {
   margin-left: auto;
-  font-size: 10.5px;
+  font-size: 12.5px;
   font-weight: 500;
   color: var(--muted);
 }
@@ -7908,17 +6575,17 @@
     margin: 0 auto 0 52px;
     padding: 4px 10px 4px 5px;
     border: 1px solid var(--line);
-    border-radius: 12px;
+    border-radius: var(--radio-campo);
     background: var(--panel);
     color: var(--muted);
     cursor: pointer;
   }
   .eos-app .topbar-espacio .espacio-txt b {
-    font-size: 13px;
+    font-size: 15px;
     color: var(--ink);
   }
   .eos-app .topbar-espacio .espacio-txt span {
-    font-size: 11px;
+    font-size: 13px;
   }
 }
 
@@ -7959,16 +6626,16 @@
   align-items: flex-start;
   padding: 12px;
   border: 1px solid var(--linea-azul);
-  border-radius: 14px;
+  border-radius: 20px;
   background: var(--panel-suave);
 }
 .eos-app .fijos-leyenda b {
   display: block;
-  font-size: 13px;
+  font-size: 15px;
 }
 .eos-app .fijos-leyenda small {
   display: block;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--muted);
   line-height: 1.4;
 }
@@ -7996,8 +6663,8 @@
 }
 .eos-app .fijo-cab {
   padding: 8px 0;
-  font-size: 11.5px;
-  font-weight: 650;
+  font-size: 13px;
+  font-weight: 600;
   color: var(--muted);
 }
 .eos-app .fijo-fila {
@@ -8012,20 +6679,20 @@
 }
 .eos-app .fijo-concepto b {
   display: block;
-  font-size: 13.5px;
+  font-size: 15px;
   font-weight: 600;
 }
 .eos-app .fijo-concepto small,
 .eos-app .fijo-monto small,
 .eos-app .fijo-vence small {
   display: block;
-  font-size: 11.5px;
+  font-size: 13px;
   color: var(--muted);
 }
 .eos-app .fijo-ic {
   width: 28px;
   height: 28px;
-  border-radius: 8px;
+  border-radius: 12px;
   display: grid;
   place-items: center;
   flex-shrink: 0;
@@ -8034,8 +6701,8 @@
 }
 .eos-app .fijo-monto span {
   display: block;
-  font-size: 13.5px;
-  font-weight: 650;
+  font-size: 15px;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 .eos-app .fijo-monto span.is-ingreso {
@@ -8057,7 +6724,7 @@
   flex-direction: column;
   align-items: center;
   gap: 2px;
-  font-size: 10px;
+  font-size: 12.5px;
   color: var(--muted);
 }
 .eos-app .fijo-punto {
@@ -8089,14 +6756,14 @@
   gap: 8px;
   padding: 10px 12px;
   border: 1px dashed var(--line);
-  border-radius: 10px;
+  border-radius: 14px;
   background: var(--bg-sidebar);
 }
 .eos-app .fijo-pagar label {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 12px;
+  font-size: 14px;
   color: var(--muted);
 }
 .eos-app .fijo-pagar .neg-input {
@@ -8117,7 +6784,7 @@
   width: 32px;
   height: 32px;
   border: 0;
-  border-radius: 8px;
+  border-radius: 12px;
   background: transparent;
   color: var(--muted);
   display: grid;
@@ -8148,7 +6815,7 @@
   gap: 8px;
   padding: 0 12px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 14px;
   background: var(--panel);
   color: var(--muted);
 }
@@ -8165,7 +6832,7 @@
   color: var(--ink);
   padding: 9px 0;
   font: inherit;
-  font-size: 13px;
+  font-size: 15px;
 }
 .eos-app .cat-select {
   flex: 0 1 auto;
@@ -8187,7 +6854,7 @@
   flex-shrink: 0;
   padding: 0;
   border: 1px solid var(--line);
-  border-radius: 9px;
+  border-radius: 12px;
   overflow: hidden;
   background: var(--bg-sidebar);
   color: var(--muted);
@@ -8212,7 +6879,7 @@
   border-radius: 999px;
   background: var(--line-soft);
   color: var(--muted);
-  font-size: 11px;
+  font-size: 13px;
   font-weight: 600;
 }
 .eos-app .prod-foto-capa {
@@ -8230,7 +6897,7 @@
   flex-direction: column;
   gap: 8px;
   padding: 12px;
-  border-radius: 16px;
+  border-radius: var(--radio);
   background: var(--panel);
   box-shadow: 0 18px 48px var(--sombra);
 }
@@ -8242,17 +6909,17 @@
 .eos-app .prod-foto-grande-cab b {
   flex: 1;
   min-width: 0;
-  font-size: 14px;
+  font-size: 16px;
 }
 .eos-app .prod-foto-grande img {
   width: 100%;
   max-height: 60vh;
   object-fit: contain;
-  border-radius: 12px;
+  border-radius: var(--radio-campo);
   background: var(--bg-sidebar);
 }
 .eos-app .prod-foto-grande small {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--muted);
 }
 .eos-app .prod-foto-editor {
@@ -8262,13 +6929,13 @@
   padding: 10px 12px;
   margin-bottom: 10px;
   border: 1.5px dashed var(--line);
-  border-radius: 12px;
+  border-radius: var(--radio-campo);
 }
 .eos-app .prod-foto-muestra {
   width: 56px;
   height: 56px;
   flex-shrink: 0;
-  border-radius: 10px;
+  border-radius: 14px;
   object-fit: cover;
   background: var(--bg-sidebar);
   border: 1px solid var(--line);
@@ -8286,12 +6953,12 @@
   min-width: 0;
 }
 .eos-app .prod-foto-titulo {
-  font-size: 13px;
-  font-weight: 650;
+  font-size: 15px;
+  font-weight: 600;
   color: var(--ink);
 }
 .eos-app .prod-foto-ayuda {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--muted);
 }
 .eos-app .prod-foto-subir {
@@ -8330,11 +6997,11 @@
   min-width: 0;
 }
 .eos-app .funcion-nombre {
-  font-size: 13.5px;
+  font-size: 15px;
   font-weight: 600;
 }
 .eos-app .funcion-detalle {
-  font-size: 12px;
+  font-size: 14px;
   color: var(--muted);
 }
 .eos-app .interruptor {
@@ -8440,13 +7107,13 @@
   margin: 8px 0 0;
   padding: 14px 16px;
   border: 1px solid var(--linea-azul);
-  border-radius: 14px;
+  border-radius: 20px;
   background: var(--panel-suave);
   max-width: 420px;
 }
 .eos-app .aja-titulo {
   display: block;
-  font-size: 14px;
+  font-size: 16px;
   color: var(--ink);
 }
 .eos-app .aja-filas {
@@ -8458,7 +7125,7 @@
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  font-size: 14px;
+  font-size: 16px;
 }
 .eos-app .aja-fila dt {
   color: var(--muted);
@@ -8475,6 +7142,6 @@
 }
 .eos-app .aja-cierre {
   margin: 10px 0 0;
-  font-size: 13px;
+  font-size: 15px;
   color: var(--muted);
 }

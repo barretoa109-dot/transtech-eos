@@ -53,7 +53,7 @@ export default function FinanzasBuzon({
         {buzon ? (
           <p className="prose" style={{ marginTop: 10 }}>
             El reenvío de avisos del banco todavía no está disponible para tu cuenta. Mientras tanto,
-            anotá tus movimientos con una frase arriba o contáselos a EOS en el chat.
+            anotá tus movimientos a mano o contáselos a EOS en el chat.
           </p>
         ) : (
           <p className="neg-loading" role="status">Buscando tu dirección de reenvío…</p>

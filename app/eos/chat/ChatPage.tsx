@@ -1,47 +1,58 @@
 "use client";
 
 import { createClient } from "@/lib/supabase/client";
-import { Menu } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import "./eosApp.css";
+import "./shell.css";
 
-import Sidebar from "../components/Sidebar";
-import TopBar from "../components/TopBar";
 import ChatView from "../components/ChatView";
 import BriefingView from "../components/BriefingView";
 import DashboardView from "../components/DashboardView";
-import NegocioView, { type Pestania, type SeccionNegocio } from "../components/NegocioView";
-import CRMView from "../components/CRMView";
+import NegocioView, { type Pestania } from "../components/NegocioView";
+import CRMView, { type PestaniaCRM } from "../components/CRMView";
 import CalendarioView from "../components/CalendarioView";
-import GastosView, { type SeccionPersonal, type Subarea } from "../components/GastosView";
+import GastosView, { type Subarea } from "../components/GastosView";
 import FijosView from "../components/FijosView";
-import MemoriaView from "../components/MemoriaView";
+import DecisionsView from "../components/DecisionsView";
+import LearningsView from "../components/LearningsView";
 import AjustesNegocio from "../components/AjustesNegocio";
+import ProfileView, { type ParteCuenta } from "../components/ProfileView";
+import Soporte from "../components/Soporte";
+import Cajas from "../components/negocio/Cajas";
 import { ProveedorEspacio } from "../components/EspacioContext";
-import type { OpcionEspacio } from "../components/Sidebar";
 import {
-  MENU_PERSONAL,
   destinoDesdeUrl,
+  esLugar,
   espacioDe,
-  inicioDe,
-  menuComun,
-  menuNegocio,
   nombreDeDestino,
+  parteValida,
+  seccionDeParte,
   type Destino,
   type Espacio,
   type FuncionOcultable,
+  type Lugar,
+  type SeccionId,
 } from "../components/espacios";
-import ProfileView from "../components/ProfileView";
+import Aprobaciones from "../components/shell/Aprobaciones";
+import { BarraSuperior, Muelle } from "../components/shell/Barras";
+import Capturar from "../components/shell/Capturar";
+import Hoja from "../components/shell/Hoja";
+import InicioNegocio from "../components/shell/InicioNegocio";
+import InicioPersonal from "../components/shell/InicioPersonal";
+import ListaChats, { type ListaChatsProps } from "../components/shell/ListaChats";
+import Mas from "../components/shell/Mas";
+import MenuLateral, { type OpcionEspacio } from "../components/shell/MenuLateral";
+import Proximamente from "../components/shell/Proximamente";
+import Seccion from "../components/shell/Seccion";
+import { ProveedorShell, type Shell, type TipoCaptura } from "../components/shell/ShellContext";
 
+import { useEscape } from "../components/useEscape";
 import { useTema } from "../components/useTema";
 import { useBriefing } from "../hooks/useBriefing";
 import { tieneTituloPorDefecto, useConversations } from "../hooks/useConversations";
 import { useChat } from "../hooks/useChat";
 import { useBusquedaChats } from "../hooks/useBusquedaChats";
-
-import AmbientBackground from "@/components/effects/AmbientBackground";
-import { appTechCanvas } from "@/components/effects/techCanvasPresets";
 
 import { revisarAdjuntos } from "@/lib/eos/adjuntos";
 import { convertirArchivoABase64 } from "../services/uploads";
@@ -74,34 +85,14 @@ function obtenerEtiquetaArchivo(archivo: ArchivoAdjunto): string {
   return extension ? extension.toUpperCase() : "ARCHIVO";
 }
 
-/**
- * Con qué pantalla abrir, si el link que trajo hasta acá lo pedía.
- *
- * El correo del briefing diario apunta a `/eos/chat?vista=briefing`: sin
- * esto, la persona caía siempre en el chat y tenía que ir a buscar la
- * pestaña ella misma, aunque el correo la haya traído justo para verla. Los
- * nombres de antes de los espacios (gastos, negocio, crm…) siguen andando:
- * ver `destinoDesdeUrl`.
- */
-function destinoInicialDesdeUrl(): Destino {
-  if (typeof window === "undefined") return "chat";
-  return destinoDesdeUrl(new URLSearchParams(window.location.search).get("vista")) ?? "chat";
-}
+/** El último espacio usado en este dispositivo. En una cookie, para que el servidor ya arme el correcto. */
+const COOKIE_ESPACIO = "eos-espacio";
+const CLAVE_MONTOS = "eos-montos-ocultos";
 
-/** El último espacio usado en este dispositivo, para volver a él. */
-const CLAVE_ESPACIO = "eos-espacio";
+/** Marca las entradas del historial que abrió la app: solo esas se pueden deshacer con "Volver". */
+const MARCA_HISTORIAL = "eosSeccion";
 
-function espacioInicial(destino: Destino): Espacio {
-  const delDestino = espacioDe(destino);
-  if (delDestino) return delDestino;
-  try {
-    const guardado = window.localStorage.getItem(CLAVE_ESPACIO);
-    if (guardado === "personal" || guardado === "negocio") return guardado;
-  } catch {
-    // Sin almacenamiento (modo privado): se arranca en el negocio.
-  }
-  return "negocio";
-}
+type Abierta = { id: SeccionId; parte: string };
 
 type Empresa = {
   id: string;
@@ -111,38 +102,9 @@ type Empresa = {
   funciones_ocultas: FuncionOcultable[];
 };
 
-const SECCION_DE_DESTINO: Partial<Record<Destino, SeccionPersonal>> = {
-  "p-inicio": "hoy",
-  "p-mes": "mes",
-  "p-viene": "viene",
-  "p-tengo": "tengo",
-  "p-metas": "metas",
-  "p-informes": "informes",
-  "p-ajustes": "ajustes",
-};
-const DESTINO_DE_SECCION: Record<SeccionPersonal, Destino> = {
-  hoy: "p-inicio",
-  mes: "p-mes",
-  viene: "p-viene",
-  tengo: "p-tengo",
-  metas: "p-metas",
-  informes: "p-informes",
-  ajustes: "p-ajustes",
-};
-const VISTA_NEGOCIO: Partial<Record<Destino, "resumen" | SeccionNegocio>> = {
-  "n-resumen": "resumen",
-  "n-ventas": "vender",
-  "n-compras": "comprar",
-  "n-catalogo": "catalogo",
-  "n-numeros": "numeros",
-};
-const DESTINO_DE_NEGOCIO: Record<SeccionNegocio, Destino> = {
-  vender: "n-ventas",
-  comprar: "n-compras",
-  catalogo: "n-catalogo",
-  numeros: "n-numeros",
-  ajustes: "n-ajustes",
-};
+/** Las secciones que muestran partes de cada pantalla grande. */
+const DE_GASTOS: SeccionId[] = ["movimientos", "pagos", "cuentas", "metas", "informes"];
+const DE_GESTION: SeccionId[] = ["ventas", "compras", "catalogo", "numeros"];
 
 /**
  * Lo que el servidor ya averiguó antes de mandar la página (ver `page.tsx`).
@@ -157,7 +119,10 @@ export type DatosIniciales = {
   rubro: string | null;
 };
 
-export default function EOSPage({ inicial }: { inicial: DatosIniciales | null }) {
+/** Con qué abrir: lo que pide el enlace y el último espacio usado. */
+export type Llegada = { vista: string | null; parte: string | null; espacio: Espacio };
+
+export default function EOSPage({ inicial, llegada }: { inicial: DatosIniciales | null; llegada: Llegada }) {
   /*
    * Arranca con lo que resolvió el servidor, así el saludo sale bien en el
    * primer pintado. Antes esto empezaba en "Usuario" y el nombre real llegaba
@@ -174,20 +139,38 @@ export default function EOSPage({ inicial }: { inicial: DatosIniciales | null })
   const [email, setEmail] = useState(inicial?.email ?? "");
   const [usuarioId, setUsuarioId] = useState(inicial?.usuarioId ?? "");
   const [usuarioCargado, setUsuarioCargado] = useState(Boolean(inicial));
-  const [destino, setDestinoCrudo] = useState<Destino>(destinoInicialDesdeUrl);
-  const [espacio, setEspacio] = useState<Espacio>(() => espacioInicial(destinoInicialDesdeUrl()));
-  /** La parte que abrir primero al llegar a una sección desde otra (p. ej. "¿Cómo estoy?"). */
-  const [subInicial, setSubInicial] = useState<string | undefined>(undefined);
+
+  // El enlace puede pedir una sección, una parte y hasta un espacio.
+  const [pedido] = useState(() => destinoDesdeUrl(llegada.vista, llegada.parte));
+  const destinoPedido = pedido?.destino ?? "inicio";
+  const [lugar, setLugar] = useState<Lugar>(esLugar(destinoPedido) ? destinoPedido : "inicio");
+  const [seccion, setSeccion] = useState<Abierta | null>(
+    esLugar(destinoPedido) ? null : { id: destinoPedido, parte: parteValida(destinoPedido, pedido?.parte) },
+  );
+  /** La sección que se está yendo: sigue dibujada hasta que termina de salir. */
+  const [saliendo, setSaliendo] = useState(false);
+  const [espacio, setEspacio] = useState<Espacio>(pedido?.espacio ?? espacioDe(destinoPedido) ?? llegada.espacio);
+
   const [empresas, setEmpresas] = useState<Empresa[]>([]);
   const [puedoAdministrar, setPuedoAdministrar] = useState(false);
-  const [selectorAbierto, setSelectorAbierto] = useState(false);
-  const [fijosPendientes, setFijosPendientes] = useState(0);
+  const [fijosVencidos, setFijosVencidos] = useState(0);
+  const [aprobaciones, setAprobaciones] = useState(0);
   const [busqueda, setBusqueda] = useState("");
+  const [busquedaMas, setBusquedaMas] = useState("");
+  const [menuAbierto, setMenuAbierto] = useState(false);
+  const [hoja, setHoja] = useState<"captura" | "chats" | null>(null);
+  const [tipoCaptura, setTipoCaptura] = useState<TipoCaptura | undefined>(undefined);
+  const [aviso, setAviso] = useState("");
+  const [montosOcultos, setMontosOcultos] = useState(false);
+  /** Sube cuando se anotó algo o cambió algo que los Inicios muestran. */
+  const [version, setVersion] = useState(0);
+  const refrescar = useCallback(() => setVersion((v) => v + 1), []);
 
-  const [sidebarColapsado, setSidebarColapsado] = useState(false);
-  const [menuMovilAbierto, setMenuMovilAbierto] = useState(false);
-  const botonMenuMovilRef = useRef<HTMLButtonElement | null>(null);
+  const fotoRef = useRef<HTMLInputElement | null>(null);
+  const archivoRef = useRef<HTMLInputElement | null>(null);
+  const gesto = useRef<{ x: number; y: number } | null>(null);
 
+  const destino: Destino = seccion && !saliendo ? seccion.id : lugar;
   const chatRef = useRef<HTMLDivElement | null>(null);
 
   const tema = useTema();
@@ -292,53 +275,51 @@ export default function EOSPage({ inicial }: { inicial: DatosIniciales | null })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [usuarioCargado, usuarioId, espacio]);
 
+  const enChat = lugar === "chat";
   useEffect(() => {
+    if (historial.length === 0) return;
     const timeout = window.setTimeout(() => {
       chatRef.current?.scrollTo({ top: chatRef.current.scrollHeight, behavior: "smooth" });
     }, 100);
 
     return () => window.clearTimeout(timeout);
-  }, [historial]);
+  }, [historial, enChat]);
+
+  useEscape(menuAbierto, () => setMenuAbierto(false));
 
   useEffect(() => {
-    if (!menuMovilAbierto) {
-      document.body.style.overflow = "";
-      return;
-    }
+    if (!aviso) return;
+    const timeout = window.setTimeout(() => setAviso(""), 3800);
+    return () => window.clearTimeout(timeout);
+  }, [aviso]);
 
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = "";
-    };
-  }, [menuMovilAbierto]);
-
-  /*
-   * Escape cierra el cajón, y el foco vuelve al botón que lo abrió.
-   *
-   * Sin esto, alguien que navega solo con teclado y abre el menú en el
-   * celular no tiene forma de cerrarlo salvo tabular hasta encontrar un
-   * ítem de navegación — el overlay solo responde al clic del mouse.
-   */
   useEffect(() => {
-    if (!menuMovilAbierto) return;
-
-    function alPresionarTecla(evento: KeyboardEvent) {
-      if (evento.key === "Escape") {
-        setMenuMovilAbierto(false);
-        botonMenuMovilRef.current?.focus();
+    const timeout = window.setTimeout(() => {
+      try {
+        setMontosOcultos(window.localStorage.getItem(CLAVE_MONTOS) === "si");
+      } catch {
+        // Sin almacenamiento: los montos se ven.
       }
-    }
+    }, 0);
+    return () => window.clearTimeout(timeout);
+  }, []);
 
-    document.addEventListener("keydown", alPresionarTecla);
-    return () => document.removeEventListener("keydown", alPresionarTecla);
-  }, [menuMovilAbierto]);
+  function alternarMontos() {
+    const nuevo = !montosOcultos;
+    setMontosOcultos(nuevo);
+    try {
+      window.localStorage.setItem(CLAVE_MONTOS, nuevo ? "si" : "no");
+    } catch {
+      // Sin almacenamiento, dura lo que dura la sesión.
+    }
+  }
 
   async function manejarNuevoChat() {
     if (!usuarioId) return;
 
     await nuevaConversacion(usuarioId, espacio);
+    setHoja(null);
     irA("chat");
-    setMenuMovilAbierto(false);
   }
 
   /*
@@ -378,42 +359,92 @@ export default function EOSPage({ inicial }: { inicial: DatosIniciales | null })
 
   async function manejarAbrirConversacion(id: string) {
     await abrirConversacion(id);
+    setHoja(null);
     irA("chat");
-    setMenuMovilAbierto(false);
   }
 
-  /*
-   * Ir a un lugar del menú.
-   *
-   * El lugar queda en la dirección (`?vista=`) sin recargar: así, al
-   * refrescar o al volver a abrir la app instalada, la persona sigue donde
-   * estaba. Si el lugar es de un espacio, ese espacio pasa a ser el activo.
-   */
-  const irA = useCallback((nuevo: Destino, sub?: string) => {
-    setDestinoCrudo(nuevo);
-    setSubInicial(sub);
-    setMenuMovilAbierto(false);
-    setSelectorAbierto(false);
-
-    const suyo = espacioDe(nuevo);
-    if (suyo) {
-      setEspacio(suyo);
-      try {
-        window.localStorage.setItem(CLAVE_ESPACIO, suyo);
-      } catch {
-        // Sin almacenamiento: no pasa nada, solo no se recuerda.
-      }
-    }
-
+  const activarEspacio = useCallback((nuevo: Espacio) => {
+    setEspacio(nuevo);
     try {
-      const url = new URL(window.location.href);
-      if (nuevo === "chat") url.searchParams.delete("vista");
-      else url.searchParams.set("vista", nuevo);
-      window.history.replaceState(window.history.state, "", url);
+      document.cookie = `${COOKIE_ESPACIO}=${nuevo}; path=/eos; max-age=31536000; samesite=lax`;
     } catch {
-      // Algunas vistas embebidas no dejan tocar la dirección.
+      // Sin cookies: no pasa nada, solo no se recuerda.
     }
   }, []);
+
+  /** Lo que se ve, según un destino. No toca la dirección. */
+  const mostrar = useCallback(
+    (nuevo: Destino, parte?: string) => {
+      setMenuAbierto(false);
+      if (esLugar(nuevo)) {
+        setLugar(nuevo);
+        setSaliendo(true);
+        return;
+      }
+      setSaliendo(false);
+      setSeccion({ id: nuevo, parte: parteValida(nuevo, parte) });
+      const suyo = espacioDe(nuevo);
+      if (suyo) activarEspacio(suyo);
+    },
+    [activarEspacio],
+  );
+
+  /*
+   * Ir a un lugar o abrir una sección.
+   *
+   * El destino queda en la dirección (`?vista=`, `?parte=`) sin recargar: al
+   * refrescar o al volver a abrir la app instalada, la persona sigue donde
+   * estaba. Cada sección suma una entrada al historial, así que el "atrás" del
+   * teléfono la cierra en vez de salir de EOS.
+   */
+  const irA = useCallback(
+    (nuevo: Destino, parte?: string) => {
+      const desde = new URL(window.location.href);
+      const url = new URL(desde);
+      url.searchParams.delete("parte");
+      if (nuevo === "inicio") url.searchParams.delete("vista");
+      else url.searchParams.set("vista", nuevo);
+      if (!esLugar(nuevo) && parte) url.searchParams.set("parte", parte);
+
+      const vistaActual = destinoDesdeUrl(desde.searchParams.get("vista"))?.destino ?? "inicio";
+      if (url.href !== desde.href) {
+        // Entre lugares no se apila nada: el "atrás" no tiene que recorrer pestañas.
+        if (esLugar(nuevo) && esLugar(vistaActual)) {
+          window.history.replaceState(window.history.state, "", url);
+          if (nuevo === "inicio") refrescar();
+        } else window.history.pushState({ [MARCA_HISTORIAL]: true }, "", url);
+      }
+      mostrar(nuevo, parte);
+    },
+    [mostrar, refrescar],
+  );
+
+  useEffect(() => {
+    const alVolver = () => {
+      const p = new URLSearchParams(window.location.search);
+      const a = destinoDesdeUrl(p.get("vista"), p.get("parte"));
+      mostrar(a?.destino ?? "inicio", a?.parte);
+    };
+    window.addEventListener("popstate", alVolver);
+    return () => window.removeEventListener("popstate", alVolver);
+  }, [mostrar]);
+
+  const abrirChat = useCallback(() => irA("chat"), [irA]);
+
+  /** La flecha de arriba de una sección. */
+  function volver() {
+    if (window.history.state?.[MARCA_HISTORIAL]) window.history.back();
+    else irA(lugar);
+  }
+
+  function cambiarParte(parte: string) {
+    if (!seccion) return;
+    const url = new URL(window.location.href);
+    url.searchParams.set("vista", seccion.id);
+    url.searchParams.set("parte", parte);
+    window.history.replaceState(window.history.state, "", url);
+    setSeccion({ id: seccion.id, parte });
+  }
 
   const cargarEmpresas = useCallback(async () => {
     try {
@@ -438,19 +469,16 @@ export default function EOSPage({ inicial }: { inicial: DatosIniciales | null })
 
   /*
    * Si el negocio apagó el catálogo o los clientes y alguien llega por un
-   * enlace viejo a esa sección, va al resumen en vez de a una pantalla que el
+   * enlace viejo a esa sección, va al Inicio en vez de a una pantalla que el
    * menú no muestra.
    */
   useEffect(() => {
-    if (
-      (destino === "n-catalogo" && funcionesOcultas.includes("catalogo")) ||
-      (destino === "n-clientes" && funcionesOcultas.includes("clientes"))
-    ) {
-      irA("n-resumen");
-    }
-  }, [destino, funcionesOcultas, irA]);
+    if (!seccion || saliendo || !funcionesOcultas.includes(seccion.id as FuncionOcultable)) return;
+    const timeout = window.setTimeout(() => irA("inicio"), 0);
+    return () => window.clearTimeout(timeout);
+  }, [seccion, saliendo, funcionesOcultas, irA]);
 
-  /** Cuántos fijos del espacio activo vencieron o están por vencer sin registrar. Va en rojo en el menú. */
+  /** Cuántos fijos del espacio activo vencieron o están por vencer sin registrar. Se avisa en el Inicio y en el menú. */
   useEffect(() => {
     if (!usuarioCargado) return;
     let vigente = true;
@@ -459,19 +487,33 @@ export default function EOSPage({ inicial }: { inicial: DatosIniciales | null })
       .then((datos) => {
         if (!vigente || !datos) return;
         const lista = (datos.fijos ?? []) as { estado?: { estado?: string } }[];
-        setFijosPendientes(lista.filter((f) => f.estado?.estado === "vencido").length);
+        setFijosVencidos(lista.filter((f) => f.estado?.estado === "vencido").length);
       })
       .catch(() => undefined);
     return () => {
       vigente = false;
     };
-  }, [usuarioCargado, espacio, destino]);
+  }, [usuarioCargado, espacio, version]);
+
+  useEffect(() => {
+    if (!usuarioCargado) return;
+    let vigente = true;
+    fetch("/api/autonomy/approvals", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((datos) => {
+        if (vigente && Array.isArray(datos?.approvals)) setAprobaciones(datos.approvals.length);
+      })
+      .catch(() => undefined);
+    return () => {
+      vigente = false;
+    };
+  }, [usuarioCargado, version]);
 
   const primerNombre = nombre.trim().split(/\s+/)[0] || "Personal";
 
   const opcionesEspacio: OpcionEspacio[] = useMemo(
     () => [
-      { clave: "personal", espacio: "personal", nombre: primerNombre, detalle: "Tus finanzas personales" },
+      { clave: "personal", espacio: "personal", nombre: "Personal", detalle: "Tu plata" },
       ...(empresas.length > 0
         ? empresas.map((e) => ({
             clave: e.id,
@@ -481,7 +523,7 @@ export default function EOSPage({ inicial }: { inicial: DatosIniciales | null })
           }))
         : [{ clave: "negocio", espacio: "negocio" as const, nombre: "Mi negocio", detalle: "Tu negocio" }]),
     ],
-    [primerNombre, empresas],
+    [empresas],
   );
 
   const claveEspacioActivo = espacio === "personal" ? "personal" : (empresaActiva?.id ?? "negocio");
@@ -508,15 +550,25 @@ export default function EOSPage({ inicial }: { inicial: DatosIniciales | null })
         return;
       }
     }
-    irA(inicioDe(opcion.espacio));
+    cambiarEspacio(opcion.espacio);
   }
 
-  const itemsMenu = [
-    ...(espacio === "personal" ? MENU_PERSONAL : menuNegocio(funcionesOcultas)),
-    ...menuComun(espacio),
-  ];
-  const avisosMenu: Partial<Record<Destino, number>> =
-    fijosPendientes > 0 ? { [espacio === "personal" ? "p-fijos" : "n-fijos"]: fijosPendientes } : {};
+  /*
+   * Personal ⇄ Negocio. En Inicio, Chat y Más se queda en el mismo lugar: solo
+   * cambian los números y las conversaciones. Una sección del otro espacio no
+   * tiene sentido acá, así que se cierra.
+   */
+  function cambiarEspacio(nuevo: Espacio) {
+    activarEspacio(nuevo);
+    setBusquedaMas("");
+    setMenuAbierto(false);
+    if (seccion && !saliendo && espacioDe(seccion.id) !== null && espacioDe(seccion.id) !== nuevo) irA("inicio");
+  }
+
+  const avisosMenu: Partial<Record<string, number>> = {
+    ...(fijosVencidos > 0 ? { [espacio === "personal" ? "pagos" : "compras"]: fijosVencidos } : {}),
+    ...(aprobaciones > 0 ? { aprobaciones } : {}),
+  };
 
   function quitarArchivoAdjunto(indice: number) {
     setArchivosAdjuntos(archivosAdjuntos.filter((_, i) => i !== indice));
@@ -524,175 +576,122 @@ export default function EOSPage({ inicial }: { inicial: DatosIniciales | null })
 
   const { coincidencias, buscando } = useBusquedaChats(usuarioId, busqueda);
 
-  const sidebarProps = {
-    nombre,
-    plan,
-    destino,
-    espacio,
-    itemsMenu,
-    avisos: avisosMenu,
-    opcionesEspacio,
-    claveEspacioActivo,
-    onElegirEspacio: (o: OpcionEspacio) => void elegirEspacio(o),
-    selectorAbierto,
-    onSelectorAbierto: setSelectorAbierto,
+  const chats: ListaChatsProps = {
+    abierta: destino === "chat" ? conversacionId : null,
+    conversaciones,
     busqueda,
     coincidencias,
     buscando,
-    conversacionId,
-    conversaciones,
-    colapsado: sidebarColapsado,
-    onToggleColapsado: () => setSidebarColapsado((v) => !v),
-    onDestino: (d: Destino) => irA(d),
-    onBusquedaChange: setBusqueda,
-    onNuevoChat: manejarNuevoChat,
-    onAbrirConversacion: manejarAbrirConversacion,
+    onBusqueda: setBusqueda,
+    onNuevo: () => void manejarNuevoChat(),
+    onAbrir: (id) => void manejarAbrirConversacion(id),
     onRenombrar: renombrar,
-    onArchivar: (id: string, archivarlo: boolean) => archivar(id, archivarlo, usuarioId, espacio),
-    onEliminar: (id: string) => eliminar(id, usuarioId, espacio),
+    onArchivar: (id, archivarlo) => archivar(id, archivarlo, usuarioId, espacio),
+    onEliminar: (id) => eliminar(id, usuarioId, espacio),
     onTextoParaCompartir: textoParaCompartir,
   };
 
-  return (
-    <ProveedorEspacio value={{ espacio, nombre: nombreEspacio }}>
-    <div className="eos-app" data-eos-theme={tema.aplicado === "oscuro" ? "dark" : "light"}>
-      <AmbientBackground techConfig={appTechCanvas} spanCount={3} />
+  const shell: Shell = {
+    irA,
+    preguntar: (texto) => {
+      irA("chat");
+      // Si EOS todavía está contestando, la frase queda en la caja para mandarla después.
+      if (cargando) setMensaje(texto);
+      else void enviarMensaje(texto);
+    },
+    capturar: (tipo) => {
+      setTipoCaptura(tipo);
+      setHoja("captura");
+    },
+    sacarFoto: () => fotoRef.current?.click(),
+    subirArchivo: () => archivoRef.current?.click(),
+    avisar: setAviso,
+    montosOcultos,
+  };
 
-      <div className={`eos-sidebar ${sidebarColapsado ? "collapsed" : ""} ${menuMovilAbierto ? "mobile-open" : ""}`}>
-        <Sidebar {...sidebarProps} />
-      </div>
+  function recibirArchivos(evento: React.ChangeEvent<HTMLInputElement>) {
+    const archivos = Array.from(evento.target.files ?? []);
+    // Se limpia siempre: sin esto, volver a elegir el mismo archivo no dispara `change`.
+    evento.target.value = "";
+    if (archivos.length === 0) return;
+    void manejarArchivos(archivos);
+    irA("chat");
+  }
 
-      <div
-        className={`mobile-overlay ${menuMovilAbierto ? "open" : ""}`}
-        onClick={() => {
-          setMenuMovilAbierto(false);
-          botonMenuMovilRef.current?.focus();
-        }}
-        aria-hidden
+  // Lo que era Dashboard: hallazgos, indicadores y el puntaje, tal cual.
+  const indicadores = (
+    <div className="incrustado">
+      <DashboardView
+        key={`${usuarioId}-${nombre}`}
+        briefing={briefingVisible}
+        briefingHistory={briefingHistory}
+        scoreHistory={scoreHistory}
+        scoreSeries={scoreSeries}
+        scoreDiagnostico={scoreDiagnostico}
+        plan={plan}
+        totalConversations={conversaciones.length}
+        totalMessages={historial.length}
+        onOpenChat={() => irA("chat")}
       />
+    </div>
+  );
 
-      <button
-        type="button"
-        ref={botonMenuMovilRef}
-        className="mobile-menu-button"
-        onClick={() => setMenuMovilAbierto(true)}
-        aria-label="Abrir menú"
-      >
-        <Menu size={20} />
-      </button>
+  /** Lo que va adentro de una sección. Las pantallas son las de siempre, sin su encabezado. */
+  function contenidoDe({ id, parte }: Abierta): React.ReactNode {
+    if (id === "sin-burocracia" || id === "eos-pay") return <Proximamente id={id} />;
+    if (!usuarioCargado) {
+      return (
+        <div className="neg-loading" role="status">
+          <span /> Cargando…
+        </div>
+      );
+    }
 
-      <div className="main">
-        <TopBar
-          tema={tema}
-          pantalla={nombreDeDestino(destino, espacio)}
-          /* Sin nombre todavía no hay chapita: diría "Personal" en vez del cliente. */
-          espacio={usuarioCargado ? { nombre: nombreEspacio, tipo: espacio } : undefined}
-          onAbrirEspacios={() => {
-            setMenuMovilAbierto(true);
-            setSelectorAbierto(true);
-          }}
+    if (id === "pagos" && parte === "fijos") return <FijosView key="personal" ambito="personal" />;
+    if (id === "compras" && parte === "fijos") return <FijosView key="negocio" ambito="negocio" />;
+    if (id === "numeros" && parte === "caja") return <Cajas />;
+    if (id === "numeros" && parte === "briefing") {
+      return (
+        <BriefingView
+          briefing={briefingVisible}
+          loading={briefingLoading}
+          refreshing={briefingRefreshing}
+          error={briefingError}
+          isStale={briefingIsStale}
+          historyCount={briefingHistory.length}
+          onRefresh={refreshBriefing}
+          onGoToDecisions={() => irA("decisiones")}
         />
+      );
+    }
 
-        {destino === "chat" && (
-          <ChatView
-            historial={historial}
-            nombre={nombre}
-            mensaje={mensaje}
-            cargando={cargando}
-            fase={fase}
-            vivo={vivo}
-            archivosAdjuntos={archivosAdjuntos}
-            cita={cita}
-            onCitaChange={setCita}
-            chatRef={chatRef}
-            onMensajeChange={setMensaje}
-            onEnviar={(texto) => enviarMensaje(texto)}
-            onArchivosSeleccionados={manejarArchivos}
-            onQuitarArchivo={quitarArchivoAdjunto}
-            obtenerEtiquetaArchivo={obtenerEtiquetaArchivo}
-            formatearTamanio={formatearTamanio}
-            onRegenerar={regenerarRespuesta}
-            cuentaNueva={conversaciones.length > 0 && conversaciones.every(tieneTituloPorDefecto)}
-            rubro={rubro}
-            usuarioCargado={usuarioCargado}
-          />
-        )}
+    if (DE_GASTOS.includes(id) || (id === "ajustes" && parte === "base")) {
+      return (
+        <GastosView
+          key={version}
+          parte={parte as Subarea}
+          onIrAParte={(p) => irA(seccionDeParte("personal", p), p)}
+          onAnotar={() => shell.capturar()}
+        />
+      );
+    }
+    if (DE_GESTION.includes(id)) {
+      return <NegocioView key={empresaActiva?.id ?? ""} parte={parte as Pestania} indicadores={indicadores} />;
+    }
 
-        {destino === "briefing" && (
-          <BriefingView
-            briefing={briefingVisible}
-            loading={briefingLoading}
-            refreshing={briefingRefreshing}
-            error={briefingError}
-            isStale={briefingIsStale}
-            historyCount={briefingHistory.length}
-            onRefresh={refreshBriefing}
-            onGoToDecisions={() => irA("memoria")}
-          />
-        )}
-
-        {destino !== "chat" && destino !== "briefing" && destino !== "perfil" && !usuarioCargado && (
-          <div className="neg-loading" role="status">
-            <span /> Cargando…
-          </div>
-        )}
-
-        {usuarioCargado && SECCION_DE_DESTINO[destino] && (
-          <GastosView
-            key={destino}
-            seccion={SECCION_DE_DESTINO[destino]}
-            subInicial={subInicial as Subarea | undefined}
-            onNavegar={(seccion, sub) => irA(DESTINO_DE_SECCION[seccion], sub)}
-            onOpenChat={() => irA("chat")}
-          />
-        )}
-
-        {usuarioCargado && destino === "p-fijos" && <FijosView key="fijos-personal" ambito="personal" />}
-        {usuarioCargado && destino === "n-fijos" && <FijosView key="fijos-negocio" ambito="negocio" />}
-
-        {usuarioCargado && VISTA_NEGOCIO[destino] && (
-          <NegocioView
-            key={`${destino}-${empresaActiva?.id ?? ""}`}
-            vista={VISTA_NEGOCIO[destino]}
-            subInicial={subInicial as Pestania | undefined}
-            onNavegar={(seccion, sub) => irA(DESTINO_DE_NEGOCIO[seccion], sub)}
-            sinCatalogo={funcionesOcultas.includes("catalogo")}
-            onOpenChat={() => irA("chat")}
-            onOpenCRM={funcionesOcultas.includes("clientes") ? undefined : () => irA("n-clientes")}
-            onDecirleAEOS={(texto) => {
-              irA("chat");
-              if (cargando) setMensaje(texto);
-              else void enviarMensaje(texto);
-            }}
-            indicadores={
-              /*
-               * Lo que era Dashboard: hallazgos, indicadores y el puntaje.
-               * Vive en Números (y en el Resumen de quien no tiene el
-               * módulo de gestión), mostrado tal cual.
-               */
-              <div className="incrustado">
-                <DashboardView
-                  key={`${usuarioId}-${nombre}`}
-                  briefing={briefingVisible}
-                  briefingHistory={briefingHistory}
-                  scoreHistory={scoreHistory}
-                  scoreSeries={scoreSeries}
-                  scoreDiagnostico={scoreDiagnostico}
-                  plan={plan}
-                  totalConversations={conversaciones.length}
-                  totalMessages={historial.length}
-                  onOpenChat={() => irA("chat")}
-                />
-              </div>
-            }
-          />
-        )}
-
-        {usuarioCargado && destino === "n-clientes" && (
-          <CRMView key={empresaActiva?.id ?? "crm"} onOpenChat={() => irA("chat")} />
-        )}
-
-        {usuarioCargado && destino === "n-ajustes" && (
+    switch (id) {
+      case "clientes":
+        return <CRMView key={empresaActiva?.id ?? ""} parte={parte as PestaniaCRM} onIrAParte={cambiarParte} />;
+      case "agenda":
+        return <CalendarioView />;
+      case "decisiones":
+        return parte === "aprendizajes" ? <LearningsView /> : <DecisionsView />;
+      case "aprobaciones":
+        return <Aprobaciones onCambio={refrescar} />;
+      case "ayuda":
+        return <Soporte pantalla={nombreDeDestino(lugar)} abiertoInicial />;
+      case "ajustes":
+        return parte === "negocio" ? (
           <AjustesNegocio
             empresaId={empresaActiva?.id ?? null}
             funcionesOcultas={funcionesOcultas}
@@ -703,24 +702,192 @@ export default function EOSPage({ inicial }: { inicial: DatosIniciales | null })
               )
             }
           />
-        )}
-
-        {usuarioCargado && destino === "memoria" && <MemoriaView />}
-
-        {usuarioCargado && destino === "calendario" && <CalendarioView onOpenChat={() => irA("chat")} />}
-
-        {destino === "perfil" && (
+        ) : (
           <ProfileView
+            parte={parte as ParteCuenta}
             nombre={nombre}
-            plan={plan}
             email={email}
             usuarioId={usuarioId}
             conversaciones={conversaciones.length}
-            mensajes={historial.length}
+            tema={tema}
           />
-        )}
-      </div>
-    </div>
+        );
+      default:
+        return null;
+    }
+  }
+
+  const conSeccion = seccion !== null && !saliendo;
+  const vista = (de: Lugar) => ({
+    className: `eo-vista${lugar === de ? " activa" : ""}`,
+    inert: lugar !== de,
+  });
+
+  return (
+    <ProveedorEspacio value={{ espacio, nombre: nombreEspacio }}>
+      <ProveedorShell value={shell}>
+        <div
+          className="eos-app"
+          data-eos-theme={tema.aplicado === "oscuro" ? "dark" : "light"}
+          data-menu={menuAbierto ? "" : undefined}
+          data-montos={montosOcultos ? "ocultos" : undefined}
+        >
+          <div className="eo-marco">
+            <MenuLateral
+              destino={destino}
+              espacio={espacio}
+              opciones={opcionesEspacio}
+              claveActiva={claveEspacioActivo}
+              ocultas={funcionesOcultas}
+              avisos={avisosMenu}
+              abierto={menuAbierto}
+              onElegir={(o) => void elegirEspacio(o)}
+              onEspacio={cambiarEspacio}
+              chats={chats}
+            />
+
+            <div
+              className="eo-escena"
+              /* Desde el borde izquierdo: abre el menú, o vuelve si hay una sección abierta. */
+              onTouchStart={(e) => {
+                const t = e.touches[0];
+                gesto.current = t.clientX < 28 && e.touches.length === 1 ? { x: t.clientX, y: t.clientY } : null;
+              }}
+              onTouchEnd={(e) => {
+                const inicio = gesto.current;
+                gesto.current = null;
+                if (!inicio) return;
+                const t = e.changedTouches[0];
+                const dx = t.clientX - inicio.x;
+                if (dx < 64 || Math.abs(t.clientY - inicio.y) > dx * 0.6) return;
+                if (conSeccion) volver();
+                else if (!menuAbierto) setMenuAbierto(true);
+              }}
+            >
+              <div className={`eo-fondo${conSeccion ? " atras" : ""}`} inert={conSeccion || menuAbierto}>
+                <BarraSuperior
+                  lugar={lugar}
+                  espacio={espacio}
+                  nombre={nombre}
+                  onMenu={() => setMenuAbierto(true)}
+                  onEspacio={cambiarEspacio}
+                  onChats={() => setHoja("chats")}
+                  onOcultarMontos={alternarMontos}
+                />
+
+                <main {...vista("inicio")}>
+                  {!usuarioCargado ? null : espacio === "personal" ? (
+                    <InicioPersonal version={version} vencidos={fijosVencidos} aprobaciones={aprobaciones} />
+                  ) : (
+                    <InicioNegocio
+                      key={empresaActiva?.id ?? ""}
+                      version={version}
+                      vencidos={fijosVencidos}
+                      aprobaciones={aprobaciones}
+                      briefing={
+                        briefingVisible.briefing_date && !briefingIsStale
+                          ? (briefingVisible.titulo_dia ?? briefingVisible.resumen ?? null)
+                          : null
+                      }
+                      indicadores={indicadores}
+                    />
+                  )}
+                </main>
+
+                {/* Siempre montado: escucha lo que se comparte desde otras apps y los toques de los avisos. */}
+                <main {...vista("chat")}>
+                  <ChatView
+                    espacio={espacio}
+                    historial={historial}
+                    nombre={nombre}
+                    mensaje={mensaje}
+                    cargando={cargando}
+                    fase={fase}
+                    vivo={vivo}
+                    archivosAdjuntos={archivosAdjuntos}
+                    cita={cita}
+                    onCitaChange={setCita}
+                    chatRef={chatRef}
+                    onMensajeChange={setMensaje}
+                    onEnviar={(texto) => enviarMensaje(texto)}
+                    onArchivosSeleccionados={manejarArchivos}
+                    onQuitarArchivo={quitarArchivoAdjunto}
+                    obtenerEtiquetaArchivo={obtenerEtiquetaArchivo}
+                    formatearTamanio={formatearTamanio}
+                    onRegenerar={regenerarRespuesta}
+                    cuentaNueva={conversaciones.length > 0 && conversaciones.every(tieneTituloPorDefecto)}
+                    rubro={rubro}
+                    usuarioCargado={usuarioCargado}
+                    onCompartido={abrirChat}
+                  />
+                </main>
+
+                <main {...vista("mas")}>
+                  <Mas
+                    espacio={espacio}
+                    ocultas={funcionesOcultas}
+                    busqueda={busquedaMas}
+                    avisos={avisosMenu}
+                    activo={lugar === "mas" && !conSeccion}
+                  />
+                </main>
+
+                <Muelle lugar={lugar} espacio={espacio} busqueda={busquedaMas} onBusqueda={setBusquedaMas} />
+              </div>
+
+              {seccion ? (
+                <Seccion
+                  key={seccion.id}
+                  id={seccion.id}
+                  parte={seccion.parte}
+                  nombre={nombre}
+                  saliendo={saliendo}
+                  onParte={cambiarParte}
+                  onVolver={volver}
+                  onSalio={() => {
+                    setSeccion(null);
+                    setSaliendo(false);
+                    // En la sección pudo cambiar algo que el Inicio muestra.
+                    refrescar();
+                  }}
+                >
+                  {contenidoDe(seccion)}
+                </Seccion>
+              ) : null}
+
+              {menuAbierto ? (
+                <button
+                  type="button"
+                  className="eo-tapa"
+                  aria-label="Cerrar el menú"
+                  onClick={() => setMenuAbierto(false)}
+                />
+              ) : null}
+            </div>
+          </div>
+
+          <Hoja
+            abierta={hoja === "captura"}
+            titulo={
+              tipoCaptura === "venta" ? "Anotar una venta" : tipoCaptura === "compra" ? "Anotar una compra" : "¿Qué pasó?"
+            }
+            onCerrar={() => setHoja(null)}
+          >
+            <Capturar espacio={espacio} tipo={tipoCaptura} onCerrar={() => setHoja(null)} onAnotado={refrescar} />
+          </Hoja>
+
+          <Hoja abierta={hoja === "chats"} titulo="Tus conversaciones" onCerrar={() => setHoja(null)}>
+            <ListaChats {...chats} />
+          </Hoja>
+
+          <div className={`eo-toast${aviso ? " visible" : ""}`} role="status">
+            {aviso}
+          </div>
+
+          <input ref={fotoRef} type="file" accept="image/*" capture="environment" hidden onChange={recibirArchivos} />
+          <input ref={archivoRef} type="file" multiple hidden onChange={recibirArchivos} />
+        </div>
+      </ProveedorShell>
     </ProveedorEspacio>
   );
 }

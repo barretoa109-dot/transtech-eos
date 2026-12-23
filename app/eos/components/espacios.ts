@@ -1,194 +1,379 @@
 import {
   ArrowLeftRight,
-  BarChart3,
+  BadgeCheck,
   CalendarClock,
   CalendarDays,
-  FileText,
-  Handshake,
-  House,
-  LineChart,
+  ChartColumn,
+  ChartLine,
+  CreditCard,
+  FolderClosed,
+  LifeBuoy,
   Package,
-  Repeat,
   ScrollText,
   Settings,
   ShoppingCart,
   Tag,
   Target,
+  Users,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
 
 /**
- * Los espacios de EOS: Personal y el negocio (etapa 1 de la reorganización,
- * 05/10/2026).
+ * Los espacios de EOS y el mapa de la app.
  *
- * Hasta acá Personal y Negocio eran dos entradas más del mismo menú, al lado
- * de Dashboard, CRM, Briefing y Calendario. El menú mezclaba la plata de la
- * persona con la de la empresa y quien entraba no sabía en cuál de las dos
- * estaba. Ahora se elige el espacio arriba a la izquierda y el menú muestra
- * solo lo de ese espacio.
+ * ============================================================
+ * TRES LUGARES Y UNA LISTA (23/12/2026)
+ * ============================================================
  *
- * Los datos ya estaban separados en la base (`ambito` desde la v136 y
- * `empresa_id` desde la v110): esto es la pantalla alcanzando a la base.
+ * La app tiene tres lugares fijos —Inicio, Chat y Más— y todo lo demás es una
+ * SECCIÓN que se abre encima. Cada sección dice para qué sirve en una línea y
+ * se divide en partes, cada una con la suya. Es la organización que aprobó el
+ * dueño: ninguna función se sacó, cambió dónde se encuentra.
+ *
+ * Este archivo es la única lista. De acá salen el menú, Más, el encabezado de
+ * cada sección y los enlaces, así que agregar una parte es agregar una línea.
+ *
+ * Personal y Negocio siguen siendo dos espacios separados también en la base
+ * (`ambito` desde la v136, `empresa_id` desde la v110).
  */
 
 export type Espacio = "personal" | "negocio";
 
-export type Destino =
-  | "chat"
-  | "perfil"
-  | "calendario"
-  | "briefing"
-  | "memoria"
-  | "p-inicio"
-  | "p-mes"
-  | "p-fijos"
-  | "p-viene"
-  | "p-tengo"
-  | "p-metas"
-  | "p-informes"
-  | "p-ajustes"
-  | "n-resumen"
-  | "n-ventas"
-  | "n-compras"
-  | "n-fijos"
-  | "n-catalogo"
-  | "n-clientes"
-  | "n-numeros"
-  | "n-ajustes";
+/** Los tres lugares de la barra de abajo. */
+export type Lugar = "inicio" | "chat" | "mas";
 
-export type ItemMenu = {
-  destino: Destino;
-  etiqueta: string;
-  Icono: LucideIcon;
-  /** Una nota corta a la derecha, en gris (p. ej. "todos" en Calendario). */
-  nota?: string;
-  /**
-   * Agrupa este ítem bajo una etiqueta de sección (p. ej. "Tu plata"). Solo
-   * Personal la usa por ahora: Negocio queda como estaba, sin agrupar.
-   */
-  grupo?: string;
-  /**
-   * Ítem de menor peso visual, al pie del menú en vez de entre las preguntas
-   * del día a día. Es el caso de Ajustes en Personal: configuración de una
-   * sola vez, no algo que se mira seguido.
-   */
-  chico?: boolean;
-};
+export type SeccionId =
+  | "movimientos"
+  | "pagos"
+  | "cuentas"
+  | "metas"
+  | "informes"
+  | "ventas"
+  | "compras"
+  | "catalogo"
+  | "clientes"
+  | "numeros"
+  | "agenda"
+  | "decisiones"
+  | "aprobaciones"
+  | "ajustes"
+  | "ayuda"
+  | "sin-burocracia"
+  | "eos-pay";
+
+export type Destino = Lugar | SeccionId;
 
 /** Lo que un negocio puede sacar de su menú (v232). */
 export type FuncionOcultable = "catalogo" | "clientes";
 
-/**
- * Agrupado bajo "Tu plata" desde la reorganización del 2026-10 (maqueta
- * aprobada): Inicio es el pulso del día y queda solo, afuera del grupo; las
- * seis preguntas sobre el dinero van juntas, con una etiqueta que lo dice.
- */
-export const MENU_PERSONAL: ItemMenu[] = [
-  { destino: "p-inicio", etiqueta: "Inicio", Icono: House },
-  { destino: "p-mes", etiqueta: "Ingresos y gastos", Icono: ArrowLeftRight, grupo: "Tu plata" },
-  { destino: "p-fijos", etiqueta: "Fijos y recurrentes", Icono: Repeat, grupo: "Tu plata" },
-  { destino: "p-viene", etiqueta: "Lo que viene", Icono: CalendarClock, grupo: "Tu plata" },
-  { destino: "p-tengo", etiqueta: "Tengo y debo", Icono: Wallet, grupo: "Tu plata" },
-  { destino: "p-metas", etiqueta: "Mis metas", Icono: Target, grupo: "Tu plata" },
-  { destino: "p-informes", etiqueta: "Informes", Icono: FileText, grupo: "Tu plata" },
-];
+export type Parte = {
+  clave: string;
+  etiqueta: string;
+  /** Una línea que dice qué hay adentro y qué se puede hacer. */
+  explica: string;
+  /** Solo se ofrece en este espacio. Sin esto, en los dos. */
+  solo?: Espacio;
+};
 
-export function menuNegocio(ocultas: FuncionOcultable[]): ItemMenu[] {
-  const items: ItemMenu[] = [
-    { destino: "n-resumen", etiqueta: "Resumen", Icono: BarChart3 },
-    { destino: "briefing", etiqueta: "Briefing del día", Icono: FileText },
-    { destino: "n-ventas", etiqueta: "Ventas y cobros", Icono: Tag },
-    { destino: "n-compras", etiqueta: "Compras y gastos", Icono: ShoppingCart },
-    { destino: "n-fijos", etiqueta: "Fijos y recurrentes", Icono: Repeat },
-  ];
-  if (!ocultas.includes("catalogo")) items.push({ destino: "n-catalogo", etiqueta: "Catálogo", Icono: Package });
-  if (!ocultas.includes("clientes")) items.push({ destino: "n-clientes", etiqueta: "Clientes", Icono: Handshake });
-  items.push({ destino: "n-numeros", etiqueta: "Números y reportes", Icono: LineChart });
-  return items;
-}
+export type SeccionEOS = {
+  id: SeccionId;
+  etiqueta: string;
+  /** Para qué sirve, en una línea. */
+  detalle: string;
+  Icono: LucideIcon;
+  /** `null` = sirve en los dos espacios. */
+  espacio: Espacio | null;
+  partes: Parte[];
+  /** Todavía no se puede usar: se explica y nada simula que funciona. */
+  proximamente?: boolean;
+};
 
-/**
- * Lo que va al final del menú en los dos espacios.
- *
- * En Personal, Ajustes pasa al pie, chico: es configuración de una sola vez,
- * no una pregunta del día a día, y competía con el resto por el mismo peso
- * visual. En Negocio queda exactamente como estaba (mismo orden, sin agrupar)
- * — esa reorganización fue solo para Personal.
- */
-export function menuComun(espacio: Espacio): ItemMenu[] {
-  const decisiones: ItemMenu = { destino: "memoria", etiqueta: "Decisiones y aprendizajes", Icono: ScrollText };
-  const ajustes: ItemMenu = {
-    destino: espacio === "personal" ? "p-ajustes" : "n-ajustes",
-    etiqueta: espacio === "personal" ? "Ajustes de Personal" : "Ajustes del negocio",
+export const SECCIONES: Record<SeccionId, SeccionEOS> = {
+  movimientos: {
+    id: "movimientos",
+    etiqueta: "Movimientos",
+    detalle: "Todo lo que entró y lo que salió",
+    Icono: ArrowLeftRight,
+    espacio: "personal",
+    partes: [
+      { clave: "movimientos", etiqueta: "Todo", explica: "Cada cosa que anotaste. Con el lápiz la corregís, con el tacho la borrás." },
+      { clave: "fue", etiqueta: "En qué se fue", explica: "Tus gastos por categoría, del más grande al más chico." },
+      { clave: "presupuesto", etiqueta: "Cuánto me queda", explica: "Lo que podés gastar en el día a día y cómo venís este mes." },
+      { clave: "categorias", etiqueta: "Categorías", explica: "EOS clasifica solo. Vos corregís una vez y lo recuerda." },
+    ],
+  },
+  pagos: {
+    id: "pagos",
+    etiqueta: "Pagos",
+    detalle: "Lo que vence y cuándo",
+    Icono: CalendarClock,
+    espacio: "personal",
+    partes: [
+      { clave: "fijos", etiqueta: "Fijos", explica: "Lo que pagás o cobrás todos los meses. Registrá el pago cuando lo hagas." },
+      { clave: "calendario", etiqueta: "Calendario", explica: "Qué vence y qué cobrás, en orden, con el saldo que va quedando." },
+      { clave: "curva", etiqueta: "Próximos 45 días", explica: "Cuánta plata vas a tener, contando pagos e ingresos fijos." },
+    ],
+  },
+  cuentas: {
+    id: "cuentas",
+    etiqueta: "Cuentas y deudas",
+    detalle: "Lo que tenés y lo que debés",
+    Icono: Wallet,
+    espacio: "personal",
+    partes: [
+      { clave: "cuentas", etiqueta: "Cuentas", explica: "Bancos, billeteras, cooperativas y efectivo. Si el saldo no coincide, ajustalo." },
+      { clave: "tarjetas", etiqueta: "Tarjetas", explica: "Cuánto usaste, cuándo cierra y cuándo vence." },
+      { clave: "deudas", etiqueta: "Deudas", explica: "A quién le debés y en qué orden te conviene pagar." },
+      { clave: "patrimonio", etiqueta: "Patrimonio", explica: "Lo que es tuyo menos lo que debés." },
+    ],
+  },
+  metas: {
+    id: "metas",
+    etiqueta: "Metas",
+    detalle: "Para qué estás guardando",
+    Icono: Target,
+    espacio: "personal",
+    partes: [
+      { clave: "objetivos", etiqueta: "Objetivos", explica: "Cada objetivo te dice cuánto guardar por mes para llegar." },
+      { clave: "fondo", etiqueta: "Fondo de emergencia", explica: "Tu colchón para imprevistos: cuánto tenés y cuánto falta." },
+      { clave: "comprar", etiqueta: "¿Puedo comprarlo?", explica: "Poné un precio y EOS te dice cómo quedás si lo comprás." },
+    ],
+  },
+  informes: {
+    id: "informes",
+    etiqueta: "Informes",
+    detalle: "Cómo venís y qué cambió",
+    Icono: ChartColumn,
+    espacio: "personal",
+    partes: [
+      { clave: "estoy", etiqueta: "¿Cómo estoy?", explica: "Tu puntaje, qué cambió y por qué." },
+      { clave: "progreso", etiqueta: "Tu progreso", explica: "Cómo viene tu plata desde que empezaste." },
+      { clave: "impacto", etiqueta: "Tu impacto", explica: "Lo que EOS hizo por vos este mes." },
+      { clave: "balance", etiqueta: "Tu balance", explica: "Bajá tus movimientos en PDF, Excel o Word." },
+    ],
+  },
+
+  ventas: {
+    id: "ventas",
+    etiqueta: "Ventas y cobros",
+    detalle: "Lo vendido y lo que te deben",
+    Icono: Tag,
+    espacio: "negocio",
+    partes: [
+      { clave: "ventas", etiqueta: "Ventas", explica: "Anotá una venta, corregila, cobrala o hacé su comprobante." },
+      { clave: "cobrar", etiqueta: "Por cobrar", explica: "Quién te debe, del atraso más viejo al más nuevo." },
+    ],
+  },
+  compras: {
+    id: "compras",
+    etiqueta: "Compras y pagos",
+    detalle: "Lo comprado y lo que debés",
+    Icono: ShoppingCart,
+    espacio: "negocio",
+    partes: [
+      { clave: "pagar", etiqueta: "Por pagar", explica: "Lo que les debés a tus proveedores y cuándo vence." },
+      { clave: "compras", etiqueta: "Compras", explica: "Al anotar una compra se actualizan el stock y los costos. Acá también esperan tu sí las facturas que EOS leyó del correo." },
+      { clave: "fijos", etiqueta: "Fijos", explica: "Lo que el negocio paga todos los meses." },
+    ],
+  },
+  catalogo: {
+    id: "catalogo",
+    etiqueta: "Catálogo",
+    detalle: "Tus precios y cuánto queda",
+    Icono: Package,
+    espacio: "negocio",
+    partes: [
+      { clave: "productos", etiqueta: "Productos", explica: "Precio, costo, foto y stock de cada cosa que vendés." },
+      { clave: "inventario", etiqueta: "Inventario", explica: "Cuánta plata tenés en mercadería y qué no se mueve." },
+    ],
+  },
+  clientes: {
+    id: "clientes",
+    etiqueta: "Clientes",
+    detalle: "Quiénes son y a quién escribirle",
+    Icono: Users,
+    espacio: "negocio",
+    partes: [
+      { clave: "seguimientos", etiqueta: "Para retomar", explica: "A quién te conviene escribirle hoy." },
+      { clave: "oportunidades", etiqueta: "Oportunidades", explica: "Ventas que todavía no cerraste, por etapa." },
+      { clave: "contactos", etiqueta: "Contactos", explica: "La ficha de cada cliente y proveedor." },
+      { clave: "conversaciones", etiqueta: "WhatsApp", explica: "Los mensajes de tus clientes, sin salir de EOS." },
+    ],
+  },
+  numeros: {
+    id: "numeros",
+    etiqueta: "Números",
+    detalle: "Si estás ganando y por qué",
+    Icono: ChartLine,
+    espacio: "negocio",
+    partes: [
+      { clave: "resultado", etiqueta: "Resultado", explica: "Lo que vendiste menos lo que gastaste." },
+      { clave: "caja", etiqueta: "Caja", explica: "Contá la plata y decile a EOS cuánto hay. De ahí sale tu Saldo Libre Real." },
+      { clave: "pronostico", etiqueta: "Pronóstico", explica: "Cómo puede venir la caja en los próximos 90 días." },
+      { clave: "rentabilidad", etiqueta: "Rentabilidad", explica: "Cuánto te deja cada producto después del costo." },
+      { clave: "indicadores", etiqueta: "Indicadores", explica: "Lo que EOS encontró en tu negocio y su puntaje." },
+      { clave: "briefing", etiqueta: "Briefing del día", explica: "El resumen que EOS te prepara cada mañana." },
+    ],
+  },
+
+  agenda: {
+    id: "agenda",
+    etiqueta: "Agenda",
+    detalle: "Todo lo que tiene fecha, junto",
+    Icono: CalendarDays,
+    espacio: null,
+    partes: [{ clave: "agenda", etiqueta: "Agenda", explica: "Pagos, cobros y eventos de Personal y del negocio." }],
+  },
+  decisiones: {
+    id: "decisiones",
+    etiqueta: "Decisiones",
+    detalle: "Lo que decidiste y lo que EOS aprendió",
+    Icono: ScrollText,
+    espacio: null,
+    partes: [
+      { clave: "decisiones", etiqueta: "Decisiones", explica: "Lo que decidiste con EOS y cómo resultó." },
+      { clave: "aprendizajes", etiqueta: "Aprendizajes", explica: "Los patrones que EOS comprobó con tus datos." },
+    ],
+  },
+  aprobaciones: {
+    id: "aprobaciones",
+    etiqueta: "Aprobaciones",
+    detalle: "Lo que EOS quiere hacer y espera tu sí",
+    Icono: BadgeCheck,
+    espacio: null,
+    partes: [{ clave: "aprobaciones", etiqueta: "Aprobaciones", explica: "Estas acciones no se hacen hasta que las aprobás." }],
+  },
+  ajustes: {
+    id: "ajustes",
+    etiqueta: "Cuenta y ajustes",
+    detalle: "Tu plan, avisos, conexiones y tu negocio",
     Icono: Settings,
-  };
-  // El calendario cruza los dos espacios: cobros del negocio y cuotas de la persona.
-  const calendario: ItemMenu = { destino: "calendario", etiqueta: "Calendario", Icono: CalendarDays, nota: "todos" };
+    espacio: null,
+    partes: [
+      { clave: "cuenta", etiqueta: "Mi cuenta", explica: "Tus datos, el aspecto de la app y cómo salir." },
+      { clave: "plan", etiqueta: "Mi plan", explica: "Qué tenés contratado, cuánto usaste y con qué pagás." },
+      { clave: "avisos", etiqueta: "Avisos", explica: "Cuándo querés que EOS te escriba." },
+      { clave: "conexiones", etiqueta: "Conexiones", explica: "WhatsApp y los correos de tu banco, para que EOS anote solo." },
+      { clave: "base", etiqueta: "Mis datos base", explica: "Lo que EOS te preguntó una sola vez: tu punto de partida, tu reserva y tu ahorro." },
+      { clave: "negocio", etiqueta: "Mi negocio", explica: "Equipo, facturación y qué secciones ves. Vale solo para este negocio." },
+    ],
+  },
+  ayuda: {
+    id: "ayuda",
+    etiqueta: "Ayuda",
+    detalle: "Escribinos si algo no anda",
+    Icono: LifeBuoy,
+    espacio: null,
+    partes: [{ clave: "ayuda", etiqueta: "Ayuda", explica: "Contanos qué pasó y te respondemos a tu correo." }],
+  },
 
-  if (espacio === "personal") {
-    return [
-      { ...decisiones, grupo: "General" },
-      { ...calendario, grupo: "General" },
-      { ...ajustes, chico: true },
-    ];
-  }
+  "sin-burocracia": {
+    id: "sin-burocracia",
+    etiqueta: "Sin Burocracia",
+    detalle: "Tus papeles, y lo que te cobraron de más",
+    Icono: FolderClosed,
+    espacio: null,
+    proximamente: true,
+    partes: [{ clave: "sin-burocracia", etiqueta: "Sin Burocracia", explica: "" }],
+  },
+  "eos-pay": {
+    id: "eos-pay",
+    etiqueta: "EOS Pay",
+    detalle: "Pagar lo que vence, desde EOS",
+    Icono: CreditCard,
+    espacio: null,
+    proximamente: true,
+    partes: [{ clave: "eos-pay", etiqueta: "EOS Pay", explica: "" }],
+  },
+};
 
-  return [decisiones, ajustes, calendario];
+const DE_PERSONAL: SeccionId[] = ["movimientos", "pagos", "cuentas", "metas", "informes"];
+const DE_NEGOCIO: SeccionId[] = ["ventas", "compras", "catalogo", "clientes", "numeros"];
+/** Las que sirven en los dos espacios. */
+export const COMUNES: SeccionId[] = ["agenda", "decisiones", "aprobaciones", "ajustes", "ayuda"];
+export const PROXIMAMENTE: SeccionId[] = ["sin-burocracia", "eos-pay"];
+
+/** Las secciones de un espacio, sin lo que el negocio apagó. */
+export function seccionesDe(espacio: Espacio, ocultas: FuncionOcultable[] = []): SeccionEOS[] {
+  const lista = espacio === "personal" ? DE_PERSONAL : DE_NEGOCIO;
+  return lista.filter((id) => !ocultas.includes(id as FuncionOcultable)).map((id) => SECCIONES[id]);
 }
 
-/** A qué espacio pertenece un destino. `null` = sirve en los dos (chat, perfil, calendario, memoria). */
+export function esLugar(destino: Destino): destino is Lugar {
+  return destino === "inicio" || destino === "chat" || destino === "mas";
+}
+
+/** A qué espacio pertenece un destino. `null` = sirve en los dos. */
 export function espacioDe(destino: Destino): Espacio | null {
-  if (destino.startsWith("p-")) return "personal";
-  if (destino.startsWith("n-") || destino === "briefing") return "negocio";
-  return null;
+  return esLugar(destino) ? null : SECCIONES[destino].espacio;
 }
 
-/** El inicio de cada espacio: adonde se va al cambiar de espacio. */
-export function inicioDe(espacio: Espacio): Destino {
-  return espacio === "personal" ? "p-inicio" : "n-resumen";
+/** La parte pedida si existe en esa sección; si no, la primera. */
+export function parteValida(id: SeccionId, parte?: string | null): string {
+  const { partes } = SECCIONES[id];
+  return partes.find((p) => p.clave === parte)?.clave ?? partes[0].clave;
 }
+
+/** En qué sección de un espacio vive una parte. Sirve para que una pantalla mande a otra. */
+export function seccionDeParte(espacio: Espacio, parte: string): SeccionId {
+  const propias = espacio === "personal" ? DE_PERSONAL : DE_NEGOCIO;
+  return [...propias, ...COMUNES].find((id) => SECCIONES[id].partes.some((p) => p.clave === parte)) ?? propias[0];
+}
+
+export type Llegada = { destino: Destino; parte?: string; espacio?: Espacio };
 
 /**
  * Los enlaces viejos (`?vista=...`) siguen funcionando.
  *
  * Los correos del briefing, del calendario y de los primeros días apuntan a
  * `/eos/chat?vista=...` con los nombres de antes. Un correo ya enviado no se
- * puede corregir, así que cada nombre viejo sigue llevando al mismo lugar.
+ * puede corregir, así que cada nombre viejo sigue llevando a la misma función,
+ * esté donde esté ahora.
  */
-const DESDE_VISTA_VIEJA: Record<string, Destino> = {
-  chat: "chat",
-  perfil: "perfil",
-  calendario: "calendario",
-  briefing: "briefing",
-  decisions: "memoria",
-  learnings: "memoria",
-  dashboard: "n-resumen",
-  negocio: "n-resumen",
-  crm: "n-clientes",
-  gastos: "p-inicio",
+const DESDE_VISTA_VIEJA: Record<string, Llegada> = {
+  perfil: { destino: "ajustes", parte: "cuenta" },
+  calendario: { destino: "agenda" },
+  briefing: { destino: "numeros", parte: "briefing" },
+  memoria: { destino: "decisiones" },
+  decisions: { destino: "decisiones" },
+  learnings: { destino: "decisiones", parte: "aprendizajes" },
+  dashboard: { destino: "inicio", espacio: "negocio" },
+  negocio: { destino: "inicio", espacio: "negocio" },
+  crm: { destino: "clientes" },
+  gastos: { destino: "inicio", espacio: "personal" },
+  "p-inicio": { destino: "inicio", espacio: "personal" },
+  "p-mes": { destino: "movimientos" },
+  "p-fijos": { destino: "pagos", parte: "fijos" },
+  "p-viene": { destino: "pagos", parte: "curva" },
+  "p-tengo": { destino: "cuentas" },
+  "p-metas": { destino: "metas" },
+  "p-informes": { destino: "informes" },
+  "p-ajustes": { destino: "ajustes", parte: "base", espacio: "personal" },
+  "n-resumen": { destino: "inicio", espacio: "negocio" },
+  "n-ventas": { destino: "ventas" },
+  "n-compras": { destino: "compras", parte: "compras" },
+  "n-fijos": { destino: "compras", parte: "fijos" },
+  "n-catalogo": { destino: "catalogo" },
+  "n-clientes": { destino: "clientes" },
+  "n-numeros": { destino: "numeros" },
+  "n-ajustes": { destino: "ajustes", parte: "negocio", espacio: "negocio" },
 };
 
-const DESTINOS = new Set<string>([
-  "chat",
-  "perfil",
-  "calendario",
-  "briefing",
-  "memoria",
-  ...MENU_PERSONAL.map((i) => i.destino),
-  ...menuNegocio([]).map((i) => i.destino),
-  "p-ajustes",
-  "n-ajustes",
-]);
-
-export function destinoDesdeUrl(valor: string | null): Destino | null {
-  if (!valor) return null;
-  if (DESTINOS.has(valor)) return valor as Destino;
-  return DESDE_VISTA_VIEJA[valor] ?? null;
+export function destinoDesdeUrl(vista: string | null, parte?: string | null): Llegada | null {
+  if (!vista) return null;
+  if (vista === "inicio" || vista === "chat" || vista === "mas") return { destino: vista };
+  if (Object.hasOwn(SECCIONES, vista)) {
+    const id = vista as SeccionId;
+    return { destino: id, parte: parteValida(id, parte) };
+  }
+  return Object.hasOwn(DESDE_VISTA_VIEJA, vista) ? DESDE_VISTA_VIEJA[vista] : null;
 }
 
-/** El nombre que va en la pestaña del navegador y en el correo de soporte. */
-export function nombreDeDestino(destino: Destino, espacio: Espacio): string {
-  const todos = [...MENU_PERSONAL, ...menuNegocio([]), ...menuComun(espacio)];
-  return todos.find((i) => i.destino === destino)?.etiqueta ?? (destino === "perfil" ? "Perfil" : "Chat");
+/** El nombre del lugar, para el correo de soporte y los lectores de pantalla. */
+export function nombreDeDestino(destino: Destino): string {
+  if (destino === "inicio") return "Inicio";
+  if (destino === "chat") return "Chat";
+  if (destino === "mas") return "Más";
+  return SECCIONES[destino].etiqueta;
 }
