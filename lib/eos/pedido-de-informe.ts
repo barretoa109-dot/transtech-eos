@@ -57,8 +57,13 @@ export function pideInforme(mensaje: string): boolean {
 const PROMESA =
   /^(?:(?:ok|okey|dale|perfecto|bien|listo|claro|bueno|genial)[,.!]?\s+)?(?:(?:ya\s+|ahora\s+|enseguida\s+)?voy a|d[eé]jame|ahora|enseguida|ya)\s+(?:revis|analiz|mir|chequ|arm|prepar|calcul|consult|junt|evalu|repas|ver\b|hacer)/i;
 
-/** Una cifra cualquiera: si ya hay números, la respuesta tiene contenido. */
-const CIFRA = /\d/;
+/**
+ * Una cifra de verdad: si ya hay números, la respuesta tiene contenido.
+ *
+ * Un dígito suelto no alcanza: "voy a revisar los últimos 30 días" y "voy a
+ * analizar diciembre de 2026" siguen siendo promesas.
+ */
+const CIFRA = /(?:₲|\bgs\.?|\$)\s*\d|\d{1,3}(?:\.\d{3})+|\d{5,}|\d\s*(?:%|mil\b|mill[oó]n|guaran)/i;
 
 /** Más largo que esto ya no es un anuncio: es una respuesta que arranca así. */
 const MAX_PROMESA = 500;
@@ -68,6 +73,10 @@ export function esPromesaSinContenido(respuesta: string): boolean {
   if (texto === "" || texto.length > MAX_PROMESA) return false;
   return PROMESA.test(texto) && !CIFRA.test(texto);
 }
+
+/** Lo que lee la persona si ni con el segundo intento salió la respuesta: la verdad, no una promesa. */
+export const NO_SALIO_EL_INFORME =
+  "No llegué a armarte la respuesta completa. Pedímela de nuevo y, si podés, decime qué te interesa más: lo que entró, lo que salió o lo que falta cobrar y pagar.";
 
 /** Lo que se agrega al pedido cuando el modelo contestó una promesa. */
 export const PEDIDO_DE_TERMINAR = `IMPORTANTE: tu respuesta anterior solo anunciaba que ibas a revisar o preparar algo, y no hay una segunda vuelta: lo que contestes ahora es lo que la persona va a leer. Todo lo que hay de sus datos ya está en el contexto de este mensaje. Escribí AHORA la respuesta completa en "respuesta", con las cifras reales del contexto; si falta un dato, decí cuál y seguí con el resto. No digas que vas a revisar nada.`;

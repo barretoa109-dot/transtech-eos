@@ -39,7 +39,7 @@
 
 import { esCaidaDeIA } from "../eos/en-espera.ts";
 import { leerStreamDeOpenAI } from "../eos/stream-respuesta.ts";
-import { PEDIDO_DE_TERMINAR, esPromesaSinContenido } from "../eos/pedido-de-informe.ts";
+import { NO_SALIO_EL_INFORME, PEDIDO_DE_TERMINAR, esPromesaSinContenido } from "../eos/pedido-de-informe.ts";
 import { ACCIONES_SIN_EFECTO } from "../eos/verificacion.ts";
 import { EntradaInvalida, prepararEntrada } from "./entrada.ts";
 import { armarPrompt, type Prompt } from "./prompt.ts";
@@ -479,6 +479,8 @@ export async function conversar(
     } else {
       // Lo que se mostró en vivo de la segunda vuelta no es lo que queda.
       opciones.alReiniciar?.();
+      // Dejar la promesa sería dejar a la persona esperando algo que no llega.
+      cuerpo.respuesta = NO_SALIO_EL_INFORME;
     }
     cuerpo.metadata.promesa = sirve ? "completada" : "sin_completar";
   }

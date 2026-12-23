@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
+import { NO_SALIO_EL_INFORME } from "../eos/pedido-de-informe.ts";
 import {
   accionesEnTypeScript,
   adjuntosEnTypeScript,
@@ -930,4 +931,24 @@ test("una respuesta con contenido no se vuelve a preguntar", async () => {
   assert.equal(resultado?.estado, "respondido");
   if (resultado?.estado !== "respondido") return;
   assert.equal(resultado.cuerpo.metadata.promesa, undefined);
+});
+
+test("si el segundo intento tampoco trae la respuesta, se dice la verdad en vez de prometer", async () => {
+  for (const segunda of [
+    () => ok(respuestaDeOpenAI(JSON.stringify({ respuesta: "Voy a analizar los números.", acciones: [] }))),
+    () => new Response("caído", { status: 500 }),
+  ]) {
+    let llamadas = 0;
+    const { resultado } = await conFetchFalso(() => {
+      llamadas += 1;
+      return llamadas === 1
+        ? ok(respuestaDeOpenAI(JSON.stringify({ respuesta: "Voy a revisar los cobros y pagos.", acciones: [] })))
+        : segunda();
+    });
+    assert.equal(llamadas, 2, "un solo reintento");
+    assert.equal(resultado?.estado, "respondido");
+    if (resultado?.estado !== "respondido") return;
+    assert.equal(resultado.cuerpo.respuesta, NO_SALIO_EL_INFORME);
+    assert.equal(resultado.cuerpo.metadata.promesa, "sin_completar");
+  }
 });

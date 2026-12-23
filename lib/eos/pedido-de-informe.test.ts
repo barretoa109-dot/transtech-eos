@@ -32,10 +32,13 @@ test("una promesa sin cifras es una respuesta vacía", () => {
   );
   assert.equal(esPromesaSinContenido("Dale, dejame analizar tus ventas."), true);
   assert.equal(esPromesaSinContenido("Perfecto, ahora reviso cómo viene el mes."), true);
+  assert.equal(esPromesaSinContenido("Voy a revisar los cobros de los últimos 30 días."), true);
+  assert.equal(esPromesaSinContenido("Voy a analizar diciembre de 2026."), true);
 });
 
 test("una respuesta con cifras, una búsqueda o un texto largo no es una promesa", () => {
   assert.equal(esPromesaSinContenido("Voy a revisar: este mes entraron Gs. 4.500.000 y salieron Gs. 3.200.000."), false);
+  assert.equal(esPromesaSinContenido("Voy a revisar: gastaste 450 mil más que en noviembre."), false);
   assert.equal(esPromesaSinContenido("Voy a buscar el precio actual del maíz."), false);
   assert.equal(esPromesaSinContenido("Este mes entraron Gs. 4.500.000."), false);
   assert.equal(esPromesaSinContenido(`Voy a revisar ${"y ".repeat(300)}`), false);
