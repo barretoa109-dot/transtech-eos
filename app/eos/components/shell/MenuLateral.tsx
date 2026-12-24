@@ -76,7 +76,7 @@ export default function MenuLateral({
     <nav className="eo-menu" aria-label="Menú" data-abierto={abierto || undefined}>
       <div className="eo-menu-angosto">
         <div className="eo-marca">
-          <Image src="/transtech-logo.png" alt="" width={36} height={36} />
+          <Image src="/transtech-logo.png" alt="" width={36} height={36} unoptimized />
           EOS
         </div>
 

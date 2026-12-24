@@ -89,6 +89,7 @@ async function achicarImagen(file: File): Promise<File> {
     const pincel = lienzo.getContext("2d");
     if (!pincel) return file;
 
+    pincel.imageSmoothingQuality = "high";
     pincel.drawImage(bitmap, 0, 0, medida.ancho, medida.alto);
 
     const blob = await new Promise<Blob | null>((resolve) =>
