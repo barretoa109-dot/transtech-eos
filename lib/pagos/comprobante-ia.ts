@@ -46,6 +46,8 @@ export type LecturaComprobante = {
   fecha: string | null;
   numero_operacion: string | null;
   estado_operacion: "exitosa" | "pendiente" | "rechazada" | "desconocido";
+  /** Quién pagó. Solo se pide con `conOrigen`: sirve para saber qué cliente es. */
+  titular_origen?: string | null;
 };
 
 export type PagoEsperado = {
@@ -206,6 +208,8 @@ const INSTRUCCIONES = [
   "Si un dato no se ve con claridad, poné null. No inventes ni completes nada.",
 ].join("\n");
 
+const PEDIR_ORIGEN = 'Agregá además la clave "titular_origen": nombre de la persona o empresa que envió la plata, o null.';
+
 function cadena(valor: unknown, maximo: number): string | null {
   if (typeof valor !== "string") return null;
   const limpio = valor.trim().slice(0, maximo);
@@ -254,6 +258,7 @@ export function interpretarLectura(texto: string): LecturaComprobante | null {
     fecha,
     numero_operacion: cadena(datos.numero_operacion, 60),
     estado_operacion: estado,
+    titular_origen: cadena(datos.titular_origen, 160),
   };
 }
 
@@ -273,6 +278,8 @@ export type OpcionesDeLectura = {
   fetcher?: typeof fetch;
   env?: Record<string, string | undefined>;
   alCosto?: (usd: number) => void;
+  /** Leer también el nombre de quien pagó. */
+  conOrigen?: boolean;
 };
 
 /**
@@ -306,7 +313,7 @@ export async function leerComprobante(
           {
             role: "user",
             content: [
-              { type: "input_text", text: INSTRUCCIONES },
+              { type: "input_text", text: opciones.conOrigen ? `${INSTRUCCIONES}\n${PEDIR_ORIGEN}` : INSTRUCCIONES },
               adjunto,
             ],
           },

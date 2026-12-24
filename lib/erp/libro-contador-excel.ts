@@ -191,5 +191,27 @@ export async function crearExcelContador(libro: Libro, negocio: string): Promise
     r.getCell(5).value = m.nota;
   });
 
+  // ---------- Lo que no salió de una venta ni de una compra ----------
+  if (libro.otros.length > 0) {
+    const otros = wb.addWorksheet("Otros movimientos");
+    encabezado(otros, [
+      { titulo: "Fecha", ancho: 12 },
+      { titulo: "Tipo", ancho: 10 },
+      { titulo: "Descripción", ancho: 40 },
+      { titulo: "Categoría", ancho: 20 },
+      { titulo: "Monto", ancho: 15 },
+    ]);
+    libro.otros.forEach((o, i) => {
+      const r = otros.getRow(i + 2);
+      r.getCell(1).value = aFecha(o.fecha);
+      r.getCell(1).numFmt = "dd/mm/yyyy";
+      r.getCell(2).value = o.tipo;
+      r.getCell(3).value = o.descripcion;
+      r.getCell(4).value = o.categoria;
+      r.getCell(5).value = o.monto;
+      r.getCell(5).numFmt = GS;
+    });
+  }
+
   return wb.xlsx.writeBuffer();
 }

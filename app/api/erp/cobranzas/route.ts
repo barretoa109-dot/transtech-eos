@@ -4,6 +4,13 @@ import { exigirModuloParaEscribir } from "@/lib/modulos/acceso";
 import { adminSinTipos } from "@/lib/supabase/sin-tipos";
 import { registrarOperacionErp } from "@/lib/auditoria/registrar";
 import { formatearMonto } from "@/lib/finanzas/formato";
+import {
+  atarComprobante,
+  normalizarNumero,
+  reservarComprobante,
+  soltarComprobante,
+  ventasDelComprobante,
+} from "@/lib/erp/comprobante-usado";
 import { empresaDe } from "@/lib/empresa/acceso";
 
 export const dynamic = "force-dynamic";
@@ -19,6 +26,10 @@ export const dynamic = "force-dynamic";
  * bloquea la cabecera, comprueba el saldo y crea el movimiento financiero en la
  * MISMA transacción. Sin eso, dos cobros simultáneos podrían pasar los dos el
  * control y dejar el documento sobrecobrado.
+ *
+ * Con `comprobante` (el número de operación de la transferencia, v284) el mismo
+ * no se carga dos veces. Si con uno solo pagó varias ventas, desde la segunda
+ * se manda además `comprobante_repartido: true`.
  */
 
 const ERRORES: Record<string, { estado: number; mensaje: string }> = {
@@ -76,6 +87,42 @@ export async function POST(request: Request) {
   }
 
   const admin = adminSinTipos();
+  const empresaId = await empresaDe(admin, puerta.usuarioId);
+
+  let reserva: string | null = null;
+  if (typeof cuerpo.comprobante === "string" && cuerpo.comprobante.trim()) {
+    const numero = normalizarNumero(cuerpo.comprobante);
+    if (!ventaId || !numero) {
+      return NextResponse.json(
+        { error: "El número de comprobante no es válido, o no es de una venta." },
+        { status: 400, headers: noStore() },
+      );
+    }
+    try {
+      if (!empresaId) throw new Error("sin empresa");
+      const usado = await ventasDelComprobante(admin, empresaId, numero);
+      if (usado.length > 0 && cuerpo.comprobante_repartido !== true) {
+        return NextResponse.json(
+          { error: "Ese comprobante ya lo cargaste.", motivo: "comprobante-usado", ventas: usado },
+          { status: 409, headers: noStore() },
+        );
+      }
+      reserva = await reservarComprobante(admin, { empresaId, usuarioId: puerta.usuarioId, numero, ventaId });
+    } catch (error) {
+      console.error("ERP: no se pudo comprobar si el comprobante ya se usó:", error);
+      return NextResponse.json(
+        { error: "No pudimos comprobar si ese comprobante ya se usó. Probá de nuevo." },
+        { status: 503, headers: noStore() },
+      );
+    }
+    if (!reserva) {
+      return NextResponse.json(
+        { error: "Ese comprobante ya lo cargaste para esta venta.", motivo: "comprobante-usado", ventas: [ventaId] },
+        { status: 409, headers: noStore() },
+      );
+    }
+  }
+
   const { data, error } = await admin.rpc("eos_erp_registrar_cobranza_v107", {
     p_usuario_id: puerta.usuarioId,
     p_venta_id: ventaId,
@@ -84,6 +131,11 @@ export async function POST(request: Request) {
     p_fecha: fecha,
     p_nota: nota,
   });
+
+  if (reserva) {
+    if (error) await soltarComprobante(admin, reserva);
+    else if (data?.cobranza_id) await atarComprobante(admin, reserva, data.cobranza_id);
+  }
 
   if (error) {
     const { estado, mensaje } = traducir(error.message ?? "");
@@ -97,7 +149,7 @@ export async function POST(request: Request) {
   // registrado" a secas no permite reconstruir nada después.
   await registrarOperacionErp(admin, {
     usuarioId: puerta.usuarioId,
-    empresaId: await empresaDe(admin, puerta.usuarioId),
+    empresaId,
     evento: esVenta ? "venta_cobrada" : "compra_pagada",
     origen: "panel",
     resumen: `${esVenta ? "Cobro" : "Pago"} de ${formatearMonto(monto, "PYG")}${

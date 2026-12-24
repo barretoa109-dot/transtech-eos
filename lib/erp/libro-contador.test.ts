@@ -102,7 +102,7 @@ test("un período vacío lo dice en vez de entregar un archivo en blanco", () =>
   assert.ok(libro.avisos.includes("No hay ventas ni compras cargadas en este período."));
 });
 
-test("el Excel sale con sus cuatro hojas y los importes como números", async () => {
+test("el Excel sale con sus hojas y los importes como números", async () => {
   const ExcelJS = (await import("exceljs")).default;
   const { crearExcelContador } = await import("./libro-contador-excel.ts");
   const libro = armarLibro({
@@ -111,13 +111,15 @@ test("el Excel sale con sus cuatro hojas y los importes como números", async ()
     ventas: [venta()],
     compras: [venta({ id: "c1", numero_comprobante: null, items: [{ iva: 10, total: 55000 }] })],
     movimientos: [],
+    otros: [{ id: "o1", fecha: "2026-09-12", tipo: "gasto", monto: 40000, moneda: "PYG", descripcion: "Peaje", categoria: null }],
   });
+  assert.equal(libro.meses[0].ivaCredito, 0, "un gasto suelto no descuenta IVA");
   const buffer = await crearExcelContador(libro, "Ferretería Prueba");
   const wb = new ExcelJS.Workbook();
   await wb.xlsx.load(buffer);
   assert.deepEqual(
     wb.worksheets.map((h) => h.name),
-    ["Resumen", "Ventas", "Compras", "Cobros y pagos a crédito"],
+    ["Resumen", "Ventas", "Compras", "Cobros y pagos a crédito", "Otros movimientos"],
   );
   const ventas = wb.getWorksheet("Ventas")!;
   assert.equal(ventas.getRow(2).getCell(7).value, 20000, "IVA 10 % como número");

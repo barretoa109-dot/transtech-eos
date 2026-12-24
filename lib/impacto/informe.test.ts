@@ -306,6 +306,7 @@ function baseEnMemoria(tablas: Record<string, Record<string, unknown>[]>) {
         select: () => q,
         order: () => q,
         limit: () => q,
+        range: () => q,
         eq: (c: string, v: unknown) => (filtros.push((f) => f[c] === v), q),
         neq: (c: string, v: unknown) => (filtros.push((f) => f[c] !== v), q),
         in: (c: string, v: unknown[]) => (filtros.push((f) => v.includes(f[c])), q),
