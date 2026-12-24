@@ -1,18 +1,21 @@
 import type { Viewport } from "next";
 import { cookies } from "next/headers";
 
+import { viewportConZoomFijoEnApp } from "@/lib/app-nativa/viewport";
 import { createClient } from "@/lib/supabase/server";
 
 import ChatPage, { type DatosIniciales, type Llegada } from "./ChatPage";
 
 /** La barra del teléfono del mismo color que la app: `--bg` de `app-tokens.css`. */
-export const viewport: Viewport = {
-  colorScheme: "light dark",
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#F9F9F7" },
-    { media: "(prefers-color-scheme: dark)", color: "#0B0D10" },
-  ],
-};
+export function generateViewport(): Promise<Viewport> {
+  return viewportConZoomFijoEnApp({
+    colorScheme: "light dark",
+    themeColor: [
+      { media: "(prefers-color-scheme: light)", color: "#F9F9F7" },
+      { media: "(prefers-color-scheme: dark)", color: "#0B0D10" },
+    ],
+  });
+}
 
 /*
  * Esta pantalla se arma en el servidor para una sola cosa: saber quién es
