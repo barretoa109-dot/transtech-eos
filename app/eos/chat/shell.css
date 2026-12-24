@@ -583,7 +583,9 @@
   background: var(--bg);
   transition: border-color 0.2s;
 }
-.eos-app .eo-arriba.corrida { border-color: var(--line); }
+.eos-app .eo-arriba.corrida:not(.en-chat) { border-color: var(--line); }
+/* En el chat los mensajes se desvanecen al llegar arriba. */
+.eos-app .eo-arriba.en-chat { background: linear-gradient(var(--bg) 55%, transparent); }
 .eos-app .eo-par {
   display: flex;
   align-items: center;
@@ -689,28 +691,6 @@
 .eos-app[data-hoja] .eo-mas-azul svg { transform: rotate(135deg); }
 
 /* ---------- Inicio ---------- */
-.eos-app .eo-por-cargar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0 16px;
-}
-.eos-app .eo-por-cargar .eo-numero { color: var(--muted); }
-.eos-app .eo-por-cargar .eo-boton {
-  min-height: 44px;
-  padding: 0 18px;
-  font-size: 15px;
-}
-.eos-app .eo-por-cargar p {
-  flex-basis: 100%;
-  max-width: none;
-  padding: 0;
-  color: var(--muted);
-  font-size: 16px;
-  font-weight: 400;
-  letter-spacing: 0;
-}
 .eos-app .eo-protagonista h1 {
   color: var(--muted);
   font-size: 15px;
@@ -1036,18 +1016,30 @@
   padding: 0 16px calc(92px + env(safe-area-inset-bottom));
 }
 .eos-app .eo-ia {
-  width: 100%;
-  max-width: 760px;
-  margin: 0 auto !important;
+  margin-top: auto !important;
+  padding-top: 8px;
   color: var(--muted);
   font-size: 13px;
+  text-align: center;
 }
 .eos-app .eo-saludo {
   width: 100%;
-  max-width: 760px;
-  margin: 0 auto;
-  padding-top: 20px;
+  max-width: 640px;
+  margin: auto;
+  text-align: center;
 }
+.eos-app .eo-logo {
+  width: 72px;
+  height: 72px;
+  display: grid;
+  place-items: center;
+  margin: 0 auto 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--redondo);
+  background: var(--panel);
+  box-shadow: var(--sombra-flota);
+}
+.eos-app .eo-logo img { border-radius: var(--redondo); }
 .eos-app .eo-saludo h1 {
   font-size: 28px;
   font-weight: 600;
@@ -1059,20 +1051,24 @@
   color: var(--muted);
   font-size: 17px;
 }
-.eos-app .eo-ideas { border-top: 1px solid var(--line); }
-.eos-app .eo-ideas button {
+.eos-app .eo-saludo .eo-tarjeta { text-align: left; }
+.eos-app .eo-ideas {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  width: 100%;
-  min-height: 56px;
-  padding: 10px 0;
-  border-bottom: 1px solid var(--line);
-  font-size: 17px;
-  transition: opacity 0.15s;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
 }
-.eos-app .eo-ideas button:active { opacity: 0.55; }
+.eos-app .eo-ideas button {
+  min-height: 44px;
+  padding: 8px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--redondo);
+  background: var(--panel);
+  font-size: 15px;
+  font-weight: 500;
+  transition: background 0.15s;
+}
+.eos-app .eo-ideas button:is(:hover, :active) { background: var(--blue-light); }
 
 .eos-app .composer {
   display: flex;

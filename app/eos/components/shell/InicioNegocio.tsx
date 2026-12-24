@@ -10,7 +10,7 @@ import { useNegocio } from "../negocio/useNegocio";
 import { seccionDeParte } from "../espacios";
 import Hoja from "./Hoja";
 import { FilaAprobaciones } from "./InicioPersonal";
-import { Grupo, LineaDeTiempo, NumeroGrande, SaldoPorCargar, VerTodos, soloNumero, type EventoLinea } from "./piezas";
+import { Grupo, LineaDeTiempo, NumeroGrande, VerTodos, soloNumero, type EventoLinea } from "./piezas";
 import { useShell } from "./ShellContext";
 
 /**
@@ -120,11 +120,12 @@ export default function InicioNegocio({
             </span>
           </button>
         ) : (
-          <SaldoPorCargar
-            falta="Falta cargar cuánto hay en la caja"
-            accion="Cargar la caja"
-            onCargar={() => irA("numeros", "caja")}
-          />
+          <div className="eo-saldo-vacio">
+            <p>¿Cuánto hay en la caja hoy? Con eso, EOS descuenta lo que vence y te dice cuánto queda libre.</p>
+            <button type="button" className="eo-boton" onClick={() => irA("numeros", "caja")}>
+              Cargar la caja
+            </button>
+          </div>
         )}
 
         {otras.length > 0 ? (

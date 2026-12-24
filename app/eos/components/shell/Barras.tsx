@@ -30,7 +30,7 @@ export function BarraSuperior({
   const { irA, capturar, montosOcultos } = useShell();
 
   return (
-    <header className={`eo-arriba${corrida ? " corrida" : ""}`}>
+    <header className={`eo-arriba en-${lugar}${corrida ? " corrida" : ""}`}>
       <button type="button" className="eo-redondo eo-solo-angosto" aria-label="Abrir el menú" onClick={onMenu}>
         <TextAlignStart size={22} />
       </button>

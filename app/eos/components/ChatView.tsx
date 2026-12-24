@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowUp, ArrowUpRight, Camera, CalendarClock, Mic, Plus, Play, Receipt, Tag, Users, Wallet, X, type LucideIcon } from "lucide-react";
+import Image from "next/image";
+import { ArrowUp, Camera, CalendarClock, Mic, Plus, Play, Receipt, Tag, Users, Wallet, X, type LucideIcon } from "lucide-react";
 
 import { ZONA_PARAGUAY } from "@/lib/fecha";
 import { formatoDuracion } from "@/lib/eos/videos";
@@ -340,6 +341,9 @@ export default function ChatView({
 
         {!started && usuarioCargado && (
           <div className="eo-saludo">
+            <span className="eo-logo">
+              <Image src="/transtech-logo.png" alt="" width={62} height={62} />
+            </span>
             <h1 suppressHydrationWarning>
               {saludoDeLaHora()}, {primerNombre}
             </h1>
@@ -363,8 +367,7 @@ export default function ChatView({
               <div className="eo-ideas">
                 {IDEAS[espacio].map((idea) => (
                   <button key={idea} type="button" onClick={() => enviar(idea)}>
-                    <span>{idea}</span>
-                    <ArrowUpRight size={20} className="eo-suave" />
+                    {idea}
                   </button>
                 ))}
               </div>
