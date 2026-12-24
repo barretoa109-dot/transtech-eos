@@ -120,8 +120,8 @@ export default function EosPay() {
         {lista.enlace && lista.codigo ? (
           <div className="eo-invitar">
             <p>
-              Subís {lista.puestos_por_invitado} puestos por cada persona que se anote con tu enlace.
-              {lista.invitados > 0 ? ` Ya se ${lista.invitados === 1 ? "anotó" : "anotaron"} ${cuantas(lista.invitados)}.` : ""}
+              Subís {lista.puestos_por_invitado} puestos por cada persona que se anote con tu enlace y confirme su correo.
+              {lista.invitados > 0 ? ` Ya sumaste ${cuantas(lista.invitados)}.` : ""}
             </p>
             <button type="button" className="eo-boton" onClick={() => void compartir(lista.enlace as string)}>
               <Share2 size={20} /> Compartir mi enlace
