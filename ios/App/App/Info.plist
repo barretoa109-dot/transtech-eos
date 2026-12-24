@@ -5,7 +5,12 @@
   <key>CAPACITOR_DEBUG</key>
 	<string>$(CAPACITOR_DEBUG)</string>
 	<key>CFBundleDevelopmentRegion</key>
-	<string>en</string>
+	<string>es</string>
+	<!-- La app está solo en español. Sin esto, el App Store la muestra como app en inglés. -->
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>es</string>
+	</array>
 	<key>CFBundleDisplayName</key>
         <string>EOS</string>
 	<key>CFBundleExecutable</key>

@@ -15,16 +15,21 @@ import Hablale from "@/components/web/Hablale";
 import Planes from "@/components/web/Planes";
 import Portada from "@/components/web/Portada";
 import Preguntas from "@/components/web/Preguntas";
+import { ID_APP_STORE } from "@/lib/seo/app-store";
+import { comoScript, datosEstructurados } from "@/lib/seo/datos-estructurados";
 import { metadatosDePagina } from "@/lib/seo/metadatos";
 
 import "./web.css";
 
-export const metadata: Metadata = metadatosDePagina({
-  titulo: "EOS · Sabé cuánta plata tenés libre",
-  descripcion:
-    "EOS resta lo que ya tiene destino y te deja un solo número: tu Saldo Libre Real. Para vos y para tu negocio, en guaraníes. Hecho en Paraguay por TransTech.",
-  ruta: "/",
-});
+const DESCRIPCION =
+  "EOS es la app paraguaya de TransTech para tus gastos y tu negocio. Resta lo que ya tiene destino y te dice cuánta plata tenés libre, en guaraníes.";
+
+export const metadata: Metadata = {
+  // El nombre completo va adelante: "EOS" solo también es una cámara y una marca de cosmética.
+  ...metadatosDePagina({ titulo: "TransTech EOS · Sabé cuánta plata tenés libre", descripcion: DESCRIPCION, ruta: "/" }),
+  // En Safari de iPhone, la barra de Apple que ofrece bajar la app. No sale donde la app no está disponible.
+  itunes: { appId: ID_APP_STORE },
+};
 
 export const viewport: Viewport = { themeColor: "#f9f9f7", colorScheme: "light" };
 
@@ -32,6 +37,10 @@ export const viewport: Viewport = { themeColor: "#f9f9f7", colorScheme: "light" 
 export default function Pagina() {
   return (
     <div className="eos-web" id="arriba">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: comoScript(datosEstructurados(DESCRIPCION)) }}
+      />
       <Cabecera />
       <main>
         <Portada />

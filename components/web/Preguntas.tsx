@@ -21,7 +21,7 @@ const PREGUNTAS = [
   },
   {
     que: "¿Dónde lo uso?",
-    texto: "En el navegador del teléfono o de la computadora, con la misma cuenta. También podés vincular tu WhatsApp y anotar desde ahí.",
+    texto: "En la app de iPhone, que se baja del App Store, o en el navegador de cualquier teléfono o computadora, con la misma cuenta. También podés vincular tu WhatsApp y anotar desde ahí.",
   },
 ];
 

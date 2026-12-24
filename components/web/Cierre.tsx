@@ -1,5 +1,8 @@
 import Link from "next/link";
 
+import SoloEnWeb from "@/components/app-nativa/SoloEnWeb";
+import { ENLACE_APP_STORE } from "@/lib/seo/app-store";
+
 import FormularioContacto from "./FormularioContacto";
 
 export function Cierre() {
@@ -29,6 +32,9 @@ export function Pie() {
       <div className="ew-ancho">
         <p>EOS no guarda ni mueve tu plata.</p>
         <nav aria-label="Legal">
+          <SoloEnWeb>
+            <a href={ENLACE_APP_STORE}>App Store</a>
+          </SoloEnWeb>
           <Link href="/terminos">Términos</Link>
           <Link href="/privacidad">Privacidad</Link>
           <a href="mailto:soporte@transtech.com.py">Contacto</a>
