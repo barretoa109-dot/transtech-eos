@@ -122,7 +122,7 @@ export default function EliminarCuenta() {
           padding: "10px 12px",
           borderRadius: 9,
           border: "1px solid var(--border, #e2e8f0)",
-          fontSize: 14,
+          fontSize: 16,
         }}
       />
 
