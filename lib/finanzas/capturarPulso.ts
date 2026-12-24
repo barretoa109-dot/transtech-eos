@@ -8,6 +8,7 @@ import type { ClienteSinTipos } from "../supabase/sin-tipos.ts";
 import { motivo } from "../kpi/capturar.ts";
 import type { Deuda } from "./deudas.ts";
 import type { Fijo } from "./fijos.ts";
+import { leerTodas } from "../avisos-paginas.ts";
 
 /**
  * La foto diaria del pulso personal.
@@ -170,13 +171,17 @@ async function fotoDe(
 
   const [movimientosRes, conciliacionesRes, fijosRes, deudasRes, objetivosRes, lectura] =
     await Promise.all([
-      admin
-        .from("eos_movimientos_financieros")
-        .select("tipo,monto,fecha,descripcion")
-        .eq("ambito", "personal")
-        .eq("usuario_id", usuarioId)
-        .gte("fecha", desdeHistoria)
-        .order("fecha", { ascending: true }),
+      leerTodas((a, b) =>
+        admin
+          .from("eos_movimientos_financieros")
+          .select("tipo,monto,fecha,descripcion")
+          .eq("ambito", "personal")
+          .eq("usuario_id", usuarioId)
+          .gte("fecha", desdeHistoria)
+          .order("fecha", { ascending: true })
+          .order("id")
+          .range(a, b),
+      ),
       admin
         .from("eos_finanzas_conciliaciones")
         .select("fecha,saldo_declarado")

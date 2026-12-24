@@ -9,6 +9,7 @@ import { cuotasPendientes, type Deuda } from "@/lib/finanzas/deudas";
 import { armarPlan } from "@/lib/finanzas/planPago";
 import { ADVERTENCIA, redactarNegociacion } from "@/lib/finanzas/negociacion";
 import type { Fijo } from "@/lib/finanzas/fijos";
+import { leerTodas } from "@/lib/avisos-paginas";
 
 export const dynamic = "force-dynamic";
 
@@ -47,12 +48,16 @@ export async function GET() {
         .select("moneda,saldo_inicial,saldo_inicial_fecha,reserva_minima")
         .eq("usuario_id", user.id)
         .maybeSingle(),
-      supabase
-        .from("eos_movimientos_financieros")
-        .select("tipo,monto,fecha,descripcion")
-        .eq("usuario_id", user.id)
-        .eq("ambito", "personal")
-        .order("fecha", { ascending: true }),
+      leerTodas((a, b) =>
+        supabase
+          .from("eos_movimientos_financieros")
+          .select("tipo,monto,fecha,descripcion")
+          .eq("usuario_id", user.id)
+          .eq("ambito", "personal")
+          .order("fecha", { ascending: true })
+          .order("id")
+          .range(a, b),
+      ),
       supabase
         .from("eos_finanzas_conciliaciones")
         .select("fecha,saldo_declarado")

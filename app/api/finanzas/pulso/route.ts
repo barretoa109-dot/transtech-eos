@@ -19,6 +19,7 @@ import {
 import type { Deuda } from "@/lib/finanzas/deudas";
 import type { Fijo } from "@/lib/finanzas/fijos";
 import type { PuntoHistoria } from "@/lib/kpi/historia";
+import { leerTodas } from "@/lib/avisos-paginas";
 
 export const dynamic = "force-dynamic";
 
@@ -187,13 +188,17 @@ async function armarPulso(): Promise<
         .select("moneda,saldo_inicial,saldo_inicial_fecha,reserva_minima,porcentaje_ahorro")
         .eq("usuario_id", usuarioId)
         .maybeSingle(),
-      supabase
-        .from("eos_movimientos_financieros")
-        .select("tipo,monto,fecha,descripcion")
-        .eq("ambito", "personal")
-        .eq("usuario_id", usuarioId)
-        .gte("fecha", desdeHistoria)
-        .order("fecha", { ascending: true }),
+      leerTodas((a, b) =>
+        supabase
+          .from("eos_movimientos_financieros")
+          .select("tipo,monto,fecha,descripcion")
+          .eq("ambito", "personal")
+          .eq("usuario_id", usuarioId)
+          .gte("fecha", desdeHistoria)
+          .order("fecha", { ascending: true })
+          .order("id")
+          .range(a, b),
+      ),
       supabase
         .from("eos_finanzas_conciliaciones")
         .select("fecha,saldo_declarado")

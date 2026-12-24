@@ -7,6 +7,7 @@ import type { Caja } from "@/lib/empresa/caja";
 import { adminSinTipos } from "@/lib/supabase/sin-tipos";
 import { hoyEnParaguay } from "@/lib/fecha";
 import { monedaConocida } from "@/lib/finanzas/monedas";
+import { leerTodas } from "@/lib/avisos-paginas";
 
 export const dynamic = "force-dynamic";
 
@@ -157,14 +158,19 @@ async function calcularSegunMovimientos(
   const resultado = new Map<string, number>();
   if (conPunto.length === 0) return resultado;
 
-  const { data: movs, error } = await supabase
-    .from("eos_movimientos_financieros")
-    .select("caja_id, tipo, monto, fecha")
-    .eq("ambito", "negocio")
-    .in(
-      "caja_id",
-      conPunto.map((c) => c.id),
-    );
+  const { data: movs, error } = await leerTodas((a, b) =>
+    supabase
+      .from("eos_movimientos_financieros")
+      .select("caja_id, tipo, monto, fecha")
+      .eq("ambito", "negocio")
+      .in(
+        "caja_id",
+        conPunto.map((c) => c.id),
+      )
+      .order("fecha", { ascending: true })
+      .order("id")
+      .range(a, b),
+  );
 
   if (error) {
     console.error("Cajas: no se pudo calcular según movimientos:", error);

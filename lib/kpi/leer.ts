@@ -3,6 +3,7 @@ import { tasaValida } from "../erp/impuestos.ts";
 import type { ClienteSinTipos } from "../supabase/sin-tipos.ts";
 import { empresaDe, filtroDeEmpresa } from "../empresa/acceso.ts";
 import type { EstadoCompra, EstadoVenta, Hechos, Periodo } from "./tipos.ts";
+import { leerTodas } from "../avisos-paginas.ts";
 
 /**
  * Traer de la base todo lo que el motor necesita, UNA sola vez.
@@ -81,13 +82,18 @@ export async function leerHechos(
   modulos: Modulos,
 ): Promise<Hechos> {
   const [movimientosRes, fijosRes] = await Promise.all([
-    admin
-      .from("eos_movimientos_financieros")
-      .select("tipo,monto,moneda,fecha,descripcion")
-      .eq("usuario_id", usuarioId)
-      .eq("ambito", "negocio")
-      .gte("fecha", rango.desde)
-      .lte("fecha", rango.hasta),
+    leerTodas<Record<string, unknown>, unknown>((a, b) =>
+      admin
+        .from("eos_movimientos_financieros")
+        .select("tipo,monto,moneda,fecha,descripcion")
+        .eq("usuario_id", usuarioId)
+        .eq("ambito", "negocio")
+        .gte("fecha", rango.desde)
+        .lte("fecha", rango.hasta)
+        .order("fecha", { ascending: true })
+        .order("id")
+        .range(a, b),
+    ),
     admin
       .from("eos_finanzas_fijos")
       .select("tipo,monto,moneda,descripcion")

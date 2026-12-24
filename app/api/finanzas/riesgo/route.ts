@@ -20,6 +20,7 @@ import type { Deuda } from "@/lib/finanzas/deudas";
 import type { Fijo } from "@/lib/finanzas/fijos";
 import type { Panorama } from "@/lib/finanzas/panorama";
 import { exigirModulo } from "@/lib/modulos/acceso";
+import { leerTodas } from "@/lib/avisos-paginas";
 
 export const dynamic = "force-dynamic";
 
@@ -61,12 +62,16 @@ async function armarPanoramaPersonal(): Promise<
       .select("moneda,saldo_inicial,saldo_inicial_fecha,reserva_minima")
       .eq("usuario_id", user.id)
       .maybeSingle(),
-    supabase
-      .from("eos_movimientos_financieros")
-      .select("tipo,monto,moneda,fecha,descripcion")
-      .eq("usuario_id", user.id)
-      .eq("ambito", "personal")
-      .order("fecha", { ascending: true }),
+    leerTodas((a, b) =>
+      supabase
+        .from("eos_movimientos_financieros")
+        .select("tipo,monto,moneda,fecha,descripcion")
+        .eq("usuario_id", user.id)
+        .eq("ambito", "personal")
+        .order("fecha", { ascending: true })
+        .order("id")
+        .range(a, b),
+    ),
     supabase
       .from("eos_finanzas_conciliaciones")
       .select("fecha,saldo_declarado")
@@ -248,14 +253,18 @@ export async function GET() {
      * es haber visto el pago del año pasado, y con una ventana corta ese
      * precedente no existe nunca. Ver `lib/erp/gasto-anormal.ts`.
      */
-    supabase
-      .from("eos_movimientos_financieros")
-      .select("id,fecha,monto,moneda,categoria,descripcion,recurrente")
-      .eq("usuario_id", user.id)
-      .eq("ambito", "personal")
-      .eq("tipo", "gasto")
-      .gte("fecha", sumarDias(hoy, -400))
-      .order("fecha", { ascending: true }),
+    leerTodas((a, b) =>
+      supabase
+        .from("eos_movimientos_financieros")
+        .select("id,fecha,monto,moneda,categoria,descripcion,recurrente")
+        .eq("usuario_id", user.id)
+        .eq("ambito", "personal")
+        .eq("tipo", "gasto")
+        .gte("fecha", sumarDias(hoy, -400))
+        .order("fecha", { ascending: true })
+        .order("id")
+        .range(a, b),
+    ),
   ]);
 
   const riesgosNegocio = detectarRiesgosNegocio({

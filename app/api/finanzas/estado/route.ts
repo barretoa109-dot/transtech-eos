@@ -23,6 +23,7 @@ import type { MovimientoProyectado } from "@/lib/finanzas/recurrencia";
 import { NextResponse } from "next/server";
 import { politicasDesdeCuentas } from "@/lib/finanzas/capturarPulso";
 import { exigirModulo } from "@/lib/modulos/acceso";
+import { leerTodas } from "@/lib/avisos-paginas";
 
 export const dynamic = "force-dynamic";
 
@@ -112,12 +113,16 @@ export async function GET() {
         .select("moneda,saldo_inicial,saldo_inicial_fecha,reserva_minima,porcentaje_ahorro,umbral_autorizacion")
         .eq("usuario_id", user.id)
         .maybeSingle(),
-      supabase
-        .from("eos_movimientos_financieros")
-        .select("tipo,monto,moneda,fecha,descripcion")
-        .eq("usuario_id", user.id)
-        .eq("ambito", "personal")
-        .order("fecha", { ascending: true }),
+      leerTodas((a, b) =>
+        supabase
+          .from("eos_movimientos_financieros")
+          .select("tipo,monto,moneda,fecha,descripcion")
+          .eq("usuario_id", user.id)
+          .eq("ambito", "personal")
+          .order("fecha", { ascending: true })
+          .order("id")
+          .range(a, b),
+      ),
       supabase.from("eos_goals").select("estado,progreso").eq("usuario_id", user.id),
       supabase
         .from("eos_finanzas_conciliaciones")
