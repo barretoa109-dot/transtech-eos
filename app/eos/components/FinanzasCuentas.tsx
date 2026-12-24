@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Eye, EyeOff, Landmark, Plus, X } from "lucide-react";
 
+import { aTextoEditable, leerMontoEscrito } from "@/lib/eos/onboarding-datos";
 import { formatearMonto } from "@/lib/finanzas/formato";
 
 type Cuenta = {
@@ -25,6 +26,15 @@ const VACIA: Cuenta = {
   saldo_declarado: "",
   recibe_avisos: false,
 };
+
+/** Lo escrito como número, para sumar y mostrar. Lo que no se entiende se avisa al guardar. */
+function montoDe(texto: string): number {
+  try {
+    return leerMontoEscrito(texto, "") ?? 0;
+  } catch {
+    return 0;
+  }
+}
 
 /**
  * Los mismos siete que acepta la ruta. Si se agrega uno allá, va acá también.
@@ -131,7 +141,7 @@ export default function FinanzasCuentas({ moneda }: { moneda: string }) {
             nombre: c.nombre,
             tipo: c.tipo,
             institucion: c.institucion ?? "",
-            saldo_declarado: c.saldo_declarado === null ? "" : String(c.saldo_declarado),
+            saldo_declarado: aTextoEditable(c.saldo_declarado),
             recibe_avisos: Boolean(c.recibe_avisos),
             segunMovimientos: c.segun_movimientos ?? null,
           }),
@@ -171,10 +181,7 @@ export default function FinanzasCuentas({ moneda }: { moneda: string }) {
             tipo: c.tipo,
             institucion: c.institucion,
             moneda,
-            saldo_declarado:
-              c.saldo_declarado.trim() === ""
-                ? null
-                : Number(c.saldo_declarado.replace(/[^\d,.-]/g, "").replace(",", ".")),
+            saldo_declarado: leerMontoEscrito(c.saldo_declarado, c.nombre || "esa cuenta"),
             recibe_avisos: c.recibe_avisos,
           })),
         }),
@@ -184,8 +191,8 @@ export default function FinanzasCuentas({ moneda }: { moneda: string }) {
 
       setEditando(false);
       await cargar();
-    } catch {
-      setError("No pudimos guardarlo. Probá de nuevo.");
+    } catch (e) {
+      setError(e instanceof Error && e.message !== "fallo" ? e.message : "No pudimos guardarlo. Probá de nuevo.");
     } finally {
       setGuardando(false);
     }
@@ -195,7 +202,7 @@ export default function FinanzasCuentas({ moneda }: { moneda: string }) {
     setCuentas((prev) => (prev ?? []).map((c, j) => (j === i ? { ...c, [campo]: valor } : c)));
 
   const conSaldo = cuentas.filter((c) => c.saldo_declarado.trim() !== "");
-  const total = conSaldo.reduce((suma, c) => suma + (Number(c.saldo_declarado) || 0), 0);
+  const total = conSaldo.reduce((suma, c) => suma + (montoDe(c.saldo_declarado)), 0);
 
   /* ---------- vista compacta ---------- */
   if (!editando) {
@@ -247,7 +254,7 @@ export default function FinanzasCuentas({ moneda }: { moneda: string }) {
                  */
                 const difiere =
                   c.segunMovimientos != null &&
-                  Math.round(c.segunMovimientos) !== Math.round(Number(c.saldo_declarado) || 0);
+                  Math.round(c.segunMovimientos) !== Math.round(montoDe(c.saldo_declarado));
 
                 return (
                   <div className="fin-row" key={`${c.nombre}-${i}`}>
@@ -267,7 +274,7 @@ export default function FinanzasCuentas({ moneda }: { moneda: string }) {
                       <div>
                         {c.saldo_declarado.trim() === ""
                           ? "—"
-                          : formatearMonto(Number(c.saldo_declarado) || 0, moneda)}
+                          : formatearMonto(montoDe(c.saldo_declarado), moneda)}
                       </div>
                       {difiere && (
                         <div style={{ fontSize: 11, opacity: 0.65, fontWeight: 400 }}>

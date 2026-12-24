@@ -218,7 +218,10 @@ export async function PUT(request: Request) {
       saldo_declarado: saldo === null ? null : Math.round(saldo * 100) / 100,
       // La restricción de la base exige fecha si hay saldo, y con razón: un
       // saldo sin fecha no se puede interpretar dos meses después.
-      saldo_declarado_el: saldo === null ? null : hoy,
+      //
+      // Quien reenvía un saldo sin tocarlo manda su fecha: ponerle la de hoy
+      // haría que lo anotado desde entonces dejara de descontarse.
+      saldo_declarado_el: saldo === null ? null : fechaPasada(cruda.saldo_declarado_el, hoy) ?? hoy,
       recibe_avisos: cruda.recibe_avisos === true,
       activa: true,
     });
@@ -261,6 +264,12 @@ export async function PUT(request: Request) {
   }
 
   return NextResponse.json({ ok: true, guardadas: limpias.length }, { headers: noStore() });
+}
+
+function fechaPasada(valor: unknown, hoy: string): string | null {
+  if (typeof valor !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(valor) || valor > hoy) return null;
+  const fecha = new Date(`${valor}T00:00:00Z`);
+  return !Number.isNaN(fecha.getTime()) && fecha.toISOString().startsWith(valor) ? valor : null;
 }
 
 function noStore() {
