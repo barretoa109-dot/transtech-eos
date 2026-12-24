@@ -19,6 +19,8 @@ import { leerKude } from "@/lib/facturacion/leerKude";
 import { extraerTextoPdf } from "@/lib/documentos/textoPdf";
 import { empresaDe } from "@/lib/empresa/acceso";
 import { sumarCostoIA } from "@/lib/eos/costo-ia";
+import type { Etiqueta } from "@/lib/finanzas/ambito";
+import { etiquetarAviso } from "@/lib/finanzas/reglasAmbito";
 import { extraerToken } from "@/lib/finanzas/correo-token";
 
 export const dynamic = "force-dynamic";
@@ -224,9 +226,18 @@ async function procesar(args: {
     const confiables = movimientos.filter((m) => m.confianza >= CONFIANZA_MINIMA_CORREO);
 
     if (confiables.length > 0) {
+      const etiquetas = await etiquetarAviso(
+        admin,
+        usuarioId,
+        {
+          texto: `${correo.subject ?? args.subject ?? ""} ${correo.text ?? ""}`.slice(0, 3000),
+          recibidoEn: correo.created_at ?? new Date().toISOString(),
+        },
+        confiables,
+      );
       const { error: insertError } = await admin
         .from("eos_movimientos_financieros")
-        .insert(confiables.map((m) => aFila(m, usuarioId, emailId)));
+        .insert(confiables.map((m, i) => aFila(m, usuarioId, emailId, etiquetas[i])));
 
       if (insertError) throw insertError;
     }
@@ -412,7 +423,7 @@ async function leerFacturaDeAdjuntos(args: {
   });
 }
 
-function aFila(movimiento: MovimientoDeCorreo, usuarioId: string, emailId: string) {
+function aFila(movimiento: MovimientoDeCorreo, usuarioId: string, emailId: string, etiqueta: Etiqueta | null) {
   return {
     usuario_id: usuarioId,
     tipo: movimiento.tipo,
@@ -421,8 +432,10 @@ function aFila(movimiento: MovimientoDeCorreo, usuarioId: string, emailId: strin
     descripcion: movimiento.descripcion,
     fecha: movimiento.fecha,
     origen: "correo",
+    ambito: etiqueta?.ambito ?? "personal",
     metadata: {
       email_id: emailId,
+      ...(etiqueta ? { ambito_por: { regla: etiqueta.por, patron: etiqueta.patron } } : {}),
       confianza: movimiento.confianza,
       evidencia: movimiento.evidencia,
     },

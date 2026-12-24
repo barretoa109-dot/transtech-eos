@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { registrarVarias, resumirMovimiento, type EntradaAuditoria } from "@/lib/auditoria/registrar";
 import { hoyEnParaguay } from "@/lib/fecha";
 import { guardarCaptura, leerPedido } from "@/lib/finanzas/guardarCaptura";
+import { aprenderAmbito } from "@/lib/finanzas/reglasAmbito";
 import { exigirModuloParaEscribir } from "@/lib/modulos/acceso";
 import { createAdminClient } from "@/lib/supabase-admin";
 import type { ClienteSinTipos } from "@/lib/supabase/sin-tipos";
@@ -35,6 +36,7 @@ export async function POST(request: Request) {
 
   try {
     const { guardados, ya_guardados, repetidos } = await guardarCaptura(supabase, user.id, pedido);
+    await aprenderAmbito(supabase, guardados);
 
     await registrarVarias(
       createAdminClient() as never,

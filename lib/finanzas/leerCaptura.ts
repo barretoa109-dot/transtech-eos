@@ -47,6 +47,7 @@ const INSTRUCCIONES = [
   '  - "monto": número JSON positivo, sin separador de miles y con punto decimal. En guaraníes el punto separa miles: "1.500.000" es 1500000.',
   '  - "moneda": "PYG" o "USD".',
   '  - "fecha": AAAA-MM-DD, la del movimiento. Null si no se ve o si falta el año y no se puede saber por el resto del papel. Las fechas son día/mes/año.',
+  '  - "hora": "HH:MM" de 24 horas si el papel la dice; si no, null.',
   '  - "descripcion": el comercio, la persona o el concepto, corto. Sin números de cuenta, de tarjeta ni de documento.',
   '  - "entre_cuentas_propias": true SOLO si se ve que el titular de origen y el de destino son la misma persona.',
   "De un ticket o factura va UN movimiento con el total pagado, no uno por producto. De un comprobante, UNO.",
