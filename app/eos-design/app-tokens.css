@@ -35,6 +35,8 @@
   --relleno: #ecece8;
   /* Lo que ya tiene dueño, en la barra del saldo. */
   --apartado: #c4bcb0;
+  /* La perilla de una barra que se desliza. */
+  --pulgar: #ffffff;
   --vidrio: rgba(255, 255, 255, 0.86);
   --contraste: #0e1013;
   --sobre-contraste: #ffffff;
@@ -80,6 +82,7 @@
   --line-soft: rgba(255, 255, 255, 0.07);
   --relleno: #20242a;
   --apartado: #55524d;
+  --pulgar: #f2f3f5;
   --vidrio: rgba(24, 28, 33, 0.9);
   --contraste: #f2f3f5;
   --sobre-contraste: #0b0d10;

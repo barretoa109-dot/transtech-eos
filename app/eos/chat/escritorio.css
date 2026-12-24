@@ -397,7 +397,7 @@
     height: 20px;
     border: 1px solid var(--line);
     border-radius: var(--redondo);
-    background: #fff;
+    background: var(--pulgar);
     box-shadow: 0 1px 3px var(--sombra);
   }
   .eos-app .eo-simulador input[type="range"]::-moz-range-thumb {
@@ -405,7 +405,7 @@
     height: 18px;
     border: 1px solid var(--line);
     border-radius: var(--redondo);
-    background: #fff;
+    background: var(--pulgar);
     box-shadow: 0 1px 3px var(--sombra);
   }
   .eos-app .eo-simulador input[type="range"]:focus-visible { outline: 0; }
