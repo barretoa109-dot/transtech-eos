@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { createClient } from "@/lib/supabase/server";
+import { corregibleAMano } from "@/lib/finanzas/captura";
 import { destinoDe } from "@/lib/finanzas/destinos";
 import { cargarReglas } from "@/lib/finanzas/reglasCategoria";
 import { hoyEnParaguay, sumarDias } from "@/lib/fecha";
@@ -39,9 +40,6 @@ export const dynamic = "force-dynamic";
 
 const VENTANAS: Record<string, number> = { semana: 7, mes: 30, trimestre: 90 };
 
-/** De dónde puede venir un movimiento que una persona escribió ella misma. */
-const A_MANO = new Set(["manual", "chat"]);
-
 /**
  * Las categorías que el propio sistema escribe, con su nombre en la pantalla.
  *
@@ -73,7 +71,7 @@ export async function GET(request: Request) {
 
   const { data, error } = await supabase
     .from("eos_movimientos_financieros")
-    .select("id,tipo,monto,moneda,descripcion,categoria,fecha,origen")
+    .select("id,tipo,monto,moneda,descripcion,categoria,fecha,origen,metadata")
     .eq("usuario_id", user.id)
     .eq("ambito", "personal")
     .gte("fecha", desde)
@@ -118,7 +116,7 @@ export async function GET(request: Request) {
         origen: String(m.origen ?? ""),
         categoria: propia,
         etiqueta: conocida,
-        editable: A_MANO.has(String(m.origen ?? "")),
+        editable: corregibleAMano(m.origen, m.metadata),
         categoriaEditable: String(m.origen ?? "") !== "erp",
       };
     }
@@ -136,7 +134,7 @@ export async function GET(request: Request) {
       categoria: clave,
       etiqueta,
       /** Los que nacieron de una venta o una compra no se tocan desde acá. */
-      editable: A_MANO.has(String(m.origen ?? "")),
+      editable: corregibleAMano(m.origen, m.metadata),
       /*
        * La categoría sí se puede decir para los del correo o de un documento:
        * no cambia el monto ni el saldo, sólo a qué rubro va.

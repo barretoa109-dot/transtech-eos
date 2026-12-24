@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { idDeMovimiento, interpretarCaptura, marcarRepetidos, proponer, type Anotado } from "./captura.ts";
+import { corregibleAMano, idDeMovimiento, interpretarCaptura, marcarRepetidos, proponer, type Anotado } from "./captura.ts";
 import { importe, leerCsvDeExtracto } from "./csvExtracto.ts";
 import { guardarCaptura, leerPedido, type Pedido } from "./guardarCaptura.ts";
 import { leerCaptura, tipoReal } from "./leerCaptura.ts";
@@ -188,4 +188,12 @@ test("el id es un uuid estable, distinto por persona y por renglón", () => {
   assert.equal(id, idDeMovimiento(ANA, CAPTURA.toUpperCase(), 0));
   assert.notEqual(id, idDeMovimiento(ANA, CAPTURA, 1));
   assert.notEqual(id, idDeMovimiento("22222222-2222-4222-8222-222222222222", CAPTURA, 0));
+});
+
+test("lo capturado se puede corregir desde el diario; lo del banco o de un documento guardado, no", () => {
+  assert.equal(corregibleAMano("documento", { captura: CAPTURA }), true);
+  assert.equal(corregibleAMano("chat", null), true);
+  assert.equal(corregibleAMano("documento", { finding_id: "x" }), false);
+  assert.equal(corregibleAMano("correo", { captura: CAPTURA }), false);
+  assert.equal(corregibleAMano("erp", null), false);
 });

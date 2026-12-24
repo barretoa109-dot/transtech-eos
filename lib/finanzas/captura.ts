@@ -170,3 +170,14 @@ export function idDeMovimiento(usuarioId: string, capturaId: string, indice: num
   const h = createHash("sha256").update(`${usuarioId}:${capturaId.toLowerCase()}:${indice}`).digest("hex");
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-8${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`;
 }
+
+/**
+ * Si la persona puede corregir o borrar un movimiento desde el diario.
+ *
+ * Lo que escribió ella (a mano o en el chat), y lo que confirmó de una captura:
+ * de esas no queda un documento guardado contra el cual conciliar.
+ */
+export function corregibleAMano(origen: unknown, metadata: unknown): boolean {
+  if (origen === "manual" || origen === "chat") return true;
+  return origen === "documento" && typeof (metadata as { captura?: unknown } | null)?.captura === "string";
+}
