@@ -64,6 +64,15 @@ test("seguro por cuota e IVA entran en la cuota y los totales cierran", () => {
   assert.ok(r.costo_total_anual > r.tea);
 });
 
+test("gastos que se llevan todo el préstamo no cuelgan la cuenta", () => {
+  const r = calcularPrestamo({
+    ...BASE,
+    cargos: [{ nombre: "Comisión", tipo: "fijo", valor: 11_000_000, momento: "al_desembolso" }],
+  });
+  assert.equal(r.recibe, -1_000_000);
+  assert.equal(r.costo_total_anual, Infinity);
+});
+
 test("la misma oferta en TNA o en su TEA da la misma cuota", () => {
   const tea = ((1 + 0.24 / 12) ** 12 - 1) * 100;
   assert.equal(calcularPrestamo({ ...BASE, tasa: { valor: tea, tipo: "TEA" } }).primera_cuota, 945_596);

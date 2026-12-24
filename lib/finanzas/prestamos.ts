@@ -63,7 +63,7 @@ export type ResultadoPrestamo = {
   total_a_pagar: number;
   /** Tasa efectiva anual, en %. Solo el interés. */
   tea: number;
-  /** En %: la tasa anual que iguala lo recibido con lo pagado, con todo adentro. */
+  /** En %: la tasa anual que iguala lo recibido con lo pagado. `Infinity` si no se recibe nada. */
   costo_total_anual: number;
   cuotas: FilaCuota[];
   avisos: AvisoPrestamo[];
@@ -245,6 +245,9 @@ function cuotaFrancesa(capital: number, mensual: number, plazo: number): number 
  */
 function tasaQueIguala(recibido: number, pagos: number[]): number {
   const valorHoy = (tasa: number) => pagos.reduceRight((acumulado, p) => (acumulado + p) / (1 + tasa), 0);
+  // La pantalla puede calcular antes de validar: si los gastos se llevan todo el
+  // préstamo no hay tasa que lo iguale, y buscarla no terminaría nunca.
+  if (recibido <= 0) return Infinity;
   if (valorHoy(0) <= recibido) return 0;
 
   let bajo = 0;
@@ -260,7 +263,7 @@ function tasaQueIguala(recibido: number, pagos: number[]): number {
 }
 
 /** El mismo día, `meses` después; el último del mes si ese día no existe. */
-function sumarMeses(iso: string, meses: number): string {
+export function sumarMeses(iso: string, meses: number): string {
   const [anio, mes, dia] = iso.split("-").map(Number);
   const ultimo = new Date(Date.UTC(anio, mes + meses, 0)).getUTCDate();
   return new Date(Date.UTC(anio, mes - 1 + meses, Math.min(dia, ultimo))).toISOString().slice(0, 10);
