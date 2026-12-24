@@ -54,3 +54,32 @@ test("v282: la fila, las invitaciones y quién puede qué", async () => {
     await db.exec("set session authorization postgres");
   }
 });
+
+test("v285: un invitado suma recién cuando confirma su correo", async () => {
+  const db = await baseDePrueba();
+  await db.exec(`
+    alter table auth.users add column email_confirmed_at timestamptz;
+    insert into auth.users (id) select ('00000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid from generate_series(1, 13) n;
+  `);
+  await db.exec(migracion("20261224120000"));
+  await db.exec(migracion("20261224123000"));
+
+  const llamar = async (n: number, sql: string, args: unknown[] = []) => {
+    await comoUsuario(db, id(n));
+    return (await db.query<{ e: Estado }>(`select ${sql} as e`, args)).rows[0].e;
+  };
+  for (let n = 1; n <= 12; n += 1) await llamar(n, "public.eos_pay_lista_unirme_v282(null)");
+  const ver = () => llamar(12, "public.eos_pay_lista_estado_v282()");
+  await llamar(13, "public.eos_pay_lista_unirme_v282($1)", [(await ver()).codigo]);
+
+  const sinConfirmar = await ver();
+  assert.deepEqual([sinConfirmar.total, sinConfirmar.invitados, sinConfirmar.posicion], [13, 0, 12]);
+
+  await db.query("update auth.users set email_confirmed_at = now() where id = $1", [id(13)]);
+  const confirmado = await ver();
+  assert.deepEqual([confirmado.total, confirmado.invitados, confirmado.posicion], [13, 1, 3], "12 menos 10 empata con el 2, que llegó antes");
+
+  await db.exec("set session authorization anon");
+  await assert.rejects(db.query("select public.eos_pay_lista_estado_v282()"), /permission denied/);
+  await db.exec("set session authorization postgres");
+});

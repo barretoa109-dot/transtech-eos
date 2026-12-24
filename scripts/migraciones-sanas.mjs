@@ -325,6 +325,40 @@ for (const [nombre, cantidades] of vivos) {
 }
 
 // ============================================================
+// 7. Tocar auth.users exige límites de espera
+// ============================================================
+//
+// Una clave foránea o un trigger sobre `auth.users` frena las escrituras en
+// esa tabla hasta que la migración termina, y cada ingreso con contraseña
+// escribe ahí. El 24/12/2026 se cortó la conexión en medio de la v282: la
+// transacción quedó abierta más de 12 minutos y ese freno con ella.
+//
+// `lock_timeout` hace que falle rápido en vez de hacer cola delante de los
+// ingresos. `idle_in_transaction_session_timeout` hace que la base cierre sola
+// la transacción si del otro lado ya no hay nadie. Van con `set local`: no
+// salen de la migración.
+
+const V282 = "20261224120000";
+
+for (const archivo of archivos) {
+  if (archivo.slice(0, 14) <= V282) continue;
+
+  const texto = fs.readFileSync(path.join(DIR, archivo), "utf8");
+  const sinComentarios = texto.replace(/--[^\n]*/g, "").replace(/\/\*[\s\S]*?\*\//g, "");
+  const toca = /references\s+auth\.users|alter\s+table\s+(?:only\s+)?auth\.users|\son\s+auth\.users/i.exec(sinComentarios);
+  if (!toca) continue;
+
+  const antes = sinComentarios.slice(0, toca.index);
+  for (const limite of ["lock_timeout", "idle_in_transaction_session_timeout"]) {
+    if (new RegExp(`set\\s+local\\s+${limite}\\s*=`, "i").test(antes)) continue;
+    problemas.push(
+      `${archivo}: toca auth.users sin "set local ${limite} = '…'" antes.\n` +
+        `      Si se corta a la mitad, puede trabar los ingresos (pasó con la v282).`,
+    );
+  }
+}
+
+// ============================================================
 
 console.log(`${archivos.length} migraciones · ${porVersion.size} versiones distintas`);
 
