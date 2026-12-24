@@ -32,7 +32,7 @@ psql "$ENSAYO_URL" -q -c "alter database ensayo_migraciones set search_path = pu
 n=0
 for f in $(ls supabase/migrations/*.sql | sort); do
   n=$((n + 1))
-  if ! sed 's/create extension if not exists pg_cron;/-- pg_cron (stub)/' "$f" \
+  if ! sed -f supabase/pruebas/local/extensiones-de-supabase.sed "$f" \
       | psql -1 -q -v ON_ERROR_STOP=1 -d "$MIG" > /dev/null 2> "$SALIDA/migracion-error.log"; then
     echo "::error::La migración #$n ($(basename "$f")) no aplica desde cero. Detalle en el respaldo cifrado."
     exit 1
