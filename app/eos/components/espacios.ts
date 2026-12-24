@@ -11,6 +11,7 @@ import {
   Package,
   ScrollText,
   Settings,
+  ShieldCheck,
   ShoppingCart,
   Tag,
   Target,
@@ -54,6 +55,7 @@ export type SeccionId =
   | "catalogo"
   | "clientes"
   | "numeros"
+  | "escudo"
   | "agenda"
   | "decisiones"
   | "aprobaciones"
@@ -113,6 +115,7 @@ export const SECCIONES: Record<SeccionId, SeccionEOS> = {
       { clave: "fijos", etiqueta: "Fijos", explica: "Lo que pagás o cobrás todos los meses. Registrá el pago cuando lo hagas." },
       { clave: "calendario", etiqueta: "Calendario", explica: "Qué vence y qué cobrás, en orden, con el saldo que va quedando." },
       { clave: "curva", etiqueta: "Próximos 45 días", explica: "Cuánta plata vas a tener, contando pagos e ingresos fijos." },
+      { clave: "vencer", etiqueta: "Por vencer", explica: "Lo que vence en 7 días. EOS te avisa una semana antes, 72 horas antes y el mismo día." },
     ],
   },
   cuentas: {
@@ -175,6 +178,7 @@ export const SECCIONES: Record<SeccionId, SeccionEOS> = {
       { clave: "pagar", etiqueta: "Por pagar", explica: "Lo que les debés a tus proveedores y cuándo vence." },
       { clave: "compras", etiqueta: "Compras", explica: "Al anotar una compra se actualizan el stock y los costos. Acá también esperan tu sí las facturas que EOS leyó del correo." },
       { clave: "fijos", etiqueta: "Fijos", explica: "Lo que el negocio paga todos los meses." },
+      { clave: "vencer", etiqueta: "Por vencer", explica: "Los pagos fijos y cuotas que vencen en 7 días. EOS te avisa una semana antes, 72 horas antes y el mismo día." },
     ],
   },
   catalogo: {
@@ -217,6 +221,17 @@ export const SECCIONES: Record<SeccionId, SeccionEOS> = {
     ],
   },
 
+  escudo: {
+    id: "escudo",
+    // Con guion que no corta, para que el nombre no se parta en "Anti-".
+    etiqueta: "Escudo Anti‑Comisiones",
+    detalle: "Cobros dobles, comisiones y suscripciones",
+    Icono: ShieldCheck,
+    espacio: null,
+    partes: [
+      { clave: "escudo", etiqueta: "Escudo Anti‑Comisiones", explica: "EOS te muestra los cobros que conviene mirar. Vos decidís si están bien." },
+    ],
+  },
   agenda: {
     id: "agenda",
     etiqueta: "Agenda",
@@ -291,7 +306,7 @@ export const SECCIONES: Record<SeccionId, SeccionEOS> = {
 const DE_PERSONAL: SeccionId[] = ["movimientos", "pagos", "cuentas", "metas", "informes"];
 const DE_NEGOCIO: SeccionId[] = ["ventas", "compras", "catalogo", "clientes", "numeros"];
 /** Las que sirven en los dos espacios. */
-export const COMUNES: SeccionId[] = ["agenda", "decisiones", "aprobaciones", "ajustes", "ayuda"];
+export const COMUNES: SeccionId[] = ["escudo", "agenda", "decisiones", "aprobaciones", "ajustes", "ayuda"];
 export const PROXIMAMENTE: SeccionId[] = ["sin-burocracia", "eos-pay"];
 
 /** Las secciones de un espacio, sin lo que el negocio apagó. */
@@ -324,6 +339,7 @@ const TAMBIEN: Record<string, string> = {
   "numeros/caja": "saldo efectivo arqueo",
   "numeros/resultado": "ganancia ganancias balance",
   "numeros/rentabilidad": "margen ganancia",
+  "escudo/escudo": "banco debito duplicado repetido cargo reclamo",
   "agenda/agenda": "calendario vencimientos",
   "ajustes/cuenta": "perfil oscuro claro cerrar sesion configuracion",
   "ajustes/plan": "suscripcion precio",
