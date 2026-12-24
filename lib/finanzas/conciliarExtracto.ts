@@ -96,7 +96,10 @@ function fechaCercana(a: string | null, b: string): boolean {
  * "Biggie Parana Country" en el banco y "supermercado" en lo anotado son el
  * mismo gasto, y exigir texto igual perdería ese caso, que es el más común.
  */
-function mismoMovimiento(candidato: MovimientoCandidato, anotado: MovimientoAnotado): boolean {
+export function mismoMovimiento(
+  candidato: Pick<MovimientoCandidato, "tipo" | "moneda" | "monto" | "fecha">,
+  anotado: Pick<MovimientoAnotado, "tipo" | "moneda" | "monto" | "fecha">,
+): boolean {
   return (
     candidato.tipo === anotado.tipo &&
     candidato.moneda === anotado.moneda &&

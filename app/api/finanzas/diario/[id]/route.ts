@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase-admin";
 import { registrarAuditoria } from "@/lib/auditoria/registrar";
 import { monedaConocida } from "@/lib/finanzas/monedas";
+import { corregibleAMano } from "@/lib/finanzas/captura";
 import { limpiarCategoria } from "@/lib/finanzas/destinos";
 import { aprenderRegla } from "@/lib/finanzas/reglasCategoria";
 
@@ -12,7 +13,7 @@ export const dynamic = "force-dynamic";
 /**
  * Corregir o borrar un movimiento que se cargó a mano.
  *
- * Sólo los que escribió una persona. Un gasto que nació de una compra es el
+ * Sólo los que escribió una persona, o confirmó de una captura (`corregibleAMano`). Un gasto que nació de una compra es el
  * reflejo de un documento: borrarlo acá dejaría la compra apuntando a una
  * plata que no existe, y corregirle el monto haría que el panel y el documento
  * digan dos cosas distintas de lo mismo. Para eso está la pantalla de Negocio,
@@ -22,8 +23,6 @@ export const dynamic = "force-dynamic";
  * tienen su propio camino de conciliación, donde se los acepta o se los
  * descarta contra su evidencia.
  */
-
-const A_MANO = new Set(["manual", "chat"]);
 
 const RECHAZO: Record<string, string> = {
   erp: "Este movimiento salió de una venta o una compra. Corregilo desde Negocio y el gasto se ajusta solo.",
@@ -45,7 +44,7 @@ async function propio(id: string) {
 
   const { data, error } = await supabase
     .from("eos_movimientos_financieros")
-    .select("id,tipo,monto,moneda,descripcion,fecha,origen")
+    .select("id,tipo,monto,moneda,descripcion,fecha,origen,metadata")
     .eq("id", id)
     .eq("usuario_id", user.id)
     .eq("ambito", "personal")
@@ -59,7 +58,7 @@ async function propio(id: string) {
   if (!data) return { error: respuesta("Movimiento no encontrado.", 404) };
 
   // El origen decide qué se puede tocar (ver PATCH y DELETE), no si se llega acá.
-  return { user, supabase, movimiento: data, origen: String(data.origen ?? "") };
+  return { user, supabase, movimiento: data, origen: String(data.origen ?? ""), corregible: corregibleAMano(data.origen, data.metadata) };
 }
 
 export async function PATCH(request: Request, contexto: { params: Promise<{ id: string }> }) {
@@ -154,7 +153,7 @@ export async function PATCH(request: Request, contexto: { params: Promise<{ id: 
    * teniendo su propia fuente: se puede decir a qué categoría va, pero no se
    * cambian su monto, su fecha ni su tipo desde acá.
    */
-  if (!A_MANO.has(puerta.origen) && Object.keys(cambios).some((k) => k !== "categoria")) {
+  if (!puerta.corregible && Object.keys(cambios).some((k) => k !== "categoria")) {
     return respuesta(RECHAZO[puerta.origen] ?? "Este movimiento no se puede editar desde acá.", 409);
   }
 
@@ -212,7 +211,7 @@ export async function DELETE(_request: Request, contexto: { params: Promise<{ id
   const puerta = await propio(id);
   if (puerta.error) return puerta.error;
 
-  if (!A_MANO.has(puerta.origen)) {
+  if (!puerta.corregible) {
     return respuesta(RECHAZO[puerta.origen] ?? "Este movimiento no se puede borrar desde acá.", 409);
   }
 
