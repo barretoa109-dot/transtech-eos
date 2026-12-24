@@ -1,0 +1,74 @@
+# Idiomas y formatos
+
+La base para usar EOS en español, inglés, portugués, alemán y chino. Qué está
+prendido se decide en `lib/regional/idiomas.ts`:
+
+| Lista | Hoy | Se amplía cuando |
+| --- | --- | --- |
+| `IDIOMAS_PRENDIDOS` (se pueden elegir) | es, en, pt | alguien que hable alemán o chino revisa esos textos |
+| `IDIOMAS_AUTOMATICOS` (se aplican por el idioma del dispositivo) | es | las pantallas viejas ya están en `mensajes/` |
+| `FORMATOS_PRENDIDOS` (se pueden elegir) | es-PY | todas las casillas y montos viejos usan `useFormato()` |
+
+La tabla y la API ya aceptan los formatos e idiomas que se prendan: no hace
+falta otra migración.
+
+## En una pantalla
+
+```tsx
+import { useTranslations } from "use-intl";
+import { useFormato } from "@/app/eos/components/regional/ProveedorRegional";
+
+const t = useTranslations("common");
+const f = useFormato();
+
+<button>{t("acciones.guardar")}</button>
+<p>{t("monto.entendido", { monto: f.dinero(1500000, "PYG") })}</p>
+```
+
+- Un monto entra a un texto ya escrito con `f.dinero`, nunca como número suelto:
+  el texto sigue al idioma y el monto al formato, que son ajustes separados.
+- Una casilla de plata lee con `f.leerDinero(texto, moneda)`. Devuelve `null` si
+  no se entiende: ahí se muestra `common.monto.ilegible`, no se guarda cero. Se
+  precarga con `f.paraEditar(valor, moneda)`.
+- Una clave que no está en `mensajes/es` no compila. Si falta en otro idioma, se
+  ve en español.
+
+## El selector
+
+`useRegional()` da `{ idioma, preferencias, cambiar }`.
+
+```tsx
+const { preferencias, cambiar } = useRegional();
+const r = await cambiar({ idioma: "en" }); // null = como el dispositivo
+if (!r.ok) mostrar(r.codigo);
+```
+
+Los `codigo` generales están en `common.errores` y los del selector en
+`ajustes.errores`. Con `version_vieja` la pantalla ya quedó mostrando lo último
+guardado. Los nombres de los idiomas salen de `NOMBRE_DE_IDIOMA`.
+
+## Textos de un módulo nuevo
+
+1. Crear `mensajes/<idioma>/loans.json`, por lo menos en es, en y pt.
+2. Sumar `"loans"` a `ARCHIVOS` (`lib/regional/idiomas.ts`) y a `Textos`
+   (`lib/regional/textos.ts`).
+3. Envolver la sección, así sus textos se bajan recién al abrirla:
+
+```tsx
+<Suspense fallback={<Cargando />}>
+  <TextosDe archivo="loans"><Prestamos /></TextosDe>
+</Suspense>
+```
+
+Si es un botón o un título con poco lugar, declarar su largo máximo en
+`mensajes/largos.json`.
+
+## `npm run idiomas`
+
+Corre en el CI. Falla si falta una clave, si los datos entre llaves no coinciden,
+si un texto pasa su largo o si una pantalla suma textos sueltos. Cuando una
+pantalla baja, `npm run idiomas -- --actualizar` ajusta su tope.
+
+## Lo que todavía no cambia de idioma
+
+El chat, el dictado, los correos, los avisos y los PDF.

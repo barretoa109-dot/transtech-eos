@@ -1,0 +1,81 @@
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import { test } from "node:test";
+
+import { idiomaDelDispositivo, idiomaEfectivo } from "./idiomas.ts";
+import { guardarCambio, leerCambio, leerFila, PREFERENCIAS_INICIALES } from "./preferencias.ts";
+import { conRespaldo, crearTraductor, type Textos } from "./textos.ts";
+
+const leer = (idioma: string, archivo: string) =>
+  JSON.parse(fs.readFileSync(new URL(`../../mensajes/${idioma}/${archivo}.json`, import.meta.url), "utf8"));
+
+test("sin nada guardado: español de siempre y versión 0", () => {
+  assert.deepEqual(leerFila(null), { preferencias: PREFERENCIAS_INICIALES, version: 0 });
+});
+
+test("un idioma guardado que no está prendido no se aplica", () => {
+  assert.equal(leerFila({ idioma: "de", formato: "de-DE", version: 3 }).preferencias.idioma, null);
+  assert.equal(leerFila({ idioma: "pt", version: 3 }).preferencias.idioma, "pt");
+});
+
+test("el dispositivo solo aplica idiomas automáticos; lo elegido manda", () => {
+  assert.equal(idiomaDelDispositivo("en-US,en;q=0.9"), "es");
+  assert.equal(idiomaDelDispositivo(null), "es");
+  assert.equal(idiomaEfectivo("en", "es-PY"), "en");
+  assert.equal(idiomaEfectivo("zh", "zh-CN"), "es");
+});
+
+test("el cambio: acepta lo prendido y rechaza el resto con su código", () => {
+  assert.deepEqual(leerCambio({ version: 0, idioma: "en" }), { cambio: { idioma: "en" }, version: 0 });
+  assert.deepEqual(leerCambio({ version: 2, idioma: null, moneda_visual: "USD" }), {
+    cambio: { idioma: null, moneda_visual: "USD" },
+    version: 2,
+  });
+  const codigo = (c: unknown) => (leerCambio(c) as { codigo?: string }).codigo;
+  assert.equal(codigo({ version: 0, idioma: "zh" }), "idioma_no_disponible");
+  assert.equal(codigo({ version: 0, formato: "en-US" }), "formato_no_disponible");
+  assert.equal(codigo({ version: 0, moneda_visual: "toString" }), "moneda_no_disponible");
+  for (const malo of [null, [], {}, { version: 0 }, { idioma: "en" }, { version: -1, idioma: "en" }, { version: 0, usuario_id: "x" }]) {
+    assert.equal(codigo(malo), "cuerpo_invalido");
+  }
+});
+
+test("lo que falta en una traducción se muestra en español, nunca un código", () => {
+  const es = { common: leer("es", "common") } as Pick<Textos, "common">;
+  const mezclado = conRespaldo(es, { common: { acciones: { guardar: "Save", cancelar: " " } } });
+  const t = crearTraductor("en", "common", mezclado);
+  assert.equal(t("acciones.guardar"), "Save");
+  assert.equal(t("acciones.cancelar"), "Cancelar");
+  assert.equal(t("monto.entendido", { monto: "₲ 1.500" }), "Leído como ₲ 1.500");
+});
+
+/** Una sola fila en memoria, con lo justo de supabase-js que usa `guardarCambio`. */
+function tablaFalsa(fila: Record<string, unknown> | null) {
+  const responder = (data: unknown, code?: string) => ({
+    select: () => ({ maybeSingle: async () => ({ data, error: code ? { code } : null }) }),
+  });
+  return {
+    from: () => ({
+      insert: (nueva: Record<string, unknown>) => (fila ? responder(null, "23505") : responder((fila = nueva))),
+      update: (cambio: Record<string, unknown>) => ({
+        eq: (_: string, usuario: string) => ({
+          eq: (_c: string, version: number) =>
+            fila?.usuario_id === usuario && fila.version === version
+              ? responder((fila = { ...fila, ...cambio }))
+              : responder(null),
+        }),
+      }),
+    }),
+  };
+}
+
+test("guardar sube la versión, y quien leyó una vieja no pisa lo nuevo", async () => {
+  const cliente = tablaFalsa(null);
+  const primera = await guardarCambio(cliente, "ana", { idioma: "en" }, 0);
+  assert.deepEqual([primera?.preferencias.idioma, primera?.version], ["en", 1]);
+  assert.equal(await guardarCambio(cliente, "ana", { idioma: "pt" }, 0), null, "otro dispositivo creó la fila antes");
+
+  const segunda = await guardarCambio(cliente, "ana", { idioma: "pt" }, 1);
+  assert.deepEqual([segunda?.preferencias.idioma, segunda?.version], ["pt", 2]);
+  assert.equal(await guardarCambio(cliente, "ana", { idioma: "en" }, 1), null);
+});

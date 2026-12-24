@@ -1,0 +1,17 @@
+{
+  "regional": {
+    "titulo": "语言和格式",
+    "idioma": "语言",
+    "como_dispositivo": "跟随设备",
+    "formato": "数字和日期格式",
+    "ejemplo": "显示效果：{monto} · {fecha}",
+    "moneda_visual": "同时以其他货币显示",
+    "ninguna_moneda": "无",
+    "moneda_visual_ayuda": "仅供参考，你的货币不会改变。"
+  },
+  "errores": {
+    "idioma_no_disponible": "该语言暂未开放。",
+    "formato_no_disponible": "该格式暂未开放。",
+    "moneda_no_disponible": "该货币不可用。"
+  }
+}

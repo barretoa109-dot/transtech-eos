@@ -1,0 +1,20 @@
+{
+  "acciones": {
+    "guardar": "Guardar",
+    "guardando": "Guardando…",
+    "cancelar": "Cancelar",
+    "cerrar": "Cerrar",
+    "volver": "Volver",
+    "reintentar": "Probar de nuevo"
+  },
+  "monto": {
+    "ilegible": "No entendí ese monto. Escribilo así: {ejemplo}.",
+    "entendido": "Leído como {monto}"
+  },
+  "errores": {
+    "sin_sesion": "Tu sesión se cerró. Volvé a entrar.",
+    "cuerpo_invalido": "Faltan datos.",
+    "no_disponible": "No pudimos conectarnos. Probá de nuevo en un rato.",
+    "version_vieja": "Cambiaste esto en otro dispositivo. Te mostramos lo último."
+  }
+}

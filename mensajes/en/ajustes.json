@@ -1,0 +1,17 @@
+{
+  "regional": {
+    "titulo": "Language and format",
+    "idioma": "Language",
+    "como_dispositivo": "Same as device",
+    "formato": "Number and date format",
+    "ejemplo": "They look like this: {monto} · {fecha}",
+    "moneda_visual": "Also show in another currency",
+    "ninguna_moneda": "None",
+    "moneda_visual_ayuda": "This is extra information. Your currency doesn't change."
+  },
+  "errores": {
+    "idioma_no_disponible": "That language isn't available yet.",
+    "formato_no_disponible": "That format isn't available yet.",
+    "moneda_no_disponible": "That currency isn't available."
+  }
+}

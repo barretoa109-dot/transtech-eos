@@ -1,0 +1,20 @@
+{
+  "acciones": {
+    "guardar": "Speichern",
+    "guardando": "Wird gespeichert…",
+    "cancelar": "Abbrechen",
+    "cerrar": "Schließen",
+    "volver": "Zurück",
+    "reintentar": "Erneut versuchen"
+  },
+  "monto": {
+    "ilegible": "Diesen Betrag konnten wir nicht lesen. Schreib ihn so: {ejemplo}.",
+    "entendido": "Gelesen als {monto}"
+  },
+  "errores": {
+    "sin_sesion": "Deine Sitzung ist abgelaufen. Melde dich bitte erneut an.",
+    "cuerpo_invalido": "Es fehlen Angaben.",
+    "no_disponible": "Keine Verbindung möglich. Versuch es später noch einmal.",
+    "version_vieja": "Du hast das auf einem anderen Gerät geändert. Hier ist der neueste Stand."
+  }
+}
