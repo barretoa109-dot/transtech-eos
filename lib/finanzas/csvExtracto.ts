@@ -1,4 +1,4 @@
-import { fechaValida, MAX_MOVIMIENTOS, type Captura, type MovimientoLeido } from "./captura.ts";
+import { fechaValida, horaValida, MAX_MOVIMIENTOS, type Captura, type MovimientoLeido } from "./captura.ts";
 
 /**
  * Un extracto en CSV se lee con código, no con IA: las columnas ya dicen qué es
@@ -157,6 +157,8 @@ function leerFilas(filas: string[][], columnas: Partial<Record<Columna, number>>
       monto: Math.abs(neto),
       moneda: "PYG",
       fecha: fechaValida(fecha, hoy),
+      // Un extracto que pone 00:00 en todas no está diciendo la hora.
+      hora: horaValida(/\s(\d{1,2}:\d{2})/.exec(fechaCruda)?.[1]?.padStart(5, "0").replace("00:00", "")),
       descripcion: descripcion || (neto > 0 ? "Ingreso" : "Gasto"),
       entre_cuentas_propias: false,
     });

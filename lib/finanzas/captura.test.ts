@@ -47,7 +47,7 @@ test("lo mal leído se descarta y se avisa; una fecha futura o imposible queda e
 
 test("un anotado tapa una sola línea, y gana el de fecha más cercana", () => {
   const base = { clase: "extracto" as const, incompleta: false };
-  const m = { tipo: "gasto" as const, monto: 50000, moneda: "PYG" as const, fecha: "2026-12-20", descripcion: "x", entre_cuentas_propias: false };
+  const m = { tipo: "gasto" as const, monto: 50000, moneda: "PYG" as const, fecha: "2026-12-20", hora: null, descripcion: "x", entre_cuentas_propias: false };
   const p = proponer({ ...base, movimientos: [m, m, { ...m, fecha: null }, { ...m, monto: 1, entre_cuentas_propias: true }] }, [anotado()]);
   assert.deepEqual(p.map((x) => [x.repetido?.id ?? null, x.incluir]), [["a1", false], [null, true], [null, false], [null, false]]);
 
@@ -73,6 +73,7 @@ test("CSV de banco: encabezado abajo, comillas, débito y crédito, saldos afuer
     ["ingreso", 1500000, "2026-12-03", "SIPAP recibida"],
   ]);
   assert.equal(c?.incompleta, true);
+  assert.deepEqual(c?.movimientos.map((m) => m.hora), [null, "10:22"]);
 });
 
 test("CSV: con signo o con tipo se lee; en la duda no se adivina", () => {

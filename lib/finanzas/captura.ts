@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 
+import { etiquetar, type Etiqueta, type ReglaAmbito } from "./ambito.ts";
 import { mismoMovimiento } from "./conciliarExtracto.ts";
 
 /**
@@ -20,6 +21,8 @@ export type MovimientoLeido = {
   moneda: Moneda;
   /** Null si no se ve: la pantalla la pide. Nunca se completa con "hoy". */
   fecha: string | null;
+  /** "HH:MM" si el papel la dice: sirve para las reglas por horario. */
+  hora: string | null;
   descripcion: string;
   /** Una transferencia entre dos cuentas de la misma persona no es ingreso ni gasto. */
   entre_cuentas_propias: boolean;
@@ -48,6 +51,8 @@ export type Propuesta = MovimientoLeido & {
   repetido: Anotado | null;
   /** Lo que conviene traer tildado. La persona decide. */
   incluir: boolean;
+  /** Personal o Negocio según las reglas de la persona; null si ninguna aplica y hay que preguntar. */
+  etiqueta: Etiqueta | null;
 };
 
 export const MAX_MOVIMIENTOS = 200;
@@ -64,6 +69,10 @@ export function fechaValida(valor: unknown, hoy: string): string | null {
   const f = new Date(`${valor}T00:00:00Z`);
   if (Number.isNaN(f.getTime()) || f.toISOString().slice(0, 10) !== valor) return null;
   return valor <= hoy ? valor : null;
+}
+
+export function horaValida(valor: unknown): string | null {
+  return typeof valor === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(valor) ? valor : null;
 }
 
 /**
@@ -87,6 +96,7 @@ export function leerMovimiento(crudo: unknown, hoy: string): MovimientoLeido | n
     monto,
     moneda,
     fecha: fechaValida(c.fecha, hoy),
+    hora: horaValida(c.hora),
     descripcion: descripcion || (c.tipo === "ingreso" ? "Ingreso" : "Gasto"),
     entre_cuentas_propias: c.entre_cuentas_propias === true,
   };
@@ -126,7 +136,7 @@ export function interpretarCaptura(texto: string, hoy: string): Captura | null {
  * papel no se marcan entre sí: el banco no repite, y si las repite es el Escudo
  * el que lo mira.
  */
-export function marcarRepetidos<T extends Omit<MovimientoLeido, "entre_cuentas_propias">>(
+export function marcarRepetidos<T extends Omit<MovimientoLeido, "entre_cuentas_propias" | "hora">>(
   movimientos: T[],
   anotados: Anotado[],
 ): (T & { repetido: Anotado | null })[] {
@@ -145,11 +155,12 @@ export function marcarRepetidos<T extends Omit<MovimientoLeido, "entre_cuentas_p
   });
 }
 
-export function proponer(captura: Captura, anotados: Anotado[]): Propuesta[] {
+export function proponer(captura: Captura, anotados: Anotado[], reglas: ReglaAmbito[] = []): Propuesta[] {
   return marcarRepetidos(captura.movimientos, anotados).map((m, indice) => ({
     ...m,
     indice,
     incluir: m.repetido === null && m.fecha !== null && !m.entre_cuentas_propias,
+    etiqueta: etiquetar(m, reglas),
   }));
 }
 

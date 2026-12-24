@@ -8,6 +8,7 @@ import { hoyEnParaguay } from "@/lib/fecha";
 import { proponer } from "@/lib/finanzas/captura";
 import { leerAnotados } from "@/lib/finanzas/guardarCaptura";
 import { leerCaptura, tipoDeCaptura, tipoReal } from "@/lib/finanzas/leerCaptura";
+import { leerReglasAmbito } from "@/lib/finanzas/reglasAmbito";
 import { secretoDelEntorno } from "@/lib/seguridad/limite";
 import { dentroDeRafaga } from "@/lib/seguridad/rafaga";
 import { adminSinTipos, type ClienteSinTipos } from "@/lib/supabase/sin-tipos";
@@ -58,7 +59,11 @@ export async function POST(request: Request) {
 
   try {
     const { captura } = lectura;
-    const movimientos = proponer(captura, await leerAnotados(supabase, user.id, captura.movimientos));
+    const [anotados, reglas] = await Promise.all([
+      leerAnotados(supabase, user.id, captura.movimientos),
+      leerReglasAmbito(supabase, user.id),
+    ]);
+    const movimientos = proponer(captura, anotados, reglas ?? []);
     return responder({ captura: randomUUID(), clase: captura.clase, incompleta: captura.incompleta, movimientos });
   } catch (error) {
     console.error("Captura: no se pudieron buscar repetidos:", error);

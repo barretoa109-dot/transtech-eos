@@ -28,6 +28,11 @@ export function hoyEnParaguay(ahora: Date = new Date()): string {
   }).format(ahora);
 }
 
+/** La hora de Paraguay de ese momento, "HH:MM" de 24 horas. */
+export function horaEnParaguay(momento: Date = new Date()): string {
+  return new Intl.DateTimeFormat("en-GB", { timeZone: ZONA_PARAGUAY, hour: "2-digit", minute: "2-digit" }).format(momento);
+}
+
 /** La misma fecha corrida `dias` días, sin que la zona horaria se meta. */
 export function sumarDias(iso: string, dias: number): string {
   const base = Date.parse(`${iso.slice(0, 10)}T00:00:00Z`);
