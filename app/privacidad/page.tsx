@@ -13,7 +13,7 @@ const li = { marginBottom: 7 };
 
 export default function PrivacidadPage() {
   return (
-    <PaginaLegal titulo="Política de privacidad" actualizado="29 de noviembre de 2026">
+    <PaginaLegal titulo="Política de privacidad" actualizado="24 de diciembre de 2026">
       <p>
         TransTech EOS es un sistema operativo ejecutivo que organiza tu información de trabajo y
         tus finanzas. Para hacerlo necesita datos tuyos. Este documento explica exactamente cuáles,
@@ -37,7 +37,9 @@ export default function PrivacidadPage() {
             <strong>Lo que le mandás a EOS:</strong> tus conversaciones, por la aplicación o por
             WhatsApp, y las fotos, audios, videos y documentos que le enviás, junto con lo que se
             extrae de ellos (la transcripción de un audio, lo que dice una foto o un documento).
-            Las fotos y los documentos se guardan para que los veas en tu historial.
+            Las fotos y los documentos se guardan para que los veas en tu historial. La excepción es
+            el extracto o la foto que subís al empezar para leer tu saldo: ese archivo no lo guardamos,
+            solo los datos de la cuenta que quedan cargados.
           </li>
           <li style={li}>
             <strong>Tu información de trabajo:</strong> objetivos, tareas, decisiones, memorias y
@@ -106,7 +108,7 @@ export default function PrivacidadPage() {
           <li style={li}><strong>Supabase</strong> — base de datos y autenticación (Estados Unidos).</li>
           <li style={li}><strong>Vercel</strong> — alojamiento de la aplicación.</li>
           <li style={li}><strong>Resend</strong> — envío y recepción de correos, incluidos los avisos bancarios que reenviás (São Paulo, Brasil).</li>
-          <li style={li}><strong>OpenAI</strong> — procesa tus mensajes, fotos, audios y videos para responderte, transcribirlos y leerlos (Estados Unidos). Según sus condiciones para empresas, no usa esos datos para entrenar sus modelos y los retiene hasta 30 días para controlar abusos.</li>
+          <li style={li}><strong>OpenAI</strong> — procesa tus mensajes, fotos, documentos, audios y videos para responderte, transcribirlos y leerlos (Estados Unidos). Según sus condiciones para empresas, no usa esos datos para entrenar sus modelos y los retiene hasta 30 días para controlar abusos.</li>
           <li style={li}><strong>Anthropic</strong> — procesa las consultas que nos mandás desde el botón de ayuda, para que un asistente automático pueda responderlas (Estados Unidos). Antes de enviarlas tapamos correos, teléfonos y números de documento o de cuenta. Según sus condiciones comerciales, no usa esos datos para entrenar sus modelos.</li>
           <li style={li}><strong>Meta (WhatsApp)</strong> — los mensajes que intercambiás con EOS por WhatsApp, y los del WhatsApp de tu empresa si lo conectás.</li>
           <li style={li}><strong>Railway</strong> — orquestación de los procesos internos de EOS.</li>
