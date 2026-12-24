@@ -14,6 +14,12 @@
 --   drop function public.eos_aprender_ambito_v283(jsonb);
 --   drop table public.eos_reglas_ambito_v283;
 
+-- Referenciar auth.users frena los ingresos mientras dura la migración: si no
+-- consigue el lugar en 5 s, falla y se repite; si se corta la conexión, la base
+-- la cierra al minuto (ver el control 7 de scripts/migraciones-sanas.mjs).
+set local lock_timeout = '5s';
+set local idle_in_transaction_session_timeout = '60s';
+
 create table if not exists public.eos_reglas_ambito_v283 (
   id uuid primary key default gen_random_uuid(),
   usuario_id uuid not null references auth.users(id) on delete cascade,
