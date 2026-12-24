@@ -1,0 +1,13 @@
+{
+  "idioma": {
+    "titulo": "Idioma y formato",
+    "idioma": "Idioma",
+    "ayuda": "Vale en todos tus dispositivos, en Personal y en Negocio.",
+    "dispositivo": "Como el teléfono",
+    "automatico": "Automático",
+    "pronto": "{idioma} · Pronto",
+    "formato": "Números y fechas",
+    "formato_ayuda": "Se elige aparte del idioma. Tu moneda no cambia.",
+    "error": "No pudimos guardar el cambio. Probá de nuevo."
+  }
+}

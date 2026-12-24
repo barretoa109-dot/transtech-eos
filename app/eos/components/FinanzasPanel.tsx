@@ -830,7 +830,7 @@ function FinRow({ label, ok, okText, badText }: { label: string; ok: boolean; ok
   return (
     <div className="fin-row">
       <span className="fin-row-label">{label}</span>
-      <span className={`fin-row-value ${ok ? "is-ok" : "is-bad"}`}>
+      <span className={`fin-row-value es-frase ${ok ? "is-ok" : "is-bad"}`}>
         {ok ? <Check size={13} /> : <AlertTriangle size={13} />}
         {ok ? okText : badText}
       </span>

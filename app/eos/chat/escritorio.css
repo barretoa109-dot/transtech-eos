@@ -381,36 +381,7 @@
   }
   .eos-app .eo-simulador input[type="text"]:focus { border-color: var(--blue); }
   .eos-app .eo-simulador input[type="text"]::placeholder { color: var(--muted); font-weight: 400; }
-  .eos-app .eo-simulador input[type="range"] {
-    appearance: none;
-    display: block;
-    width: 100%;
-    height: 32px;
-    margin: 4px 0 0;
-    border-radius: var(--redondo);
-    background: linear-gradient(to right, var(--blue-solido) var(--avance), var(--relleno) var(--avance)) center / 100% 4px no-repeat;
-    cursor: pointer;
-  }
-  .eos-app .eo-simulador input[type="range"]::-webkit-slider-thumb {
-    appearance: none;
-    width: 20px;
-    height: 20px;
-    border: 1px solid var(--line);
-    border-radius: var(--redondo);
-    background: var(--pulgar);
-    box-shadow: 0 1px 3px var(--sombra);
-  }
-  .eos-app .eo-simulador input[type="range"]::-moz-range-thumb {
-    width: 18px;
-    height: 18px;
-    border: 1px solid var(--line);
-    border-radius: var(--redondo);
-    background: var(--pulgar);
-    box-shadow: 0 1px 3px var(--sombra);
-  }
-  .eos-app .eo-simulador input[type="range"]:focus-visible { outline: 0; }
-  .eos-app .eo-simulador input[type="range"]:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--blue); outline-offset: 2px; }
-  .eos-app .eo-simulador input[type="range"]:focus-visible::-moz-range-thumb { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .eos-app .eo-simulador .eo-deslizador { height: 32px; margin-top: 4px; }
   .eos-app .eo-simulador-dice {
     display: flex;
     align-items: flex-start;

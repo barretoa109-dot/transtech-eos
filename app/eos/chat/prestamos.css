@@ -1,0 +1,192 @@
+/*
+ * Préstamos: la calculadora, el comparador y la tabla de cuotas. Va en
+ * "Cuentas y deudas" y en "Compras y pagos". Los colores salen de
+ * `eos-design/app-tokens.css`.
+ */
+.eos-app :is(.pr-datos, .pr-resultado, .pr-tarjeta) {
+  border: 1px solid var(--line);
+  border-radius: var(--radio);
+  background: var(--panel);
+}
+.eos-app .pr-cuerpo { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.eos-app .pr-datos { padding: 8px 16px; }
+.eos-app .pr-datos .eo-detalles { padding: 4px 0; }
+.eos-app .pr-datos .eo-campos label { padding: 6px 0; }
+.eos-app .pr-datos .eo-campos {
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+}
+
+/* La pregunta y su respuesta en un renglón; si no entran, la respuesta baja. */
+.eos-app .pr-campo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 12px;
+  padding: 8px 0;
+}
+.eos-app .pr-campo + .pr-campo { border-top: 1px solid var(--line); }
+.eos-app .pr-campo label { font-size: 16px; }
+.eos-app .pr-campo input[type="text"] {
+  flex: 0 1 148px;
+  min-width: 0;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--blue);
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  text-align: right;
+}
+.eos-app .pr-campo input[type="text"]::placeholder { color: var(--muted); font-weight: 500; }
+.eos-app .pr-campo input[type="text"]:focus-visible { box-shadow: 0 2px 0 var(--blue); }
+.eos-app .pr-campo .eo-deslizador { flex: 1 0 100%; }
+
+.eos-app .pr-gasto { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--line); }
+.eos-app .pr-gasto label { flex: 1; min-width: 0; }
+.eos-app .pr-gasto + label { border-top: 1px solid var(--line); }
+.eos-app .pr-gasto input { width: 128px; flex: none; padding: 0; outline: 0; font-variant-numeric: tabular-nums; }
+.eos-app .pr-gasto input:focus-visible { box-shadow: 0 2px 0 var(--blue); }
+.eos-app .pr-gasto .pr-unidad { flex: none; width: auto; }
+.eos-app .pr-datos .eo-campos input[type="checkbox"] {
+  flex: none;
+  width: 22px;
+  min-height: 22px;
+  accent-color: var(--blue-solido);
+}
+
+.eos-app .pr-resultado { padding: 16px; }
+.eos-app .pr-resultado > h2 { color: var(--muted); font-size: 15px; font-weight: 400; }
+.eos-app .pr-resultado > p { color: var(--muted); font-size: 15px; }
+.eos-app .pr-resultado > .pr-falta { padding: 12px 0; font-size: 16px; }
+.eos-app .pr-resultado .eo-numero { font-size: clamp(36px, 11vw, 48px); }
+.eos-app .pr-resultado > .pr-queda {
+  margin-top: 12px;
+  padding: 12px 16px;
+  border-radius: var(--radio-campo);
+  background: var(--panel-suave);
+  color: var(--ink);
+  font-size: 16px;
+}
+.eos-app .pr-resultado > .pr-queda.no { background: var(--amber-light); color: var(--amber); }
+.eos-app .pr-resultado dl { margin: 12px 0; }
+.eos-app .pr-resultado dl > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  font-size: 16px;
+}
+.eos-app .pr-resultado dt { min-width: 0; }
+.eos-app .pr-resultado dt small { display: block; color: var(--muted); font-size: 14px; }
+.eos-app .pr-resultado dd {
+  flex: none;
+  margin: 0;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.eos-app .pr-cuotas { padding: 4px 0 0; }
+.eos-app .pr-tabla {
+  max-height: 420px;
+  margin: 0 -16px;
+  overflow: auto;
+  border-block: 1px solid var(--line);
+}
+.eos-app .pr-tabla table { width: 100%; border-collapse: collapse; }
+.eos-app .pr-tabla :is(th, td) {
+  padding: 11px 16px 11px 4px;
+  background: var(--panel);
+  font-size: 14px;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+.eos-app .pr-tabla b { font-weight: 600; }
+.eos-app .pr-tabla thead th { position: sticky; z-index: 1; top: 0; color: var(--muted); font-size: 13px; }
+.eos-app .pr-tabla tr > th:first-child { position: sticky; left: 0; padding-left: 16px; text-align: left; }
+.eos-app .pr-tabla thead tr > th:first-child { z-index: 2; }
+.eos-app .pr-tabla tbody tr > * { border-top: 1px solid var(--line-soft); }
+.eos-app .pr-tabla tbody th { color: var(--muted); }
+.eos-app .pr-tabla tbody th span { display: inline-block; min-width: 24px; color: var(--ink); }
+
+.eos-app .pr-sumar { margin-top: 12px; padding-top: 16px; border-top: 1px solid var(--line); }
+.eos-app .pr-sumar label { display: block; font-size: 15px; }
+.eos-app .pr-sumar input {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  outline: 0;
+  background: var(--bg);
+  color: var(--ink);
+}
+.eos-app .pr-sumar input:focus { border-color: var(--blue); }
+.eos-app .pr-sumar input::placeholder { color: var(--muted); }
+.eos-app .pr-sumar .eo-par-botones { margin-top: 12px; }
+
+/*
+ * El comparador. En el teléfono, el nombre del renglón va arriba de sus
+ * números: con cuatro columnas no entraría ninguno entero.
+ */
+.eos-app .pr-comparar { margin-top: 28px; }
+.eos-app .pr-comparar h2 { padding-bottom: 10px; font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
+.eos-app .pr-tarjeta { padding: 4px 16px; overflow: hidden; }
+.eos-app .pr-tarjeta :is(table, thead, tbody) { display: block; }
+.eos-app .pr-tarjeta tr {
+  display: grid;
+  grid-template-columns: repeat(var(--ofertas), minmax(0, 1fr));
+  gap: 2px 12px;
+  padding: 10px 0;
+}
+.eos-app .pr-tarjeta tbody tr { border-top: 1px solid var(--line); }
+.eos-app .pr-tarjeta :is(thead, .pr-acciones) td:first-child { display: none; }
+.eos-app .pr-tarjeta :is(th, td) {
+  min-width: 0;
+  padding: 0;
+  font-size: clamp(13px, 3.8vw, 16px);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.eos-app .pr-tarjeta tbody th { grid-column: 1 / -1; color: var(--muted); font-size: 14px; font-weight: 400; letter-spacing: 0; }
+.eos-app .pr-tarjeta small { display: block; font-size: 13px; font-weight: 400; letter-spacing: 0; }
+.eos-app .pr-tarjeta thead small { color: var(--muted); }
+.eos-app .pr-tarjeta thead th[aria-current] { color: var(--blue); }
+.eos-app .pr-tarjeta .menor { color: var(--green); }
+.eos-app .pr-acciones td { display: flex; margin-left: -12px; }
+.eos-app .pr-acciones button { display: grid; width: 44px; height: 44px; place-items: center; color: var(--muted); }
+.eos-app .pr-acciones button:hover { color: var(--ink); }
+
+@media (min-width: 1000px) {
+  .eos-app .pr-cuerpo { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; gap: 20px; }
+  .eos-app .pr-datos { padding: 8px 20px; }
+  .eos-app .pr-resultado { padding: 20px; }
+  .eos-app .pr-resultado .eo-numero { font-size: 44px; }
+  .eos-app .pr-resultado dl > div { padding: 8px 0; font-size: 15px; }
+  .eos-app .pr-tabla { margin-inline: -20px; }
+  .eos-app .pr-tarjeta { padding: 4px 20px; }
+  .eos-app .pr-tarjeta tr { grid-template-columns: 220px repeat(var(--ofertas), minmax(0, 1fr)); align-items: baseline; }
+  .eos-app .pr-tarjeta :is(thead, .pr-acciones) td:first-child { display: block; }
+  .eos-app .pr-tarjeta tbody th { grid-column: auto; }
+}
+@media (min-width: 1200px) {
+  .eos-app .pr-tarjeta .menor small { display: inline; margin-left: 8px; }
+}
+@media (max-width: 359px) {
+  .eos-app .pr-tarjeta tr { column-gap: 8px; }
+  .eos-app .pr-tarjeta :is(thead th, tbody td, thead small) { font-size: 12px; }
+}
