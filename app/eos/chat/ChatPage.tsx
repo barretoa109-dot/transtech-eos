@@ -38,6 +38,8 @@ import {
 import Aprobaciones from "../components/shell/Aprobaciones";
 import { BarraSuperior, Muelle } from "../components/shell/Barras";
 import Capturar from "../components/shell/Capturar";
+import EosPay from "../components/shell/EosPay";
+import Escudo from "../components/shell/Escudo";
 import Hoja from "../components/shell/Hoja";
 import { BuscadorFunciones, FuncionesEncontradas } from "../components/shell/BuscadorFunciones";
 import InicioNegocio from "../components/shell/InicioNegocio";
@@ -45,6 +47,7 @@ import InicioPersonal from "../components/shell/InicioPersonal";
 import ListaChats, { type ListaChatsProps } from "../components/shell/ListaChats";
 import Mas from "../components/shell/Mas";
 import MenuLateral, { type OpcionEspacio } from "../components/shell/MenuLateral";
+import PorVencer from "../components/shell/PorVencer";
 import Proximamente from "../components/shell/Proximamente";
 import Seccion from "../components/shell/Seccion";
 import { ProveedorShell, type Shell, type TipoCaptura } from "../components/shell/ShellContext";
@@ -156,6 +159,7 @@ export default function EOSPage({ inicial, llegada }: { inicial: DatosIniciales 
   const [empresas, setEmpresas] = useState<Empresa[]>([]);
   const [puedoAdministrar, setPuedoAdministrar] = useState(false);
   const [fijosVencidos, setFijosVencidos] = useState(0);
+  const [cobros, setCobros] = useState(0);
   const [aprobaciones, setAprobaciones] = useState(0);
   const [busqueda, setBusqueda] = useState("");
   const [busquedaMas, setBusquedaMas] = useState("");
@@ -500,6 +504,22 @@ export default function EOSPage({ inicial, llegada }: { inicial: DatosIniciales 
     };
   }, [usuarioCargado, espacio, version]);
 
+  /** Los cobros que el Escudo señaló en el espacio activo. */
+  useEffect(() => {
+    if (!usuarioCargado) return;
+    let vigente = true;
+    fetch(`/api/finanzas/escudo?ambito=${espacio}`, { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((datos) => {
+        // Sin respuesta no se arrastra el número del otro espacio.
+        if (vigente) setCobros(Array.isArray(datos?.hallazgos) ? datos.hallazgos.length : 0);
+      })
+      .catch(() => undefined);
+    return () => {
+      vigente = false;
+    };
+  }, [usuarioCargado, espacio, version]);
+
   useEffect(() => {
     if (!usuarioCargado) return;
     let vigente = true;
@@ -572,6 +592,7 @@ export default function EOSPage({ inicial, llegada }: { inicial: DatosIniciales 
 
   const avisosMenu: Partial<Record<string, number>> = {
     ...(fijosVencidos > 0 ? { [espacio === "personal" ? "pagos" : "compras"]: fijosVencidos } : {}),
+    ...(cobros > 0 ? { escudo: cobros } : {}),
     ...(aprobaciones > 0 ? { aprobaciones } : {}),
   };
 
@@ -648,7 +669,7 @@ export default function EOSPage({ inicial, llegada }: { inicial: DatosIniciales 
 
   /** Lo que va adentro de una sección. Las pantallas son las de siempre, sin su encabezado. */
   function contenidoDe({ id, parte }: Abierta): React.ReactNode {
-    if (id === "sin-burocracia" || id === "eos-pay") return <Proximamente id={id} />;
+    if (id === "sin-burocracia") return <Proximamente id={id} />;
     if (!usuarioCargado) {
       return (
         <div className="neg-loading" role="status">
@@ -657,6 +678,9 @@ export default function EOSPage({ inicial, llegada }: { inicial: DatosIniciales 
       );
     }
 
+    if (id === "eos-pay") return <EosPay />;
+    if (id === "escudo") return <Escudo key={espacio} espacio={espacio} onCambio={refrescar} />;
+    if (parte === "vencer") return <PorVencer key={espacio} espacio={espacio} />;
     if (id === "pagos" && parte === "fijos") return <FijosView key="personal" ambito="personal" />;
     if (id === "compras" && parte === "fijos") return <FijosView key="negocio" ambito="negocio" />;
     if (id === "numeros" && parte === "caja") return <Cajas />;
@@ -795,7 +819,7 @@ export default function EOSPage({ inicial, llegada }: { inicial: DatosIniciales 
 
                 <main {...vista("inicio")}>
                   {!usuarioCargado ? null : espacio === "personal" ? (
-                    <InicioPersonal version={version} vencidos={fijosVencidos} aprobaciones={aprobaciones} />
+                    <InicioPersonal version={version} vencidos={fijosVencidos} cobros={cobros} aprobaciones={aprobaciones} />
                   ) : (
                     <>
                       <div className="eo-columna con-inicio">
@@ -810,6 +834,7 @@ export default function EOSPage({ inicial, llegada }: { inicial: DatosIniciales 
                           key={empresaActiva?.id ?? ""}
                           version={version}
                           vencidos={fijosVencidos}
+                          cobros={cobros}
                           aprobaciones={aprobaciones}
                           briefing={
                             briefingVisible.briefing_date && !briefingIsStale

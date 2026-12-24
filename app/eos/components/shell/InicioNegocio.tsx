@@ -9,7 +9,7 @@ import { NegocioSinLeer, SinGestion } from "../NegocioView";
 import { useNegocio } from "../negocio/useNegocio";
 import { seccionDeParte } from "../espacios";
 import Hoja from "./Hoja";
-import { FilaAprobaciones } from "./InicioPersonal";
+import { FilaAprobaciones, FilaEscudo } from "./InicioPersonal";
 import { Grupo, LineaDeTiempo, NumeroGrande, SaldoPorCargar, VerTodos, soloNumero, type EventoLinea } from "./piezas";
 import { useShell } from "./ShellContext";
 
@@ -22,12 +22,15 @@ import { useShell } from "./ShellContext";
 export default function InicioNegocio({
   version,
   vencidos,
+  cobros,
   aprobaciones,
   briefing,
   indicadores,
 }: {
   version: number;
   vencidos: number;
+  /** Los que el Escudo señaló y nadie miró. */
+  cobros: number;
   aprobaciones: number;
   /** El resumen que EOS preparó hoy, si hay. */
   briefing: string | null;
@@ -76,7 +79,7 @@ export default function InicioNegocio({
   const otras = (monedas ?? []).filter((m) => m !== principal && m.monto !== null);
   const moneda = principal?.moneda ?? "PYG";
   const pagos = principal?.detalle ?? [];
-  const paraAtender = avisos.length + (vencidos > 0 ? 1 : 0) + (aprobaciones > 0 ? 1 : 0);
+  const paraAtender = avisos.length + (vencidos > 0 ? 1 : 0) + (cobros > 0 ? 1 : 0) + (aprobaciones > 0 ? 1 : 0);
 
   const linea: EventoLinea[] = pagos.slice(0, 4).map((p, i) => ({
     clave: `${p.fecha}-${p.descripcion}-${i}`,
@@ -206,6 +209,7 @@ export default function InicioNegocio({
                   </button>
                 </div>
               ) : null}
+              <FilaEscudo cantidad={cobros} />
               <FilaAprobaciones cantidad={aprobaciones} />
             </Grupo>
           ) : !cargando && !error && pulso.sinVentas ? (
