@@ -180,6 +180,25 @@ export function FilaChips<K extends string>({
   );
 }
 
+/**
+ * El lugar del número cuando todavía no hay de dónde sacarlo. El cero va
+ * apagado y con su aclaración al lado: no es un saldo, es lo que falta cargar.
+ */
+export function SaldoPorCargar({ falta, accion, onCargar }: { falta: string; accion: string; onCargar: () => void }) {
+  return (
+    <div className="eo-por-cargar">
+      <span className="eo-numero" aria-hidden="true">
+        <span>{partir(0, "PYG").simbolo}</span>
+        <span>0</span>
+      </span>
+      <button type="button" className="eo-boton" onClick={onCargar}>
+        {accion}
+      </button>
+      <p>{falta}</p>
+    </div>
+  );
+}
+
 /** Personal o Negocio, con la pastilla que se desliza. */
 export function Segmento({ espacio, onCambiar }: { espacio: Espacio; onCambiar: (espacio: Espacio) => void }) {
   return (

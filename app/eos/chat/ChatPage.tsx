@@ -39,6 +39,7 @@ import Aprobaciones from "../components/shell/Aprobaciones";
 import { BarraSuperior, Muelle } from "../components/shell/Barras";
 import Capturar from "../components/shell/Capturar";
 import Hoja from "../components/shell/Hoja";
+import { BuscadorFunciones, FuncionesEncontradas } from "../components/shell/BuscadorFunciones";
 import InicioNegocio from "../components/shell/InicioNegocio";
 import InicioPersonal from "../components/shell/InicioPersonal";
 import ListaChats, { type ListaChatsProps } from "../components/shell/ListaChats";
@@ -158,6 +159,7 @@ export default function EOSPage({ inicial, llegada }: { inicial: DatosIniciales 
   const [aprobaciones, setAprobaciones] = useState(0);
   const [busqueda, setBusqueda] = useState("");
   const [busquedaMas, setBusquedaMas] = useState("");
+  const [busquedaInicio, setBusquedaInicio] = useState("");
   const [menuAbierto, setMenuAbierto] = useState(false);
   /** Los lugares que se deslizaron: algo pasa por debajo de la barra de arriba. */
   const [bajada, setBajada] = useState<Record<Lugar, boolean>>({ inicio: false, chat: false, mas: false });
@@ -795,18 +797,29 @@ export default function EOSPage({ inicial, llegada }: { inicial: DatosIniciales 
                   {!usuarioCargado ? null : espacio === "personal" ? (
                     <InicioPersonal version={version} vencidos={fijosVencidos} aprobaciones={aprobaciones} />
                   ) : (
-                    <InicioNegocio
-                      key={empresaActiva?.id ?? ""}
-                      version={version}
-                      vencidos={fijosVencidos}
-                      aprobaciones={aprobaciones}
-                      briefing={
-                        briefingVisible.briefing_date && !briefingIsStale
-                          ? (briefingVisible.titulo_dia ?? briefingVisible.resumen ?? null)
-                          : null
-                      }
-                      indicadores={indicadores}
-                    />
+                    <>
+                      <div className="eo-columna con-inicio">
+                        <BuscadorFunciones valor={busquedaInicio} onCambiar={setBusquedaInicio} />
+                        {busquedaInicio.trim() ? (
+                          <FuncionesEncontradas texto={busquedaInicio} espacio={espacio} ocultas={funcionesOcultas} />
+                        ) : null}
+                      </div>
+                      {/* Se esconde en vez de desmontarse: al borrar la búsqueda no vuelve a leer todo. */}
+                      <div hidden={Boolean(busquedaInicio.trim())}>
+                        <InicioNegocio
+                          key={empresaActiva?.id ?? ""}
+                          version={version}
+                          vencidos={fijosVencidos}
+                          aprobaciones={aprobaciones}
+                          briefing={
+                            briefingVisible.briefing_date && !briefingIsStale
+                              ? (briefingVisible.titulo_dia ?? briefingVisible.resumen ?? null)
+                              : null
+                          }
+                          indicadores={indicadores}
+                        />
+                      </div>
+                    </>
                   )}
                 </main>
 

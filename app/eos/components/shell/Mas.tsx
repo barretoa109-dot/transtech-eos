@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowUp, ChevronRight, X } from "lucide-react";
+import { ArrowUp, X } from "lucide-react";
 
 import {
   COMUNES,
@@ -12,7 +12,7 @@ import {
   type FuncionOcultable,
   type SeccionEOS,
 } from "../espacios";
-import CajaDeTexto from "./CajaDeTexto";
+import { BuscadorFunciones, Funcion, FuncionesEncontradas } from "./BuscadorFunciones";
 import { FilaChips } from "./piezas";
 import { useShell } from "./ShellContext";
 
@@ -32,12 +32,6 @@ const EJEMPLOS: Record<Espacio, [string, string][]> = {
 };
 
 const CLAVE_DEMO = "eos-demo-escribir";
-
-const sinTildes = (t: string) =>
-  t
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
 
 /** Más: todas las funciones, cada una con lo que hace en una línea. */
 export default function Mas({
@@ -64,44 +58,13 @@ export default function Mas({
     { clave: "proximamente", titulo: "Próximamente", lista: PROXIMAMENTE.map((id) => SECCIONES[id]) },
   ];
 
-  const buscado = sinTildes(busqueda.trim());
-
-  // La misma en las dos vistas, para que el teclado no se cierre al empezar a escribir.
-  const buscador = (
-    <CajaDeTexto
-      key="buscador"
-      placeholder="Buscar una función"
-      onEnviar={() => undefined}
-      busqueda={{ valor: busqueda, onCambiar: onBusqueda }}
-    />
-  );
-
-  if (buscado) {
-    const partes = grupos.flatMap((g) =>
-      g.lista.flatMap((s) =>
-        s.partes
-          .filter((p) => sinTildes(`${s.etiqueta} ${s.detalle} ${p.etiqueta} ${p.explica}`).includes(buscado))
-          .map((p) => ({ s, p })),
-      ),
-    );
-
+  // En el mismo lugar en las dos vistas, para que el teclado no se cierre al empezar a escribir.
+  if (busqueda.trim()) {
     return (
       <div className="eo-columna">
         <h1 className="eo-solo-lectores">Más</h1>
-        {buscador}
-        {partes.length === 0 ? (
-          <p className="eo-vacio">No encontramos «{busqueda.trim()}». Probá con otra palabra o preguntale a EOS en Chat.</p>
-        ) : (
-          partes.map(({ s, p }) => (
-            <Funcion
-              key={`${s.id}-${p.clave}`}
-              Icono={s.Icono}
-              titulo={p.etiqueta}
-              detalle={s.partes.length > 1 ? `En ${s.etiqueta}` : s.detalle}
-              onAbrir={() => irA(s.id, p.clave)}
-            />
-          ))
-        )}
+        <BuscadorFunciones valor={busqueda} onCambiar={onBusqueda} />
+        <FuncionesEncontradas texto={busqueda} espacio={espacio} ocultas={ocultas} />
       </div>
     );
   }
@@ -109,7 +72,7 @@ export default function Mas({
   return (
     <div className="eo-columna">
       <h1 className="eo-solo-lectores">Más</h1>
-      {buscador}
+      <BuscadorFunciones valor={busqueda} onCambiar={onBusqueda} />
       <Demo key={espacio} espacio={espacio} activo={activo} />
 
       <FilaChips
@@ -137,37 +100,6 @@ export default function Mas({
           </section>
         ))}
     </div>
-  );
-}
-
-/** Una función: la fila entera se toca. */
-function Funcion({
-  Icono,
-  titulo,
-  detalle,
-  avisos,
-  onAbrir,
-}: {
-  Icono: SeccionEOS["Icono"];
-  titulo: string;
-  detalle: string;
-  avisos?: number;
-  onAbrir: () => void;
-}) {
-  return (
-    <button type="button" className="eo-fila" onClick={onAbrir}>
-      <span className="eo-icono suelto">
-        <Icono size={24} />
-      </span>
-      <span className="eo-fila-texto">
-        <b>{titulo}</b>
-        <small>
-          {avisos ? <span className="eo-atencion">{avisos} para atender · </span> : null}
-          {detalle}
-        </small>
-      </span>
-      <ChevronRight size={20} className="eo-suave" />
-    </button>
   );
 }
 

@@ -300,6 +300,68 @@ export function seccionesDe(espacio: Espacio, ocultas: FuncionOcultable[] = []):
   return lista.filter((id) => !ocultas.includes(id as FuncionOcultable)).map((id) => SECCIONES[id]);
 }
 
+const sinTildes = (t: string) =>
+  t
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+
+/** Cómo le dice la gente a una parte cuando su texto no lo dice. Con "sección/parte". */
+const TAMBIEN: Record<string, string> = {
+  "movimientos/movimientos": "gastos ingresos historial",
+  "pagos/fijos": "alquiler servicios cuotas suscripciones",
+  "cuentas/deudas": "prestamos cuotas",
+  "metas/objetivos": "ahorrar ahorros",
+  "metas/comprar": "simular",
+  "ventas/ventas": "vender factura facturar recibo ingresos",
+  "ventas/cobrar": "deudores fiado cuentas",
+  "compras/pagar": "deudas proveedor",
+  "compras/compras": "comprar gastos",
+  "compras/fijos": "alquiler sueldos servicios",
+  "catalogo/productos": "servicios articulos",
+  "catalogo/inventario": "stock deposito",
+  "clientes/oportunidades": "presupuestos",
+  "numeros/caja": "saldo efectivo arqueo",
+  "numeros/resultado": "ganancia ganancias balance",
+  "numeros/rentabilidad": "margen ganancia",
+  "agenda/agenda": "calendario vencimientos",
+  "ajustes/cuenta": "perfil oscuro claro cerrar sesion configuracion",
+  "ajustes/plan": "suscripcion precio",
+  "ajustes/avisos": "notificaciones",
+  "ajustes/negocio": "empleados usuarios ruc",
+  "ayuda/ayuda": "soporte contacto",
+};
+
+/**
+ * Las partes de un espacio que responden a todas las palabras buscadas, en
+ * cualquier orden. Primero las que lo dicen en el nombre. Lo que todavía no se
+ * puede usar aparece solo si se lo busca por su nombre.
+ */
+export function buscarFunciones(
+  texto: string,
+  espacio: Espacio,
+  ocultas: FuncionOcultable[] = [],
+): { seccion: SeccionEOS; parte: Parte }[] {
+  const buscadas = sinTildes(texto).split(/\s+/).filter(Boolean);
+  if (buscadas.length === 0) return [];
+  const estan = (donde: string) => {
+    const palabras = sinTildes(donde).split(/[^\p{L}\p{N}]+/u);
+    return buscadas.every((b) => palabras.some((p) => p.startsWith(b)));
+  };
+
+  const secciones = [...seccionesDe(espacio, ocultas), ...[...COMUNES, ...PROXIMAMENTE].map((id) => SECCIONES[id])];
+  const todas = secciones.flatMap((seccion) => seccion.partes.map((parte) => ({ seccion, parte })));
+  const porNombre = todas.filter(({ seccion, parte }) => estan(`${seccion.etiqueta} ${parte.etiqueta}`));
+  const porTexto = todas.filter(
+    ({ seccion, parte }) =>
+      !seccion.proximamente &&
+      estan(
+        `${seccion.etiqueta} ${seccion.detalle} ${parte.etiqueta} ${parte.explica} ${TAMBIEN[`${seccion.id}/${parte.clave}`] ?? ""}`,
+      ),
+  );
+  return [...new Set([...porNombre, ...porTexto])];
+}
+
 export function esLugar(destino: Destino): destino is Lugar {
   return destino === "inicio" || destino === "chat" || destino === "mas";
 }
