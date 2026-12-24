@@ -1253,6 +1253,11 @@ export default function PlanesPage() {
           }
         }
         @media (max-width: 640px) {
+          /* Con menos de 16px, Safari en iOS hace zoom solo al tocar el campo. */
+          .contact-form :global(input),
+          .contact-form :global(textarea) {
+            font-size: 16px;
+          }
           .plans {
             grid-template-columns: 1fr;
           }

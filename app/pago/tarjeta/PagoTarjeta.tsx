@@ -792,7 +792,7 @@ function EstilosPago() {
         border: 1px solid #cbd5f5;
         border-radius: 12px;
         padding: 0 14px;
-        font-size: 15px;
+        font-size: 16px;
         color: #071226;
         background: #f7fafc;
       }

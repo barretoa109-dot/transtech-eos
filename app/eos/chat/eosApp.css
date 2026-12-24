@@ -3705,7 +3705,7 @@
   background: transparent;
   color: var(--ink);
   font: inherit;
-  font-size: 15px;
+  font-size: 16px;
 }
 .eos-app .sec-decile-input::placeholder { color: var(--muted); }
 .eos-app .sec-decile .reco-btn { margin-top: 0; }
@@ -3780,7 +3780,7 @@
   background: transparent;
   color: var(--ink);
   font: inherit;
-  font-size: 15px;
+  font-size: 16px;
   margin-bottom: 14px;
 }
 .eos-app .alta-ficha-input::placeholder { color: var(--muted); }
@@ -3809,7 +3809,7 @@
   background: transparent;
   color: var(--muted);
   font: inherit;
-  font-size: 14px;
+  font-size: 16px;
   text-align: right;
   padding: 2px 0;
   max-width: 60%;
@@ -4248,7 +4248,7 @@
   border-radius: 12px;
   background: var(--panel);
   font-family: inherit;
-  font-size: 15px;
+  font-size: 16px;
   color: var(--ink);
 }
 .eos-app .neg-input:focus {
@@ -4891,7 +4891,7 @@
   border: 1px solid var(--line);
   background: var(--panel);
   font: inherit;
-  font-size: 15px;
+  font-size: 16px;
   color: var(--ink);
 }
 .eos-app .pattern-editor textarea:focus-visible {
@@ -5083,7 +5083,7 @@
   flex-wrap: wrap;
 }
 .eos-app .emp-acciones .neg-input {
-  font-size: 14px;
+  font-size: 16px;
   padding: 5px 8px;
 }
 
@@ -6340,7 +6340,7 @@
   background: transparent;
   color: var(--ink);
   font-family: inherit;
-  font-size: 15px;
+  font-size: 16px;
   resize: vertical;
   box-sizing: border-box;
 }
@@ -6832,7 +6832,7 @@
   color: var(--ink);
   padding: 9px 0;
   font: inherit;
-  font-size: 15px;
+  font-size: 16px;
 }
 .eos-app .cat-select {
   flex: 0 1 auto;

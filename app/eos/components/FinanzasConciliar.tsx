@@ -120,7 +120,7 @@ export default function FinanzasConciliar({
           padding: compacto ? "7px 10px" : "10px 12px",
           borderRadius: 9,
           border: "1px solid var(--border, #e2e8f0)",
-          fontSize: compacto ? 13 : 15,
+          fontSize: 16,
         }}
       />
       <button

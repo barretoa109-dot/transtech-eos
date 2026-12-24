@@ -24,6 +24,8 @@
 .eos-app {
   position: relative;
   overscroll-behavior: none;
+  /* Sin zoom por doble toque. Con dos dedos se sigue pudiendo en el navegador. */
+  touch-action: manipulation;
 }
 .eos-app :where(.eo-marco, .eo-capa) :where(button, input, select, textarea) {
   font: inherit;
