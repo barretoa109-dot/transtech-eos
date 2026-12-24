@@ -27,7 +27,7 @@
  * ============================================================
  *
  * Aísla cada cadena que arranca en `.from("<tabla>")` y exige que dentro de
- * ella aparezca un `.eq("ambito", …)`. Los `insert` quedan exentos: la columna
+ * ella aparezca un `.eq("ambito", …)`. Los `insert` y `upsert` quedan exentos: la columna
  * tiene default y un trigger que fuerza `negocio` a todo lo que viene del ERP.
  */
 
@@ -90,7 +90,7 @@ for (const carpeta of CARPETAS) {
       revisadas += 1;
 
       // Escribir no necesita filtro: lo resuelven el default y el trigger.
-      if (cadena.includes(".insert(")) continue;
+      if (cadena.includes(".insert(") || cadena.includes(".upsert(")) continue;
 
       if (!/\.eq\("ambito"/.test(cadena)) {
         problemas.push(`${path.relative(RAIZ, archivo)}:${i + 1} — consulta a ${tabla} sin decir de quién es la plata`);
