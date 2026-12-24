@@ -86,6 +86,20 @@ function baseUrlApp() {
   return base.replace(/\/$/, "");
 }
 
+/** Los avisos por correo. Resend no lanza cuando rechaza: devuelve `error`, y sin mirarlo quedaban como avisados. */
+function correoDeAviso(clave: string) {
+  const resend = new Resend(clave);
+  return async ({ para, asunto, texto }: { para: string; asunto: string; texto: string }) => {
+    const { error } = await resend.emails.send({
+      from: process.env.EOS_BRIEFING_FROM || "EOS <no-reply@transtech.com.py>",
+      to: para,
+      subject: asunto,
+      text: texto,
+    });
+    if (error) throw new Error(error.message);
+  };
+}
+
 function autorizado(request: Request) {
   const esperado = process.env.CRON_SECRET;
   if (!esperado) return { ok: false, sinConfigurar: true };
@@ -167,16 +181,7 @@ export async function GET(request: Request) {
 
       const resumen = await avisarAgenda(adminSinTipos(), {
         hoy: hoyEnParaguay(),
-        enviarCorreo: clave
-          ? async ({ para, asunto, texto }) => {
-              await new Resend(clave).emails.send({
-                from: process.env.EOS_BRIEFING_FROM || "EOS <no-reply@transtech.com.py>",
-                to: para,
-                subject: asunto,
-                text: texto,
-              });
-            }
-          : undefined,
+        enviarCorreo: clave ? correoDeAviso(clave) : undefined,
       });
 
       console.log("Agenda: avisos del día", resumen);
@@ -193,18 +198,7 @@ export async function GET(request: Request) {
 
       const resumen = await avisarVencimientos(adminSinTipos(), {
         hoy: hoyEnParaguay(),
-        enviarCorreo: clave
-          ? async ({ para, asunto, texto }) => {
-              const { error } = await new Resend(clave).emails.send({
-                from: process.env.EOS_BRIEFING_FROM || "EOS <no-reply@transtech.com.py>",
-                to: para,
-                subject: asunto,
-                text: texto,
-              });
-              // Sin esto, un correo rechazado quedaría anotado como avisado.
-              if (error) throw new Error(error.message ?? "Resend rechazó el envío.");
-            }
-          : undefined,
+        enviarCorreo: clave ? correoDeAviso(clave) : undefined,
       });
 
       console.log("Vencimientos: avisos del día", resumen);
@@ -231,16 +225,7 @@ export async function GET(request: Request) {
         hoy: hoyEnParaguay(),
         // El correo es el respaldo de quien no tiene push. Si no hay clave, se
         // avisa igual por push: media entrega es mejor que ninguna.
-        enviarCorreo: clave
-          ? async ({ para, asunto, texto }) => {
-              await new Resend(clave).emails.send({
-                from: process.env.EOS_BRIEFING_FROM || "EOS <no-reply@transtech.com.py>",
-                to: para,
-                subject: asunto,
-                text: texto,
-              });
-            }
-          : undefined,
+        enviarCorreo: clave ? correoDeAviso(clave) : undefined,
       });
 
       console.log("Riesgo: avisos del día", resumen);
@@ -250,16 +235,7 @@ export async function GET(request: Request) {
       // gente que definió su Constitución Financiera. Ver `lib/erp/avisar-negocio`.
       const negocio = await avisarRiesgosNegocio(cliente, {
         hoy: hoyEnParaguay(),
-        enviarCorreo: clave
-          ? async ({ para, asunto, texto }) => {
-              await new Resend(clave).emails.send({
-                from: process.env.EOS_BRIEFING_FROM || "EOS <no-reply@transtech.com.py>",
-                to: para,
-                subject: asunto,
-                text: texto,
-              });
-            }
-          : undefined,
+        enviarCorreo: clave ? correoDeAviso(clave) : undefined,
       });
 
       console.log("Negocio: avisos del día", negocio);
@@ -271,16 +247,7 @@ export async function GET(request: Request) {
       try {
         const crm = await avisarSeguimientosCRM(cliente, {
           hoy: hoyEnParaguay(),
-          enviarCorreo: clave
-            ? async ({ para, asunto, texto }) => {
-                await new Resend(clave).emails.send({
-                  from: process.env.EOS_BRIEFING_FROM || "EOS <no-reply@transtech.com.py>",
-                  to: para,
-                  subject: asunto,
-                  text: texto,
-                });
-              }
-            : undefined,
+          enviarCorreo: clave ? correoDeAviso(clave) : undefined,
         });
 
         console.log("CRM: seguimientos del día", crm);

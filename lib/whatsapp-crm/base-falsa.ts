@@ -59,7 +59,7 @@ export function baseFalsa(guion: Guion = {}): { admin: ClienteSinTipos; pedidos:
       };
     }
 
-    for (const f of ["eq", "neq", "in", "not", "or", "is", "gte", "lte", "gt", "lt", "like", "ilike", "order", "limit", "filter", "contains"]) {
+    for (const f of ["eq", "neq", "in", "not", "or", "is", "gte", "lte", "gt", "lt", "like", "ilike", "order", "limit", "range", "filter", "contains"]) {
       b[f] = (...args: unknown[]) => {
         filtros.push({ metodo: f, args });
         return b;
