@@ -12,6 +12,12 @@
 --   drop table public.eos_erp_recordatorios_v284;
 --   drop table public.eos_erp_comprobantes_v284;
 
+-- Referenciar auth.users frena los ingresos mientras dura la migración: si no
+-- consigue el lugar en 5 s, falla y se repite; si se corta la conexión, la base
+-- la cierra al minuto (ver el control 7 de scripts/migraciones-sanas.mjs).
+set local lock_timeout = '5s';
+set local idle_in_transaction_session_timeout = '60s';
+
 create table if not exists public.eos_erp_recordatorios_v284 (
   id uuid primary key default gen_random_uuid(),
   empresa_id uuid not null references public.eos_empresas(id) on delete cascade,
