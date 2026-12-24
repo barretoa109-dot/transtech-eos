@@ -1,10 +1,11 @@
 /*
+ * v4 (23/12/2026): logo nuevo, en más resolución.
  * v3 (27/09/2026): al cambiar el nombre, `activate` borra la caché anterior.
  * La v2 guardaba casi todo lo que pedía la app y lo devolvía para siempre, y
  * podía dejar a alguien con una versión vieja del chat aunque ya hubiera otra
  * publicada.
  */
-const CACHE_NAME = "transtech-eos-v3";
+const CACHE_NAME = "transtech-eos-v4";
 const STATIC_ASSETS = [
   "/manifest.webmanifest",
   "/transtech-logo.png"

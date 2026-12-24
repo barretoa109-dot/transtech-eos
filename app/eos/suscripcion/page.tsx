@@ -323,7 +323,7 @@ function Marco({ children }: { children: React.ReactNode }) {
     <div className="eos-app" data-eos-theme="light">
       <main className="onb-pantalla con-scroll">
         <div className="onb-marca">
-          <Image src="/transtech-logo.png" alt="TransTech" width={28} height={28} />
+          <Image src="/transtech-logo.png" alt="TransTech" width={28} height={28} unoptimized />
           <span>EOS</span>
         </div>
         <div style={{ maxWidth: 460, width: "100%", margin: "0 auto" }}>

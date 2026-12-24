@@ -11,6 +11,7 @@ import {
   Package,
   ScrollText,
   Settings,
+  ShieldCheck,
   ShoppingCart,
   Tag,
   Target,
@@ -54,6 +55,7 @@ export type SeccionId =
   | "catalogo"
   | "clientes"
   | "numeros"
+  | "escudo"
   | "agenda"
   | "decisiones"
   | "aprobaciones"
@@ -113,6 +115,7 @@ export const SECCIONES: Record<SeccionId, SeccionEOS> = {
       { clave: "fijos", etiqueta: "Fijos", explica: "Lo que pagás o cobrás todos los meses. Registrá el pago cuando lo hagas." },
       { clave: "calendario", etiqueta: "Calendario", explica: "Qué vence y qué cobrás, en orden, con el saldo que va quedando." },
       { clave: "curva", etiqueta: "Próximos 45 días", explica: "Cuánta plata vas a tener, contando pagos e ingresos fijos." },
+      { clave: "vencer", etiqueta: "Por vencer", explica: "Lo que vence en 7 días. EOS te avisa una semana antes, 72 horas antes y el mismo día." },
     ],
   },
   cuentas: {
@@ -175,6 +178,7 @@ export const SECCIONES: Record<SeccionId, SeccionEOS> = {
       { clave: "pagar", etiqueta: "Por pagar", explica: "Lo que les debés a tus proveedores y cuándo vence." },
       { clave: "compras", etiqueta: "Compras", explica: "Al anotar una compra se actualizan el stock y los costos. Acá también esperan tu sí las facturas que EOS leyó del correo." },
       { clave: "fijos", etiqueta: "Fijos", explica: "Lo que el negocio paga todos los meses." },
+      { clave: "vencer", etiqueta: "Por vencer", explica: "Los pagos fijos y cuotas que vencen en 7 días. EOS te avisa una semana antes, 72 horas antes y el mismo día." },
     ],
   },
   catalogo: {
@@ -217,6 +221,17 @@ export const SECCIONES: Record<SeccionId, SeccionEOS> = {
     ],
   },
 
+  escudo: {
+    id: "escudo",
+    // Con guion que no corta, para que el nombre no se parta en "Anti-".
+    etiqueta: "Escudo Anti‑Comisiones",
+    detalle: "Cobros dobles, comisiones y suscripciones",
+    Icono: ShieldCheck,
+    espacio: null,
+    partes: [
+      { clave: "escudo", etiqueta: "Escudo Anti‑Comisiones", explica: "EOS te muestra los cobros que conviene mirar. Vos decidís si están bien." },
+    ],
+  },
   agenda: {
     id: "agenda",
     etiqueta: "Agenda",
@@ -291,13 +306,76 @@ export const SECCIONES: Record<SeccionId, SeccionEOS> = {
 const DE_PERSONAL: SeccionId[] = ["movimientos", "pagos", "cuentas", "metas", "informes"];
 const DE_NEGOCIO: SeccionId[] = ["ventas", "compras", "catalogo", "clientes", "numeros"];
 /** Las que sirven en los dos espacios. */
-export const COMUNES: SeccionId[] = ["agenda", "decisiones", "aprobaciones", "ajustes", "ayuda"];
+export const COMUNES: SeccionId[] = ["escudo", "agenda", "decisiones", "aprobaciones", "ajustes", "ayuda"];
 export const PROXIMAMENTE: SeccionId[] = ["sin-burocracia", "eos-pay"];
 
 /** Las secciones de un espacio, sin lo que el negocio apagó. */
 export function seccionesDe(espacio: Espacio, ocultas: FuncionOcultable[] = []): SeccionEOS[] {
   const lista = espacio === "personal" ? DE_PERSONAL : DE_NEGOCIO;
   return lista.filter((id) => !ocultas.includes(id as FuncionOcultable)).map((id) => SECCIONES[id]);
+}
+
+const sinTildes = (t: string) =>
+  t
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+
+/** Cómo le dice la gente a una parte cuando su texto no lo dice. Con "sección/parte". */
+const TAMBIEN: Record<string, string> = {
+  "movimientos/movimientos": "gastos ingresos historial",
+  "pagos/fijos": "alquiler servicios cuotas suscripciones",
+  "cuentas/deudas": "prestamos cuotas",
+  "metas/objetivos": "ahorrar ahorros",
+  "metas/comprar": "simular",
+  "ventas/ventas": "vender factura facturar recibo ingresos",
+  "ventas/cobrar": "deudores fiado cuentas",
+  "compras/pagar": "deudas proveedor",
+  "compras/compras": "comprar gastos",
+  "compras/fijos": "alquiler sueldos servicios",
+  "catalogo/productos": "servicios articulos",
+  "catalogo/inventario": "stock deposito",
+  "clientes/oportunidades": "presupuestos",
+  "numeros/caja": "saldo efectivo arqueo",
+  "numeros/resultado": "ganancia ganancias balance",
+  "numeros/rentabilidad": "margen ganancia",
+  "escudo/escudo": "banco debito duplicado repetido cargo reclamo",
+  "agenda/agenda": "calendario vencimientos",
+  "ajustes/cuenta": "perfil oscuro claro cerrar sesion configuracion",
+  "ajustes/plan": "suscripcion precio",
+  "ajustes/avisos": "notificaciones",
+  "ajustes/negocio": "empleados usuarios ruc",
+  "ayuda/ayuda": "soporte contacto",
+};
+
+/**
+ * Las partes de un espacio que responden a todas las palabras buscadas, en
+ * cualquier orden. Primero las que lo dicen en el nombre. Lo que todavía no se
+ * puede usar aparece solo si se lo busca por su nombre.
+ */
+export function buscarFunciones(
+  texto: string,
+  espacio: Espacio,
+  ocultas: FuncionOcultable[] = [],
+): { seccion: SeccionEOS; parte: Parte }[] {
+  const buscadas = sinTildes(texto).split(/\s+/).filter(Boolean);
+  if (buscadas.length === 0) return [];
+  const estan = (donde: string) => {
+    const palabras = sinTildes(donde).split(/[^\p{L}\p{N}]+/u);
+    return buscadas.every((b) => palabras.some((p) => p.startsWith(b)));
+  };
+
+  const secciones = [...seccionesDe(espacio, ocultas), ...[...COMUNES, ...PROXIMAMENTE].map((id) => SECCIONES[id])];
+  const todas = secciones.flatMap((seccion) => seccion.partes.map((parte) => ({ seccion, parte })));
+  const porNombre = todas.filter(({ seccion, parte }) => estan(`${seccion.etiqueta} ${parte.etiqueta}`));
+  const porTexto = todas.filter(
+    ({ seccion, parte }) =>
+      !seccion.proximamente &&
+      estan(
+        `${seccion.etiqueta} ${seccion.detalle} ${parte.etiqueta} ${parte.explica} ${TAMBIEN[`${seccion.id}/${parte.clave}`] ?? ""}`,
+      ),
+  );
+  return [...new Set([...porNombre, ...porTexto])];
 }
 
 export function esLugar(destino: Destino): destino is Lugar {

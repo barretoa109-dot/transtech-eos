@@ -12,6 +12,8 @@ import {
   type FuncionOcultable,
   type SeccionEOS,
 } from "../espacios";
+import { BuscadorFunciones, Funcion, FuncionesEncontradas } from "./BuscadorFunciones";
+import { FilaChips } from "./piezas";
 import { useShell } from "./ShellContext";
 
 type Filtro = "todas" | "propias" | "comunes" | "proximamente";
@@ -31,23 +33,19 @@ const EJEMPLOS: Record<Espacio, [string, string][]> = {
 
 const CLAVE_DEMO = "eos-demo-escribir";
 
-const sinTildes = (t: string) =>
-  t
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .toLowerCase();
-
 /** Más: todas las funciones, cada una con lo que hace en una línea. */
 export default function Mas({
   espacio,
   ocultas,
   busqueda,
+  onBusqueda,
   avisos,
   activo,
 }: {
   espacio: Espacio;
   ocultas: FuncionOcultable[];
   busqueda: string;
+  onBusqueda: (valor: string) => void;
   avisos: Partial<Record<string, number>>;
   activo: boolean;
 }) {
@@ -60,43 +58,13 @@ export default function Mas({
     { clave: "proximamente", titulo: "Próximamente", lista: PROXIMAMENTE.map((id) => SECCIONES[id]) },
   ];
 
-  const buscado = sinTildes(busqueda.trim());
-
-  if (buscado) {
-    const partes = grupos.flatMap((g) =>
-      g.lista.flatMap((s) =>
-        s.partes
-          .filter((p) => sinTildes(`${s.etiqueta} ${s.detalle} ${p.etiqueta} ${p.explica}`).includes(buscado))
-          .map((p) => ({ s, p })),
-      ),
-    );
-
+  // En el mismo lugar en las dos vistas, para que el teclado no se cierre al empezar a escribir.
+  if (busqueda.trim()) {
     return (
       <div className="eo-columna">
         <h1 className="eo-solo-lectores">Más</h1>
-        {partes.length === 0 ? (
-          <p className="eo-vacio">No encontramos «{busqueda.trim()}». Probá con otra palabra o preguntale a EOS en Chat.</p>
-        ) : (
-          partes.map(({ s, p }) => (
-            <div className="eo-fila" key={`${s.id}-${p.clave}`}>
-              <span className="eo-icono">
-                <s.Icono size={22} />
-              </span>
-              <span className="eo-fila-texto">
-                <b>{p.etiqueta}</b>
-                <small>{s.partes.length > 1 ? `En ${s.etiqueta}` : s.detalle}</small>
-              </span>
-              <button
-                type="button"
-                className="eo-pildora"
-                aria-label={`Abrir ${p.etiqueta}`}
-                onClick={() => irA(s.id, p.clave)}
-              >
-                {s.proximamente ? "Ver" : "Abrir"}
-              </button>
-            </div>
-          ))
-        )}
+        <BuscadorFunciones valor={busqueda} onCambiar={onBusqueda} />
+        <FuncionesEncontradas texto={busqueda} espacio={espacio} ocultas={ocultas} />
       </div>
     );
   }
@@ -104,18 +72,15 @@ export default function Mas({
   return (
     <div className="eo-columna">
       <h1 className="eo-solo-lectores">Más</h1>
+      <BuscadorFunciones valor={busqueda} onCambiar={onBusqueda} />
       <Demo key={espacio} espacio={espacio} activo={activo} />
 
-      <div className="eo-chips" role="group" aria-label="Qué funciones ver">
-        <button type="button" aria-pressed={filtro === "todas"} onClick={() => setFiltro("todas")}>
-          Todas
-        </button>
-        {grupos.map((g) => (
-          <button key={g.clave} type="button" aria-pressed={filtro === g.clave} onClick={() => setFiltro(g.clave)}>
-            {g.titulo}
-          </button>
-        ))}
-      </div>
+      <FilaChips
+        opciones={[{ clave: "todas" as Filtro, etiqueta: "Todas" }, ...grupos.map((g) => ({ clave: g.clave as Filtro, etiqueta: g.titulo }))]}
+        elegida={filtro}
+        onElegir={setFiltro}
+        ariaLabel="Qué funciones ver"
+      />
 
       {grupos
         .filter((g) => filtro === "todas" || filtro === g.clave)
@@ -123,21 +88,14 @@ export default function Mas({
           <section key={g.clave} className="eo-lista-mas">
             <h2>{g.titulo}</h2>
             {g.lista.map((s) => (
-              <div className="eo-fila" key={s.id}>
-                <span className="eo-icono">
-                  <s.Icono size={22} />
-                </span>
-                <span className="eo-fila-texto">
-                  <b>{s.etiqueta}</b>
-                  <small>
-                    {avisos[s.id] ? <span className="eo-atencion">{avisos[s.id]} para atender · </span> : null}
-                    {s.detalle}
-                  </small>
-                </span>
-                <button type="button" className="eo-pildora" aria-label={`Abrir ${s.etiqueta}`} onClick={() => irA(s.id)}>
-                  {s.proximamente ? "Ver" : "Abrir"}
-                </button>
-              </div>
+              <Funcion
+                key={s.id}
+                Icono={s.Icono}
+                titulo={s.etiqueta}
+                detalle={s.detalle}
+                avisos={avisos[s.id]}
+                onAbrir={() => irA(s.id)}
+              />
             ))}
           </section>
         ))}

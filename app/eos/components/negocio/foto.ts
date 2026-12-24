@@ -8,7 +8,7 @@
  * dos tiendas de apps saben escribir.
  */
 const LADO_MAXIMO = 1000;
-const CALIDAD = 0.82;
+const CALIDAD = 0.9;
 
 export async function achicarFoto(archivo: File): Promise<{ tipo: string; base64: string }> {
   if (!/^image\/(jpeg|png|webp|heic|heif)$/i.test(archivo.type) && !/\.(jpe?g|png|webp|heic|heif)$/i.test(archivo.name)) {
@@ -37,6 +37,7 @@ export async function achicarFoto(archivo: File): Promise<{ tipo: string; base64
     // Fondo blanco: un PNG con transparencia pasado a JPEG quedaría negro.
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, ancho, alto);
+    ctx.imageSmoothingQuality = "high";
     ctx.drawImage(imagen, 0, 0, ancho, alto);
 
     const datos = lienzo.toDataURL("image/jpeg", CALIDAD);

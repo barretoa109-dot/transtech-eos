@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 
 import { entregarAviso, type EnviarCorreo } from "../finanzas/avisarRiesgos.ts";
 import { hoyEnParaguay } from "../fecha.ts";
+import { leerPorPaginas } from "../avisos-paginas.ts";
 import type { ClienteSinTipos } from "../supabase/sin-tipos.ts";
 import { registrarAprendizajeComercial } from "./aprendizaje.ts";
 import { leerSeguimientos } from "./seguimientos-datos.ts";
@@ -29,7 +30,6 @@ import type { Seguimiento } from "./seguimientos.ts";
  */
 
 const TIPO_AVISO = "seguimientos_crm";
-const MAX_USUARIOS = 50;
 const MAX_NOMBRES = 3;
 
 export type ResumenAvisosCRM = {
@@ -112,19 +112,18 @@ export async function avisarSeguimientosCRM(admin: ClienteSinTipos, opciones: De
     aprendizajes_guardados: 0,
   };
 
-  const { data: conCrm, error: errorModulos } = await admin
-    .from("eos_usuario_modulos")
-    .select("usuario_id")
-    .eq("modulo_codigo", "crm")
-    .eq("estado", "activo")
-    .limit(MAX_USUARIOS);
+  const { filas: conCrm, error: errorModulos } = await leerPorPaginas<{ usuario_id: string }>((desde, fin) =>
+    admin
+      .from("eos_usuario_modulos")
+      .select("usuario_id")
+      .eq("modulo_codigo", "crm")
+      .eq("estado", "activo")
+      .order("usuario_id")
+      .range(desde, fin),
+  );
+  if (errorModulos) console.error("CRM: no se pudieron leer todas las cuentas:", errorModulos);
 
-  if (errorModulos) {
-    console.error("CRM: no se pudo saber a quién avisar:", errorModulos);
-    return resumen;
-  }
-
-  for (const fila of (conCrm ?? []) as { usuario_id: string }[]) {
+  for (const fila of conCrm) {
     const uid = fila.usuario_id;
     resumen.evaluados += 1;
 

@@ -20,11 +20,6 @@ const QUE_VA_A_HACER: Partial<Record<SeccionId, { frase: string; lista: string[]
     ],
     aclaracion: "Todavía no se puede usar.",
   },
-  "eos-pay": {
-    frase: "Hoy EOS te avisa qué vence. Con EOS Pay lo vas a pagar desde acá.",
-    lista: ["Pagar lo que vence sin salir de EOS", "Que el pago quede anotado solo"],
-    aclaracion: "Todavía no se puede usar. EOS no guarda ni mueve tu plata.",
-  },
 };
 
 export default function Proximamente({ id }: { id: SeccionId }) {

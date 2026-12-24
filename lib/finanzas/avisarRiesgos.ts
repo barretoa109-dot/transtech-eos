@@ -10,6 +10,7 @@ import type { Deuda } from "./deudas.ts";
 import type { Fijo } from "./fijos.ts";
 import { hoyEnParaguay } from "../fecha.ts";
 import { formatearMonto } from "./formato.ts";
+import { leerPorPaginas } from "../avisos-paginas.ts";
 import { detectarGastosAnormales, redactarGastoAnormal, type GastoHistorico } from "../erp/gasto-anormal.ts";
 
 /**
@@ -23,8 +24,6 @@ import { detectarGastosAnormales, redactarGastoAnormal, type GastoHistorico } fr
  * `riesgo.ts`; acá está el I/O y las reglas de a quién y por dónde.
  */
 
-/** Tope por corrida: un cron que se cuelga no avisa a nadie. */
-const MAX_USUARIOS = 50;
 const HORIZONTE_DIAS = 45;
 
 export type EnviarCorreo = (args: { para: string; asunto: string; texto: string }) => Promise<void>;
@@ -70,18 +69,20 @@ export async function avisarRiesgos(
 
   // Solo se evalúa a quien ya definió su Constitución Financiera: sin saldo de
   // partida no hay nada que simular, y EOS no inventa uno para poder alarmar.
-  const { data: politicas } = await admin
-    .from("eos_finanzas_politica")
-    .select("usuario_id,moneda,saldo_inicial,saldo_inicial_fecha,reserva_minima")
-    .limit(MAX_USUARIOS);
-
-  const usuarios = (politicas ?? []) as {
+  const { filas: usuarios, error: errorPoliticas } = await leerPorPaginas<{
     usuario_id: string;
     moneda: string | null;
     saldo_inicial: number | string;
     saldo_inicial_fecha: string;
     reserva_minima: number | string;
-  }[];
+  }>((desde, fin) =>
+    admin
+      .from("eos_finanzas_politica")
+      .select("usuario_id,moneda,saldo_inicial,saldo_inicial_fecha,reserva_minima")
+      .order("usuario_id")
+      .range(desde, fin),
+  );
+  if (errorPoliticas) console.error("Riesgo: no se pudieron leer todas las cuentas:", errorPoliticas);
 
   for (const politica of usuarios) {
     const uid = politica.usuario_id;

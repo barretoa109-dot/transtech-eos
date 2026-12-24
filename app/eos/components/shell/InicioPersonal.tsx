@@ -7,6 +7,7 @@ import {
   Camera,
   ChevronRight,
   Pencil,
+  ShieldCheck,
   ShoppingBag,
   SlidersHorizontal,
 } from "lucide-react";
@@ -69,11 +70,14 @@ async function leer<T>(url: string): Promise<{ status: number; datos: T | null }
 export default function InicioPersonal({
   version,
   vencidos,
+  cobros,
   aprobaciones,
 }: {
   /** Sube cuando se anotó algo: se vuelve a leer todo. */
   version: number;
   vencidos: number;
+  /** Los que el Escudo señaló y nadie miró. */
+  cobros: number;
   aprobaciones: number;
 }) {
   const { irA, capturar, sacarFoto } = useShell();
@@ -123,7 +127,7 @@ export default function InicioPersonal({
 
   const faltaBase = lectura === "sin-configurar" || (lectura === "lista" && estado?.desde_cuentas === true);
   const conciliar = lectura === "lista" && estado?.conciliacion?.conviene_preguntar ? estado.conciliacion : null;
-  const paraAtender = (vencidos > 0 ? 1 : 0) + (aprobaciones > 0 ? 1 : 0) + (faltaBase ? 1 : 0) + (conciliar ? 1 : 0);
+  const paraAtender = (vencidos > 0 ? 1 : 0) + (cobros > 0 ? 1 : 0) + (aprobaciones > 0 ? 1 : 0) + (faltaBase ? 1 : 0) + (conciliar ? 1 : 0);
 
   return (
     <div className="eo-inicio">
@@ -250,6 +254,7 @@ export default function InicioPersonal({
                   </button>
                 </div>
               ) : null}
+              <FilaEscudo cantidad={cobros} />
               <FilaAprobaciones cantidad={aprobaciones} />
               {faltaBase ? (
                 <div className="eo-fila">
@@ -333,6 +338,27 @@ export default function InicioPersonal({
           <Traza trazas={estado.trazas} inicial="disponible_real" moneda={moneda} onCerrar={() => setVerTraza(false)} />
         ) : null}
       </Hoja>
+    </div>
+  );
+}
+
+/** Lo que el Escudo encontró y nadie miró todavía. */
+export function FilaEscudo({ cantidad }: { cantidad: number }) {
+  const { irA } = useShell();
+  if (cantidad === 0) return null;
+
+  return (
+    <div className="eo-fila">
+      <span className="eo-icono suelto">
+        <ShieldCheck size={24} />
+      </span>
+      <span className="eo-fila-texto">
+        <b>{cantidad === 1 ? "Un cobro para revisar" : `${cantidad} cobros para revisar`}</b>
+        <small>{cantidad === 1 ? "Lo encontró" : "Los encontró"} tu Escudo</small>
+      </span>
+      <button type="button" className="eo-pildora" onClick={() => irA("escudo")}>
+        Ver
+      </button>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { entregarAviso, type EnviarCorreo } from "../finanzas/avisarRiesgos.ts";
 import { formatearMonto } from "../finanzas/formato.ts";
+import { leerPorPaginas } from "../avisos-paginas.ts";
 import { hoyEnParaguay, sumarDias } from "../fecha.ts";
 import { leerComprasAPagar } from "./compras-a-pagar.ts";
 import { saldoDe } from "./cartera.ts";
@@ -55,9 +56,6 @@ const PRIORIDAD: Record<RiesgoNegocio["tipo"], number> = {
   stock_por_agotarse: 4,
 };
 
-/** Tope por corrida: un cron que se cuelga no avisa a nadie. */
-const MAX_USUARIOS = 50;
-
 export type ResumenAvisosNegocio = {
   evaluados: number;
   con_riesgo: number;
@@ -91,14 +89,18 @@ export async function avisarRiesgosNegocio(
    * porque alguien que todavía no cargó nada tampoco tiene riesgos y no hace
    * falta traer sus filas para descubrirlo.
    */
-  const { data: conErp } = await admin
-    .from("eos_usuario_modulos")
-    .select("usuario_id")
-    .eq("modulo_codigo", "erp")
-    .eq("estado", "activo")
-    .limit(MAX_USUARIOS);
+  const { filas: conErp, error: errorModulos } = await leerPorPaginas<{ usuario_id: string }>((desde, fin) =>
+    admin
+      .from("eos_usuario_modulos")
+      .select("usuario_id")
+      .eq("modulo_codigo", "erp")
+      .eq("estado", "activo")
+      .order("usuario_id")
+      .range(desde, fin),
+  );
+  if (errorModulos) console.error("Negocio: no se pudieron leer todas las cuentas:", errorModulos);
 
-  for (const fila of (conErp ?? []) as { usuario_id: string }[]) {
+  for (const fila of conErp) {
     const uid = fila.usuario_id;
     resumen.evaluados += 1;
 

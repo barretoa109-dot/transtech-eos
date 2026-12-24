@@ -11,6 +11,8 @@ export type Shell = {
   irA: (destino: Destino, parte?: string) => void;
   /** Manda la frase al chat y abre el chat. */
   preguntar: (texto: string) => void;
+  /** Abre el chat con el tema ya escrito en la caja, sin mandar nada. */
+  preguntarSobre: (tema: string) => void;
   /** Abre la hoja "¿Qué pasó?". */
   capturar: (tipo?: TipoCaptura) => void;
   sacarFoto: () => void;

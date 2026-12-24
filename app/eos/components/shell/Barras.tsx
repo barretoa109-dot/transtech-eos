@@ -9,6 +9,7 @@ import { useShell } from "./ShellContext";
 
 export function BarraSuperior({
   lugar,
+  corrida,
   espacio,
   nombre,
   onMenu,
@@ -17,6 +18,8 @@ export function BarraSuperior({
   onOcultarMontos,
 }: {
   lugar: Lugar;
+  /** Hay contenido pasando por debajo: la barra se separa con una línea. */
+  corrida: boolean;
   espacio: Espacio;
   nombre: string;
   onMenu: () => void;
@@ -27,7 +30,7 @@ export function BarraSuperior({
   const { irA, capturar, montosOcultos } = useShell();
 
   return (
-    <header className="eo-arriba">
+    <header className={`eo-arriba en-${lugar}${corrida ? " corrida" : ""}`}>
       <button type="button" className="eo-redondo eo-solo-angosto" aria-label="Abrir el menú" onClick={onMenu}>
         <TextAlignStart size={22} />
       </button>
@@ -74,35 +77,18 @@ const LUGARES: { clave: Lugar; etiqueta: string; Icono: typeof House }[] = [
 ];
 
 /** La barra de abajo: escribir, moverse entre los tres lugares y anotar. */
-export function Muelle({
-  lugar,
-  espacio,
-  busqueda,
-  onBusqueda,
-}: {
-  lugar: Lugar;
-  espacio: Espacio;
-  busqueda: string;
-  onBusqueda: (valor: string) => void;
-}) {
+export function Muelle({ lugar, espacio }: { lugar: Lugar; espacio: Espacio }) {
   const { irA, preguntar, capturar } = useShell();
   const indice = LUGARES.findIndex((l) => l.clave === lugar);
 
   return (
     <div className={`eo-muelle en-${lugar}`}>
-      {/* El chat trae su propia caja, con adjuntos y citas. */}
+      {/* El chat trae su propia caja, con adjuntos y citas. Más tiene su buscador arriba de la lista. */}
       {lugar === "inicio" ? (
         <CajaDeTexto
           key={espacio}
           placeholder={espacio === "personal" ? "Anotá un gasto o preguntá" : "Anotá una venta o preguntá"}
           onEnviar={preguntar}
-        />
-      ) : lugar === "mas" ? (
-        <CajaDeTexto
-          key="mas"
-          placeholder="Buscar una función"
-          onEnviar={() => undefined}
-          busqueda={{ valor: busqueda, onCambiar: onBusqueda }}
         />
       ) : null}
 
@@ -113,11 +99,11 @@ export function Muelle({
             <button
               key={clave}
               type="button"
+              aria-label={etiqueta}
               aria-current={lugar === clave ? "page" : undefined}
               onClick={() => irA(clave as Destino)}
             >
-              <Icono size={23} />
-              {etiqueta}
+              <Icono size={26} />
             </button>
           ))}
         </nav>

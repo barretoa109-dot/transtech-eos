@@ -7,6 +7,7 @@ import { renderBriefing, type BriefingFila } from "@/lib/briefing/email";
 import { correrChequeos, enviarAlerta } from "@/lib/monitoreo/salud";
 import { avisarUsoAlto } from "@/lib/monitoreo/uso-alto";
 import { avisarRiesgos } from "@/lib/finanzas/avisarRiesgos";
+import { avisarVencimientos } from "@/lib/finanzas/avisarVencimientos";
 import { avisarAgenda } from "@/lib/calendario/avisar-agenda";
 import { avisarRiesgosNegocio } from "@/lib/erp/avisar-negocio";
 import { avisarSeguimientosCRM } from "@/lib/crm/avisar-crm";
@@ -83,6 +84,20 @@ function baseUrlApp() {
     "https://www.transtech.com.py";
 
   return base.replace(/\/$/, "");
+}
+
+/** Los avisos por correo. Resend no lanza cuando rechaza: devuelve `error`, y sin mirarlo quedaban como avisados. */
+function correoDeAviso(clave: string) {
+  const resend = new Resend(clave);
+  return async ({ para, asunto, texto }: { para: string; asunto: string; texto: string }) => {
+    const { error } = await resend.emails.send({
+      from: process.env.EOS_BRIEFING_FROM || "EOS <no-reply@transtech.com.py>",
+      to: para,
+      subject: asunto,
+      text: texto,
+    });
+    if (error) throw new Error(error.message);
+  };
 }
 
 function autorizado(request: Request) {
@@ -166,21 +181,29 @@ export async function GET(request: Request) {
 
       const resumen = await avisarAgenda(adminSinTipos(), {
         hoy: hoyEnParaguay(),
-        enviarCorreo: clave
-          ? async ({ para, asunto, texto }) => {
-              await new Resend(clave).emails.send({
-                from: process.env.EOS_BRIEFING_FROM || "EOS <no-reply@transtech.com.py>",
-                to: para,
-                subject: asunto,
-                text: texto,
-              });
-            }
-          : undefined,
+        enviarCorreo: clave ? correoDeAviso(clave) : undefined,
       });
 
       console.log("Agenda: avisos del día", resumen);
     } catch (error) {
       console.error("Briefing: falló el aviso de agenda:", error);
+    }
+  });
+
+  // Lo que vence: a 7 días, a 72 horas y el mismo día, en todos los planes. En su
+  // propio `after`, antes de cualquier salida temprana, por lo mismo que la agenda.
+  after(async () => {
+    try {
+      const clave = process.env.RESEND_API_KEY;
+
+      const resumen = await avisarVencimientos(adminSinTipos(), {
+        hoy: hoyEnParaguay(),
+        enviarCorreo: clave ? correoDeAviso(clave) : undefined,
+      });
+
+      console.log("Vencimientos: avisos del día", resumen);
+    } catch (error) {
+      console.error("Briefing: falló el aviso de vencimientos:", error);
     }
   });
 
@@ -202,16 +225,7 @@ export async function GET(request: Request) {
         hoy: hoyEnParaguay(),
         // El correo es el respaldo de quien no tiene push. Si no hay clave, se
         // avisa igual por push: media entrega es mejor que ninguna.
-        enviarCorreo: clave
-          ? async ({ para, asunto, texto }) => {
-              await new Resend(clave).emails.send({
-                from: process.env.EOS_BRIEFING_FROM || "EOS <no-reply@transtech.com.py>",
-                to: para,
-                subject: asunto,
-                text: texto,
-              });
-            }
-          : undefined,
+        enviarCorreo: clave ? correoDeAviso(clave) : undefined,
       });
 
       console.log("Riesgo: avisos del día", resumen);
@@ -221,16 +235,7 @@ export async function GET(request: Request) {
       // gente que definió su Constitución Financiera. Ver `lib/erp/avisar-negocio`.
       const negocio = await avisarRiesgosNegocio(cliente, {
         hoy: hoyEnParaguay(),
-        enviarCorreo: clave
-          ? async ({ para, asunto, texto }) => {
-              await new Resend(clave).emails.send({
-                from: process.env.EOS_BRIEFING_FROM || "EOS <no-reply@transtech.com.py>",
-                to: para,
-                subject: asunto,
-                text: texto,
-              });
-            }
-          : undefined,
+        enviarCorreo: clave ? correoDeAviso(clave) : undefined,
       });
 
       console.log("Negocio: avisos del día", negocio);
@@ -242,16 +247,7 @@ export async function GET(request: Request) {
       try {
         const crm = await avisarSeguimientosCRM(cliente, {
           hoy: hoyEnParaguay(),
-          enviarCorreo: clave
-            ? async ({ para, asunto, texto }) => {
-                await new Resend(clave).emails.send({
-                  from: process.env.EOS_BRIEFING_FROM || "EOS <no-reply@transtech.com.py>",
-                  to: para,
-                  subject: asunto,
-                  text: texto,
-                });
-              }
-            : undefined,
+          enviarCorreo: clave ? correoDeAviso(clave) : undefined,
         });
 
         console.log("CRM: seguimientos del día", crm);

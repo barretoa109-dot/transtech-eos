@@ -342,7 +342,7 @@ export default function ChatView({
         {!started && usuarioCargado && (
           <div className="eo-saludo">
             <span className="eo-logo">
-              <Image src="/transtech-logo.png" alt="" width={62} height={62} />
+              <Image src="/transtech-logo.png" alt="" width={62} height={62} unoptimized />
             </span>
             <h1 suppressHydrationWarning>
               {saludoDeLaHora()}, {primerNombre}
