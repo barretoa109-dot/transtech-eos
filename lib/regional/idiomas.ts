@@ -7,20 +7,22 @@ export const FORMATOS = ["es-PY", "en-US", "pt-BR", "de-DE", "zh-CN"] as const;
 export type FormatoRegional = (typeof FORMATOS)[number];
 
 /**
- * Los que una persona puede elegir. El CI les exige todas las claves.
+ * Los que una persona puede elegir, y los que se aplican solos por el idioma
+ * del dispositivo.
  *
- * Alemán y chino esperan a que alguien que los hable revise los textos
- * (decisión del dueño, 24/12/2026).
+ * Solo español mientras las pantallas viejas tengan sus textos adentro: con
+ * otro, media app saldría en cada idioma. El selector muestra el resto como
+ * "Pronto".
  */
-export const IDIOMAS_PRENDIDOS: readonly Idioma[] = ["es", "en", "pt"];
+export const IDIOMAS_PRENDIDOS: readonly Idioma[] = ["es"];
 
 /**
- * Los que se aplican solos, por el idioma del dispositivo, sin que nadie elija.
+ * A estos el CI les exige todos los textos: son los próximos en prenderse.
  *
- * Solo español mientras las pantallas viejas tengan sus textos adentro: si no,
- * a quien tiene el teléfono en inglés le aparecería media app en cada idioma.
+ * Alemán y chino esperan a que alguien que los hable los revise (decisión del
+ * dueño, 24/12/2026).
  */
-export const IDIOMAS_AUTOMATICOS: readonly Idioma[] = ["es"];
+export const IDIOMAS_COMPLETOS: readonly Idioma[] = ["es", "en", "pt"];
 
 /**
  * Los formatos que una persona puede elegir.
@@ -40,7 +42,7 @@ export const NOMBRE_DE_IDIOMA: Record<Idioma, string> = {
 };
 
 /** Los archivos de `mensajes/<idioma>/`. Cada pantalla carga solo el suyo. */
-export const ARCHIVOS = ["common", "ajustes"] as const;
+export const ARCHIVOS = ["common", "ajustes", "loans"] as const;
 export type Archivo = (typeof ARCHIVOS)[number];
 
 export function esIdiomaPrendido(valor: unknown): valor is Idioma {
@@ -64,7 +66,7 @@ export function idiomaDelDispositivo(aceptados: string | null | undefined): Idio
     .sort((a, b) => b.peso - a.peso || a.orden - b.orden);
 
   for (const { idioma } of pedidos) {
-    const encontrado = IDIOMAS_AUTOMATICOS.find((i) => i === idioma);
+    const encontrado = IDIOMAS_PRENDIDOS.find((i) => i === idioma);
     if (encontrado) return encontrado;
   }
   return "es";

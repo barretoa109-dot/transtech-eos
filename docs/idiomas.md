@@ -5,8 +5,8 @@ prendido se decide en `lib/regional/idiomas.ts`:
 
 | Lista | Hoy | Se amplía cuando |
 | --- | --- | --- |
-| `IDIOMAS_PRENDIDOS` (se pueden elegir) | es, en, pt | alguien que hable alemán o chino revisa esos textos |
-| `IDIOMAS_AUTOMATICOS` (se aplican por el idioma del dispositivo) | es | las pantallas viejas ya están en `mensajes/` |
+| `IDIOMAS_PRENDIDOS` (se pueden elegir y siguen al dispositivo) | es | las pantallas viejas ya están en `mensajes/` |
+| `IDIOMAS_COMPLETOS` (el CI exige todos sus textos) | es, en, pt | alguien que hable alemán o chino revisa esos textos |
 | `FORMATOS_PRENDIDOS` (se pueden elegir) | es-PY | todas las casillas y montos viejos usan `useFormato()` |
 
 La tabla y la API ya aceptan los formatos e idiomas que se prendan: no hace
@@ -39,18 +39,22 @@ const f = useFormato();
 
 ```tsx
 const { preferencias, cambiar } = useRegional();
-const r = await cambiar({ idioma: "en" }); // null = como el dispositivo
-if (!r.ok) mostrar(r.codigo);
+const r = await cambiar({ idioma: "es" }); // null = como el dispositivo
+if (!r.ok) mostrarError();
 ```
 
-Los `codigo` generales están en `common.errores` y los del selector en
-`ajustes.errores`. Con `version_vieja` la pantalla ya quedó mostrando lo último
-guardado. Los nombres de los idiomas salen de `NOMBRE_DE_IDIOMA`.
+No hace falta llamar a la API desde la pantalla: `cambiar` manda la versión,
+baja los textos nuevos y, si se cambió en otro dispositivo, muestra lo último
+guardado. Lo que se puede elegir lo dicen `esIdiomaPrendido` y
+`esFormatoPrendido`; el resto va como "Pronto". Los nombres de los idiomas salen
+de `NOMBRE_DE_IDIOMA`.
+
+La API responde `{ preferencias, version }`, y `PATCH` exige la `version` leída.
 
 ## Textos de un módulo nuevo
 
-1. Crear `mensajes/<idioma>/loans.json`, por lo menos en es, en y pt.
-2. Sumar `"loans"` a `ARCHIVOS` (`lib/regional/idiomas.ts`) y a `Textos`
+1. Crear `mensajes/<idioma>/budgets.json`, por lo menos en es, en y pt.
+2. Sumar `"budgets"` a `ARCHIVOS` (`lib/regional/idiomas.ts`) y a `Textos`
    (`lib/regional/textos.ts`).
 3. Envolver la sección, así sus textos se bajan recién al abrirla:
 

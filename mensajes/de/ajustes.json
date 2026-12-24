@@ -1,17 +1,13 @@
 {
-  "regional": {
+  "idioma": {
     "titulo": "Sprache und Format",
     "idioma": "Sprache",
-    "como_dispositivo": "Wie das Gerät",
-    "formato": "Zahlen- und Datumsformat",
-    "ejemplo": "So sieht es aus: {monto} · {fecha}",
-    "moneda_visual": "Auch in anderer Währung anzeigen",
-    "ninguna_moneda": "Keine",
-    "moneda_visual_ayuda": "Das ist eine Zusatzinfo. Deine Währung ändert sich nicht."
-  },
-  "errores": {
-    "idioma_no_disponible": "Diese Sprache ist noch nicht verfügbar.",
-    "formato_no_disponible": "Dieses Format ist noch nicht verfügbar.",
-    "moneda_no_disponible": "Diese Währung ist nicht verfügbar."
+    "ayuda": "Gilt auf allen deinen Geräten, privat und geschäftlich.",
+    "dispositivo": "Wie das Telefon",
+    "automatico": "Automatisch",
+    "pronto": "{idioma} · Bald",
+    "formato": "Zahlen und Datum",
+    "formato_ayuda": "Unabhängig von der Sprache. Deine Währung ändert sich nicht.",
+    "error": "Die Änderung konnte nicht gespeichert werden. Versuch es noch einmal."
   }
 }

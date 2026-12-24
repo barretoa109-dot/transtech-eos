@@ -7,7 +7,7 @@
  *
  * Falla si:
  *
- *  1. a un idioma prendido le falta una clave, o en cualquiera los datos entre
+ *  1. a un idioma de `IDIOMAS_COMPLETOS` le falta una clave, o en cualquiera los datos entre
  *     llaves no son los mismos que en español;
  *  2. un texto pasa el largo declarado para su clave en `mensajes/largos.json`;
  *  3. un archivo de pantalla tiene más textos sueltos que su tope en
@@ -35,7 +35,7 @@ import { fileURLToPath } from "node:url";
 import { parse, TYPE } from "@formatjs/icu-messageformat-parser";
 import ts from "typescript";
 
-import { ARCHIVOS, IDIOMAS, IDIOMAS_PRENDIDOS } from "../lib/regional/idiomas.ts";
+import { ARCHIVOS, IDIOMAS, IDIOMAS_COMPLETOS } from "../lib/regional/idiomas.ts";
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SUELTOS = path.join(RAIZ, "mensajes", "sueltos.json");
@@ -88,10 +88,10 @@ for (const clave of Object.keys(largos)) {
 
 for (const idioma of IDIOMAS) {
   const textos = leerIdioma(idioma);
-  const prendido = IDIOMAS_PRENDIDOS.includes(idioma);
+  const completo = IDIOMAS_COMPLETOS.includes(idioma);
 
   for (const clave of espanol.keys()) {
-    if (prendido && !textos.get(clave)?.trim()) problemas.push(`${idioma}: falta "${clave}".`);
+    if (completo && !textos.get(clave)?.trim()) problemas.push(`${idioma}: falta "${clave}".`);
   }
 
   for (const [clave, texto] of textos) {
@@ -227,6 +227,6 @@ if (problemas.length > 0) {
 }
 
 console.log(
-  `Idiomas sanos: ${espanol.size} textos en ${IDIOMAS_PRENDIDOS.join(", ")}; ` +
+  `Idiomas sanos: ${espanol.size} textos en ${IDIOMAS_COMPLETOS.join(", ")}; ` +
     `quedan ${total} sueltos en ${Object.keys(hoy).length} pantallas.`,
 );

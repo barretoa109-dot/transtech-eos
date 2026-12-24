@@ -1,17 +1,13 @@
 {
-  "regional": {
+  "idioma": {
     "titulo": "Idioma e formato",
     "idioma": "Idioma",
-    "como_dispositivo": "Igual ao dispositivo",
-    "formato": "Formato de números e datas",
-    "ejemplo": "Ficam assim: {monto} · {fecha}",
-    "moneda_visual": "Ver também em outra moeda",
-    "ninguna_moneda": "Nenhuma",
-    "moneda_visual_ayuda": "É uma informação extra. Sua moeda não muda."
-  },
-  "errores": {
-    "idioma_no_disponible": "Esse idioma ainda não está disponível.",
-    "formato_no_disponible": "Esse formato ainda não está disponível.",
-    "moneda_no_disponible": "Essa moeda não está disponível."
+    "ayuda": "Vale em todos os seus dispositivos, em Pessoal e em Negócio.",
+    "dispositivo": "Igual ao telefone",
+    "automatico": "Automático",
+    "pronto": "{idioma} · Em breve",
+    "formato": "Números e datas",
+    "formato_ayuda": "Você escolhe separado do idioma. Sua moeda não muda.",
+    "error": "Não conseguimos salvar a mudança. Tente de novo."
   }
 }

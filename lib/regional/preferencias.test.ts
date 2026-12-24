@@ -13,29 +13,30 @@ test("sin nada guardado: español de siempre y versión 0", () => {
   assert.deepEqual(leerFila(null), { preferencias: PREFERENCIAS_INICIALES, version: 0 });
 });
 
-test("un idioma guardado que no está prendido no se aplica", () => {
-  assert.equal(leerFila({ idioma: "de", formato: "de-DE", version: 3 }).preferencias.idioma, null);
-  assert.equal(leerFila({ idioma: "pt", version: 3 }).preferencias.idioma, "pt");
+test("un idioma o formato guardado que no está prendido no se aplica", () => {
+  const { preferencias, version } = leerFila({ idioma: "de", formato: "de-DE", version: 3 });
+  assert.deepEqual([preferencias.idioma, preferencias.formato, version], [null, "es-PY", 3]);
+  assert.equal(leerFila({ idioma: "es", version: 3 }).preferencias.idioma, "es");
 });
 
-test("el dispositivo solo aplica idiomas automáticos; lo elegido manda", () => {
+test("un idioma que no está prendido no se aplica ni elegido ni por el dispositivo", () => {
   assert.equal(idiomaDelDispositivo("en-US,en;q=0.9"), "es");
   assert.equal(idiomaDelDispositivo(null), "es");
-  assert.equal(idiomaEfectivo("en", "es-PY"), "en");
+  assert.equal(idiomaEfectivo("es", "en-US"), "es");
   assert.equal(idiomaEfectivo("zh", "zh-CN"), "es");
 });
 
 test("el cambio: acepta lo prendido y rechaza el resto con su código", () => {
-  assert.deepEqual(leerCambio({ version: 0, idioma: "en" }), { cambio: { idioma: "en" }, version: 0 });
+  assert.deepEqual(leerCambio({ version: 0, idioma: "es" }), { cambio: { idioma: "es" }, version: 0 });
   assert.deepEqual(leerCambio({ version: 2, idioma: null, moneda_visual: "USD" }), {
     cambio: { idioma: null, moneda_visual: "USD" },
     version: 2,
   });
   const codigo = (c: unknown) => (leerCambio(c) as { codigo?: string }).codigo;
-  assert.equal(codigo({ version: 0, idioma: "zh" }), "idioma_no_disponible");
+  assert.equal(codigo({ version: 0, idioma: "en" }), "idioma_no_disponible");
   assert.equal(codigo({ version: 0, formato: "en-US" }), "formato_no_disponible");
   assert.equal(codigo({ version: 0, moneda_visual: "toString" }), "moneda_no_disponible");
-  for (const malo of [null, [], {}, { version: 0 }, { idioma: "en" }, { version: -1, idioma: "en" }, { version: 0, usuario_id: "x" }]) {
+  for (const malo of [null, [], {}, { version: 0 }, { idioma: "es" }, { version: -1, idioma: "es" }, { version: 0, usuario_id: "x" }]) {
     assert.equal(codigo(malo), "cuerpo_invalido");
   }
 });
@@ -71,11 +72,11 @@ function tablaFalsa(fila: Record<string, unknown> | null) {
 
 test("guardar sube la versión, y quien leyó una vieja no pisa lo nuevo", async () => {
   const cliente = tablaFalsa(null);
-  const primera = await guardarCambio(cliente, "ana", { idioma: "en" }, 0);
-  assert.deepEqual([primera?.preferencias.idioma, primera?.version], ["en", 1]);
-  assert.equal(await guardarCambio(cliente, "ana", { idioma: "pt" }, 0), null, "otro dispositivo creó la fila antes");
+  const primera = await guardarCambio(cliente, "ana", { moneda_visual: "USD" }, 0);
+  assert.deepEqual([primera?.preferencias.moneda_visual, primera?.version], ["USD", 1]);
+  assert.equal(await guardarCambio(cliente, "ana", { moneda_visual: "BRL" }, 0), null, "otro dispositivo creó la fila");
 
-  const segunda = await guardarCambio(cliente, "ana", { idioma: "pt" }, 1);
-  assert.deepEqual([segunda?.preferencias.idioma, segunda?.version], ["pt", 2]);
-  assert.equal(await guardarCambio(cliente, "ana", { idioma: "en" }, 1), null);
+  const segunda = await guardarCambio(cliente, "ana", { moneda_visual: "BRL" }, 1);
+  assert.deepEqual([segunda?.preferencias.moneda_visual, segunda?.version], ["BRL", 2]);
+  assert.equal(await guardarCambio(cliente, "ana", { moneda_visual: "USD" }, 1), null);
 });
