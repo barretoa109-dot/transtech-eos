@@ -1,5 +1,8 @@
 import Link from "next/link";
 
+import SoloEnWeb from "@/components/app-nativa/SoloEnWeb";
+import { ENLACE_APP_STORE } from "@/lib/seo/app-store";
+
 import SimuladorSaldo from "./SimuladorSaldo";
 
 export default function Portada() {
@@ -17,6 +20,11 @@ export default function Portada() {
           </a>
         </div>
         <small>Tu primer mes es gratis y no pedimos tarjeta.</small>
+        <SoloEnWeb>
+          <small>
+            ¿Tenés iPhone? <a href={ENLACE_APP_STORE}>Descargá EOS en el App Store</a>
+          </small>
+        </SoloEnWeb>
       </div>
       <SimuladorSaldo />
     </section>

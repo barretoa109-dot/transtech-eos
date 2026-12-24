@@ -6,10 +6,28 @@ hace hoy. Si cambia una función, cambiar esta ficha. Mismas reglas de fondo
 que la de Play: la app **no muestra precios ni cobra**, no vende nada dentro
 de la app, y el servicio se contrata en la web (ver `tiendas.md`).
 
-No se puede cargar nada de esto todavía: hace falta que la cuenta de Apple
-Developer (organización) esté aprobada para crear el registro de la app en
-App Store Connect. Este archivo es para tener el texto listo antes de esa
-fecha, no para pegarlo hoy.
+**Publicada desde el 05/11/2026** (id `6826967868`,
+<https://apps.apple.com/app/id6826967868>). Al 24/12/2026 la ficha en vivo dice
+otra cosa que este borrador: nombre "EOS", subtítulo "Vive tu vida. EOS lo
+lleva", categoría Finanzas, idioma inglés. Lo que sigue en "Para que se
+encuentre" es lo que hay que cargar con la próxima versión.
+
+## Para que se encuentre (24/12/2026)
+
+Medido en el App Store de Paraguay: buscando "eos" y "eos transtech" sale
+primera; buscando "control de gastos" no aparece, porque ni el nombre ni el
+subtítulo lo dicen. Apple ordena por coincidencia con nombre, subtítulo,
+palabras clave y categoría, y por descargas y reseñas
+(<https://developer.apple.com/app-store/search>). Nadie puede garantizar el
+primer puesto en búsquedas genéricas.
+
+- **Nombre:** EOS: Control de gastos
+- **Subtítulo:** Tu plata y tu negocio al día
+- **Palabras clave:**
+  > dinero,ahorro,presupuesto,ingresos,ventas,stock,clientes,inventario,deudas,asistente,ia,transtech
+- **Localización:** Español (México), que es la que Apple usa en Paraguay.
+- **Enlace para compartir:** siempre sin país (`apps.apple.com/app/id6826967868`,
+  constante `ENLACE_APP_STORE`), nunca con `/py/`.
 
 ## Información de la app
 
@@ -36,8 +54,12 @@ fecha, no para pegarlo hoy.
 
 - **Precio:** Gratis (igual que Play: se descarga gratis, el servicio se
   contrata en la web).
-- **Países/regiones:** solo Paraguay (decisión del dueño, 08/10/2026), igual
-  que en `ficha-play-store.md`. Se amplía después, no al revés.
+- **Países/regiones:** todo el mundo (decisión del dueño, 24/12/2026; antes,
+  solo Paraguay). Una cuenta de Apple de otro país veía "App no disponible"
+  aunque el teléfono estuviera en Paraguay. Se cambia en Pricing and
+  Availability → App Availability, y aparte en la disponibilidad de cada
+  suscripción. Para la Unión Europea hace falta completar los datos de
+  comerciante (DSA). `ficha-play-store.md` no cambió.
 
 ## Texto promocional (máximo 170 caracteres, se puede cambiar sin reenviar la app)
 

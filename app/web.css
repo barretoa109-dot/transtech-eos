@@ -131,6 +131,7 @@
   color: var(--muted);
   font-size: 20px;
 }
+.eos-web .ew-portada small a { color: var(--blue); text-decoration: underline; }
 .ew-portada > div > small {
   display: block;
   padding-top: 16px;
