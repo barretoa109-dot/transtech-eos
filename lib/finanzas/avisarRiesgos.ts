@@ -1,5 +1,7 @@
 import { leerTarjetas } from "./leerTarjetas.ts";
-import { armarPanorama } from "./panorama.ts";
+import { armarPanorama, tramoHastaElProximoIngreso } from "./panorama.ts";
+import { medirRitmo, redactarRitmo } from "./ritmo.ts";
+import { armarSaldoLibre } from "./saldoLibre.ts";
 import { codigoMoneda } from "./monedas.ts";
 import { detectarRiesgo, redactarAviso } from "./riesgo.ts";
 import { convieneAvisar, TITULO_AVISO } from "./avisos.ts";
@@ -75,10 +77,11 @@ export async function avisarRiesgos(
     saldo_inicial: number | string;
     saldo_inicial_fecha: string;
     reserva_minima: number | string;
+    porcentaje_ahorro: number | string;
   }>((desde, fin) =>
     admin
       .from("eos_finanzas_politica")
-      .select("usuario_id,moneda,saldo_inicial,saldo_inicial_fecha,reserva_minima")
+      .select("usuario_id,moneda,saldo_inicial,saldo_inicial_fecha,reserva_minima,porcentaje_ahorro")
       .order("usuario_id")
       .range(desde, fin),
   );
@@ -110,12 +113,18 @@ export async function avisarRiesgos(
       }
 
       const [movimientos, conciliaciones, fijos, deudas, previo, avisoGastoAnormal] = await Promise.all([
-        admin
-          .from("eos_movimientos_financieros")
-          .select("id,tipo,monto,moneda,fecha,categoria,descripcion,recurrente")
-          .eq("usuario_id", uid)
-          .eq("ambito", "personal")
-          .order("fecha", { ascending: true }),
+        // Por páginas: del más viejo al más nuevo, el corte de 1000 filas de
+        // la base dejaba afuera justo los movimientos recientes.
+        leerPorPaginas<Record<string, unknown>>((desde, fin) =>
+          admin
+            .from("eos_movimientos_financieros")
+            .select("id,tipo,monto,moneda,fecha,categoria,descripcion,recurrente")
+            .eq("usuario_id", uid)
+            .eq("ambito", "personal")
+            .order("fecha", { ascending: true })
+            .order("id")
+            .range(desde, fin),
+        ),
         admin
           .from("eos_finanzas_conciliaciones")
           .select("fecha,saldo_declarado")
@@ -148,6 +157,8 @@ export async function avisarRiesgos(
           .eq("tipo", "gasto_anormal")
           .maybeSingle(),
       ]);
+      // Con la mitad de los movimientos, el saldo da cualquier cosa.
+      if (movimientos.error) throw movimientos.error;
 
       /*
        * Solo la moneda principal, igual que el panel.
@@ -168,7 +179,7 @@ export async function avisarRiesgos(
        * panel. Ya pasó con las cuotas de deuda: dos pantallas dando números
        * distintos sobre la misma plata, y una de las dos mintiendo.
        */
-      const { obligaciones: deTarjetas } = await leerTarjetas(admin, uid, { desde: hoy, hasta });
+      const { obligaciones: deTarjetas, tarjetas } = await leerTarjetas(admin, uid, { desde: hoy, hasta });
 
       const panorama = armarPanorama({
         hoy,
@@ -177,7 +188,7 @@ export async function avisarRiesgos(
         saldoInicial: num(politica.saldo_inicial),
         saldoInicialFecha: politica.saldo_inicial_fecha,
         reservaMinima: num(politica.reserva_minima),
-        movimientos: deLaPrincipal((movimientos.data ?? []) as Record<string, unknown>[]).map((m) => ({
+        movimientos: deLaPrincipal(movimientos.filas).map((m) => ({
           tipo: m.tipo as "ingreso" | "gasto" | "compromiso",
           monto: num(m.monto),
           fecha: m.fecha as string,
@@ -261,6 +272,40 @@ export async function avisarRiesgos(
         }
       }
 
+      // Con un faltante a la vista ya se avisó algo peor: no se suma el ritmo.
+      if (!riesgo) {
+        const tramo = tramoHastaElProximoIngreso(panorama, hoy);
+        const ahorro = (panorama.aplicado.ingresos * num(politica.porcentaje_ahorro)) / 100;
+        const ritmo = medirRitmo({
+          hoy,
+          movimientos: deLaPrincipal(movimientos.filas).map((m) => ({
+            tipo: m.tipo as "ingreso" | "gasto" | "compromiso",
+            monto: num(m.monto),
+            fecha: m.fecha as string,
+            descripcion: (m.descripcion as string | null) ?? null,
+          })),
+          previstos: [...panorama.series, ...panorama.egresos].map((x) => x.descripcion),
+          acreedores: [
+            ...((deudas.data ?? []) as { acreedor: string }[]).map((d) => d.acreedor),
+            ...tarjetas.map((t) => t.nombre ?? t.emisor),
+          ],
+          // La misma cuenta que el `disponible_real` del panel: el aviso y la
+          // pantalla no pueden decir dos cosas.
+          saldoLibre: armarSaldoLibre({
+            hoy,
+            disponibleReal: panorama.saldoActual - tramo.total - panorama.reservaMinima - ahorro,
+            tramo,
+          }),
+        });
+        const texto = redactarRitmo(ritmo, principal);
+
+        if (texto) {
+          resumen.con_riesgo += 1;
+          const resultado = await avisarRitmo(admin, uid, texto, hoy, ritmo.hasta, opciones.enviarCorreo);
+          resumen[resultado] += 1;
+        }
+      }
+
       /*
        * ============================================================
        * EL GASTO QUE NO SE PARECE A NADA, AHORA TAMBIÉN EN PERSONAL
@@ -275,7 +320,7 @@ export async function avisarRiesgos(
       if (avisoGastoAnormal.error) {
         console.error("Riesgo: no se pudo leer el historial de avisos de gasto anormal:", avisoGastoAnormal.error);
       } else {
-        const gastosPersonales = deLaPrincipal((movimientos.data ?? []) as Record<string, unknown>[])
+        const gastosPersonales = deLaPrincipal(movimientos.filas)
           .filter((m) => m.tipo === "gasto")
           .map<GastoHistorico>((m) => ({
             id: String(m.id),
@@ -334,6 +379,38 @@ export async function avisarRiesgos(
   }
 
   return resumen;
+}
+
+/** Cada cuánto se puede repetir el aviso de ritmo. La fecha en que se acaba se mueve todos los días: no sirve de clave. */
+const DIAS_ENTRE_AVISOS_DE_RITMO = 14;
+
+async function avisarRitmo(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- ver arriba
+  admin: any,
+  uid: string,
+  texto: string,
+  hoy: string,
+  hasta: string,
+  enviarCorreo?: EnviarCorreo,
+): Promise<"avisados" | "omitidos_por_repetido" | "sin_canal" | "sin_historial"> {
+  const { data, error } = await admin
+    .from("eos_avisos_historial_v217")
+    .select("id")
+    .eq("usuario_id", uid)
+    .eq("tipo", "ritmo_gasto")
+    .eq("resultado", "entregado")
+    .gt("fecha", sumarDias(hoy, -DIAS_ENTRE_AVISOS_DE_RITMO))
+    .limit(1);
+
+  // Sin saber si ya se avisó, no se avisa: igual que con el faltante.
+  if (error) {
+    console.error("Ritmo: no se pudo leer el historial de avisos:", error);
+    return "sin_historial";
+  }
+  if (data?.length) return "omitidos_por_repetido";
+
+  const registro: RegistroDeAviso = { familia: "finanzas", tipo: "ritmo_gasto", clave: hasta };
+  return (await entregarAviso(admin, uid, texto, enviarCorreo, registro, hoy)) ? "avisados" : "sin_canal";
 }
 
 /**
