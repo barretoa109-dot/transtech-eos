@@ -1316,7 +1316,7 @@ export default function Home() {
           background: #ffffff;
           color: var(--text);
           font-family: inherit;
-          font-size: 14px;
+          font-size: 16px;
           padding: 12px 16px;
           outline: none;
           transition: border-color 0.15s, box-shadow 0.15s;

@@ -657,7 +657,7 @@ function campo(ancho: number) {
     padding: "9px 10px",
     borderRadius: 8,
     border: "1px solid var(--border, #e2e8f0)",
-    fontSize: 14,
+    fontSize: 16,
     ...(ancho ? { width: ancho } : {}),
   } as const;
 }
