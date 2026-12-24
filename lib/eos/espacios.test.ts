@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
+  buscarFunciones,
   COMUNES,
   PROXIMAMENTE,
   SECCIONES,
@@ -64,4 +65,29 @@ test("todas las secciones se alcanzan desde el menú", () => {
     ...PROXIMAMENTE,
   ]);
   assert.deepEqual([...alcanzables].sort(), Object.keys(SECCIONES).sort());
+});
+
+test("el buscador encuentra por palabras sueltas, sin tildes y dentro del espacio", () => {
+  const claves = (texto: string, ocultas: Parameters<typeof buscarFunciones>[2] = []) =>
+    buscarFunciones(texto, "negocio", ocultas).map((f) => `${f.seccion.id}/${f.parte.clave}`);
+
+  assert.ok(claves("CAJA").includes("numeros/caja"));
+  assert.ok(claves("caja numeros").includes("numeros/caja"));
+  assert.ok(claves("catalogo").every((c) => c.startsWith("catalogo/")));
+  assert.ok(claves("catálogo").length > 0);
+  assert.deepEqual(claves("catálogo", ["catalogo"]), []);
+  assert.deepEqual(claves("patrimonio"), []);
+  assert.deepEqual(claves("   "), []);
+  // Como lo dice la gente, aunque el nombre sea otro.
+  assert.equal(claves("comprar")[0], "compras/compras");
+  assert.equal(claves("vender")[0], "ventas/ventas");
+  // Lo que todavía no existe no se ofrece, salvo que se lo busque por su nombre.
+  assert.deepEqual(claves("cobrar"), ["ventas/cobrar"]);
+  assert.deepEqual(claves("eos pay"), ["eos-pay/eos-pay"]);
+});
+
+test("las secciones comunes se encuentran desde los dos espacios", () => {
+  for (const espacio of ["personal", "negocio"] as const) {
+    assert.ok(buscarFunciones("calendario", espacio).some((f) => f.seccion.id === "agenda"));
+  }
 });

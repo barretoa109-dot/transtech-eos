@@ -691,6 +691,28 @@
 .eos-app[data-hoja] .eo-mas-azul svg { transform: rotate(135deg); }
 
 /* ---------- Inicio ---------- */
+.eos-app .eo-por-cargar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 16px;
+}
+.eos-app .eo-por-cargar .eo-numero { color: var(--muted); }
+.eos-app .eo-por-cargar .eo-boton {
+  min-height: 44px;
+  padding: 0 18px;
+  font-size: 15px;
+}
+.eos-app .eo-por-cargar p {
+  flex-basis: 100%;
+  max-width: none;
+  padding: 0;
+  color: var(--muted);
+  font-size: 16px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
 .eos-app .eo-protagonista h1 {
   color: var(--muted);
   font-size: 15px;
@@ -975,6 +997,7 @@
   color: #fff;
 }
 .eos-app .eo-columna > .eo-caja-zona { padding-bottom: 12px; }
+.eos-app .con-inicio > .eo-caja-zona:only-child { padding-bottom: 20px; }
 .eos-app .eo-columna .eo-caja {
   height: 48px;
   border-color: transparent;
@@ -1805,6 +1828,8 @@
     align-items: end;
     column-gap: 48px;
   }
+  .eos-app .eo-columna.con-inicio { max-width: 1040px; }
+  .eos-app .con-inicio > .eo-caja-zona { max-width: 420px; }
   .eos-app .eo-inicio > :not(.eo-protagonista, .eo-acciones) { grid-column: 1 / -1; }
   .eos-app .eo-numero { font-size: 88px; }
   .eos-app .eo-numero.es-largo { font-size: 68px; }
