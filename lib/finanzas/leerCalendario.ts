@@ -1,6 +1,6 @@
+import { leerPoliticaPersonal } from "./leerPolitica.ts";
 import { leerTarjetas } from "./leerTarjetas.ts";
 import { armarPanorama } from "./panorama.ts";
-import { codigoMoneda } from "./monedas.ts";
 import type { Deuda } from "./deudas.ts";
 import type { Fijo } from "./fijos.ts";
 import type { ClienteSinTipos } from "../supabase/sin-tipos.ts";
@@ -37,12 +37,8 @@ export async function leerPanoramaPersonal(
   hoy: string,
   hasta: string,
 ): Promise<PanoramaPersonal> {
-  const [politicaRes, movimientosRes, conciliacionesRes, fijosRes, deudasRes] = await Promise.all([
-    supabase
-      .from("eos_finanzas_politica")
-      .select("moneda,saldo_inicial,saldo_inicial_fecha,reserva_minima")
-      .eq("usuario_id", usuarioId)
-      .maybeSingle(),
+  const [politica, movimientosRes, conciliacionesRes, fijosRes, deudasRes] = await Promise.all([
+    leerPoliticaPersonal(supabase, usuarioId, hoy),
     leerTodas((a, b) =>
       supabase
         .from("eos_movimientos_financieros")
@@ -71,9 +67,7 @@ export async function leerPanoramaPersonal(
       .neq("estado", "saldada"),
   ]);
 
-  const politica = politicaRes.data;
-
-  // Sin Constitución Financiera no hay de dónde partir, y un calendario
+  // Sin datos base ni saldo en sus cuentas no hay de dónde partir, y un calendario
   // armado sobre supuestos diría que no viene nada cuando puede venir todo.
   if (!politica) return { configurado: false };
 
@@ -121,7 +115,7 @@ export async function leerPanoramaPersonal(
     })),
   });
 
-  return { configurado: true, moneda: codigoMoneda(politica.moneda, "PYG"), panorama };
+  return { configurado: true, moneda: politica.moneda, panorama };
 }
 
 function num(valor: unknown): number {

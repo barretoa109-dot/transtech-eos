@@ -1,3 +1,4 @@
+import { leerPoliticaPersonal } from "@/lib/finanzas/leerPolitica";
 import { NextResponse } from "next/server";
 
 import { createClient } from "@/lib/supabase/server";
@@ -56,12 +57,8 @@ async function armarPanoramaPersonal(): Promise<
   const hoy = hoyEnParaguay();
   const hasta = sumarDias(hoy, HORIZONTE_DIAS);
 
-  const [politicaRes, movimientosRes, conciliacionesRes, fijosRes, deudasRes] = await Promise.all([
-    supabase
-      .from("eos_finanzas_politica")
-      .select("moneda,saldo_inicial,saldo_inicial_fecha,reserva_minima")
-      .eq("usuario_id", user.id)
-      .maybeSingle(),
+  const [politica, movimientosRes, conciliacionesRes, fijosRes, deudasRes] = await Promise.all([
+    leerPoliticaPersonal(supabase, user.id, hoy),
     leerTodas((a, b) =>
       supabase
         .from("eos_movimientos_financieros")
@@ -93,14 +90,7 @@ async function armarPanoramaPersonal(): Promise<
       .neq("estado", "saldada"),
   ]);
 
-  const politica = politicaRes.data as {
-    moneda: string;
-    saldo_inicial: number | string;
-    saldo_inicial_fecha: string;
-    reserva_minima: number | string;
-  } | null;
-
-  // Sin Constitución Financiera no hay punto de partida. EOS no inventa un
+  // Sin datos base ni saldo en sus cuentas no hay punto de partida. EOS no inventa un
   // saldo para poder alarmar: informa que todavía no está configurado.
   if (!politica) {
     return { respuesta: NextResponse.json({ configurado: false, riesgo: null }, { headers: noStore() }) };

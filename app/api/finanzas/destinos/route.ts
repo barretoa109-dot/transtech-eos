@@ -1,3 +1,4 @@
+import { leerPoliticaPersonal } from "@/lib/finanzas/leerPolitica";
 import { createClient } from "@/lib/supabase/server";
 import { desglosarGastos, desglosarIngresos, type MovimientoGasto } from "@/lib/finanzas/destinos";
 import { cargarReglas } from "@/lib/finanzas/reglasCategoria";
@@ -65,12 +66,8 @@ export async function GET() {
   const meses = ultimosMeses(mesActual, MESES_HISTORIA);
   const desde = `${meses[0]}-01`;
 
-  const [politicaRes, movimientosRes, reglasRes] = await Promise.all([
-    supabase
-      .from("eos_finanzas_politica")
-      .select("moneda")
-      .eq("usuario_id", user.id)
-      .maybeSingle(),
+  const [politica, movimientosRes, reglasRes] = await Promise.all([
+    leerPoliticaPersonal(supabase, user.id, hoyISO),
     leerTodas((a, b) =>
       supabase
         .from("eos_movimientos_financieros")
@@ -86,10 +83,10 @@ export async function GET() {
     cargarReglas(supabase, user.id),
   ]);
 
-  // Sin Constitución Financiera no hay nada que desglosar: el panel de estado
+  // Sin datos base ni saldo en sus cuentas no se sabe en qué moneda vive: el panel de estado
   // ya se encarga de invitar a configurarla, y repetir el pedido acá sería
   // pedir dos veces lo mismo en la misma pantalla.
-  if (!politicaRes.data) {
+  if (!politica) {
     return NextResponse.json({ configurado: false }, { headers: noStore() });
   }
 
@@ -98,7 +95,7 @@ export async function GET() {
     return NextResponse.json({ error: "No disponible." }, { status: 503, headers: noStore() });
   }
 
-  const principal = codigoMoneda((politicaRes.data as { moneda: string | null }).moneda, "PYG");
+  const principal = politica.moneda;
 
   const filas = ((movimientosRes.data ?? []) as Fila[]).map((m) => ({
     tipo: m.tipo,

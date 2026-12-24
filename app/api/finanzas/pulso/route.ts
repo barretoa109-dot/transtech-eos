@@ -1,3 +1,4 @@
+import { leerPoliticaPersonal } from "@/lib/finanzas/leerPolitica";
 import { NextResponse } from "next/server";
 
 import { createClient } from "@/lib/supabase/server";
@@ -181,13 +182,9 @@ async function armarPulso(): Promise<
   const [anio, mes] = hoy.split("-").map(Number);
   const desdeHistoria = `${new Date(Date.UTC(anio, mes - 1 - MESES_DE_HISTORIA, 1)).toISOString().slice(0, 7)}-01`;
 
-  const [politicaRes, movimientosRes, conciliacionesRes, fijosRes, deudasRes, objetivosRes, lectura] =
+  const [politica, movimientosRes, conciliacionesRes, fijosRes, deudasRes, objetivosRes, lectura] =
     await Promise.all([
-      supabase
-        .from("eos_finanzas_politica")
-        .select("moneda,saldo_inicial,saldo_inicial_fecha,reserva_minima,porcentaje_ahorro")
-        .eq("usuario_id", usuarioId)
-        .maybeSingle(),
+      leerPoliticaPersonal(supabase, usuarioId, hoy),
       leerTodas((a, b) =>
         supabase
           .from("eos_movimientos_financieros")
@@ -224,7 +221,6 @@ async function armarPulso(): Promise<
       leerTarjetas(supabase, usuarioId, { desde: hoy, hasta }),
     ]);
 
-  const politica = politicaRes.data;
   if (!politica) {
     return { respuesta: NextResponse.json({ configurado: false }, { headers: noStore() }) };
   }
