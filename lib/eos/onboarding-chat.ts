@@ -1,5 +1,6 @@
 import { hoyEnParaguay } from "../fecha.ts";
 import { leerMonto } from "../finanzas/gastoRapido.ts";
+import { NOMBRE_POR_TIPO } from "./onboarding-datos.ts";
 import { validarDeuda } from "../finanzas/deudas.ts";
 import type { ClienteSinTipos } from "../supabase/sin-tipos.ts";
 
@@ -81,8 +82,12 @@ export function quiereSaltear(texto: string): boolean {
  */
 export function partirFragmentos(texto: string): string[] {
   return texto
+    // "2 millones y medio" es un solo monto, no dos cuentas.
+    .replace(/(\d+)\s*mill[oó]n(?:es)?\s+y\s+medio\b/gi, "$1,5 millones")
+    .replace(/mill[oó]n\b/gi, "millon")
     .split(/\r?\n/)
-    .flatMap((linea) => linea.split(/,| y (?=[A-ZÁÉÍÓÚa-záéíóúÑñ])/))
+    // La coma entre dígitos es del número: "1,5 millones".
+    .flatMap((linea) => linea.split(/(?<!\d),|,(?!\d)| y (?=[A-ZÁÉÍÓÚa-záéíóúÑñ])/))
     .map((f) => f.trim())
     .filter((f) => f.length >= 2)
     .slice(0, 15);
@@ -137,16 +142,50 @@ export function extraerDia(texto: string): number {
   return dia >= 1 && dia <= 31 ? dia : 1;
 }
 
-async function guardarCuentas(admin: ClienteSinTipos, usuarioId: string, texto: string) {
-  const filas = partirFragmentos(texto).map((fragmento) => ({
-    usuario_id: usuarioId,
-    ambito: "personal",
-    nombre: fragmento.slice(0, 80),
-    tipo: tipoDeCuenta(fragmento),
-    moneda: "PYG",
-    recibe_avisos: false,
-    activa: true,
-  }));
+/**
+ * "Ueno 2 millones" es una cuenta con saldo; "Banco GNB 12345678" es una cuenta
+ * con su número. Solo se toma como saldo lo que está escrito como plata.
+ */
+export function leerCuenta(fragmento: string) {
+  const tipo = tipoDeCuenta(fragmento);
+  const importe = tipo === "tarjeta_credito" ? null : leerMonto(fragmento);
+  const esPlata =
+    importe !== null &&
+    (/[a-z]|\d[.,]\d/i.test(importe.tramo) ||
+      /(gs|₲|\$|usd|guaran|d[oó]lar)/i.test(fragmento) ||
+      (importe.monto >= 1_000 && importe.tramo.trim().endsWith("000")));
+
+  if (!importe || !esPlata) {
+    return { nombre: fragmento.slice(0, 80), tipo, moneda: "PYG", saldo_declarado: null };
+  }
+
+  const nombre = sinTramo(fragmento, importe.tramo)
+    .replace(/(^|\s)(gs\.?|₲|us\$|\$|usd|guaran[ií]es|d[oó]lares|tengo|hay|con|de)(?=\s|$)/gi, " ")
+    .replace(/[₲$:=]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/^(en|-)\s+|\s+(en|-)$/gi, "");
+
+  return {
+    nombre: (nombre.length >= 2 ? nombre : (NOMBRE_POR_TIPO[tipo] ?? "Mi cuenta")).slice(0, 80),
+    tipo,
+    moneda: importe.moneda,
+    saldo_declarado: importe.monto,
+  };
+}
+
+async function guardarCuentas(admin: ClienteSinTipos, usuarioId: string, texto: string, hoy: string) {
+  const filas = partirFragmentos(texto).map((fragmento) => {
+    const cuenta = leerCuenta(fragmento);
+    return {
+      usuario_id: usuarioId,
+      ambito: "personal",
+      ...cuenta,
+      saldo_declarado_el: cuenta.saldo_declarado === null ? null : hoy,
+      recibe_avisos: false,
+      activa: true,
+    };
+  });
 
   if (filas.length === 0) return;
 
@@ -323,7 +362,7 @@ const TEXTOS: Record<string, string> = {
     "¡Hola! Soy EOS. Antes de arrancar te voy a hacer algunas preguntas sobre tu plata — dónde la tenés, qué entra, qué sale y a quién le debés.",
     "Es una sola vez: cuando terminemos no vas a tener que contarme esto de nuevo. Si algo no aplica, escribime \"no\" y seguimos.",
     "",
-    "¿Dónde tenés tu plata? Bancos, cooperativas, billeteras, el efectivo del cajón — todavía no necesito montos, solo saber qué existe.",
+    "¿Dónde tenés tu plata y cuánto hay en cada lugar? Bancos, cooperativas, billeteras, el efectivo del cajón. Aproximado está bien (ej. \"Ueno 2 millones, efectivo 300 mil\"). Si no sabés cuánto, decime solo el nombre.",
   ].join("\n"),
 
   ingresos:
@@ -389,7 +428,7 @@ export async function atenderOnboardingPorChat(
     }
 
     case "cuentas":
-      if (!quiereSaltear(mensajeTexto)) await guardarCuentas(admin, usuarioId, mensajeTexto);
+      if (!quiereSaltear(mensajeTexto)) await guardarCuentas(admin, usuarioId, mensajeTexto, hoy);
       await avanzar(admin, usuarioId, "ingresos");
       return TEXTOS.ingresos;
 

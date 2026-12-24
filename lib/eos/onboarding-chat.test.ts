@@ -5,6 +5,7 @@ import {
   atenderOnboardingPorChat,
   decidirBienvenida,
   extraerDia,
+  leerCuenta,
   partirFragmentos,
   quiereSaltear,
   tipoDeCuenta,
@@ -123,7 +124,7 @@ test('atenderOnboardingPorChat: pedir ordenar la plata arranca el cuestionario, 
 
   const respuesta = await atenderOnboardingPorChat(cliente, 'u1', 'mi plata');
 
-  assert.match(String(respuesta), /¿Dónde tenés tu plata?/);
+  assert.match(String(respuesta), /¿Dónde tenés tu plata/);
   assert.equal(escrituras[0].paso, 'cuentas');
   assert.equal(escrituras[0].completado_en, undefined);
 });
@@ -135,4 +136,29 @@ test("al vincular WhatsApp se dice qué escribir, no solo que se puede", async (
   assert.match(TEXTO_AL_VINCULAR, /mi plata/);
   // Un mensaje de WhatsApp admite 4.096 caracteres; este tiene que leerse de un vistazo.
   assert.ok(TEXTO_AL_VINCULAR.length < 600, `largo ${TEXTO_AL_VINCULAR.length}`);
+});
+
+test("leerCuenta toma el saldo cuando está escrito como plata", () => {
+  const casos: [string, string, number | null, string][] = [
+    ["Ueno 2 millones", "Ueno", 2_000_000, "PYG"],
+    ["Banco Itaú 1,5 millones", "Banco Itaú", 1_500_000, "PYG"],
+    ["tengo 300 mil en efectivo", "efectivo", 300_000, "PYG"],
+    ["Tigo Money: Gs. 450.000", "Tigo Money", 450_000, "PYG"],
+    ["Ueno 2500000", "Ueno", 2_500_000, "PYG"],
+    ["Banco GNB 100 dólares", "Banco GNB", 100, "USD"],
+    ["Banco Itaú", "Banco Itaú", null, "PYG"],
+    // Un número de cuenta no es un saldo.
+    ["Banco GNB 12345678", "Banco GNB 12345678", null, "PYG"],
+    // Lo que se debe en una tarjeta no es plata que se tiene.
+    ["tarjeta Visa 900 mil", "tarjeta Visa 900 mil", null, "PYG"],
+  ];
+  for (const [texto, nombre, saldo, moneda] of casos) {
+    const c = leerCuenta(texto);
+    assert.deepEqual([c.nombre, c.saldo_declarado, c.moneda], [nombre, saldo, moneda], texto);
+  }
+});
+
+test("partirFragmentos no corta un monto por la coma decimal ni por 'y medio'", () => {
+  assert.deepEqual(partirFragmentos("Ueno 1,5 millones, efectivo 300 mil"), ["Ueno 1,5 millones", "efectivo 300 mil"]);
+  assert.deepEqual(partirFragmentos("Ueno 2 millones y medio y efectivo"), ["Ueno 2,5 millones", "efectivo"]);
 });
