@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import "./eosApp.css";
 import "./shell.css";
+import "./escritorio.css";
 
 import { X } from "lucide-react";
 import ChatView from "../components/ChatView";
@@ -59,6 +60,7 @@ import { tieneTituloPorDefecto, useConversations } from "../hooks/useConversatio
 import { useChat } from "../hooks/useChat";
 import { useBusquedaChats } from "../hooks/useBusquedaChats";
 
+import type { Escudo as DatosEscudo } from "@/lib/finanzas/escudo";
 import { revisarAdjuntos } from "@/lib/eos/adjuntos";
 import { convertirArchivoABase64 } from "../services/uploads";
 import { textoParaCompartir } from "../services/supabaseChat";
@@ -159,7 +161,8 @@ export default function EOSPage({ inicial, llegada }: { inicial: DatosIniciales 
   const [empresas, setEmpresas] = useState<Empresa[]>([]);
   const [puedoAdministrar, setPuedoAdministrar] = useState(false);
   const [fijosVencidos, setFijosVencidos] = useState(0);
-  const [cobros, setCobros] = useState(0);
+  const [escudo, setEscudo] = useState<DatosEscudo | null>(null);
+  const cobros = escudo?.hallazgos.length ?? 0;
   const [aprobaciones, setAprobaciones] = useState(0);
   const [busqueda, setBusqueda] = useState("");
   const [busquedaMas, setBusquedaMas] = useState("");
@@ -511,8 +514,8 @@ export default function EOSPage({ inicial, llegada }: { inicial: DatosIniciales 
     fetch(`/api/finanzas/escudo?ambito=${espacio}`, { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((datos) => {
-        // Sin respuesta no se arrastra el número del otro espacio.
-        if (vigente) setCobros(Array.isArray(datos?.hallazgos) ? datos.hallazgos.length : 0);
+        // Sin respuesta no se arrastra lo del otro espacio.
+        if (vigente) setEscudo(Array.isArray(datos?.hallazgos) ? { comisiones_90_dias: [], ...datos } : null);
       })
       .catch(() => undefined);
     return () => {
@@ -784,7 +787,9 @@ export default function EOSPage({ inicial, llegada }: { inicial: DatosIniciales 
               abierto={menuAbierto}
               onElegir={(o) => void elegirEspacio(o)}
               onEspacio={cambiarEspacio}
-              chats={chats}
+              nombre={nombre}
+              onChats={() => setHoja("chats")}
+              onNuevoChat={chats.onNuevo}
             />
 
             <div
@@ -819,7 +824,7 @@ export default function EOSPage({ inicial, llegada }: { inicial: DatosIniciales 
 
                 <main {...vista("inicio")}>
                   {!usuarioCargado ? null : espacio === "personal" ? (
-                    <InicioPersonal version={version} vencidos={fijosVencidos} cobros={cobros} aprobaciones={aprobaciones} />
+                    <InicioPersonal version={version} vencidos={fijosVencidos} escudo={escudo} aprobaciones={aprobaciones} />
                   ) : (
                     <>
                       <div className="eo-columna con-inicio">
@@ -834,7 +839,7 @@ export default function EOSPage({ inicial, llegada }: { inicial: DatosIniciales 
                           key={empresaActiva?.id ?? ""}
                           version={version}
                           vencidos={fijosVencidos}
-                          cobros={cobros}
+                          escudo={escudo}
                           aprobaciones={aprobaciones}
                           briefing={
                             briefingVisible.briefing_date && !briefingIsStale

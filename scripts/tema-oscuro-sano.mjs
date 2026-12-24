@@ -4,7 +4,7 @@
  *     npm run tema
  *
  * El modo oscuro de EOS funciona porque casi todos los colores de
- * `eosApp.css` y `shell.css` salen de un token, y los tokens se redefinen en el
+ * `eosApp.css`, `shell.css` y `escritorio.css` salen de un token, y los tokens se redefinen en el
  * bloque `[data-eos-theme="dark"]` de `eos-design/app-tokens.css`. Un `#fff` escrito a mano en una regla nueva no
  * rompe nada en claro —se ve idéntico— y deja una mancha blanca en una
  * pantalla negra que nadie va a notar hasta que un usuario la reporte.
@@ -22,7 +22,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const HOJAS = ["app/eos/chat/eosApp.css", "app/eos/chat/shell.css"];
+const HOJAS = ["app/eos/chat/eosApp.css", "app/eos/chat/shell.css", "app/eos/chat/escritorio.css"];
 
 /**
  * Los componentes del shell que traen su CSS adentro, en `<style jsx>`.

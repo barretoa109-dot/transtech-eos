@@ -4,14 +4,17 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { CalendarClock, ChevronRight, CircleAlert, FileText, HandCoins, ShoppingCart, Tag } from "lucide-react";
 
 import { formatearMonto } from "@/lib/finanzas/formato";
+import type { Escudo } from "@/lib/finanzas/escudo";
 import type { SaldoLibreNegocio } from "@/lib/empresa/saldoLibre";
 import { NegocioSinLeer, SinGestion } from "../NegocioView";
 import { useNegocio } from "../negocio/useNegocio";
 import { seccionDeParte } from "../espacios";
 import Hoja from "./Hoja";
+import { BarraLibre, ResumenEscudo } from "./InicioAncho";
 import { FilaAprobaciones, FilaEscudo } from "./InicioPersonal";
 import { Grupo, LineaDeTiempo, NumeroGrande, SaldoPorCargar, VerTodos, soloNumero, type EventoLinea } from "./piezas";
 import { useShell } from "./ShellContext";
+import { useAncho } from "./useAncho";
 
 /**
  * El Inicio del negocio: cuánto de la caja es tuyo de verdad.
@@ -22,15 +25,15 @@ import { useShell } from "./ShellContext";
 export default function InicioNegocio({
   version,
   vencidos,
-  cobros,
+  escudo,
   aprobaciones,
   briefing,
   indicadores,
 }: {
   version: number;
   vencidos: number;
-  /** Los que el Escudo señaló y nadie miró. */
-  cobros: number;
+  /** Lo que el Escudo encontró. `null` mientras no se sabe. */
+  escudo: Escudo | null;
   aprobaciones: number;
   /** El resumen que EOS preparó hoy, si hay. */
   briefing: string | null;
@@ -38,6 +41,8 @@ export default function InicioNegocio({
   indicadores: ReactNode;
 }) {
   const { irA, capturar } = useShell();
+  const ancho = useAncho();
+  const cobros = escudo?.hallazgos.length ?? 0;
   const { pulso, avisos, vencidas, sinModulo, error, cargando, cargar, reintentar } = useNegocio();
   const [monedas, setMonedas] = useState<SaldoLibreNegocio[] | null>(null);
   const [fallo, setFallo] = useState(false);
@@ -90,6 +95,75 @@ export default function InicioNegocio({
     vencido: p.vencido,
   }));
 
+  const atender = paraAtender > 0 ? (
+      <Grupo titulo="Para atender" cantidad={paraAtender}>
+        {avisos.map((a) => (
+          <div className="eo-fila" key={a.clave}>
+            <span className={`eo-icono suelto${a.tono === "mal" ? " eo-atencion" : ""}`}>
+              <CircleAlert size={24} />
+            </span>
+            <span className="eo-fila-texto eo-fila-frase">{a.texto}</span>
+            <button type="button" className="eo-pildora" onClick={() => irA(seccionDeParte("negocio", a.ir), a.ir)}>
+              {a.accion}
+            </button>
+          </div>
+        ))}
+        {vencidos > 0 ? (
+          <div className="eo-fila">
+            <span className="eo-icono suelto eo-atencion">
+              <CalendarClock size={24} />
+            </span>
+            <span className="eo-fila-texto">
+              <b>{vencidos === 1 ? "Un pago fijo vencido" : `${vencidos} pagos fijos vencidos`}</b>
+              <small>Si ya lo pagaste, registralo</small>
+            </span>
+            <button type="button" className="eo-pildora" onClick={() => irA("compras", "fijos")}>
+              Ver
+            </button>
+          </div>
+        ) : null}
+        <FilaEscudo cantidad={cobros} />
+        <FilaAprobaciones cantidad={aprobaciones} />
+      </Grupo>
+    ) : !cargando && !error && pulso.sinVentas ? (
+      <Grupo titulo="Para empezar">
+        <div className="eo-fila">
+          <span className="eo-icono suelto">
+            <Tag size={24} />
+          </span>
+          <span className="eo-fila-texto">
+            <b>Anotá tu primera venta</b>
+            <small>Escribí «vendí 2 a 50 mil» y listo</small>
+          </span>
+          <button type="button" className="eo-pildora" onClick={() => capturar("venta")}>
+            Anotar
+          </button>
+        </div>
+      </Grupo>
+    ) : null;
+
+  const porPagar = linea.length > 0 ? (
+      <Grupo titulo="Próximos pagos" cantidad={principal?.pagos.cantidad}>
+        <LineaDeTiempo eventos={linea} conSimbolo={ancho} />
+        <VerTodos onClick={() => irA("compras", "pagar")} />
+      </Grupo>
+    ) : null;
+
+  const resumen = briefing ? (
+      <Grupo titulo="Briefing del día">
+        <button type="button" className="eo-fila" onClick={() => irA("numeros", "briefing")}>
+          <span className="eo-icono">
+            <FileText size={22} />
+          </span>
+          <span className="eo-fila-texto">
+            <b className="eo-dos-lineas">{briefing}</b>
+            <small>El resumen que EOS te preparó hoy</small>
+          </span>
+          <ChevronRight size={20} className="eo-suave" />
+        </button>
+      </Grupo>
+    ) : null;
+
   return (
     <div className="eo-inicio">
       <div className="eo-protagonista">
@@ -129,6 +203,15 @@ export default function InicioNegocio({
             onCargar={() => irA("numeros", "caja")}
           />
         )}
+
+        {ancho && !fallo && principal && principal.monto !== null ? (
+          <BarraLibre
+            total={principal.caja ?? 0}
+            libre={principal.monto}
+            moneda={moneda}
+            apartado="comprometidos"
+          />
+        ) : null}
 
         {otras.length > 0 ? (
           <p className="eo-otras">
@@ -180,82 +263,24 @@ export default function InicioNegocio({
         </div>
       )}
 
-      <div className="eo-dos">
-        <div className="eo-dos-b">
-          {paraAtender > 0 ? (
-            <Grupo titulo="Para atender" cantidad={paraAtender}>
-              {avisos.map((a) => (
-                <div className="eo-fila" key={a.clave}>
-                  <span className={`eo-icono suelto${a.tono === "mal" ? " eo-atencion" : ""}`}>
-                    <CircleAlert size={24} />
-                  </span>
-                  <span className="eo-fila-texto eo-fila-frase">{a.texto}</span>
-                  <button type="button" className="eo-pildora" onClick={() => irA(seccionDeParte("negocio", a.ir), a.ir)}>
-                    {a.accion}
-                  </button>
-                </div>
-              ))}
-              {vencidos > 0 ? (
-                <div className="eo-fila">
-                  <span className="eo-icono suelto eo-atencion">
-                    <CalendarClock size={24} />
-                  </span>
-                  <span className="eo-fila-texto">
-                    <b>{vencidos === 1 ? "Un pago fijo vencido" : `${vencidos} pagos fijos vencidos`}</b>
-                    <small>Si ya lo pagaste, registralo</small>
-                  </span>
-                  <button type="button" className="eo-pildora" onClick={() => irA("compras", "fijos")}>
-                    Ver
-                  </button>
-                </div>
-              ) : null}
-              <FilaEscudo cantidad={cobros} />
-              <FilaAprobaciones cantidad={aprobaciones} />
-            </Grupo>
-          ) : !cargando && !error && pulso.sinVentas ? (
-            <Grupo titulo="Para empezar">
-              <div className="eo-fila">
-                <span className="eo-icono suelto">
-                  <Tag size={24} />
-                </span>
-                <span className="eo-fila-texto">
-                  <b>Anotá tu primera venta</b>
-                  <small>Escribí «vendí 2 a 50 mil» y listo</small>
-                </span>
-                <button type="button" className="eo-pildora" onClick={() => capturar("venta")}>
-                  Anotar
-                </button>
-              </div>
-            </Grupo>
-          ) : null}
+      {ancho ? (
+        <div className="eo-columnas">
+          <div>
+            {porPagar}
+            {resumen}
+          </div>
+          <div>
+            <ResumenEscudo datos={escudo} hayQueRevisar={!cargando && !pulso.sinVentas} />
+            {atender}
+          </div>
         </div>
-
-        <div className="eo-dos-a">
-          {linea.length > 0 ? (
-            <Grupo titulo="Próximos pagos" cantidad={principal?.pagos.cantidad}>
-              <LineaDeTiempo eventos={linea} />
-              <VerTodos onClick={() => irA("compras", "pagar")} />
-            </Grupo>
-          ) : null}
+      ) : (
+        <div className="eo-dos">
+          <div className="eo-dos-b">{atender}</div>
+          <div className="eo-dos-a">{porPagar}</div>
+          <div className="eo-dos-b">{resumen}</div>
         </div>
-
-        <div className="eo-dos-b">
-          {briefing ? (
-            <Grupo titulo="Briefing del día">
-              <button type="button" className="eo-fila" onClick={() => irA("numeros", "briefing")}>
-                <span className="eo-icono">
-                  <FileText size={22} />
-                </span>
-                <span className="eo-fila-texto">
-                  <b className="eo-dos-lineas">{briefing}</b>
-                  <small>El resumen que EOS te preparó hoy</small>
-                </span>
-                <ChevronRight size={20} className="eo-suave" />
-              </button>
-            </Grupo>
-          ) : null}
-        </div>
-      </div>
+      )}
 
       <Hoja abierta={verDetalle} titulo="De dónde sale" onCerrar={() => setVerDetalle(false)}>
         {principal && principal.monto !== null ? (
