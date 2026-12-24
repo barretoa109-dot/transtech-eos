@@ -8,6 +8,7 @@ import {
   tramoHastaElProximoIngreso,
   type EgresoPanorama,
 } from "@/lib/finanzas/panorama";
+import { medirRitmo } from "@/lib/finanzas/ritmo";
 import { armarSaldoLibre } from "@/lib/finanzas/saldoLibre";
 import { noCuadran, trazarPanel } from "@/lib/finanzas/trazabilidad";
 import {
@@ -309,6 +310,8 @@ export async function GET() {
   const tarjetaDe = (descripcion: string) =>
     estadoTarjetas.find((t) => descripcion === `Tarjeta — ${t.nombre ?? t.emisor}`);
 
+  const acreedores = [...deudas.map((d) => d.acreedor), ...estadoTarjetas.map((t) => t.nombre ?? t.emisor)];
+
   const bloques = monedas.map((moneda) =>
     armarBloque({
       moneda,
@@ -326,6 +329,7 @@ export async function GET() {
       conciliaciones: moneda === principal ? conciliaciones : [],
       cuentas: cuentas.filter((c) => c.moneda === moneda),
       objetivosEnRitmo: moneda === principal ? objetivosEnRitmo : true,
+      acreedores,
       obligacionesTarjeta: deTarjetas.filter((o) => {
         const t = tarjetaDe(o.descripcion);
         return t !== undefined && monedaDeTarjeta.get(t.id) === moneda;
@@ -356,6 +360,7 @@ export async function GET() {
       // ---- La moneda principal, en la raíz, como siempre ----
       disponible_real: bloquePrincipal.disponible_real,
       saldo_libre: bloquePrincipal.saldo_libre,
+      ritmo: bloquePrincipal.ritmo,
       // El panel lee el detalle de acá: sin esto las cifras no se pueden abrir.
       trazas: bloquePrincipal.trazas,
       saldo_estimado: bloquePrincipal.saldo_estimado,
@@ -400,6 +405,8 @@ function armarBloque(datos: {
   cuentas: { nombre: string; tipo: string; saldo_declarado: number | null; saldo_declarado_el: string | null }[];
   objetivosEnRitmo: boolean;
   obligacionesTarjeta: MovimientoProyectado[];
+  /** Con qué nombre puede aparecer el pago de una cuota o de una tarjeta. */
+  acreedores: string[];
 }) {
   const { hoyISO, movimientos } = datos;
 
@@ -489,6 +496,8 @@ function armarBloque(datos: {
     );
   }
 
+  const saldoLibre = armarSaldoLibre({ hoy: hoyISO, disponibleReal, tramo });
+
   let estado: Estado = "seguro";
   if (!reservaProtegida || disponibleReal < 0) {
     estado = "accion";
@@ -503,7 +512,15 @@ function armarBloque(datos: {
     sin_datos: movimientos.length === 0,
     disponible_real: redondear(disponibleReal),
     // El mismo número, con lo que hace falta para mostrarlo sin volver a calcular.
-    saldo_libre: armarSaldoLibre({ hoy: hoyISO, disponibleReal, tramo }),
+    saldo_libre: saldoLibre,
+    // Si gastando como viene gastando llega hasta el próximo ingreso.
+    ritmo: medirRitmo({
+      hoy: hoyISO,
+      movimientos,
+      previstos: [...panorama.series, ...panorama.egresos].map((x) => x.descripcion),
+      acreedores: datos.acreedores,
+      saldoLibre,
+    }),
     saldo_estimado: redondear(saldoEstimado),
     ingresos: redondear(ingresos),
     gastos: redondear(gastos),
