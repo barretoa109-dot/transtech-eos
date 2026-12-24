@@ -1,3 +1,5 @@
+"use client";
+
 import { testimoniosPublicables } from "@/lib/testimonios";
 
 /**
@@ -37,7 +39,7 @@ export default function Testimonios({ titulo = "Lo que dicen quienes ya lo usan"
           font-size: 22px;
           font-weight: 800;
           text-align: center;
-          color: #07132a;
+          color: #0e1013;
         }
         .testimonios-lista {
           display: grid;
@@ -47,7 +49,7 @@ export default function Testimonios({ titulo = "Lo que dicen quienes ya lo usan"
         figure {
           margin: 0;
           padding: 18px 20px;
-          border: 1px solid #e5e9f0;
+          border: 1px solid rgba(14, 16, 19, 0.1);
           border-radius: 16px;
           background: #ffffff;
           display: grid;
@@ -57,16 +59,16 @@ export default function Testimonios({ titulo = "Lo que dicen quienes ya lo usan"
           margin: 0;
           font-size: 14.5px;
           line-height: 1.55;
-          color: #07132a;
+          color: #0e1013;
         }
         figcaption {
           display: grid;
           gap: 2px;
           font-size: 12.5px;
-          color: #6b7280;
+          color: #62656a;
         }
         figcaption strong {
-          color: #07132a;
+          color: #0e1013;
           font-size: 13px;
         }
       `}</style>
