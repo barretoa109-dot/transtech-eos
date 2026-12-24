@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
 
 import { formatearMonto } from "@/lib/finanzas/formato";
@@ -120,6 +120,64 @@ export function LineaDeTiempo({ eventos }: { eventos: EventoLinea[] }) {
 /** Solo el número, sin símbolo: para filas donde la moneda ya se sabe. */
 export function soloNumero(valor: number, moneda: string): string {
   return moneda.toUpperCase() === "PYG" ? partir(valor, moneda).numero : `${partir(valor, moneda).simbolo} ${partir(valor, moneda).numero}`;
+}
+
+/**
+ * La fila de partes o filtros. Cuando no entra, se desliza y se desvanece del
+ * lado donde hay más: un nombre cortado en seco parece un error.
+ */
+export function FilaChips<K extends string>({
+  opciones,
+  elegida,
+  onElegir,
+  ariaLabel,
+}: {
+  opciones: { clave: K; etiqueta: string }[];
+  elegida: K;
+  onElegir: (clave: K) => void;
+  ariaLabel: string;
+}) {
+  const fila = useRef<HTMLDivElement | null>(null);
+  const [hay, setHay] = useState({ antes: false, despues: false });
+
+  const medir = useCallback(() => {
+    const el = fila.current;
+    if (!el) return;
+    const antes = el.scrollLeft > 4;
+    const despues = el.scrollLeft + el.clientWidth < el.scrollWidth - 4;
+    setHay((v) => (v.antes === antes && v.despues === despues ? v : { antes, despues }));
+  }, []);
+
+  useEffect(() => {
+    const el = fila.current;
+    if (!el) return;
+    const observador = new ResizeObserver(medir);
+    observador.observe(el);
+    return () => observador.disconnect();
+  }, [medir]);
+
+  // La elegida siempre a la vista, aunque se haya llegado por un enlace.
+  useEffect(() => {
+    const el = fila.current;
+    const chip = el?.querySelector<HTMLElement>("[aria-pressed=true]");
+    if (el && chip) el.scrollTo({ left: chip.offsetLeft - (el.clientWidth - chip.offsetWidth) / 2, behavior: "smooth" });
+  }, [elegida]);
+
+  return (
+    <div
+      ref={fila}
+      className={`eo-chips${hay.antes ? " hay-antes" : ""}${hay.despues ? " hay-despues" : ""}`}
+      role="group"
+      aria-label={ariaLabel}
+      onScroll={medir}
+    >
+      {opciones.map((o) => (
+        <button key={o.clave} type="button" aria-pressed={o.clave === elegida} onClick={() => onElegir(o.clave)}>
+          {o.etiqueta}
+        </button>
+      ))}
+    </div>
+  );
 }
 
 /** Personal o Negocio, con la pastilla que se desliza. */

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowUp, X } from "lucide-react";
+import { ArrowUp, ChevronRight, X } from "lucide-react";
 
 import {
   COMUNES,
@@ -12,6 +12,8 @@ import {
   type FuncionOcultable,
   type SeccionEOS,
 } from "../espacios";
+import CajaDeTexto from "./CajaDeTexto";
+import { FilaChips } from "./piezas";
 import { useShell } from "./ShellContext";
 
 type Filtro = "todas" | "propias" | "comunes" | "proximamente";
@@ -42,12 +44,14 @@ export default function Mas({
   espacio,
   ocultas,
   busqueda,
+  onBusqueda,
   avisos,
   activo,
 }: {
   espacio: Espacio;
   ocultas: FuncionOcultable[];
   busqueda: string;
+  onBusqueda: (valor: string) => void;
   avisos: Partial<Record<string, number>>;
   activo: boolean;
 }) {
@@ -62,6 +66,16 @@ export default function Mas({
 
   const buscado = sinTildes(busqueda.trim());
 
+  // La misma en las dos vistas, para que el teclado no se cierre al empezar a escribir.
+  const buscador = (
+    <CajaDeTexto
+      key="buscador"
+      placeholder="Buscar una función"
+      onEnviar={() => undefined}
+      busqueda={{ valor: busqueda, onCambiar: onBusqueda }}
+    />
+  );
+
   if (buscado) {
     const partes = grupos.flatMap((g) =>
       g.lista.flatMap((s) =>
@@ -74,27 +88,18 @@ export default function Mas({
     return (
       <div className="eo-columna">
         <h1 className="eo-solo-lectores">Más</h1>
+        {buscador}
         {partes.length === 0 ? (
           <p className="eo-vacio">No encontramos «{busqueda.trim()}». Probá con otra palabra o preguntale a EOS en Chat.</p>
         ) : (
           partes.map(({ s, p }) => (
-            <div className="eo-fila" key={`${s.id}-${p.clave}`}>
-              <span className="eo-icono">
-                <s.Icono size={22} />
-              </span>
-              <span className="eo-fila-texto">
-                <b>{p.etiqueta}</b>
-                <small>{s.partes.length > 1 ? `En ${s.etiqueta}` : s.detalle}</small>
-              </span>
-              <button
-                type="button"
-                className="eo-pildora"
-                aria-label={`Abrir ${p.etiqueta}`}
-                onClick={() => irA(s.id, p.clave)}
-              >
-                {s.proximamente ? "Ver" : "Abrir"}
-              </button>
-            </div>
+            <Funcion
+              key={`${s.id}-${p.clave}`}
+              Icono={s.Icono}
+              titulo={p.etiqueta}
+              detalle={s.partes.length > 1 ? `En ${s.etiqueta}` : s.detalle}
+              onAbrir={() => irA(s.id, p.clave)}
+            />
           ))
         )}
       </div>
@@ -104,18 +109,15 @@ export default function Mas({
   return (
     <div className="eo-columna">
       <h1 className="eo-solo-lectores">Más</h1>
+      {buscador}
       <Demo key={espacio} espacio={espacio} activo={activo} />
 
-      <div className="eo-chips" role="group" aria-label="Qué funciones ver">
-        <button type="button" aria-pressed={filtro === "todas"} onClick={() => setFiltro("todas")}>
-          Todas
-        </button>
-        {grupos.map((g) => (
-          <button key={g.clave} type="button" aria-pressed={filtro === g.clave} onClick={() => setFiltro(g.clave)}>
-            {g.titulo}
-          </button>
-        ))}
-      </div>
+      <FilaChips
+        opciones={[{ clave: "todas" as Filtro, etiqueta: "Todas" }, ...grupos.map((g) => ({ clave: g.clave as Filtro, etiqueta: g.titulo }))]}
+        elegida={filtro}
+        onElegir={setFiltro}
+        ariaLabel="Qué funciones ver"
+      />
 
       {grupos
         .filter((g) => filtro === "todas" || filtro === g.clave)
@@ -123,25 +125,49 @@ export default function Mas({
           <section key={g.clave} className="eo-lista-mas">
             <h2>{g.titulo}</h2>
             {g.lista.map((s) => (
-              <div className="eo-fila" key={s.id}>
-                <span className="eo-icono">
-                  <s.Icono size={22} />
-                </span>
-                <span className="eo-fila-texto">
-                  <b>{s.etiqueta}</b>
-                  <small>
-                    {avisos[s.id] ? <span className="eo-atencion">{avisos[s.id]} para atender · </span> : null}
-                    {s.detalle}
-                  </small>
-                </span>
-                <button type="button" className="eo-pildora" aria-label={`Abrir ${s.etiqueta}`} onClick={() => irA(s.id)}>
-                  {s.proximamente ? "Ver" : "Abrir"}
-                </button>
-              </div>
+              <Funcion
+                key={s.id}
+                Icono={s.Icono}
+                titulo={s.etiqueta}
+                detalle={s.detalle}
+                avisos={avisos[s.id]}
+                onAbrir={() => irA(s.id)}
+              />
             ))}
           </section>
         ))}
     </div>
+  );
+}
+
+/** Una función: la fila entera se toca. */
+function Funcion({
+  Icono,
+  titulo,
+  detalle,
+  avisos,
+  onAbrir,
+}: {
+  Icono: SeccionEOS["Icono"];
+  titulo: string;
+  detalle: string;
+  avisos?: number;
+  onAbrir: () => void;
+}) {
+  return (
+    <button type="button" className="eo-fila" onClick={onAbrir}>
+      <span className="eo-icono suelto">
+        <Icono size={24} />
+      </span>
+      <span className="eo-fila-texto">
+        <b>{titulo}</b>
+        <small>
+          {avisos ? <span className="eo-atencion">{avisos} para atender · </span> : null}
+          {detalle}
+        </small>
+      </span>
+      <ChevronRight size={20} className="eo-suave" />
+    </button>
   );
 }
 
