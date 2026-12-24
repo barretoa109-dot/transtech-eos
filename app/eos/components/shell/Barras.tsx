@@ -39,6 +39,8 @@ export function BarraSuperior({
         <Segmento espacio={espacio} onCambiar={onEspacio} />
       </div>
 
+      <Migas tramos={[lugar === "inicio" ? "Saldo Libre Real" : lugar === "chat" ? "Chat" : "Más"]} />
+
       <button type="button" className="eo-boton eo-solo-ancho eo-anotar" onClick={() => capturar()}>
         <Plus size={20} /> Anotar o subir
       </button>
@@ -75,6 +77,24 @@ const LUGARES: { clave: Lugar; etiqueta: string; Icono: typeof House }[] = [
   { clave: "chat", etiqueta: "Chat", Icono: MessageCircle },
   { clave: "mas", etiqueta: "Más", Icono: LayoutGrid },
 ];
+
+/** Dónde estás, en la computadora. El primer tramo vuelve al Inicio. */
+export function Migas({ tramos }: { tramos: string[] }) {
+  const { irA } = useShell();
+  const actual = tramos[tramos.length - 1];
+
+  return (
+    <nav className="eo-migas eo-solo-ancho" aria-label="Dónde estás">
+      <button type="button" onClick={() => irA("inicio")}>
+        Inicio
+      </button>
+      {tramos.slice(0, -1).map((t) => (
+        <span key={t}>{t}</span>
+      ))}
+      <span aria-current="page">{actual}</span>
+    </nav>
+  );
+}
 
 /** La barra de abajo: escribir, moverse entre los tres lugares y anotar. */
 export function Muelle({ lugar, espacio }: { lugar: Lugar; espacio: Espacio }) {

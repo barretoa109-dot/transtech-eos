@@ -1,9 +1,10 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ChevronLeft, MessageCircle } from "lucide-react";
+import { ChevronLeft, MessageCircle, Plus } from "lucide-react";
 
 import { SECCIONES, type SeccionId } from "../espacios";
+import { Migas } from "./Barras";
 import { FilaChips, inicialesDe } from "./piezas";
 import { useShell } from "./ShellContext";
 
@@ -35,7 +36,7 @@ export default function Seccion({
   onSalio: () => void;
   children: ReactNode;
 }) {
-  const { irA, preguntarSobre } = useShell();
+  const { irA, preguntarSobre, capturar } = useShell();
   const { etiqueta, detalle, Icono, partes, proximamente } = SECCIONES[id];
   const [bajo, setBajo] = useState(false);
   const cuerpo = useRef<HTMLDivElement | null>(null);
@@ -55,10 +56,13 @@ export default function Seccion({
       }}
     >
       <header className="eo-arriba">
-        <button type="button" className="eo-redondo" aria-label="Volver" onClick={onVolver}>
+        <button type="button" className="eo-redondo eo-solo-angosto" aria-label="Volver" onClick={onVolver}>
           <ChevronLeft size={22} />
         </button>
-        <b aria-hidden="true">{etiqueta}</b>
+        <Migas tramos={partes.length > 1 ? [etiqueta, actual.etiqueta] : [etiqueta]} />
+        <b className="eo-solo-angosto" aria-hidden="true">
+          {etiqueta}
+        </b>
         {proximamente || SIN_PREGUNTA.includes(id) ? (
           <button type="button" className="eo-redondo eo-solo-angosto" aria-label="Cuenta y ajustes" onClick={() => irA("ajustes")}>
             <span className="eo-avatar">{inicialesDe(nombre)}</span>
@@ -66,13 +70,17 @@ export default function Seccion({
         ) : (
           <button
             type="button"
-            className="eo-redondo"
+            className="eo-redondo eo-preguntar"
             aria-label={`Preguntarle a EOS sobre ${etiqueta}`}
             onClick={() => preguntarSobre(etiqueta)}
           >
             <MessageCircle size={22} />
+            <span className="eo-solo-ancho">Preguntarle a EOS</span>
           </button>
         )}
+        <button type="button" className="eo-boton eo-solo-ancho eo-anotar" onClick={() => capturar()}>
+          <Plus size={20} /> Anotar o subir
+        </button>
       </header>
 
       <div

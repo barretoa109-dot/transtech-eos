@@ -2,7 +2,18 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import { CalendarDays, House, LifeBuoy, MessageCircle, Settings, Store, UserRound, X } from "lucide-react";
+import {
+  CalendarDays,
+  House,
+  LifeBuoy,
+  MessageCircle,
+  MessagesSquare,
+  Plus,
+  Settings,
+  Store,
+  UserRound,
+  X,
+} from "lucide-react";
 
 import {
   COMUNES,
@@ -14,8 +25,7 @@ import {
   type FuncionOcultable,
   type SeccionId,
 } from "../espacios";
-import ListaChats, { type ListaChatsProps } from "./ListaChats";
-import { Segmento } from "./piezas";
+import { Segmento, inicialesDe } from "./piezas";
 import { useShell } from "./ShellContext";
 
 /** Personal, o uno de los negocios de la persona. */
@@ -31,8 +41,8 @@ const CLAVE_CONSEJO = "eos-consejo-espacios";
 
 /**
  * El menú. En el celular está detrás de la pantalla, que se corre para
- * mostrarlo; en la computadora está siempre a la vista, con las secciones y
- * las conversaciones.
+ * mostrarlo; en la computadora está siempre a la vista: la marca arriba, las
+ * secciones, y al pie las conversaciones y la cuenta.
  */
 export default function MenuLateral({
   destino,
@@ -44,7 +54,9 @@ export default function MenuLateral({
   abierto,
   onElegir,
   onEspacio,
-  chats,
+  nombre,
+  onChats,
+  onNuevoChat,
 }: {
   destino: Destino;
   espacio: Espacio;
@@ -55,7 +67,9 @@ export default function MenuLateral({
   abierto: boolean;
   onElegir: (opcion: OpcionEspacio) => void;
   onEspacio: (espacio: Espacio) => void;
-  chats: ListaChatsProps;
+  nombre: string;
+  onChats: () => void;
+  onNuevoChat: () => void;
 }) {
   const { irA } = useShell();
   const negocios = opciones.filter((o) => o.espacio === "negocio");
@@ -128,42 +142,70 @@ export default function MenuLateral({
       </div>
 
       <div className="eo-menu-ancho">
-        <Segmento espacio={espacio} onCambiar={onEspacio} />
+        <button type="button" className="eo-menu-marca" aria-label="EOS, ir al Inicio" onClick={() => irA("inicio")}>
+          <Image src="/transtech-logo.png" alt="" width={28} height={28} unoptimized />
+          EOS
+        </button>
 
-        {espacio === "negocio" && negocios.length > 1 ? (
-          <div className="eo-items" role="group" aria-label="Tus negocios">
-            {negocios.map((o) => (
-              <button
-                key={o.clave}
-                type="button"
-                aria-pressed={o.clave === claveActiva}
-                onClick={() => o.clave !== claveActiva && onElegir(o)}
-              >
-                <Store size={20} />
-                <span>{o.nombre}</span>
-              </button>
-            ))}
+        <div className="eo-menu-lista">
+          <Segmento espacio={espacio} onCambiar={onEspacio} />
+
+          {espacio === "negocio" && negocios.length > 1 ? (
+            <div className="eo-items" role="group" aria-label="Tus negocios">
+              {negocios.map((o) => (
+                <button
+                  key={o.clave}
+                  type="button"
+                  aria-pressed={o.clave === claveActiva}
+                  onClick={() => o.clave !== claveActiva && onElegir(o)}
+                >
+                  <Store size={20} />
+                  <span>{o.nombre}</span>
+                </button>
+              ))}
+            </div>
+          ) : null}
+
+          <div className="eo-items">
+            <button type="button" aria-current={destino === "inicio" ? "page" : undefined} onClick={() => irA("inicio")}>
+              <House size={20} />
+              <span>Inicio</span>
+            </button>
+            <button type="button" aria-current={destino === "chat" ? "page" : undefined} onClick={() => irA("chat")}>
+              <MessageCircle size={20} />
+              <span>Chat</span>
+            </button>
           </div>
-        ) : null}
-
-        <div className="eo-items">
-          <button type="button" aria-current={destino === "inicio" ? "page" : undefined} onClick={() => irA("inicio")}>
-            <House size={20} />
-            <span>Inicio</span>
-          </button>
-          <button type="button" aria-current={destino === "chat" ? "page" : undefined} onClick={() => irA("chat")}>
-            <MessageCircle size={20} />
-            <span>Chat</span>
-          </button>
-        </div>
-        <div className="eo-items">{seccionesDe(espacio, ocultas).map((s) => item(s.id))}</div>
-        <div className="eo-items">
-          {COMUNES.map(item)}
-          {PROXIMAMENTE.map(item)}
+          <div className="eo-items">{seccionesDe(espacio, ocultas).map((s) => item(s.id))}</div>
+          <div className="eo-items">
+            {/* "Cuenta y ajustes" es la fila con tu nombre, al pie. */}
+            {COMUNES.filter((id) => id !== "ajustes").map(item)}
+            {PROXIMAMENTE.map(item)}
+          </div>
         </div>
 
-        <h2>Conversaciones</h2>
-        <ListaChats {...chats} />
+        <div className="eo-items eo-menu-fijo">
+          <button type="button" aria-haspopup="dialog" onClick={onChats}>
+            <MessagesSquare size={20} />
+            <span>Conversaciones</span>
+          </button>
+          <button type="button" onClick={onNuevoChat}>
+            <Plus size={20} />
+            <span>Nuevo chat</span>
+          </button>
+          <button
+            type="button"
+            aria-current={destino === "ajustes" ? "page" : undefined}
+            aria-label={`${nombre || "Tu cuenta"}. Cuenta y ajustes`}
+            onClick={() => irA("ajustes")}
+          >
+            <span className="eo-avatar">{inicialesDe(nombre)}</span>
+            <span>
+              <b>{nombre || "Tu cuenta"}</b>
+              <small>Cuenta y ajustes</small>
+            </span>
+          </button>
+        </div>
       </div>
     </nav>
   );

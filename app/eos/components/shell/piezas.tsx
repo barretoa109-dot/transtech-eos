@@ -90,7 +90,7 @@ export type EventoLinea = {
 const DIAS = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
 
 /** Los próximos pagos sobre una línea: qué día, qué es, cuánto. */
-export function LineaDeTiempo({ eventos }: { eventos: EventoLinea[] }) {
+export function LineaDeTiempo({ eventos, conSimbolo = false }: { eventos: EventoLinea[]; conSimbolo?: boolean }) {
   return (
     <ul className="eo-linea">
       {eventos.map((e) => {
@@ -108,7 +108,7 @@ export function LineaDeTiempo({ eventos }: { eventos: EventoLinea[] }) {
             </span>
             <span className="eo-fila-monto eo-plata">
               {e.entra ? "+" : ""}
-              {partir(e.monto, e.moneda).numero}
+              {conSimbolo ? formatearMonto(e.monto, e.moneda) : partir(e.monto, e.moneda).numero}
             </span>
           </li>
         );

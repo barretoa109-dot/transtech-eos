@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   BadgeCheck,
   CalendarClock,
@@ -15,14 +15,17 @@ import {
 import SoloEnWeb from "@/components/app-nativa/SoloEnWeb";
 import { diaDelMes, relativo } from "@/lib/eos/fecha-corta";
 import { formatearMonto } from "@/lib/finanzas/formato";
+import type { Escudo } from "@/lib/finanzas/escudo";
 import type { SaldoLibre } from "@/lib/finanzas/saldoLibre";
 import type { Trazado } from "@/lib/finanzas/trazabilidad";
 import FinanzasCandidatos from "../FinanzasCandidatos";
 import FinanzasConciliar from "../FinanzasConciliar";
 import Traza from "../Traza";
 import Hoja from "./Hoja";
+import { BarraLibre, PuedoComprarlo, ResumenEscudo } from "./InicioAncho";
 import { Grupo, LineaDeTiempo, NumeroGrande, VerTodos, soloNumero, type EventoLinea } from "./piezas";
 import { useShell } from "./ShellContext";
+import { useAncho } from "./useAncho";
 
 /** Lo que el Inicio usa de `/api/finanzas/estado`. */
 type Estado = {
@@ -49,6 +52,9 @@ type Movimiento = {
   etiqueta: string;
 };
 
+/** Las cifras del saldo que son pagos por venir, con su fecha. */
+const DE_PAGOS = ["compromisos", "gastos_previsibles", "cuotas"];
+
 type Lectura = "cargando" | "sin-modulo" | "error" | "sin-configurar" | "lista";
 
 async function leer<T>(url: string): Promise<{ status: number; datos: T | null }> {
@@ -70,17 +76,20 @@ async function leer<T>(url: string): Promise<{ status: number; datos: T | null }
 export default function InicioPersonal({
   version,
   vencidos,
-  cobros,
+  escudo,
   aprobaciones,
 }: {
   /** Sube cuando se anotó algo: se vuelve a leer todo. */
   version: number;
   vencidos: number;
-  /** Los que el Escudo señaló y nadie miró. */
-  cobros: number;
+  /** Lo que el Escudo encontró. `null` mientras no se sabe. */
+  escudo: Escudo | null;
   aprobaciones: number;
 }) {
-  const { irA, capturar, sacarFoto } = useShell();
+  const { irA, capturar, sacarFoto, subirArchivo } = useShell();
+  const ancho = useAncho();
+  const cobros = escudo?.hallazgos.length ?? 0;
+  const campoCompra = useRef<HTMLInputElement | null>(null);
   const [lectura, setLectura] = useState<Lectura>("cargando");
   const [estado, setEstado] = useState<Estado | null>(null);
   const [eventos, setEventos] = useState<EventoCalendario[]>([]);
@@ -116,7 +125,19 @@ export default function InicioPersonal({
   const hayTraza = estado?.trazas?.some((t) => t.cifra === "disponible_real") ?? false;
   const otrasMonedas = (estado?.monedas ?? []).filter((m) => !m.principal && !m.sin_datos);
 
-  const linea: EventoLinea[] = eventos.slice(0, 4).map((e, i) => ({
+  const saldoALaVista = lectura === "lista" && estado !== null && !estado.sin_datos;
+
+  /*
+   * El calendario pide los datos base; el saldo ya sale con el de las cuentas.
+   * Mientras falten, se muestran los mismos pagos que el saldo está
+   * descontando: decir que no hay ninguno sería mentira.
+   */
+  const deLaTraza: EventoCalendario[] = (estado?.trazas ?? [])
+    .flatMap((t) => (t.tipo === "suma" && DE_PAGOS.includes(t.cifra) ? t.partidas : []))
+    .map((p) => ({ ...p, direccion: "sale" as const }))
+    .sort((a, b) => a.fecha.localeCompare(b.fecha));
+
+  const linea: EventoLinea[] = (eventos.length > 0 ? eventos : deLaTraza).slice(0, 4).map((e, i) => ({
     clave: `${e.fecha}-${e.descripcion}-${i}`,
     fecha: e.fecha,
     titulo: e.direccion === "entra" ? `Cobrás: ${e.descripcion}` : e.descripcion,
@@ -129,6 +150,102 @@ export default function InicioPersonal({
   const conciliar = lectura === "lista" && estado?.conciliacion?.conviene_preguntar ? estado.conciliacion : null;
   const paraAtender = (vencidos > 0 ? 1 : 0) + (cobros > 0 ? 1 : 0) + (aprobaciones > 0 ? 1 : 0) + (faltaBase ? 1 : 0) + (conciliar ? 1 : 0);
 
+  const atender = paraAtender > 0 ? (
+      <Grupo titulo="Para atender" cantidad={paraAtender}>
+        {vencidos > 0 ? (
+          <div className="eo-fila">
+            <span className="eo-icono suelto eo-atencion">
+              <CalendarClock size={24} />
+            </span>
+            <span className="eo-fila-texto">
+              <b>{vencidos === 1 ? "Un pago vencido" : `${vencidos} pagos vencidos`}</b>
+              <small>Si ya lo pagaste, registralo</small>
+            </span>
+            <button type="button" className="eo-pildora" onClick={() => irA("pagos", "fijos")}>
+              Ver
+            </button>
+          </div>
+        ) : null}
+        <FilaEscudo cantidad={cobros} />
+        <FilaAprobaciones cantidad={aprobaciones} />
+        {faltaBase ? (
+          <div className="eo-fila">
+            <span className="eo-icono suelto">
+              <SlidersHorizontal size={24} />
+            </span>
+            <span className="eo-fila-texto">
+              <b>Completá tus datos base</b>
+              <small>Tu reserva y tu ahorro. Una sola vez</small>
+            </span>
+            <button type="button" className="eo-pildora" onClick={() => irA("ajustes", "base")}>
+              Completar
+            </button>
+          </div>
+        ) : null}
+        {conciliar && estado ? (
+          <div className="eo-conciliar">
+            <FinanzasConciliar
+              compacto
+              moneda={moneda}
+              saldoCalculado={estado.saldo_estimado}
+              vecesConciliado={conciliar.veces}
+              onListo={() => void cargar()}
+            />
+          </div>
+        ) : null}
+      </Grupo>
+    ) : null;
+
+  const candidatos = <FinanzasCandidatos onImportado={() => void cargar()} />;
+
+  const pagos = linea.length > 0 ? (
+      <Grupo titulo="Próximos pagos" cantidad={libre?.pagos.cantidad}>
+        <LineaDeTiempo eventos={linea} conSimbolo={ancho} />
+        <div className="eo-ver-par">
+          <VerTodos onClick={() => irA("pagos", "calendario")} />
+          {ancho ? <VerTodos onClick={() => irA("pagos", "fijos")}>Agregar un pago</VerTodos> : null}
+        </div>
+      </Grupo>
+    ) : lectura === "lista" ? (
+      <Grupo titulo="Próximos pagos">
+        <p className="eo-vacio">
+          {vencidos > 0
+            ? "No hay nada nuevo por vencer. Los vencidos te esperan en Pagos."
+            : "Cargá lo que pagás todos los meses y EOS lo descuenta de tu saldo."}
+        </p>
+        <VerTodos onClick={() => irA("pagos", "fijos")}>{vencidos > 0 ? "Ir a Pagos" : "Cargar mis pagos"}</VerTodos>
+      </Grupo>
+    ) : null;
+
+  const ultimos = movimientos.length > 0 ? (
+      <Grupo titulo="Últimos movimientos">
+        {movimientos.slice(0, 3).map((m) => {
+          // Una devolución es un gasto de monto negativo: entró plata.
+          const entra = m.tipo === "ingreso" || m.monto < 0;
+          return (
+            <button
+              key={m.id}
+              type="button"
+              className="eo-fila"
+              onClick={() => irA("movimientos", "movimientos")}
+            >
+              <span className="eo-fila-texto">
+                <b>{m.descripcion || "Sin detalle"}</b>
+                <small>
+                  {relativo(m.fecha)} · {m.etiqueta}
+                </small>
+              </span>
+              <span className="eo-fila-monto eo-plata">
+                {entra ? "+" : ""}
+                {soloNumero(Math.abs(m.monto), m.moneda)}
+              </span>
+            </button>
+          );
+        })}
+        <VerTodos onClick={() => irA("movimientos", "movimientos")} />
+      </Grupo>
+    ) : null;
+
   return (
     <div className="eo-inicio">
       <div className="eo-protagonista">
@@ -139,7 +256,7 @@ export default function InicioPersonal({
             <i />
             <i />
           </div>
-        ) : lectura === "lista" && estado && libre && !estado.sin_datos ? (
+        ) : saldoALaVista && libre ? (
           <button
             type="button"
             className="eo-saldo"
@@ -205,6 +322,20 @@ export default function InicioPersonal({
           </div>
         )}
 
+        {ancho && saldoALaVista && libre ? (
+          <BarraLibre
+            total={estado.saldo_estimado}
+            libre={libre.monto}
+            moneda={moneda}
+            // Con reserva o ahorro cargados, no todo lo apartado es para pagar algo.
+            apartado={
+              estado.saldo_estimado - libre.monto - libre.pagos.total >= 1
+                ? "apartados para pagos, reserva y ahorro"
+                : "comprometidos"
+            }
+          />
+        ) : null}
+
         {otrasMonedas.length > 0 ? (
           <p className="eo-otras">
             También:{" "}
@@ -222,13 +353,16 @@ export default function InicioPersonal({
           </span>
           Anotar
         </button>
-        <button type="button" onClick={sacarFoto}>
+        <button type="button" onClick={ancho ? subirArchivo : sacarFoto}>
           <span className="eo-redondo">
             <Camera size={22} />
           </span>
           Foto o extracto
         </button>
-        <button type="button" onClick={() => irA("metas", "comprar")}>
+        <button
+          type="button"
+          onClick={() => (campoCompra.current ? campoCompra.current.focus() : irA("metas", "comprar"))}
+        >
           <span className="eo-redondo">
             <ShoppingBag size={22} />
           </span>
@@ -236,102 +370,33 @@ export default function InicioPersonal({
         </button>
       </div>
 
-      <div className="eo-dos">
-        <div className="eo-dos-b">
-          {paraAtender > 0 ? (
-            <Grupo titulo="Para atender" cantidad={paraAtender}>
-              {vencidos > 0 ? (
-                <div className="eo-fila">
-                  <span className="eo-icono suelto eo-atencion">
-                    <CalendarClock size={24} />
-                  </span>
-                  <span className="eo-fila-texto">
-                    <b>{vencidos === 1 ? "Un pago vencido" : `${vencidos} pagos vencidos`}</b>
-                    <small>Si ya lo pagaste, registralo</small>
-                  </span>
-                  <button type="button" className="eo-pildora" onClick={() => irA("pagos", "fijos")}>
-                    Ver
-                  </button>
-                </div>
-              ) : null}
-              <FilaEscudo cantidad={cobros} />
-              <FilaAprobaciones cantidad={aprobaciones} />
-              {faltaBase ? (
-                <div className="eo-fila">
-                  <span className="eo-icono suelto">
-                    <SlidersHorizontal size={24} />
-                  </span>
-                  <span className="eo-fila-texto">
-                    <b>Completá tus datos base</b>
-                    <small>Tu reserva y tu ahorro. Una sola vez</small>
-                  </span>
-                  <button type="button" className="eo-pildora" onClick={() => irA("ajustes", "base")}>
-                    Completar
-                  </button>
-                </div>
-              ) : null}
-              {conciliar && estado ? (
-                <div className="eo-conciliar">
-                  <FinanzasConciliar
-                    compacto
-                    moneda={moneda}
-                    saldoCalculado={estado.saldo_estimado}
-                    vecesConciliado={conciliar.veces}
-                    onListo={() => void cargar()}
-                  />
-                </div>
-              ) : null}
-            </Grupo>
+      {ancho ? (
+        <>
+          {saldoALaVista && libre && libre.monto > 0 ? (
+            <PuedoComprarlo libre={libre.monto} moneda={moneda} campo={campoCompra} />
           ) : null}
-
-          <FinanzasCandidatos onImportado={() => void cargar()} />
+          <div className="eo-columnas">
+            <div>
+              {pagos}
+              {ultimos}
+            </div>
+            <div>
+              <ResumenEscudo datos={escudo} hayQueRevisar={movimientos.length > 0} />
+              {atender}
+              {candidatos}
+            </div>
+          </div>
+        </>
+      ) : (
+        <div className="eo-dos">
+          <div className="eo-dos-b">
+            {atender}
+            {candidatos}
+          </div>
+          <div className="eo-dos-a">{pagos}</div>
+          <div className="eo-dos-b">{ultimos}</div>
         </div>
-
-        <div className="eo-dos-a">
-          {linea.length > 0 ? (
-            <Grupo titulo="Próximos pagos" cantidad={libre?.pagos.cantidad}>
-              <LineaDeTiempo eventos={linea} />
-              <VerTodos onClick={() => irA("pagos", "calendario")} />
-            </Grupo>
-          ) : lectura === "lista" ? (
-            <Grupo titulo="Próximos pagos">
-              <p className="eo-vacio">Cargá lo que pagás todos los meses y EOS lo descuenta de tu saldo.</p>
-              <VerTodos onClick={() => irA("pagos", "fijos")}>Cargar mis pagos</VerTodos>
-            </Grupo>
-          ) : null}
-        </div>
-
-        <div className="eo-dos-b">
-          {movimientos.length > 0 ? (
-            <Grupo titulo="Últimos movimientos">
-              {movimientos.slice(0, 3).map((m) => {
-                // Una devolución es un gasto de monto negativo: entró plata.
-                const entra = m.tipo === "ingreso" || m.monto < 0;
-                return (
-                  <button
-                    key={m.id}
-                    type="button"
-                    className="eo-fila"
-                    onClick={() => irA("movimientos", "movimientos")}
-                  >
-                    <span className="eo-fila-texto">
-                      <b>{m.descripcion || "Sin detalle"}</b>
-                      <small>
-                        {relativo(m.fecha)} · {m.etiqueta}
-                      </small>
-                    </span>
-                    <span className="eo-fila-monto eo-plata">
-                      {entra ? "+" : ""}
-                      {soloNumero(Math.abs(m.monto), m.moneda)}
-                    </span>
-                  </button>
-                );
-              })}
-              <VerTodos onClick={() => irA("movimientos", "movimientos")} />
-            </Grupo>
-          ) : null}
-        </div>
-      </div>
+      )}
 
       <Hoja abierta={verTraza} titulo="De dónde sale" onCerrar={() => setVerTraza(false)}>
         {estado ? (

@@ -2,8 +2,8 @@
  * Los tokens de EOS, para la app (`.eos-app`) y la web pública (`.eos-web`):
  * color, letra, radios, sombra y movimiento.
  *
- * Es el único lugar donde se eligen. `eosApp.css`, `shell.css` y `web.css`
- * solo los usan. Diseño aprobado por el dueño el 23/12/2026.
+ * Es el único lugar donde se eligen. `eosApp.css`, `shell.css`,
+ * `escritorio.css` y `web.css` solo los usan. Diseño aprobado por el dueño el 23/12/2026.
  *
  *   - Neutros cálidos en claro y grafito en oscuro; nunca negro puro ni azul
  *     marino.
@@ -33,6 +33,10 @@
   --line: rgba(14, 16, 19, 0.1);
   --line-soft: rgba(14, 16, 19, 0.06);
   --relleno: #ecece8;
+  /* Lo que ya tiene dueño, en la barra del saldo. */
+  --apartado: #c4bcb0;
+  /* La perilla de una barra que se desliza. */
+  --pulgar: #ffffff;
   --vidrio: rgba(255, 255, 255, 0.86);
   --contraste: #0e1013;
   --sobre-contraste: #ffffff;
@@ -77,6 +81,8 @@
   --line: rgba(255, 255, 255, 0.11);
   --line-soft: rgba(255, 255, 255, 0.07);
   --relleno: #20242a;
+  --apartado: #55524d;
+  --pulgar: #f2f3f5;
   --vidrio: rgba(24, 28, 33, 0.9);
   --contraste: #f2f3f5;
   --sobre-contraste: #0b0d10;
