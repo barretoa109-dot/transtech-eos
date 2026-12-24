@@ -227,6 +227,8 @@ export default function GastosView({ parte: subarea, onIrAParte, onAnotar }: Gas
    * comentario en `FinanzasPanel`.
    */
   const [finanzasConfigurada, setFinanzasConfigurada] = useState<boolean | null>(null);
+  /** Ni datos base ni saldo en sus cuentas: recién ahí no hay de dónde proyectar. */
+  const [sinPuntoDePartida, setSinPuntoDePartida] = useState(false);
 
   /*
    * Si "Tengo y debo" ya tiene tarjetas o deudas cargadas. El aviso de "no hay
@@ -243,7 +245,9 @@ export default function GastosView({ parte: subarea, onIrAParte, onAnotar }: Gas
     fetch("/api/finanzas/estado", { cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null))
       .then((datos) => {
-        if (vigente && datos) setFinanzasConfigurada(datos.configurado === true && !datos.desde_cuentas);
+        if (!vigente || !datos) return;
+        setFinanzasConfigurada(datos.configurado === true && !datos.desde_cuentas);
+        setSinPuntoDePartida(datos.configurado === false);
       })
       .catch(() => undefined);
     return () => {
@@ -390,7 +394,7 @@ export default function GastosView({ parte: subarea, onIrAParte, onAnotar }: Gas
       )}
 
       {subarea === "comprar" &&
-        (finanzasConfigurada === false ? (
+        (sinPuntoDePartida ? (
           <AvisoSinConfigurar
             texto="Para decirte si una compra te deja bien parado, EOS necesita saber cuánto tenés hoy y qué gastos fijos ya sabés que llegan."
             onConfigurar={configurar}
@@ -486,7 +490,7 @@ export default function GastosView({ parte: subarea, onIrAParte, onAnotar }: Gas
         Van en la misma pestaña, una al lado de la otra: alguien que ve la
         línea bajar el 25 tiene el porqué a un toque.
       */}
-      {(subarea === "curva" || subarea === "calendario") && finanzasConfigurada === false && (
+      {(subarea === "curva" || subarea === "calendario") && sinPuntoDePartida && (
         <AvisoSinConfigurar
           texto="Para proyectar lo que se viene, EOS necesita un punto de partida: cuánto tenés hoy y qué gastos fijos ya sabés que llegan."
           onConfigurar={configurar}
