@@ -18,10 +18,16 @@ on:
       - "lib/gateway/respuesta.ts"
       - "lib/eos/enrutamiento-modelo.ts"
       - "evals/bateria/**"
+      # Un cambio en este archivo se prueba a sí mismo.
+      - ".github/workflows/bateria-prompt.yml"
 
 jobs:
   bateria:
     runs-on: ubuntu-latest
+    env:
+      # `secrets` no se puede usar dentro de un `if`: GitHub da por inválido el
+      # archivo entero y la batería no corre nunca. Se pasa por `env`.
+      HAY_CLAVE: ${{ secrets.OPENAI_API_KEY != '' }}
     steps:
       - uses: actions/checkout@v4
 
@@ -33,12 +39,12 @@ jobs:
       - run: npm ci
 
       - name: Batería de frases (el verbo que elige EOS)
-        if: ${{ secrets.OPENAI_API_KEY != '' }}
+        if: env.HAY_CLAVE == 'true'
         run: npm run bateria
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
 
       - name: Sin OPENAI_API_KEY configurada
-        if: ${{ secrets.OPENAI_API_KEY == '' }}
+        if: env.HAY_CLAVE != 'true'
         run: |
           echo "::warning::Falta el secreto OPENAI_API_KEY en el repo: este PR toca el prompt o el enrutamiento, pero la batería no corrió. Agregala en Settings > Secrets and variables > Actions para que este chequeo valga de verdad."
