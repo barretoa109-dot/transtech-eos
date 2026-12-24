@@ -3,6 +3,7 @@ import { createAdminClient } from "@/lib/supabase-admin";
 import { registrarVarias, resumirMovimiento } from "@/lib/auditoria/registrar";
 import { extraerMovimientos, type MoneyFinding } from "@/lib/finanzas/extraerMovimientos";
 import { NextResponse } from "next/server";
+import { leerTodas } from "@/lib/avisos-paginas";
 
 export const dynamic = "force-dynamic";
 
@@ -36,12 +37,17 @@ export async function GET() {
       .in("finding_type", ["money", "date"])
       .order("created_at", { ascending: false })
       .limit(400),
-    supabase
-      .from("eos_movimientos_financieros")
-      .select("metadata")
-      .eq("usuario_id", user.id)
-      .eq("ambito", "personal")
-      .eq("origen", "documento"),
+    leerTodas((a, b) =>
+      supabase
+        .from("eos_movimientos_financieros")
+        .select("metadata")
+        .eq("usuario_id", user.id)
+        .eq("ambito", "personal")
+        .eq("origen", "documento")
+        .order("fecha", { ascending: true })
+        .order("id")
+        .range(a, b),
+    ),
   ]);
 
   if (findingsRes.error) {

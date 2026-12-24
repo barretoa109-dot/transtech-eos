@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { createClient } from "@/lib/supabase/server";
 import { hoyEnParaguay } from "@/lib/fecha";
+import { leerTodas } from "@/lib/avisos-paginas";
 
 export const dynamic = "force-dynamic";
 
@@ -124,14 +125,19 @@ async function calcularSegunMovimientos(
   const resultado = new Map<string, number>();
   if (conPunto.length === 0) return resultado;
 
-  const { data: movimientos, error } = await supabase
-    .from("eos_movimientos_financieros")
-    .select("cuenta_id, tipo, monto, fecha")
-    .eq("ambito", "personal")
-    .in(
-      "cuenta_id",
-      conPunto.map((c) => c.id),
-    );
+  const { data: movimientos, error } = await leerTodas((a, b) =>
+    supabase
+      .from("eos_movimientos_financieros")
+      .select("cuenta_id, tipo, monto, fecha")
+      .eq("ambito", "personal")
+      .in(
+        "cuenta_id",
+        conPunto.map((c) => c.id),
+      )
+      .order("fecha", { ascending: true })
+      .order("id")
+      .range(a, b),
+  );
 
   if (error) {
     console.error("No se pudieron leer los movimientos para conciliar cuentas:", error);

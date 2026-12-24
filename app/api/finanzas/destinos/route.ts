@@ -4,6 +4,7 @@ import { cargarReglas } from "@/lib/finanzas/reglasCategoria";
 import { agruparPorMoneda, codigoMoneda, ordenarMonedas, volumenPorMoneda } from "@/lib/finanzas/monedas";
 import { NextResponse } from "next/server";
 import { exigirModulo } from "@/lib/modulos/acceso";
+import { leerTodas } from "@/lib/avisos-paginas";
 
 export const dynamic = "force-dynamic";
 
@@ -70,14 +71,18 @@ export async function GET() {
       .select("moneda")
       .eq("usuario_id", user.id)
       .maybeSingle(),
-    supabase
-      .from("eos_movimientos_financieros")
-      .select("tipo,monto,moneda,fecha,descripcion,categoria")
-      .eq("usuario_id", user.id)
-      .eq("ambito", "personal")
-      .gte("fecha", desde)
-      .lte("fecha", hoyISO)
-      .order("fecha", { ascending: true }),
+    leerTodas((a, b) =>
+      supabase
+        .from("eos_movimientos_financieros")
+        .select("tipo,monto,moneda,fecha,descripcion,categoria")
+        .eq("usuario_id", user.id)
+        .eq("ambito", "personal")
+        .gte("fecha", desde)
+        .lte("fecha", hoyISO)
+        .order("fecha", { ascending: true })
+        .order("id")
+        .range(a, b),
+    ),
     cargarReglas(supabase, user.id),
   ]);
 

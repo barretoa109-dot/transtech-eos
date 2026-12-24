@@ -24,3 +24,24 @@ export async function leerPorPaginas<T>(
     if (nuevas.length < porPagina) return { filas, error: null };
   }
 }
+
+/**
+ * La misma lectura completa, con la forma `{ data, error }` de una consulta
+ * común, para usarla en lugar de ella.
+ *
+ * PostgREST corta en 1.000 filas sin dar error. Leyendo por fecha ascendente
+ * las que faltaban eran las más nuevas: el saldo quedaba congelado en el
+ * pasado. Acá, si una página falla no se devuelve nada leído: un saldo armado
+ * con la mitad de los movimientos es un número equivocado, no uno incompleto.
+ */
+export async function leerTodas<T, E>(
+  pagina: (desde: number, hasta: number) => PromiseLike<{ data: T[] | null; error: E | null }>,
+): Promise<{ data: T[] | null; error: E | null }> {
+  let fallo: E | null = null;
+  const { filas } = await leerPorPaginas<T>(async (desde, hasta) => {
+    const respuesta = await pagina(desde, hasta);
+    fallo = respuesta.error;
+    return respuesta;
+  });
+  return fallo ? { data: null, error: fallo } : { data: filas, error: null };
+}

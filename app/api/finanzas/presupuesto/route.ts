@@ -9,6 +9,7 @@ import { codigoMoneda } from "@/lib/finanzas/monedas";
 import { exigirModulo } from "@/lib/modulos/acceso";
 import type { Deuda } from "@/lib/finanzas/deudas";
 import type { Fijo } from "@/lib/finanzas/fijos";
+import { leerTodas } from "@/lib/avisos-paginas";
 
 export const dynamic = "force-dynamic";
 
@@ -61,13 +62,17 @@ export async function GET() {
       .select("moneda,saldo_inicial,saldo_inicial_fecha,reserva_minima,porcentaje_ahorro")
       .eq("usuario_id", usuarioId)
       .maybeSingle(),
-    supabase
-      .from("eos_movimientos_financieros")
-      .select("tipo,monto,fecha,descripcion")
-      .eq("usuario_id", usuarioId)
-      .eq("ambito", "personal")
-      .gte("fecha", desdeHistoria)
-      .order("fecha", { ascending: true }),
+    leerTodas((a, b) =>
+      supabase
+        .from("eos_movimientos_financieros")
+        .select("tipo,monto,fecha,descripcion")
+        .eq("usuario_id", usuarioId)
+        .eq("ambito", "personal")
+        .gte("fecha", desdeHistoria)
+        .order("fecha", { ascending: true })
+        .order("id")
+        .range(a, b),
+    ),
     supabase
       .from("eos_finanzas_conciliaciones")
       .select("fecha,saldo_declarado")

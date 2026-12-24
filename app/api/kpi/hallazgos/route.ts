@@ -23,6 +23,7 @@ import {
   type SalidaDeStock,
   type VentaACobrar,
 } from "@/lib/erp/riesgos-negocio";
+import { leerTodas } from "@/lib/avisos-paginas";
 
 export const dynamic = "force-dynamic";
 
@@ -171,14 +172,18 @@ export async function GET() {
         .eq("usuario_id", user.id)
         .is("movimiento_id", null)
         .not("estado", "in", '("anulada","cobrada")'),
-      admin
-        .from("eos_movimientos_financieros")
-        .select("id,fecha,monto,moneda,categoria,descripcion,recurrente")
-        .eq("usuario_id", user.id)
-        .eq("ambito", "negocio")
-        .eq("tipo", "gasto")
-        .gte("fecha", restarDias(hoy, 400))
-        .order("fecha", { ascending: true }),
+      leerTodas((a, b) =>
+        admin
+          .from("eos_movimientos_financieros")
+          .select("id,fecha,monto,moneda,categoria,descripcion,recurrente")
+          .eq("usuario_id", user.id)
+          .eq("ambito", "negocio")
+          .eq("tipo", "gasto")
+          .gte("fecha", restarDias(hoy, 400))
+          .order("fecha", { ascending: true })
+          .order("id")
+          .range(a, b),
+      ),
       admin
         .from("eos_finanzas_fijos")
         .select("descripcion")

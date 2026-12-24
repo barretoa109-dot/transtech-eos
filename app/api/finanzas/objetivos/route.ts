@@ -14,6 +14,7 @@ import {
   type EstadoObjetivo,
   type ObjetivoFinanciero,
 } from "@/lib/finanzas/objetivos";
+import { leerTodas } from "@/lib/avisos-paginas";
 
 export const dynamic = "force-dynamic";
 
@@ -103,13 +104,17 @@ export async function GET() {
         .eq("ambito", "personal")
         .eq("usuario_id", usuarioId)
         .eq("activa", true),
-      supabase
-        .from("eos_movimientos_financieros")
-        .select("tipo,monto,fecha,descripcion,categoria")
-        .eq("ambito", "personal")
-        .eq("usuario_id", usuarioId)
-        .gte("fecha", desdeHistoria)
-        .order("fecha", { ascending: true }),
+      leerTodas((a, b) =>
+        supabase
+          .from("eos_movimientos_financieros")
+          .select("tipo,monto,fecha,descripcion,categoria")
+          .eq("ambito", "personal")
+          .eq("usuario_id", usuarioId)
+          .gte("fecha", desdeHistoria)
+          .order("fecha", { ascending: true })
+          .order("id")
+          .range(a, b),
+      ),
       supabase
         .from("eos_finanzas_fijos")
         .select("tipo,descripcion,monto")

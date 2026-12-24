@@ -6,6 +6,7 @@ import { calcularRentabilidad, type LineaRentabilidad } from "@/lib/erp/rentabil
 import { calcularIndicadores, loQueFalta, periodoAnterior } from "@/lib/erp/indicadores";
 import { tasaValida } from "@/lib/erp/impuestos";
 import { hoyEnParaguay, sumarDias } from "@/lib/fecha";
+import { leerTodas } from "@/lib/avisos-paginas";
 
 export const dynamic = "force-dynamic";
 
@@ -90,13 +91,18 @@ export async function GET(request: Request) {
   const anterior = periodoAnterior(periodo);
 
   const [movimientos, fijos] = await Promise.all([
-    admin
-      .from("eos_movimientos_financieros")
-      .select("tipo,monto,moneda,fecha")
-      .eq("usuario_id", puerta.usuarioId)
-      .eq("ambito", "negocio")
-      .gte("fecha", anterior.desde)
-      .lte("fecha", periodo.hasta),
+    leerTodas((a, b) =>
+      admin
+        .from("eos_movimientos_financieros")
+        .select("tipo,monto,moneda,fecha")
+        .eq("usuario_id", puerta.usuarioId)
+        .eq("ambito", "negocio")
+        .gte("fecha", anterior.desde)
+        .lte("fecha", periodo.hasta)
+        .order("fecha", { ascending: true })
+        .order("id")
+        .range(a, b),
+    ),
     admin
       .from("eos_finanzas_fijos")
       .select("tipo,monto,moneda")

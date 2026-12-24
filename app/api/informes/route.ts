@@ -12,6 +12,7 @@ import { crearPdfInforme } from "@/lib/informes/pdf";
 import { crearWordInforme } from "@/lib/informes/word";
 import { esClavePeriodo, resolverPeriodo, type ClavePeriodo } from "@/lib/informes/periodo";
 import { verificarArchivo } from "@/lib/documentos/verificar";
+import { leerTodas } from "@/lib/avisos-paginas";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -49,9 +50,6 @@ const FORMATOS = {
 
 type Formato = keyof typeof FORMATOS;
 
-/** Tope de filas por informe: un año de movimientos no puede colgar la ruta. */
-const MAX_MOVIMIENTOS = 5_000;
-
 export async function GET(request: Request) {
   // El informe con datos reales es parte del módulo de documentos.
   const puerta = await exigirModulo("documentos");
@@ -85,15 +83,18 @@ export async function GET(request: Request) {
       .select("moneda,saldo_inicial,saldo_inicial_fecha")
       .eq("usuario_id", user.id)
       .maybeSingle(),
-    supabase
-      .from("eos_movimientos_financieros")
-      .select("tipo,monto,fecha,descripcion,categoria,moneda")
-      .eq("usuario_id", user.id)
-      .eq("ambito", "personal")
-      .gte("fecha", periodo.desde)
-      .lte("fecha", periodo.hasta)
-      .order("fecha", { ascending: true })
-      .limit(MAX_MOVIMIENTOS),
+    leerTodas((a, b) =>
+      supabase
+        .from("eos_movimientos_financieros")
+        .select("tipo,monto,fecha,descripcion,categoria,moneda")
+        .eq("usuario_id", user.id)
+        .eq("ambito", "personal")
+        .gte("fecha", periodo.desde)
+        .lte("fecha", periodo.hasta)
+        .order("fecha", { ascending: true })
+        .order("id")
+        .range(a, b),
+    ),
     supabase
       .from("eos_finanzas_conciliaciones")
       .select("fecha,saldo_declarado")

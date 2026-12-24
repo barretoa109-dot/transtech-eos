@@ -4,6 +4,7 @@ import { codigoMoneda } from "./monedas.ts";
 import type { Deuda } from "./deudas.ts";
 import type { Fijo } from "./fijos.ts";
 import type { ClienteSinTipos } from "../supabase/sin-tipos.ts";
+import { leerTodas } from "../avisos-paginas.ts";
 
 /**
  * Lo que viene en la plata PERSONAL, entre `hoy` y `hasta`.
@@ -42,12 +43,16 @@ export async function leerPanoramaPersonal(
       .select("moneda,saldo_inicial,saldo_inicial_fecha,reserva_minima")
       .eq("usuario_id", usuarioId)
       .maybeSingle(),
-    supabase
-      .from("eos_movimientos_financieros")
-      .select("tipo,monto,fecha,descripcion")
-      .eq("usuario_id", usuarioId)
-      .eq("ambito", "personal")
-      .order("fecha", { ascending: true }),
+    leerTodas((a, b) =>
+      supabase
+        .from("eos_movimientos_financieros")
+        .select("tipo,monto,fecha,descripcion")
+        .eq("usuario_id", usuarioId)
+        .eq("ambito", "personal")
+        .order("fecha", { ascending: true })
+        .order("id")
+        .range(a, b),
+    ),
     supabase
       .from("eos_finanzas_conciliaciones")
       .select("fecha,saldo_declarado")

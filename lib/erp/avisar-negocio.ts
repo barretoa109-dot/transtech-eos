@@ -16,6 +16,7 @@ import {
   type VentaACobrar,
 } from "./riesgos-negocio.ts";
 import { type ClienteSinTipos } from "../supabase/sin-tipos.ts";
+import { leerTodas } from "../avisos-paginas.ts";
 
 /**
  * Avisar de lo que le está por faltar al negocio, sin repetirlo todos los días.
@@ -129,14 +130,18 @@ export async function avisarRiesgosNegocio(
         // persona en cada categoría no se puede decir que algo salió de lo
         // habitual. Trece meses, para que el pago del año pasado alcance a
         // ser el precedente que apaga el aviso del seguro anual.
-        admin
-          .from("eos_movimientos_financieros")
-          .select("id,fecha,monto,moneda,categoria,descripcion,recurrente")
-          .eq("usuario_id", uid)
-          .eq("ambito", "negocio")
-          .eq("tipo", "gasto")
-          .gte("fecha", sumarDias(hoy, -400))
-          .order("fecha", { ascending: true }),
+        leerTodas((a, b) =>
+          admin
+            .from("eos_movimientos_financieros")
+            .select("id,fecha,monto,moneda,categoria,descripcion,recurrente")
+            .eq("usuario_id", uid)
+            .eq("ambito", "negocio")
+            .eq("tipo", "gasto")
+            .gte("fecha", sumarDias(hoy, -400))
+            .order("fecha", { ascending: true })
+            .order("id")
+            .range(a, b),
+        ),
         // Lo que ya declaró como fijo no puede sorprenderlo.
         admin
           .from("eos_finanzas_fijos")

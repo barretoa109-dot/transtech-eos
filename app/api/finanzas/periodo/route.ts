@@ -10,6 +10,7 @@ import {
   resumirPeriodo,
   type MovimientoDelPeriodo,
 } from "@/lib/finanzas/periodoFiscal";
+import { leerTodas } from "@/lib/avisos-paginas";
 
 export const dynamic = "force-dynamic";
 
@@ -50,14 +51,18 @@ export async function GET(request: Request) {
     );
   }
 
-  const { data, error } = await supabase
-    .from("eos_movimientos_financieros")
-    .select("tipo,monto,moneda,fecha,descripcion,categoria,origen,documento_id")
-    .eq("usuario_id", user.id)
-    .eq("ambito", "personal")
-    .gte("fecha", desde)
-    .lte("fecha", hasta)
-    .order("fecha", { ascending: true });
+  const { data, error } = await leerTodas((a, b) =>
+    supabase
+      .from("eos_movimientos_financieros")
+      .select("tipo,monto,moneda,fecha,descripcion,categoria,origen,documento_id")
+      .eq("usuario_id", user.id)
+      .eq("ambito", "personal")
+      .gte("fecha", desde)
+      .lte("fecha", hasta)
+      .order("fecha", { ascending: true })
+      .order("id")
+      .range(a, b),
+  );
 
   if (error) {
     console.error("No se pudo leer el período:", error);
