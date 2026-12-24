@@ -53,6 +53,19 @@ export type MovimientoLeido = {
   nota?: string | null;
 };
 
+/** Un gasto o ingreso del negocio que no salió de una venta ni de una compra. */
+export type OtroLeido = {
+  id: string;
+  fecha: string;
+  tipo: string;
+  monto: number | string | null;
+  moneda: string | null;
+  descripcion: string | null;
+  categoria: string | null;
+};
+
+export type FilaOtro = { fecha: string; tipo: "Ingreso" | "Gasto"; descripcion: string; categoria: string; monto: number };
+
 export type FilaDocumento = {
   fecha: string;
   comprobante: string;
@@ -89,6 +102,8 @@ export type Libro = {
   ventas: FilaDocumento[];
   compras: FilaDocumento[];
   movimientos: FilaMovimiento[];
+  /** Sin factura cargada: se listan para el contador y no entran en el IVA. */
+  otros: FilaOtro[];
   meses: FilaMes[];
   avisos: string[];
 };
@@ -146,6 +161,7 @@ export function armarLibro(entrada: {
   ventas: DocumentoLeido[];
   compras: DocumentoLeido[];
   movimientos: MovimientoLeido[];
+  otros?: OtroLeido[];
 }): Libro {
   const avisos: string[] = [];
   const dentro = (fecha: string) => fecha >= entrada.desde && fecha <= entrada.hasta;
@@ -188,6 +204,24 @@ export function armarLibro(entrada: {
     }))
     .sort((a, b) => a.fecha.localeCompare(b.fecha));
 
+  const otros: FilaOtro[] = (entrada.otros ?? [])
+    .filter((o) => dentro(o.fecha) && esGuarani(o.moneda) && (o.tipo === "ingreso" || o.tipo === "gasto"))
+    .map((o) => ({
+      fecha: o.fecha,
+      tipo: o.tipo === "ingreso" ? ("Ingreso" as const) : ("Gasto" as const),
+      descripcion: (o.descripcion ?? "").trim() || "Sin descripción",
+      categoria: (o.categoria ?? "").trim(),
+      monto: Math.round(num(o.monto)),
+    }))
+    .sort((a, b) => a.fecha.localeCompare(b.fecha));
+
+  const gastosSueltos = otros.filter((o) => o.tipo === "Gasto").length;
+  if (gastosSueltos > 0) {
+    avisos.push(
+      `${gastosSueltos} gasto(s) del negocio sin compra cargada: están en "Otros movimientos" y no descuentan IVA. Si tenés la factura, cargala en Negocio > Compras.`,
+    );
+  }
+
   const meses = new Map<string, FilaMes>();
   const mes = (fecha: string) => {
     const clave = mesDe(fecha);
@@ -217,7 +251,7 @@ export function armarLibro(entrada: {
   }
   for (const m of meses.values()) m.ivaAPagar = m.ivaDebito - m.ivaCredito;
 
-  if (ventas.length === 0 && compras.length === 0) avisos.push("No hay ventas ni compras cargadas en este período.");
+  if (ventas.length === 0 && compras.length === 0 && otros.length === 0) avisos.push("No hay ventas ni compras cargadas en este período.");
 
   return {
     desde: entrada.desde,
@@ -225,6 +259,7 @@ export function armarLibro(entrada: {
     ventas,
     compras,
     movimientos,
+    otros,
     meses: [...meses.values()].sort((a, b) => a.mes.localeCompare(b.mes)),
     avisos,
   };

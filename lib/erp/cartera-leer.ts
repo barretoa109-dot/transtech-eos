@@ -1,3 +1,4 @@
+import { leerPorPaginas } from "../avisos-paginas.ts";
 import type { ClienteSinTipos } from "../supabase/sin-tipos.ts";
 import { empresaDe, filtroDeEmpresa } from "../empresa/acceso.ts";
 import { monedaConocida } from "../finanzas/monedas.ts";
@@ -43,28 +44,32 @@ export async function leerCartera(
   const empresaId = await empresaDe(admin, usuarioId);
 
   const [documentosRes, cobranzasRes] = await Promise.all([
-    admin
+    // Por páginas: la base corta en 1000 filas aunque se le pidan más, y con las
+    // cobranzas cortadas un cliente que ya pagó vuelve a aparecer debiendo.
+    leerPorPaginas<Record<string, unknown>>((desde, hasta) => admin
       .from(tabla)
       .select("id,fecha,vence_el,moneda,total,estado,movimiento_id,contacto:eos_crm_contactos(id,nombre,telefono)")
       .or(filtroDeEmpresa(usuarioId, empresaId))
       .neq("estado", "anulada")
       .order("fecha", { ascending: false })
-      .limit(1000),
-    admin
+      .order("id")
+      .range(desde, hasta)),
+    leerPorPaginas<Record<string, unknown>>((desde, hasta) => admin
       .from("eos_erp_cuenta_movimientos_v107")
       .select("id,venta_id,compra_id,monto,moneda,fecha")
       .or(filtroDeEmpresa(usuarioId, empresaId))
-      .limit(5000),
+      .order("id")
+      .range(desde, hasta)),
   ]);
 
   if (documentosRes.error) {
-    throw new Error(`no se pudo leer la cartera: ${documentosRes.error.message ?? "desconocido"}`);
+    throw new Error(`no se pudo leer la cartera: ${(documentosRes.error as { message?: string }).message ?? "desconocido"}`);
   }
   if (cobranzasRes.error) {
-    throw new Error(`no se pudieron leer las cobranzas: ${cobranzasRes.error.message ?? "desconocido"}`);
+    throw new Error(`no se pudieron leer las cobranzas: ${(cobranzasRes.error as { message?: string }).message ?? "desconocido"}`);
   }
 
-  const cobranzas = (cobranzasRes.data ?? []) as Record<string, unknown>[];
+  const cobranzas = cobranzasRes.filas;
 
   const cobradoPorDocumento = new Map<string, number>();
   for (const c of cobranzas) {
@@ -73,7 +78,7 @@ export async function leerCartera(
     cobradoPorDocumento.set(clave, (cobradoPorDocumento.get(clave) ?? 0) + Number(c.monto ?? 0));
   }
 
-  const documentos: DocumentoCartera[] = ((documentosRes.data ?? []) as Record<string, unknown>[]).map((d) => ({
+  const documentos: DocumentoCartera[] = documentosRes.filas.map((d) => ({
     id: String(d.id),
     fecha: String(d.fecha),
     vence_el: (d.vence_el as string | null) ?? null,

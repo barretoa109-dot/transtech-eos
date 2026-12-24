@@ -87,6 +87,7 @@ function baseFalsa(tablas: Record<string, Record<string, unknown>[]>) {
         in: (c: string, v: unknown[]) => (filtros.push(["in", c, v]), q),
         gte: () => q,
         limit: () => q,
+        range: () => q,
         order: () => q,
         // filtroDeEmpresa: "empresa_id.eq.<id>"
         or: (expr: string) => {
