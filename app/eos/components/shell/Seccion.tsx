@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ChevronLeft } from "lucide-react";
+import { ChevronLeft, MessageCircle } from "lucide-react";
 
 import { SECCIONES, type SeccionId } from "../espacios";
-import CajaDeTexto from "./CajaDeTexto";
-import { inicialesDe } from "./piezas";
+import { FilaChips, inicialesDe } from "./piezas";
 import { useShell } from "./ShellContext";
+
+/** Acá no hay nada que preguntarle a EOS: se configura, se escribe o todavía no existe. */
+const SIN_PREGUNTA: SeccionId[] = ["ajustes", "ayuda"];
 
 /**
  * Una sección: entra desde la derecha, encima del lugar donde estabas.
@@ -33,23 +35,15 @@ export default function Seccion({
   onSalio: () => void;
   children: ReactNode;
 }) {
-  const { irA, preguntar } = useShell();
+  const { irA, preguntarSobre } = useShell();
   const { etiqueta, detalle, Icono, partes, proximamente } = SECCIONES[id];
   const [bajo, setBajo] = useState(false);
   const cuerpo = useRef<HTMLDivElement | null>(null);
-  const chips = useRef<HTMLDivElement | null>(null);
   const actual = partes.find((p) => p.clave === parte) ?? partes[0];
 
   useEffect(() => {
     cuerpo.current?.focus({ preventScroll: true });
   }, []);
-
-  // La parte elegida siempre a la vista, aunque se haya llegado por un enlace.
-  useEffect(() => {
-    const fila = chips.current;
-    const chip = fila?.querySelector<HTMLElement>("[aria-pressed=true]");
-    if (fila && chip) fila.scrollTo({ left: chip.offsetLeft - (fila.clientWidth - chip.offsetWidth) / 2, behavior: "smooth" });
-  }, [parte]);
 
   return (
     <article
@@ -65,9 +59,20 @@ export default function Seccion({
           <ChevronLeft size={22} />
         </button>
         <b aria-hidden="true">{etiqueta}</b>
-        <button type="button" className="eo-redondo eo-solo-angosto" aria-label="Cuenta y ajustes" onClick={() => irA("ajustes")}>
-          <span className="eo-avatar">{inicialesDe(nombre)}</span>
-        </button>
+        {proximamente || SIN_PREGUNTA.includes(id) ? (
+          <button type="button" className="eo-redondo eo-solo-angosto" aria-label="Cuenta y ajustes" onClick={() => irA("ajustes")}>
+            <span className="eo-avatar">{inicialesDe(nombre)}</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="eo-redondo"
+            aria-label={`Preguntarle a EOS sobre ${etiqueta}`}
+            onClick={() => preguntarSobre(etiqueta)}
+          >
+            <MessageCircle size={22} />
+          </button>
+        )}
       </header>
 
       <div
@@ -86,13 +91,12 @@ export default function Seccion({
         </div>
 
         {partes.length > 1 ? (
-          <div className="eo-chips" role="group" aria-label={`Partes de ${etiqueta}`} ref={chips}>
-            {partes.map((p) => (
-              <button key={p.clave} type="button" aria-pressed={p.clave === actual.clave} onClick={() => onParte(p.clave)}>
-                {p.etiqueta}
-              </button>
-            ))}
-          </div>
+          <FilaChips
+            opciones={partes}
+            elegida={actual.clave}
+            onElegir={onParte}
+            ariaLabel={`Partes de ${etiqueta}`}
+          />
         ) : null}
 
         <div className="eo-parte" key={actual.clave}>
@@ -100,12 +104,6 @@ export default function Seccion({
           <div className="incrustado">{children}</div>
         </div>
       </div>
-
-      {proximamente ? null : (
-        <div className="eo-muelle">
-          <CajaDeTexto placeholder={`Preguntá sobre ${etiqueta}`} onEnviar={preguntar} />
-        </div>
-      )}
     </article>
   );
 }

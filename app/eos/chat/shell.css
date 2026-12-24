@@ -11,6 +11,7 @@
  */
 
 .eos-app .eo-marco {
+  --alto-arriba: calc(80px + env(safe-area-inset-top));
   position: relative;
   flex: 1;
   min-width: 0;
@@ -297,6 +298,17 @@
   scrollbar-width: none;
 }
 .eos-app .eo-chips::-webkit-scrollbar { display: none; }
+.eos-app .eo-chips.hay-antes { --antes: 44px; }
+.eos-app .eo-chips.hay-despues { --despues: 44px; }
+.eos-app .eo-chips:is(.hay-antes, .hay-despues) {
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 var(--antes, 0px),
+    #000 calc(100% - var(--despues, 0px)),
+    transparent
+  );
+}
 .eos-app .eo-chips button {
   flex: none;
   min-height: 44px;
@@ -389,6 +401,23 @@
   position: absolute;
   z-index: 15;
   inset: 0;
+  background: rgb(11 13 16 / 0.56);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.3s, visibility 0s 0.3s;
+}
+.eos-app[data-menu] .eo-tapa {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.3s;
+}
+.eos-app .eo-tapa .eo-redondo {
+  position: absolute;
+  top: calc(16px + env(safe-area-inset-top));
+  left: 16px;
+  border-color: transparent;
+  background: var(--panel);
+  color: var(--ink);
 }
 .eos-app .eo-menu {
   position: absolute;
@@ -548,11 +577,15 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: calc(16px + env(safe-area-inset-top)) 16px 20px;
-  background: linear-gradient(var(--bg) 55%, transparent);
-  pointer-events: none;
+  height: var(--alto-arriba);
+  padding: env(safe-area-inset-top) 16px 0;
+  border-bottom: 1px solid transparent;
+  background: var(--bg);
+  transition: border-color 0.2s;
 }
-.eos-app .eo-arriba > * { pointer-events: auto; }
+.eos-app .eo-arriba.corrida:not(.en-chat) { border-color: var(--line); }
+/* En el chat los mensajes se desvanecen al llegar arriba. */
+.eos-app .eo-arriba.en-chat { background: linear-gradient(var(--bg) 55%, transparent); }
 .eos-app .eo-par {
   display: flex;
   align-items: center;
@@ -576,7 +609,7 @@
   position: absolute;
   inset: 0;
   overflow: hidden auto;
-  padding: calc(88px + env(safe-area-inset-top)) 20px calc(184px + env(safe-area-inset-bottom));
+  padding: calc(var(--alto-arriba) + 8px) 20px calc(184px + env(safe-area-inset-bottom));
   opacity: 0;
   visibility: hidden;
   transform: translateY(10px);
@@ -633,15 +666,10 @@
 .eos-app .eo-barra button {
   position: relative;
   flex: 1;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
+  display: grid;
+  place-items: center;
   border-radius: var(--redondo);
   color: var(--muted);
-  font-size: 12px;
-  font-weight: 500;
   transition: color 0.2s;
 }
 .eos-app .eo-barra button svg { transition: transform 0.3s var(--ease); }
@@ -946,7 +974,17 @@
   background: var(--blue-solido);
   color: #fff;
 }
+.eos-app .eo-columna > .eo-caja-zona { padding-bottom: 12px; }
+.eos-app .eo-columna .eo-caja {
+  height: 48px;
+  border-color: transparent;
+  background: var(--relleno);
+  box-shadow: none;
+}
+.eos-app .eo-columna .eo-caja:focus-within { border-color: var(--blue); }
 .eos-app .eo-lista-mas { padding-top: 20px; }
+.eos-app .eo-columna .eo-fila { gap: 16px; }
+.eos-app .eo-columna .eo-fila + .eo-fila { border-top: 1px solid var(--line); }
 .eos-app .eo-lista-mas > h2 {
   padding-bottom: 4px;
   color: var(--muted);
@@ -965,7 +1003,7 @@
   height: 100%;
 }
 .eos-app .eo-chat .messages {
-  padding: calc(88px + env(safe-area-inset-top)) 20px 12px;
+  padding: calc(var(--alto-arriba) + 8px) 20px 12px;
   gap: 20px;
   scrollbar-width: none;
 }
@@ -1120,8 +1158,8 @@
 .eos-app .eo-seccion.saliendo { animation: eo-sale 0.4s var(--ease) forwards; }
 @keyframes eo-entra { from { transform: translateX(100%); } }
 @keyframes eo-sale { to { transform: translateX(100%); } }
-.eos-app .eo-seccion .eo-arriba { background: none; }
-.eos-app .eo-seccion.bajo .eo-arriba { background: linear-gradient(var(--bg) 55%, transparent); }
+.eos-app .eo-seccion:not(.bajo) .eo-arriba { background: none; }
+.eos-app .eo-seccion.bajo .eo-arriba { border-color: var(--line); }
 .eos-app .eo-seccion .eo-arriba b {
   font-size: 17px;
   font-weight: 600;
@@ -1138,7 +1176,7 @@
   inset: 0;
   overflow: hidden auto;
   outline: 0;
-  padding: calc(16px + env(safe-area-inset-top)) 20px calc(120px + env(safe-area-inset-bottom));
+  padding: calc(16px + env(safe-area-inset-top)) 20px calc(40px + env(safe-area-inset-bottom));
   scrollbar-width: none;
 }
 .eos-app .eo-seccion-cabeza {
@@ -1634,7 +1672,6 @@
 @media (max-width: 999px) {
   .eos-app[data-menu] .eo-escena {
     border-radius: 44px;
-    filter: brightness(0.94);
     transform: translateX(calc(100% - 64px)) scale(0.94);
   }
   .eos-app[data-menu] .eo-escena > * { pointer-events: none; }
@@ -1741,7 +1778,8 @@
   .eos-app .eo-arriba {
     justify-content: flex-end;
     gap: 12px;
-    padding: 24px 48px 20px;
+    height: 88px;
+    padding: 0 48px;
   }
   .eos-app .eo-arriba .eo-anotar {
     min-height: 48px;
@@ -1751,14 +1789,13 @@
     color: #fff;
     font-size: 15px;
   }
-  .eos-app .eo-seccion .eo-arriba { justify-content: flex-start; }
+  .eos-app .eo-seccion .eo-arriba { justify-content: space-between; }
 
   .eos-app .eo-vista { padding: 96px 48px 64px; }
   .eos-app .eo-vista:has(> .eo-chat) { padding: 0; }
   .eos-app .eo-chat .messages { padding-top: 96px; }
   .eos-app .eo-chat-caja { padding-bottom: 24px; }
-  .eos-app .eo-barra-fila { display: none; }
-  .eos-app .eo-muelle:is(.en-inicio, .en-chat) { display: none; }
+  .eos-app .eo-muelle { display: none; }
   .eos-app .eo-toast { bottom: 32px; }
 
   .eos-app .eo-inicio {
@@ -1796,7 +1833,7 @@
     animation: eo-aparece 0.26s var(--ease);
   }
   .eos-app .eo-seccion.saliendo { animation: eo-se-va 0.16s forwards; }
-  .eos-app .eo-seccion-cuerpo { padding: 24px 48px 128px; }
+  .eos-app .eo-seccion-cuerpo { padding: 24px 48px 64px; }
   .eos-app :is(.eo-seccion-cabeza, .eo-parte),
   .eos-app .eo-seccion .eo-chips { max-width: 860px; }
   .eos-app .eo-seccion .eo-chips { flex-wrap: wrap; justify-content: center; padding: 4px 0; }
