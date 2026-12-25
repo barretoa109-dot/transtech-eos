@@ -2,8 +2,11 @@
 
 import { useState } from "react";
 import { ArrowLeft, X } from "lucide-react";
-import { formatearMonto } from "@/lib/finanzas/formato";
-import type { ClaveCifra, Trazado } from "@/lib/finanzas/trazabilidad";
+import { useLocale, useTranslations } from "use-intl";
+
+import { diaYMes } from "@/lib/eos/fecha-corta";
+import type { ClaveCifra, Termino, Trazado } from "@/lib/finanzas/trazabilidad";
+import { useFormato } from "./regional/ProveedorRegional";
 
 /**
  * "¿De dónde sale este número?"
@@ -61,6 +64,15 @@ import type { ClaveCifra, Trazado } from "@/lib/finanzas/trazabilidad";
  * perder el camino mientras `inicial` no cambie.
  */
 
+/** El nombre de una cifra o de un término. Los del negocio todavía van en español, como llegan. */
+function useNombreDe(): (x: Trazado | Termino) => string {
+  const t = useTranslations("inicio.traza.cifras");
+  return (x) => {
+    const clave = (x.cifra ?? ("clave" in x ? x.clave : undefined) ?? "") as "ingresos";
+    return clave && t.has(clave) ? t(clave) : x.etiqueta;
+  };
+}
+
 /** El número, convertido en algo que se puede tocar cuando tiene traza. */
 export function Cifra({
   valor,
@@ -77,8 +89,10 @@ export function Cifra({
   onAbrir: (cifra: ClaveCifra) => void;
   className?: string;
 }) {
-  const tiene = trazas.some((t) => t.cifra === cifra);
-  const texto = formatearMonto(valor, moneda);
+  const t = useTranslations("inicio.traza");
+  const { dinero } = useFormato();
+  const tiene = trazas.some((x) => x.cifra === cifra);
+  const texto = dinero(valor, moneda);
 
   // Sin traza no se muestra un botón que no hace nada: prometer que se puede
   // abrir y que no pase nada es peor que no ofrecerlo.
@@ -89,7 +103,7 @@ export function Cifra({
       type="button"
       className={`traza-cifra${className ? ` ${className}` : ""}`}
       onClick={() => onAbrir(cifra)}
-      aria-label={`Ver de dónde sale ${texto}`}
+      aria-label={t("ver", { monto: texto })}
     >
       {texto}
     </button>
@@ -107,33 +121,39 @@ export default function Traza({
   moneda: string;
   onCerrar: () => void;
 }) {
+  const t = useTranslations("inicio.traza");
+  const tc = useTranslations("common.acciones");
+  const idioma = useLocale();
+  const nombreDe = useNombreDe();
+  const { dinero } = useFormato();
   const [camino, setCamino] = useState<ClaveCifra[]>([inicial]);
-  const actual = trazas.find((t) => t.cifra === camino[camino.length - 1]);
+  const actual = trazas.find((x) => x.cifra === camino[camino.length - 1]);
 
   if (!actual) return null;
 
-  const fmt = (v: number) => formatearMonto(v, moneda);
+  const fecha = (iso: string) => diaYMes(iso, idioma);
+  const fmt = (v: number) => dinero(v, moneda);
 
   return (
-    <div className="traza" role="region" aria-label={`De dónde sale ${actual.etiqueta}`}>
+    <div className="traza" role="region" aria-label={t("region", { cifra: nombreDe(actual) })}>
       <div className="traza-cabecera">
         {camino.length > 1 && (
           <button
             type="button"
             className="traza-volver"
             onClick={() => setCamino((c) => c.slice(0, -1))}
-            aria-label="Volver un paso"
+            aria-label={t("volver")}
           >
             <ArrowLeft size={14} />
           </button>
         )}
 
         <div className="traza-titulo">
-          <strong>{actual.etiqueta}</strong>
+          <strong>{nombreDe(actual)}</strong>
           <span>{fmt(actual.total)}</span>
         </div>
 
-        <button type="button" className="traza-cerrar" onClick={onCerrar} aria-label="Cerrar">
+        <button type="button" className="traza-cerrar" onClick={onCerrar} aria-label={tc("cerrar")}>
           <X size={14} />
         </button>
       </div>
@@ -145,20 +165,21 @@ export default function Traza({
       */}
       {!actual.cuadra && (
         <p className="traza-aviso" role="alert">
-          Este desglose no cierra con el total. Es un problema nuestro y ya quedó
-          registrado; el número de arriba sigue siendo el correcto.
+          {t("no_cierra")}
         </p>
       )}
 
       {actual.tipo === "suma" ? (
         actual.partidas.length === 0 ? (
-          <p className="traza-vacio">No hay movimientos que lo compongan todavía.</p>
+          <p className="traza-vacio">{t("vacio")}</p>
         ) : (
           <>
             <p className="traza-ventana">
-              Desde el {fecha(actual.desde)} hasta el {fecha(actual.hasta)} ·{" "}
-              {actual.partidas.length}{" "}
-              {actual.partidas.length === 1 ? "movimiento" : "movimientos"}
+              {t("ventana", {
+                desde: fecha(actual.desde),
+                hasta: fecha(actual.hasta),
+                n: actual.partidas.length,
+              })}
             </p>
 
             <ul className="traza-lista">
@@ -174,23 +195,23 @@ export default function Traza({
         )
       ) : (
         <ul className="traza-cuenta">
-          {actual.terminos.map((t, i) => (
-            <li key={`${t.etiqueta}-${i}`}>
+          {actual.terminos.map((termino, i) => (
+            <li key={`${termino.etiqueta}-${i}`}>
               <span className="traza-signo" aria-hidden="true">
-                {t.signo}
+                {termino.signo}
               </span>
-              {t.cifra ? (
+              {termino.cifra ? (
                 <button
                   type="button"
                   className="traza-termino"
-                  onClick={() => setCamino((c) => [...c, t.cifra as ClaveCifra])}
+                  onClick={() => setCamino((c) => [...c, termino.cifra as ClaveCifra])}
                 >
-                  {t.etiqueta}
+                  {nombreDe(termino)}
                 </button>
               ) : (
-                <span className="traza-termino-fijo">{t.etiqueta}</span>
+                <span className="traza-termino-fijo">{nombreDe(termino)}</span>
               )}
-              <span className="traza-monto">{fmt(t.monto)}</span>
+              <span className="traza-monto">{fmt(termino.monto)}</span>
             </li>
           ))}
 
@@ -198,32 +219,11 @@ export default function Traza({
             <span className="traza-signo" aria-hidden="true">
               =
             </span>
-            <span className="traza-termino-fijo">{actual.etiqueta}</span>
+            <span className="traza-termino-fijo">{nombreDe(actual)}</span>
             <span className="traza-monto">{fmt(actual.total)}</span>
           </li>
         </ul>
       )}
     </div>
   );
-}
-
-const MESES = [
-  "enero",
-  "febrero",
-  "marzo",
-  "abril",
-  "mayo",
-  "junio",
-  "julio",
-  "agosto",
-  "septiembre",
-  "octubre",
-  "noviembre",
-  "diciembre",
-];
-
-function fecha(iso: string) {
-  const [anio, mes, dia] = iso.slice(0, 10).split("-").map(Number);
-  if (!anio || !mes || !dia || mes < 1 || mes > 12) return iso;
-  return `${dia} de ${MESES[mes - 1]}`;
 }

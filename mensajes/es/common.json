@@ -5,7 +5,13 @@
     "cancelar": "Cancelar",
     "cerrar": "Cerrar",
     "volver": "Volver",
-    "reintentar": "Probar de nuevo"
+    "reintentar": "Probar de nuevo",
+    "ver": "Ver",
+    "ver_todos": "Ver todos",
+    "enviar": "Enviar",
+    "deshacer": "Deshacer",
+    "anotar": "Anotar",
+    "anotar_o_subir": "Anotar o subir"
   },
   "monto": {
     "ilegible": "No entendí ese monto. Escribilo así: {ejemplo}.",
@@ -16,5 +22,34 @@
     "cuerpo_invalido": "Faltan datos.",
     "no_disponible": "No pudimos conectarnos. Probá de nuevo en un rato.",
     "version_vieja": "Cambiaste esto en otro dispositivo. Te mostramos lo último."
+  },
+  "estados": {
+    "cargando": "Cargando…",
+    "un_momento": "Un momento…",
+    "vencido": "Vencido",
+    "sin_detalle": "Sin detalle"
+  },
+  "espacios": {
+    "grupo": "Espacio",
+    "personal": "Personal",
+    "negocio": "Negocio"
+  },
+  "fecha": {
+    "relativa": "{cuando, select, hoy {Hoy} ayer {Ayer} other {{fecha}}}"
+  },
+  "categorias": {
+    "vivienda": "Vivienda",
+    "servicios": "Servicios",
+    "educacion": "Educación",
+    "salud": "Salud",
+    "mercado": "Mercado",
+    "transporte": "Transporte",
+    "comida": "Comida fuera",
+    "suscripciones": "Suscripciones",
+    "deudas": "Deudas y cuotas",
+    "impuestos": "Impuestos y tasas",
+    "otros": "Por clasificar",
+    "ventas": "Ventas",
+    "compras": "Compras y mercadería"
   }
 }

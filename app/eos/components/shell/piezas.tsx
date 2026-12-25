@@ -2,9 +2,15 @@
 
 import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, ChevronRight } from "lucide-react";
+import { useLocale, useTranslations } from "use-intl";
 
+import { diaDeSemana } from "@/lib/eos/fecha-corta";
 import { formatearMonto } from "@/lib/finanzas/formato";
 import type { Espacio } from "../espacios";
+import { useFormato } from "../regional/ProveedorRegional";
+
+/** El monto adentro de una frase traducida: `t.rich("…", { plata })`. */
+export const plata = (texto: ReactNode) => <span className="eo-plata">{texto}</span>;
 
 /** Un bloque que se pliega: "Próximos pagos · 3 ⌄". */
 export function Grupo({ titulo, cantidad, children }: { titulo: string; cantidad?: number; children: ReactNode }) {
@@ -27,16 +33,19 @@ export function Grupo({ titulo, cantidad, children }: { titulo: string; cantidad
   );
 }
 
-export function VerTodos({ onClick, children = "Ver todos" }: { onClick: () => void; children?: ReactNode }) {
+export function VerTodos({ onClick, children }: { onClick: () => void; children?: ReactNode }) {
+  const t = useTranslations("common");
   return (
     <button type="button" className="eo-ver" onClick={onClick}>
-      {children} <ChevronRight size={18} />
+      {children ?? t("acciones.ver_todos")} <ChevronRight size={18} />
     </button>
   );
 }
 
-function partir(valor: number, moneda: string): { simbolo: string; numero: string } {
-  const texto = formatearMonto(Math.abs(valor), moneda);
+type Dinero = (valor: number, moneda: string) => string;
+
+function partir(valor: number, moneda: string, dinero: Dinero): { simbolo: string; numero: string } {
+  const texto = dinero(Math.abs(valor), moneda);
   const corte = texto.search(/\d/);
   return { simbolo: texto.slice(0, corte).trim(), numero: (valor < 0 ? "−" : "") + texto.slice(corte) };
 }
@@ -45,7 +54,8 @@ function partir(valor: number, moneda: string): { simbolo: string; numero: strin
 export function NumeroGrande({ valor, moneda }: { valor: number; moneda: string }) {
   const caja = useRef<HTMLSpanElement | null>(null);
   const anterior = useRef(0);
-  const { simbolo, numero } = partir(valor, moneda);
+  const { dinero } = useFormato();
+  const { simbolo, numero } = partir(valor, moneda, dinero);
 
   useEffect(() => {
     const desde = anterior.current;
@@ -58,16 +68,16 @@ export function NumeroGrande({ valor, moneda }: { valor: number; moneda: string 
     const paso = (ahora: number) => {
       const avance = Math.min(1, (ahora - inicio) / 620);
       const suave = 1 - (1 - avance) ** 4;
-      el.textContent = partir(avance === 1 ? valor : desde + (valor - desde) * suave, moneda).numero;
+      el.textContent = partir(avance === 1 ? valor : desde + (valor - desde) * suave, moneda, dinero).numero;
       if (avance < 1) cuadro = requestAnimationFrame(paso);
     };
     cuadro = requestAnimationFrame(paso);
 
     return () => {
       cancelAnimationFrame(cuadro);
-      el.textContent = partir(valor, moneda).numero;
+      el.textContent = partir(valor, moneda, dinero).numero;
     };
-  }, [valor, moneda]);
+  }, [valor, moneda, dinero]);
 
   return (
     <span className={`eo-numero eo-plata${numero.length > 10 ? " es-largo" : ""}`}>
@@ -87,28 +97,29 @@ export type EventoLinea = {
   vencido?: boolean;
 };
 
-const DIAS = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
-
 /** Los próximos pagos sobre una línea: qué día, qué es, cuánto. */
 export function LineaDeTiempo({ eventos, conSimbolo = false }: { eventos: EventoLinea[]; conSimbolo?: boolean }) {
+  const t = useTranslations("common");
+  const idioma = useLocale();
+  const { dinero } = useFormato();
   return (
     <ul className="eo-linea">
       {eventos.map((e) => {
-        const dia = new Date(`${e.fecha.slice(0, 10)}T12:00:00Z`);
+        const dia = e.fecha.slice(0, 10);
         return (
           <li key={e.clave} className={e.entra ? "entra" : e.vencido ? "vencido" : undefined}>
-            <time dateTime={e.fecha.slice(0, 10)}>
-              {dia.getUTCDate()}
-              <small>{DIAS[dia.getUTCDay()]}</small>
+            <time dateTime={dia}>
+              {Number(dia.slice(8, 10))}
+              <small>{diaDeSemana(dia, idioma, "short")}</small>
             </time>
             <span className="nodo" aria-hidden="true" />
             <span className="eo-fila-texto">
               <b>{e.titulo}</b>
-              {e.vencido ? <small className="eo-atencion">Vencido</small> : null}
+              {e.vencido ? <small className="eo-atencion">{t("estados.vencido")}</small> : null}
             </span>
             <span className="eo-fila-monto eo-plata">
               {e.entra ? "+" : ""}
-              {conSimbolo ? formatearMonto(e.monto, e.moneda) : partir(e.monto, e.moneda).numero}
+              {conSimbolo ? dinero(e.monto, e.moneda) : partir(e.monto, e.moneda, dinero).numero}
             </span>
           </li>
         );
@@ -118,8 +129,9 @@ export function LineaDeTiempo({ eventos, conSimbolo = false }: { eventos: Evento
 }
 
 /** Solo el número, sin símbolo: para filas donde la moneda ya se sabe. */
-export function soloNumero(valor: number, moneda: string): string {
-  return moneda.toUpperCase() === "PYG" ? partir(valor, moneda).numero : `${partir(valor, moneda).simbolo} ${partir(valor, moneda).numero}`;
+export function soloNumero(valor: number, moneda: string, dinero: Dinero = formatearMonto): string {
+  const { simbolo, numero } = partir(valor, moneda, dinero);
+  return moneda.toUpperCase() === "PYG" ? numero : `${simbolo} ${numero}`;
 }
 
 /**
@@ -185,10 +197,11 @@ export function FilaChips<K extends string>({
  * apagado y con su aclaración al lado: no es un saldo, es lo que falta cargar.
  */
 export function SaldoPorCargar({ falta, accion, onCargar }: { falta: string; accion: string; onCargar: () => void }) {
+  const { dinero } = useFormato();
   return (
     <div className="eo-por-cargar">
       <span className="eo-numero" aria-hidden="true">
-        <span>{partir(0, "PYG").simbolo}</span>
+        <span>{partir(0, "PYG", dinero).simbolo}</span>
         <span>0</span>
       </span>
       <button type="button" className="eo-boton" onClick={onCargar}>
@@ -201,12 +214,13 @@ export function SaldoPorCargar({ falta, accion, onCargar }: { falta: string; acc
 
 /** Personal o Negocio, con la pastilla que se desliza. */
 export function Segmento({ espacio, onCambiar }: { espacio: Espacio; onCambiar: (espacio: Espacio) => void }) {
+  const t = useTranslations("common.espacios");
   return (
-    <div className={`eo-segmento en-${espacio}`} role="group" aria-label="Espacio">
+    <div className={`eo-segmento en-${espacio}`} role="group" aria-label={t("grupo")}>
       <i aria-hidden="true" />
       {(["personal", "negocio"] as const).map((e) => (
         <button key={e} type="button" aria-pressed={espacio === e} onClick={() => onCambiar(e)}>
-          {e === "personal" ? "Personal" : "Negocio"}
+          {t(e)}
         </button>
       ))}
     </div>

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ArrowUp, Mic, Search, X } from "lucide-react";
+import { useTranslations } from "use-intl";
 
 import { fusionarDictado } from "@/lib/eos/dictado";
 import { useDictado } from "../useDictado";
@@ -19,6 +20,7 @@ type Props = {
 
 /** La caja redonda de una línea: se escribe o se dicta, y se manda. */
 export default function CajaDeTexto({ placeholder, onEnviar, busqueda, control, autoFoco = false, ocupada = false }: Props) {
+  const t = useTranslations();
   const [propio, setPropio] = useState("");
   const texto = busqueda?.valor ?? control?.valor ?? propio;
   const actualizar = control?.onCambiar ?? setPropio;
@@ -50,25 +52,25 @@ export default function CajaDeTexto({ placeholder, onEnviar, busqueda, control, 
           autoComplete="off"
           autoFocus={autoFoco}
           enterKeyHint={busqueda ? "search" : "send"}
-          placeholder={dictado.escuchando ? dictado.provisorio || "Escuchando…" : placeholder}
+          placeholder={dictado.escuchando ? dictado.provisorio || t("marco.caja.escuchando") : placeholder}
           aria-label={placeholder}
           onChange={(e) => cambiar(e.target.value)}
         />
         {busqueda ? (
           texto ? (
-            <button type="button" className="eo-caja-x" aria-label="Borrar la búsqueda" onClick={() => cambiar("")}>
+            <button type="button" className="eo-caja-x" aria-label={t("marco.caja.borrar")} onClick={() => cambiar("")}>
               <X size={20} />
             </button>
           ) : null
         ) : texto.trim() || !dictado.soportado ? (
-          <button type="submit" className="eo-mandar" aria-label="Enviar" disabled={!texto.trim() || ocupada}>
+          <button type="submit" className="eo-mandar" aria-label={t("common.acciones.enviar")} disabled={!texto.trim() || ocupada}>
             <ArrowUp size={20} />
           </button>
         ) : (
           <button
             type="button"
             className={`eo-mandar${dictado.escuchando ? " escuchando" : ""}`}
-            aria-label={dictado.estado === "inactivo" ? "Dictar" : "Dejar de dictar"}
+            aria-label={dictado.estado === "inactivo" ? t("marco.caja.dictar") : t("marco.caja.dejar_de_dictar")}
             aria-pressed={dictado.estado !== "inactivo"}
             onClick={dictado.alternar}
           >
@@ -78,7 +80,7 @@ export default function CajaDeTexto({ placeholder, onEnviar, busqueda, control, 
       </form>
       {dictado.error ? (
         <p className="eo-caja-error" role="alert">
-          {dictado.error} Podés seguir escribiendo.
+          {t("marco.caja.error", { motivo: dictado.error })}
         </p>
       ) : null}
     </div>

@@ -9,6 +9,9 @@ prendido se decide en `lib/regional/idiomas.ts`:
 | `IDIOMAS_COMPLETOS` (el CI exige todos sus textos) | es, en, pt | alguien que hable alemán o chino revisa esos textos |
 | `FORMATOS_PRENDIDOS` (se pueden elegir) | es-PY | todas las casillas y montos viejos usan `useFormato()` |
 
+EOS abre en español. Los demás idiomas son opcionales: se eligen en el perfil, y
+seguir al dispositivo es una de las opciones, no lo que pasa solo.
+
 La tabla y la API ya aceptan los formatos e idiomas que se prendan: no hace
 falta otra migración.
 
@@ -66,6 +69,16 @@ La API responde `{ preferencias, version }`, y `PATCH` exige la `version` leída
 
 Si es un botón o un título con poco lugar, declarar su largo máximo en
 `mensajes/largos.json`.
+
+## Lo que ya está pasado
+
+`marco.json` (menú, barras, Más, anotar, conversaciones, aprobaciones),
+`inicio.json` (Inicio de Personal, Escudo, por vencer, de dónde sale un número) y
+`secciones.json` (nombres y explicaciones de las secciones). Los tres se cargan
+siempre, junto con `common` y `ajustes` (`ARCHIVOS_BASE`).
+
+Una sección o parte nueva en `espacios.ts` va también en `secciones.json`: una
+prueba compara los dos. En pantalla se lee con `useSecciones()`.
 
 ## `npm run idiomas`
 

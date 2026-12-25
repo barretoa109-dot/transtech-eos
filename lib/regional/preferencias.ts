@@ -6,7 +6,7 @@ export const TABLA_PREFERENCIAS = "eos_preferencias_regionales_v286";
 const COLUMNAS = "idioma, formato, moneda_visual, zona_horaria, version";
 
 export type PreferenciasRegionales = {
-  /** `null` = seguir al dispositivo. */
+  /** `null` = seguir al dispositivo, si la persona lo eligió. */
   idioma: Idioma | null;
   /** Cómo se escriben números y fechas. Independiente del idioma. */
   formato: FormatoRegional;
@@ -21,7 +21,8 @@ export type PreferenciasGuardadas = { preferencias: PreferenciasRegionales; vers
 export type CambioRegional = Partial<Pick<PreferenciasRegionales, "idioma" | "formato" | "moneda_visual">>;
 
 export const PREFERENCIAS_INICIALES: PreferenciasRegionales = {
-  idioma: null,
+  // Español hasta que la persona elija otro en su perfil (decisión del dueño, 24/12/2026).
+  idioma: "es",
   formato: "es-PY",
   moneda_visual: null,
   zona_horaria: "America/Asuncion",
@@ -33,7 +34,7 @@ type Fila = Record<string, unknown> | null | undefined;
 export function leerFila(fila: Fila): PreferenciasGuardadas {
   return {
     preferencias: {
-      idioma: esIdiomaPrendido(fila?.idioma) ? fila.idioma : PREFERENCIAS_INICIALES.idioma,
+      idioma: fila?.idioma === null || esIdiomaPrendido(fila?.idioma) ? fila.idioma : PREFERENCIAS_INICIALES.idioma,
       formato: esFormatoPrendido(fila?.formato) ? fila.formato : PREFERENCIAS_INICIALES.formato,
       moneda_visual: typeof fila?.moneda_visual === "string" ? fila.moneda_visual : null,
       zona_horaria:
@@ -102,7 +103,7 @@ export async function guardarCambio(
   const tabla = cliente.from(TABLA_PREFERENCIAS);
   const { data, error } =
     version === 0
-      ? await tabla.insert({ usuario_id: usuarioId, ...cambio, version: 1 }).select(COLUMNAS).maybeSingle()
+      ? await tabla.insert({ usuario_id: usuarioId, idioma: PREFERENCIAS_INICIALES.idioma, ...cambio, version: 1 }).select(COLUMNAS).maybeSingle()
       : await tabla
           .update({ ...cambio, version: version + 1, actualizado_en: new Date().toISOString() })
           .eq("usuario_id", usuarioId)

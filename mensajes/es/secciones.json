@@ -1,0 +1,345 @@
+{
+  "movimientos": {
+    "etiqueta": "Movimientos",
+    "detalle": "Todo lo que entró y lo que salió",
+    "partes": {
+      "movimientos": {
+        "etiqueta": "Todo",
+        "explica": "Cada cosa que anotaste. Con el lápiz la corregís, con el tacho la borrás.",
+        "busca": "gastos ingresos historial"
+      },
+      "fue": {
+        "etiqueta": "En qué se fue",
+        "explica": "Tus gastos por categoría, del más grande al más chico."
+      },
+      "presupuesto": {
+        "etiqueta": "Cuánto me queda",
+        "explica": "Lo que podés gastar en el día a día y cómo venís este mes."
+      },
+      "categorias": {
+        "etiqueta": "Categorías",
+        "explica": "EOS clasifica solo. Vos corregís una vez y lo recuerda."
+      }
+    }
+  },
+  "pagos": {
+    "etiqueta": "Pagos",
+    "detalle": "Lo que vence y cuándo",
+    "partes": {
+      "fijos": {
+        "etiqueta": "Fijos",
+        "explica": "Lo que pagás o cobrás todos los meses. Registrá el pago cuando lo hagas.",
+        "busca": "alquiler servicios cuotas suscripciones"
+      },
+      "calendario": {
+        "etiqueta": "Calendario",
+        "explica": "Qué vence y qué cobrás, en orden, con el saldo que va quedando."
+      },
+      "curva": {
+        "etiqueta": "Próximos 45 días",
+        "explica": "Cuánta plata vas a tener, contando pagos e ingresos fijos."
+      },
+      "vencer": {
+        "etiqueta": "Por vencer",
+        "explica": "Lo que vence en 7 días. EOS te avisa una semana antes, 72 horas antes y el mismo día."
+      }
+    }
+  },
+  "cuentas": {
+    "etiqueta": "Cuentas y deudas",
+    "detalle": "Lo que tenés y lo que debés",
+    "partes": {
+      "cuentas": {
+        "etiqueta": "Cuentas",
+        "explica": "Bancos, billeteras, cooperativas y efectivo. Si el saldo no coincide, ajustalo."
+      },
+      "tarjetas": {
+        "etiqueta": "Tarjetas",
+        "explica": "Cuánto usaste, cuándo cierra y cuándo vence."
+      },
+      "deudas": {
+        "etiqueta": "Deudas",
+        "explica": "A quién le debés y en qué orden te conviene pagar.",
+        "busca": "prestamos cuotas"
+      },
+      "prestamos": {
+        "etiqueta": "Préstamos",
+        "explica": "Mirá cuánto pagarías antes de pedirlo y compará hasta tres ofertas.",
+        "busca": "credito banco cooperativa interes tasa simular calculadora"
+      },
+      "patrimonio": {
+        "etiqueta": "Patrimonio",
+        "explica": "Lo que es tuyo menos lo que debés."
+      }
+    }
+  },
+  "metas": {
+    "etiqueta": "Metas",
+    "detalle": "Para qué estás guardando",
+    "partes": {
+      "objetivos": {
+        "etiqueta": "Objetivos",
+        "explica": "Cada objetivo te dice cuánto guardar por mes para llegar.",
+        "busca": "ahorrar ahorros"
+      },
+      "fondo": {
+        "etiqueta": "Fondo de emergencia",
+        "explica": "Tu colchón para imprevistos: cuánto tenés y cuánto falta."
+      },
+      "comprar": {
+        "etiqueta": "¿Puedo comprarlo?",
+        "explica": "Poné un precio y EOS te dice cómo quedás si lo comprás.",
+        "busca": "simular"
+      }
+    }
+  },
+  "informes": {
+    "etiqueta": "Informes",
+    "detalle": "Cómo venís y qué cambió",
+    "partes": {
+      "estoy": {
+        "etiqueta": "¿Cómo estoy?",
+        "explica": "Tu puntaje, qué cambió y por qué."
+      },
+      "progreso": {
+        "etiqueta": "Tu progreso",
+        "explica": "Cómo viene tu plata desde que empezaste."
+      },
+      "impacto": {
+        "etiqueta": "Tu impacto",
+        "explica": "Lo que EOS hizo por vos este mes."
+      },
+      "balance": {
+        "etiqueta": "Tu balance",
+        "explica": "Bajá tus movimientos en PDF, Excel o Word."
+      }
+    }
+  },
+  "ventas": {
+    "etiqueta": "Ventas y cobros",
+    "detalle": "Lo vendido y lo que te deben",
+    "partes": {
+      "ventas": {
+        "etiqueta": "Ventas",
+        "explica": "Anotá una venta, corregila, cobrala o hacé su comprobante.",
+        "busca": "vender factura facturar recibo ingresos"
+      },
+      "cobrar": {
+        "etiqueta": "Por cobrar",
+        "explica": "Quién te debe, del atraso más viejo al más nuevo.",
+        "busca": "deudores fiado cuentas"
+      }
+    }
+  },
+  "compras": {
+    "etiqueta": "Compras y pagos",
+    "detalle": "Lo comprado y lo que debés",
+    "partes": {
+      "pagar": {
+        "etiqueta": "Por pagar",
+        "explica": "Lo que les debés a tus proveedores y cuándo vence.",
+        "busca": "deudas proveedor"
+      },
+      "compras": {
+        "etiqueta": "Compras",
+        "explica": "Al anotar una compra se actualizan el stock y los costos. Acá también esperan tu sí las facturas que EOS leyó del correo.",
+        "busca": "comprar gastos"
+      },
+      "fijos": {
+        "etiqueta": "Fijos",
+        "explica": "Lo que el negocio paga todos los meses.",
+        "busca": "alquiler sueldos servicios"
+      },
+      "vencer": {
+        "etiqueta": "Por vencer",
+        "explica": "Los pagos fijos y cuotas que vencen en 7 días. EOS te avisa una semana antes, 72 horas antes y el mismo día."
+      },
+      "prestamos": {
+        "etiqueta": "Préstamos",
+        "explica": "Capital de trabajo o línea comercial: mirá cuánto pagaría el negocio y compará hasta tres ofertas.",
+        "busca": "credito banco cooperativa interes tasa simular calculadora"
+      }
+    }
+  },
+  "catalogo": {
+    "etiqueta": "Catálogo",
+    "detalle": "Tus precios y cuánto queda",
+    "partes": {
+      "productos": {
+        "etiqueta": "Productos",
+        "explica": "Precio, costo, foto y stock de cada cosa que vendés.",
+        "busca": "servicios articulos"
+      },
+      "inventario": {
+        "etiqueta": "Inventario",
+        "explica": "Cuánta plata tenés en mercadería y qué no se mueve.",
+        "busca": "stock deposito"
+      }
+    }
+  },
+  "clientes": {
+    "etiqueta": "Clientes",
+    "detalle": "Quiénes son y a quién escribirle",
+    "partes": {
+      "seguimientos": {
+        "etiqueta": "Para retomar",
+        "explica": "A quién te conviene escribirle hoy."
+      },
+      "oportunidades": {
+        "etiqueta": "Oportunidades",
+        "explica": "Ventas que todavía no cerraste, por etapa.",
+        "busca": "presupuestos"
+      },
+      "contactos": {
+        "etiqueta": "Contactos",
+        "explica": "La ficha de cada cliente y proveedor."
+      },
+      "conversaciones": {
+        "etiqueta": "WhatsApp",
+        "explica": "Los mensajes de tus clientes, sin salir de EOS."
+      }
+    }
+  },
+  "numeros": {
+    "etiqueta": "Números",
+    "detalle": "Si estás ganando y por qué",
+    "partes": {
+      "resultado": {
+        "etiqueta": "Resultado",
+        "explica": "Lo que vendiste menos lo que gastaste.",
+        "busca": "ganancia ganancias balance"
+      },
+      "caja": {
+        "etiqueta": "Caja",
+        "explica": "Contá la plata y decile a EOS cuánto hay. De ahí sale tu Saldo Libre Real.",
+        "busca": "saldo efectivo arqueo"
+      },
+      "pronostico": {
+        "etiqueta": "Pronóstico",
+        "explica": "Cómo puede venir la caja en los próximos 90 días."
+      },
+      "rentabilidad": {
+        "etiqueta": "Rentabilidad",
+        "explica": "Cuánto te deja cada producto después del costo.",
+        "busca": "margen ganancia"
+      },
+      "indicadores": {
+        "etiqueta": "Indicadores",
+        "explica": "Lo que EOS encontró en tu negocio y su puntaje."
+      },
+      "briefing": {
+        "etiqueta": "Briefing del día",
+        "explica": "El resumen que EOS te prepara cada mañana."
+      }
+    }
+  },
+  "escudo": {
+    "etiqueta": "Escudo Anti‑Comisiones",
+    "detalle": "Cobros dobles, comisiones y suscripciones",
+    "partes": {
+      "escudo": {
+        "etiqueta": "Escudo Anti‑Comisiones",
+        "explica": "EOS te muestra los cobros que conviene mirar. Vos decidís si están bien.",
+        "busca": "banco debito duplicado repetido cargo reclamo"
+      }
+    }
+  },
+  "agenda": {
+    "etiqueta": "Agenda",
+    "detalle": "Todo lo que tiene fecha, junto",
+    "partes": {
+      "agenda": {
+        "etiqueta": "Agenda",
+        "explica": "Pagos, cobros y eventos de Personal y del negocio.",
+        "busca": "calendario vencimientos"
+      }
+    }
+  },
+  "decisiones": {
+    "etiqueta": "Decisiones",
+    "detalle": "Lo que decidiste y lo que EOS aprendió",
+    "partes": {
+      "decisiones": {
+        "etiqueta": "Decisiones",
+        "explica": "Lo que decidiste con EOS y cómo resultó."
+      },
+      "aprendizajes": {
+        "etiqueta": "Aprendizajes",
+        "explica": "Los patrones que EOS comprobó con tus datos."
+      }
+    }
+  },
+  "aprobaciones": {
+    "etiqueta": "Aprobaciones",
+    "detalle": "Lo que EOS quiere hacer y espera tu sí",
+    "partes": {
+      "aprobaciones": {
+        "etiqueta": "Aprobaciones",
+        "explica": "Estas acciones no se hacen hasta que las aprobás."
+      }
+    }
+  },
+  "ajustes": {
+    "etiqueta": "Cuenta y ajustes",
+    "detalle": "Tu plan, avisos, conexiones y tu negocio",
+    "partes": {
+      "cuenta": {
+        "etiqueta": "Mi cuenta",
+        "explica": "Tus datos, el aspecto de la app y cómo salir.",
+        "busca": "perfil oscuro claro cerrar sesion configuracion"
+      },
+      "plan": {
+        "etiqueta": "Mi plan",
+        "explica": "Qué tenés contratado, cuánto usaste y con qué pagás.",
+        "busca": "suscripcion precio"
+      },
+      "avisos": {
+        "etiqueta": "Avisos",
+        "explica": "Cuándo querés que EOS te escriba.",
+        "busca": "notificaciones"
+      },
+      "conexiones": {
+        "etiqueta": "Conexiones",
+        "explica": "WhatsApp y los correos de tu banco, para que EOS anote solo."
+      },
+      "base": {
+        "etiqueta": "Mis datos base",
+        "explica": "Lo que EOS te preguntó una sola vez: tu punto de partida, tu reserva y tu ahorro."
+      },
+      "negocio": {
+        "etiqueta": "Mi negocio",
+        "explica": "Equipo, facturación y qué secciones ves. Vale solo para este negocio.",
+        "busca": "empleados usuarios ruc"
+      }
+    }
+  },
+  "ayuda": {
+    "etiqueta": "Ayuda",
+    "detalle": "Escribinos si algo no anda",
+    "partes": {
+      "ayuda": {
+        "etiqueta": "Ayuda",
+        "explica": "Contanos qué pasó y te respondemos a tu correo.",
+        "busca": "soporte contacto"
+      }
+    }
+  },
+  "sin-burocracia": {
+    "etiqueta": "Sin Burocracia",
+    "detalle": "Tus papeles, y lo que te cobraron de más",
+    "partes": {
+      "sin-burocracia": {
+        "etiqueta": "Sin Burocracia"
+      }
+    }
+  },
+  "eos-pay": {
+    "etiqueta": "EOS Pay",
+    "detalle": "Pagar lo que vence, desde EOS",
+    "partes": {
+      "eos-pay": {
+        "etiqueta": "EOS Pay"
+      }
+    }
+  }
+}

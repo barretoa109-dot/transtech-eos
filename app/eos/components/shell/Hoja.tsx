@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
+import { useTranslations } from "use-intl";
 
 import { useEscape } from "../useEscape";
 
@@ -24,6 +25,7 @@ export default function Hoja({
   onCerrar: () => void;
   children: ReactNode;
 }) {
+  const t = useTranslations("common.acciones");
   // Sigue dibujada mientras baja: se saca recién cuando termina la animación.
   const [dibujada, setDibujada] = useState(abierta);
   if (abierta && !dibujada) setDibujada(true);
@@ -56,7 +58,7 @@ export default function Hoja({
 
   return createPortal(
     <div className={`eo-capa${abierta ? "" : " saliendo"}`}>
-      <button type="button" className="eo-velo" aria-label="Cerrar" tabIndex={-1} onClick={onCerrar} />
+      <button type="button" className="eo-velo" aria-label={t("cerrar")} tabIndex={-1} onClick={onCerrar} />
       <section
         ref={hojaRef}
         className="eo-hoja"
@@ -93,7 +95,7 @@ export default function Hoja({
         >
           <span className="eo-asa" aria-hidden="true" />
           <h2>{titulo}</h2>
-          <button type="button" className="eo-redondo" aria-label="Cerrar" onClick={onCerrar}>
+          <button type="button" className="eo-redondo" aria-label={t("cerrar")} onClick={onCerrar}>
             <X size={22} />
           </button>
         </div>

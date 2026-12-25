@@ -15,7 +15,9 @@ test("sin nada guardado: español de siempre y versión 0", () => {
 
 test("un idioma o formato guardado que no está prendido no se aplica", () => {
   const { preferencias, version } = leerFila({ idioma: "de", formato: "de-DE", version: 3 });
-  assert.deepEqual([preferencias.idioma, preferencias.formato, version], [null, "es-PY", 3]);
+  assert.deepEqual([preferencias.idioma, preferencias.formato, version], ["es", "es-PY", 3]);
+  // Con la fila ya creada, `null` es "como el teléfono" porque la persona lo eligió.
+  assert.equal(leerFila({ idioma: null, version: 3 }).preferencias.idioma, null);
   assert.equal(leerFila({ idioma: "es", version: 3 }).preferencias.idioma, "es");
 });
 

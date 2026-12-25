@@ -2,14 +2,11 @@ import { cookies, headers } from "next/headers";
 
 import type { ClienteSinTipos } from "@/lib/supabase/sin-tipos";
 import { cargarTextos } from "./cargar";
-import { idiomaEfectivo, type Archivo, type Idioma } from "./idiomas";
+import { ARCHIVOS_BASE, idiomaEfectivo, type Idioma } from "./idiomas";
 import { leerFila, leerGuardadas, type PreferenciasGuardadas } from "./preferencias";
 import type { Textos } from "./textos";
 
 export const COOKIE_IDIOMA = "eos-idioma";
-
-/** Los archivos que necesita cualquier pantalla de la app. */
-export const ARCHIVOS_BASE = ["common", "ajustes"] as const satisfies readonly Archivo[];
 
 export type RegionalInicial = PreferenciasGuardadas & {
   idioma: Idioma;

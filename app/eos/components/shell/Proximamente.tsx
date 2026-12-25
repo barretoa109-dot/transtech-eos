@@ -1,6 +1,7 @@
 "use client";
 
 import { Check } from "lucide-react";
+import { useTranslations } from "use-intl";
 
 import type { SeccionId } from "../espacios";
 
@@ -10,33 +11,23 @@ import type { SeccionId } from "../espacios";
  * Se explica qué va a hacer y nada más: sin botones que no hacen nada, sin
  * contadores inventados y sin fechas.
  */
-const QUE_VA_A_HACER: Partial<Record<SeccionId, { frase: string; lista: string[]; aclaracion: string }>> = {
-  "sin-burocracia": {
-    frase: "Tus papeles en un solo lugar, y los cobros de más del banco a la vista.",
-    lista: [
-      "Guardar contratos, facturas y comprobantes, y encontrarlos al toque",
-      "Ver las comisiones que te cobraron y no correspondían",
-      "Tener escrita la nota para reclamarlas",
-    ],
-    aclaracion: "Todavía no se puede usar.",
-  },
-};
+const SIN_BUROCRACIA = ["guardar", "ver", "nota"] as const;
 
 export default function Proximamente({ id }: { id: SeccionId }) {
-  const texto = QUE_VA_A_HACER[id];
-  if (!texto) return null;
+  const t = useTranslations("marco.sin_burocracia");
+  if (id !== "sin-burocracia") return null;
 
   return (
     <div className="eo-pronto-caja">
-      <p>{texto.frase}</p>
+      <p>{t("frase")}</p>
       <ul>
-        {texto.lista.map((t) => (
-          <li key={t}>
-            <Check size={20} /> {t}
+        {SIN_BUROCRACIA.map((clave) => (
+          <li key={clave}>
+            <Check size={20} /> {t(clave)}
           </li>
         ))}
       </ul>
-      <small>{texto.aclaracion}</small>
+      <small>{t("aclaracion")}</small>
     </div>
   );
 }

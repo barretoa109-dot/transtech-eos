@@ -156,3 +156,35 @@ test("un gasto normal pasa", () => {
   assert.equal(noEsGastoSuelto("cobré 1,5 millones de Juan"), null);
   assert.equal(noEsGastoSuelto("super 120 mil, no incluye la carne"), null);
 });
+
+/* ==================== PALABRAS ENTERAS, Y EN INGLÉS Y PORTUGUÉS ==================== */
+
+test("un verbo adentro de otra palabra no decide si entró o salió", () => {
+  assert.equal(interpretar("almuerzo en el centro 50 mil", HOY)?.tipo, "gasto");
+  assert.equal(interpretar("me pagaron el día 200 mil", HOY)?.tipo, "ingreso");
+});
+
+test("un punto con una o dos cifras detrás es decimal", () => {
+  assert.equal(leerMonto("12.50 usd")?.monto, 12.5);
+  assert.equal(leerMonto("cobré 1.5 millones")?.monto, 1_500_000);
+  assert.equal(leerMonto("$1,250.75")?.monto, 1250.75);
+  assert.equal(leerMonto("gasté 12.50"), null);
+});
+
+test("entiende los ejemplos que muestra la app en inglés y en portugués", () => {
+  for (const [texto, tipo, monto, descripcion] of [
+    ["Spent 35 thousand on lunch", "gasto", 35_000, "lunch"],
+    ["Received my salary 3.500.000", "ingreso", 3_500_000, "salary"],
+    ["got paid 2 million", "ingreso", 2_000_000, "Efectivo"],
+    ["Gastei 35 mil no almoço", "gasto", 35_000, "almoço"],
+    ["Recebi o salário 3.500.000", "ingreso", 3_500_000, "salário"],
+    ["Paguei 2 milhões", "gasto", 2_000_000, "Efectivo"],
+  ] as const) {
+    const g = interpretar(texto, HOY);
+    assert.deepEqual([g?.tipo, g?.monto, g?.descripcion], [tipo, monto, descripcion], texto);
+  }
+  assert.equal(leerFecha("bought bread yesterday", HOY), leerFecha("ayer", HOY));
+  assert.equal(leerFecha("comprei pão anteontem", HOY), leerFecha("anteayer", HOY));
+  assert.ok(noEsGastoSuelto("Netflix 60 thousand monthly"));
+  assert.ok(noEsGastoSuelto("academia 200 mil todo mês"));
+});

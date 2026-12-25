@@ -14,12 +14,11 @@ import {
   UserRound,
   X,
 } from "lucide-react";
+import { useTranslations } from "use-intl";
 
 import {
   COMUNES,
   PROXIMAMENTE,
-  SECCIONES,
-  seccionesDe,
   type Destino,
   type Espacio,
   type FuncionOcultable,
@@ -27,6 +26,7 @@ import {
 } from "../espacios";
 import { Segmento, inicialesDe } from "./piezas";
 import { useShell } from "./ShellContext";
+import { useSecciones } from "./useSecciones";
 
 /** Personal, o uno de los negocios de la persona. */
 export type OpcionEspacio = {
@@ -71,23 +71,26 @@ export default function MenuLateral({
   onChats: () => void;
   onNuevoChat: () => void;
 }) {
+  const t = useTranslations("marco");
   const { irA } = useShell();
+  const { seccion, delEspacio } = useSecciones();
+  const ajustes = seccion("ajustes").etiqueta;
   const negocios = opciones.filter((o) => o.espacio === "negocio");
 
   const item = (id: SeccionId) => {
-    const { etiqueta, Icono, proximamente } = SECCIONES[id];
+    const { etiqueta, Icono, proximamente } = seccion(id);
     return (
       <button key={id} type="button" aria-current={destino === id ? "page" : undefined} onClick={() => irA(id)}>
         <Icono size={20} />
         <span>{etiqueta}</span>
-        {avisos[id] ? <em aria-label={`${avisos[id]} para atender`}>{avisos[id]}</em> : null}
-        {proximamente ? <small>Pronto</small> : null}
+        {avisos[id] ? <em aria-label={t("buscador.para_atender", { n: avisos[id] })}>{avisos[id]}</em> : null}
+        {proximamente ? <small>{t("menu.pronto")}</small> : null}
       </button>
     );
   };
 
   return (
-    <nav className="eo-menu" aria-label="Menú" data-abierto={abierto || undefined}>
+    <nav className="eo-menu" aria-label={t("menu.nombre")} data-abierto={abierto || undefined}>
       <div className="eo-menu-angosto">
         <div className="eo-marca">
           <Image src="/transtech-logo.png" alt="" width={36} height={36} unoptimized />
@@ -113,11 +116,11 @@ export default function MenuLateral({
               </button>
               {activa ? (
                 <div className="eo-cuadros">
-                  {seccionesDe(o.espacio, ocultas).map((s) => (
+                  {delEspacio(o.espacio, ocultas).map((s) => (
                     <button key={s.id} type="button" onClick={() => irA(s.id)}>
                       <s.Icono size={24} />
                       <span>{s.etiqueta}</span>
-                      {avisos[s.id] ? <em aria-label={`${avisos[s.id]} para atender`}>{avisos[s.id]}</em> : null}
+                      {avisos[s.id] ? <em aria-label={t("buscador.para_atender", { n: avisos[s.id] ?? 0 })}>{avisos[s.id]}</em> : null}
                     </button>
                   ))}
                 </div>
@@ -129,20 +132,20 @@ export default function MenuLateral({
         <Consejo />
 
         <div className="eo-menu-pie">
-          <button type="button" className="eo-redondo" aria-label="Agenda" onClick={() => irA("agenda")}>
+          <button type="button" className="eo-redondo" aria-label={seccion("agenda").etiqueta} onClick={() => irA("agenda")}>
             <CalendarDays size={22} />
           </button>
-          <button type="button" className="eo-redondo" aria-label="Cuenta y ajustes" onClick={() => irA("ajustes")}>
+          <button type="button" className="eo-redondo" aria-label={ajustes} onClick={() => irA("ajustes")}>
             <Settings size={22} />
           </button>
-          <button type="button" className="eo-redondo" aria-label="Ayuda" onClick={() => irA("ayuda")}>
+          <button type="button" className="eo-redondo" aria-label={seccion("ayuda").etiqueta} onClick={() => irA("ayuda")}>
             <LifeBuoy size={22} />
           </button>
         </div>
       </div>
 
       <div className="eo-menu-ancho">
-        <button type="button" className="eo-menu-marca" aria-label="EOS, ir al Inicio" onClick={() => irA("inicio")}>
+        <button type="button" className="eo-menu-marca" aria-label={t("menu.ir_al_inicio")} onClick={() => irA("inicio")}>
           <Image src="/transtech-logo.png" alt="" width={28} height={28} unoptimized />
           EOS
         </button>
@@ -151,7 +154,7 @@ export default function MenuLateral({
           <Segmento espacio={espacio} onCambiar={onEspacio} />
 
           {espacio === "negocio" && negocios.length > 1 ? (
-            <div className="eo-items" role="group" aria-label="Tus negocios">
+            <div className="eo-items" role="group" aria-label={t("menu.tus_negocios")}>
               {negocios.map((o) => (
                 <button
                   key={o.clave}
@@ -169,14 +172,14 @@ export default function MenuLateral({
           <div className="eo-items">
             <button type="button" aria-current={destino === "inicio" ? "page" : undefined} onClick={() => irA("inicio")}>
               <House size={20} />
-              <span>Inicio</span>
+              <span>{t("lugares.inicio")}</span>
             </button>
             <button type="button" aria-current={destino === "chat" ? "page" : undefined} onClick={() => irA("chat")}>
               <MessageCircle size={20} />
-              <span>Chat</span>
+              <span>{t("lugares.chat")}</span>
             </button>
           </div>
-          <div className="eo-items">{seccionesDe(espacio, ocultas).map((s) => item(s.id))}</div>
+          <div className="eo-items">{delEspacio(espacio, ocultas).map((s) => item(s.id))}</div>
           <div className="eo-items">
             {/* "Cuenta y ajustes" es la fila con tu nombre, al pie. */}
             {COMUNES.filter((id) => id !== "ajustes").map(item)}
@@ -187,22 +190,22 @@ export default function MenuLateral({
         <div className="eo-items eo-menu-fijo">
           <button type="button" aria-haspopup="dialog" onClick={onChats}>
             <MessagesSquare size={20} />
-            <span>Conversaciones</span>
+            <span>{t("menu.conversaciones")}</span>
           </button>
           <button type="button" onClick={onNuevoChat}>
             <Plus size={20} />
-            <span>Nuevo chat</span>
+            <span>{t("chats.nuevo")}</span>
           </button>
           <button
             type="button"
             aria-current={destino === "ajustes" ? "page" : undefined}
-            aria-label={`${nombre || "Tu cuenta"}. Cuenta y ajustes`}
+            aria-label={t("menu.cuenta_de", { nombre: nombre || t("menu.tu_cuenta"), seccion: ajustes })}
             onClick={() => irA("ajustes")}
           >
             <span className="eo-avatar">{inicialesDe(nombre)}</span>
             <span>
-              <b>{nombre || "Tu cuenta"}</b>
-              <small>Cuenta y ajustes</small>
+              <b>{nombre || t("menu.tu_cuenta")}</b>
+              <small>{ajustes}</small>
             </span>
           </button>
         </div>
@@ -212,6 +215,7 @@ export default function MenuLateral({
 }
 
 function Consejo() {
+  const t = useTranslations("marco.menu");
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -229,11 +233,11 @@ function Consejo() {
 
   return (
     <div className="eo-consejo">
-      <b>Tu plata no se mezcla</b>
-      Cada espacio tiene sus números y sus conversaciones.
+      <b>{t("consejo_titulo")}</b>
+      {t("consejo")}
       <button
         type="button"
-        aria-label="Cerrar el consejo"
+        aria-label={t("consejo_cerrar")}
         onClick={() => {
           setVisible(false);
           try {

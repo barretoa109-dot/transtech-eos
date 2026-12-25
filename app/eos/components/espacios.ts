@@ -74,6 +74,8 @@ export type Parte = {
   etiqueta: string;
   /** Una línea que dice qué hay adentro y qué se puede hacer. */
   explica: string;
+  /** Otras palabras con que se la busca. En español salen de `TAMBIEN`. */
+  busca?: string;
   /** Solo se ofrece en este espacio. Sin esto, en los dos. */
   solo?: Espacio;
 };
@@ -322,7 +324,7 @@ const sinTildes = (t: string) =>
     .toLowerCase();
 
 /** Cómo le dice la gente a una parte cuando su texto no lo dice. Con "sección/parte". */
-const TAMBIEN: Record<string, string> = {
+export const TAMBIEN: Record<string, string> = {
   "movimientos/movimientos": "gastos ingresos historial",
   "pagos/fijos": "alquiler servicios cuotas suscripciones",
   "cuentas/deudas": "prestamos cuotas",
@@ -352,11 +354,14 @@ const TAMBIEN: Record<string, string> = {
  * Las partes de un espacio que responden a todas las palabras buscadas, en
  * cualquier orden. Primero las que lo dicen en el nombre. Lo que todavía no se
  * puede usar aparece solo si se lo busca por su nombre.
+ *
+ * Se busca en los textos que devuelve `traducir`: los que la persona ve.
  */
 export function buscarFunciones(
   texto: string,
   espacio: Espacio,
   ocultas: FuncionOcultable[] = [],
+  traducir: (seccion: SeccionEOS) => SeccionEOS = (seccion) => seccion,
 ): { seccion: SeccionEOS; parte: Parte }[] {
   const buscadas = sinTildes(texto).split(/\s+/).filter(Boolean);
   if (buscadas.length === 0) return [];
@@ -365,14 +370,14 @@ export function buscarFunciones(
     return buscadas.every((b) => palabras.some((p) => p.startsWith(b)));
   };
 
-  const secciones = [...seccionesDe(espacio, ocultas), ...[...COMUNES, ...PROXIMAMENTE].map((id) => SECCIONES[id])];
+  const secciones = [...seccionesDe(espacio, ocultas), ...[...COMUNES, ...PROXIMAMENTE].map((id) => SECCIONES[id])].map(traducir);
   const todas = secciones.flatMap((seccion) => seccion.partes.map((parte) => ({ seccion, parte })));
   const porNombre = todas.filter(({ seccion, parte }) => estan(`${seccion.etiqueta} ${parte.etiqueta}`));
   const porTexto = todas.filter(
     ({ seccion, parte }) =>
       !seccion.proximamente &&
       estan(
-        `${seccion.etiqueta} ${seccion.detalle} ${parte.etiqueta} ${parte.explica} ${TAMBIEN[`${seccion.id}/${parte.clave}`] ?? ""}`,
+        `${seccion.etiqueta} ${seccion.detalle} ${parte.etiqueta} ${parte.explica} ${parte.busca ?? TAMBIEN[`${seccion.id}/${parte.clave}`] ?? ""}`,
       ),
   );
   return [...new Set([...porNombre, ...porTexto])];

@@ -2,18 +2,23 @@
 
 import { useEffect, useState, type ReactNode, type Ref } from "react";
 import { Check, CircleAlert, Info, ShieldCheck } from "lucide-react";
+import { useTranslations } from "use-intl";
 
 import type { Escudo } from "@/lib/finanzas/escudo";
 import { formatearMonto } from "@/lib/finanzas/formato";
 import { leerMonto } from "@/lib/finanzas/gastoRapido";
 import type { Escenario } from "@/lib/finanzas/escenarios";
-import { Grupo, VerTodos } from "./piezas";
+import { useFormato } from "../regional/ProveedorRegional";
+import { Grupo, VerTodos, plata } from "./piezas";
 import { useShell } from "./ShellContext";
+import { useSecciones } from "./useSecciones";
 
 /*
  * Lo que el Inicio suma en la computadora, donde hay lugar: cuánto de lo que
  * hay ya tiene dueño, el simulador a la vista y el resumen del Escudo.
  */
+
+const plataFuerte = (texto: ReactNode) => <b className="eo-plata">{texto}</b>;
 
 /** Lo que ya tiene dueño contra lo libre. Los dos números vienen del servidor. */
 export function BarraLibre({
@@ -26,8 +31,10 @@ export function BarraLibre({
   libre: number;
   moneda: string;
   /** Cómo se llama lo que no está libre. */
-  apartado: string;
+  apartado: "pagos_y_ahorro" | "comprometidos";
 }) {
+  const t = useTranslations("inicio.reparto");
+  const { dinero } = useFormato();
   if (total <= 0 || libre < 0 || libre > total) return null;
   const ocupado = total - libre;
 
@@ -38,12 +45,8 @@ export function BarraLibre({
         {libre > 0 ? <i className="libre" style={{ flexGrow: libre / total }} /> : null}
       </div>
       <p>
-        <span>
-          <span className="eo-plata">{formatearMonto(ocupado, moneda)}</span> {apartado}
-        </span>
-        <span className="libre">
-          <b className="eo-plata">{formatearMonto(libre, moneda)}</b> libres
-        </span>
+        <span>{t.rich(apartado, { plata, monto: dinero(ocupado, moneda) })}</span>
+        <span className="libre">{t.rich("libres", { plata: plataFuerte, monto: dinero(libre, moneda) })}</span>
       </p>
     </div>
   );
@@ -63,6 +66,7 @@ function pasoPara(libre: number): number {
  * verdad sola.
  */
 export function PuedoComprarlo({ libre, moneda, campo }: { libre: number; moneda: string; campo: Ref<HTMLInputElement> }) {
+  const t = useTranslations("inicio");
   const { irA } = useShell();
   const [texto, setTexto] = useState("");
   const [advertencia, setAdvertencia] = useState<{ monto: number; titulo: string } | null>(null);
@@ -102,13 +106,13 @@ export function PuedoComprarlo({ libre, moneda, campo }: { libre: number; moneda
   return (
     <section className="eo-simulador" aria-labelledby="eo-simulador-titulo">
       <header>
-        <h2 id="eo-simulador-titulo">¿Puedo comprarlo?</h2>
-        <VerTodos onClick={() => irA("metas", "comprar")}>Probar en cuotas</VerTodos>
+        <h2 id="eo-simulador-titulo">{t("comprar")}</h2>
+        <VerTodos onClick={() => irA("metas", "comprar")}>{t("simulador.cuotas")}</VerTodos>
       </header>
       <div className="eo-simulador-cuerpo">
         <div>
           <label>
-            <span>Precio de la compra</span>
+            <span>{t("simulador.precio")}</span>
             <input
               ref={campo}
               type="text"
@@ -139,16 +143,11 @@ export function PuedoComprarlo({ libre, moneda, campo }: { libre: number; moneda
           {monto <= 0 ? <Info size={20} /> : queda < 0 ? <CircleAlert size={20} /> : <Check size={20} />}
           <span>
             {monto <= 0 ? (
-              "Mové la barra o escribí un precio."
+              t("simulador.empezar")
             ) : queda < 0 ? (
-              <>
-                No. Te pasás <b className="eo-plata">{formatearMonto(-queda, moneda)}</b> de lo que tenés libre.
-              </>
+              t.rich("simulador.no", { plata: plataFuerte, monto: formatearMonto(-queda, moneda) })
             ) : (
-              <>
-                Sí. Te quedan <b className="eo-plata">{formatearMonto(queda, moneda)}</b> libres, con tus pagos ya
-                descontados.
-              </>
+              t.rich("simulador.si", { plata: plataFuerte, monto: formatearMonto(queda, moneda) })
             )}
             {monto > 0 && aviso ? <small>{aviso}.</small> : null}
           </span>
@@ -160,7 +159,10 @@ export function PuedoComprarlo({ libre, moneda, campo }: { libre: number; moneda
 
 /** Lo que el Escudo revisó, en tres renglones. Dice lo que encontró, no que "protege". */
 export function ResumenEscudo({ datos, hayQueRevisar }: { datos: Escudo | null; hayQueRevisar: boolean }) {
+  const t = useTranslations("inicio.escudo");
+  const { dinero } = useFormato();
   const { irA } = useShell();
+  const { seccion } = useSecciones();
   if (!datos) return null;
   // Sin nada anotado, tres tildes verdes dirían que se revisó algo.
   if (!hayQueRevisar && datos.hallazgos.length === 0 && datos.comisiones_90_dias.length === 0) return null;
@@ -174,31 +176,22 @@ export function ResumenEscudo({ datos, hayQueRevisar }: { datos: Escudo | null; 
   const renglones: { mirar: boolean; texto: ReactNode }[] = [
     {
       mirar: dobles > 0,
-      texto: dobles === 0 ? "Sin cobros dobles a la vista" : dobles === 1 ? "Un cobro puede estar doble" : `${dobles} cobros pueden estar dobles`,
+      texto: t("dobles", { n: dobles }),
     },
     {
       mirar: suscripciones > 0,
-      texto:
-        suscripciones === 0
-          ? "Sin suscripciones fuera de tus pagos fijos"
-          : suscripciones === 1
-            ? "Una suscripción no está en tus pagos fijos"
-            : `${suscripciones} suscripciones no están en tus pagos fijos`,
+      texto: t("suscripciones", { n: suscripciones }),
     },
     {
       mirar: cargos > 0,
-      texto: comisiones ? (
-        <>
-          <span className="eo-plata">{formatearMonto(comisiones.total, comisiones.moneda)}</span> en comisiones en 90 días
-        </>
-      ) : (
-        "Sin comisiones del banco en 90 días"
-      ),
+      texto: comisiones
+        ? t.rich("comisiones", { plata, monto: dinero(comisiones.total, comisiones.moneda) })
+        : t("sin_comisiones"),
     },
   ];
 
   return (
-    <Grupo titulo="Escudo Anti‑Comisiones">
+    <Grupo titulo={seccion("escudo").etiqueta}>
       <ul className="eo-revisado">
         {renglones.map((r, i) => (
           <li key={i} className={r.mirar ? "mirar" : undefined}>
@@ -209,11 +202,7 @@ export function ResumenEscudo({ datos, hayQueRevisar }: { datos: Escudo | null; 
       </ul>
       <button type="button" className="eo-chapa" onClick={() => irA("escudo")}>
         <ShieldCheck size={16} />
-        {datos.hallazgos.length === 0
-          ? "Nada para revisar"
-          : datos.hallazgos.length === 1
-            ? "Revisar un cobro"
-            : `Revisar ${datos.hallazgos.length} cobros`}
+        {t("revisar", { n: datos.hallazgos.length })}
       </button>
     </Grupo>
   );
