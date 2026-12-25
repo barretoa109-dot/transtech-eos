@@ -2,7 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { BellRing, Check, Clock, MessageCircle, Send, X } from "lucide-react";
+import { useTranslations } from "use-intl";
 import type { Seguimiento } from "@/lib/crm/seguimientos";
+import { useFormato } from "./regional/ProveedorRegional";
+import { useErrores } from "./regional/useErrores";
 
 /**
  * A quién hay que retomar hoy, y con qué mensaje.
@@ -22,31 +25,13 @@ import type { Seguimiento } from "@/lib/crm/seguimientos";
 
 type Respuesta = { hoy: string; titular: string; seguimientos: Seguimiento[] };
 
-const ETIQUETA: Record<Seguimiento["tipo"], string> = {
-  vencido: "Vencido",
-  vence_hoy: "Es hoy",
-  sin_respuesta: "Sin respuesta",
-  estancada: "Estancada",
-  lead_sin_contactar: "Sin contactar",
-  cierre_proximo: "Cierre cerca",
-  cobro_atrasado: "Cobro atrasado",
-};
-
-const PRIORIDAD: Record<Seguimiento["prioridad"], string> = {
-  1: "Urgente",
-  2: "Importante",
-  3: "Para no olvidar",
-};
-
-function dinero(m: Seguimiento["monto"]): string {
-  if (!m) return "";
-  const n = new Intl.NumberFormat("es-PY", { maximumFractionDigits: 0 }).format(m.valor);
-  return m.moneda === "PYG" ? `₲ ${n}` : `${m.moneda} ${n}`;
-}
-
 export default function SeguimientosCRM({ onIrAConversaciones }: { onIrAConversaciones?: () => void }) {
+  const t = useTranslations("crm");
+  const tc = useTranslations("common");
+  const { delServidor } = useErrores();
   const [datos, setDatos] = useState<Respuesta | null>(null);
-  const [error, setError] = useState("");
+  // Vacío si no falló; si no, lo que explicó el servidor (puede no haber explicado nada).
+  const [falla, setFalla] = useState<{ motivo: unknown } | null>(null);
   const [cargando, setCargando] = useState(true);
   const [abierto, setAbierto] = useState<string | null>(null);
 
@@ -57,15 +42,18 @@ export default function SeguimientosCRM({ onIrAConversaciones }: { onIrAConversa
 
         if (r.status === 403) {
           setDatos({ hoy: "", titular: "", seguimientos: [] });
-          setError("");
+          setFalla(null);
           return;
         }
-        if (!r.ok || !cuerpo) throw new Error(cuerpo?.error || "No pudimos calcular tus seguimientos.");
+        if (!r.ok || !cuerpo) {
+          setFalla({ motivo: cuerpo?.error });
+          return;
+        }
 
         setDatos(cuerpo as Respuesta);
-        setError("");
+        setFalla(null);
       })
-      .catch((e) => setError(e instanceof Error ? e.message : "No pudimos calcular tus seguimientos."))
+      .catch(() => setFalla({ motivo: null }))
       .finally(() => setCargando(false));
   }, []);
 
@@ -73,16 +61,16 @@ export default function SeguimientosCRM({ onIrAConversaciones }: { onIrAConversa
     void cargar();
   }, [cargar]);
 
-  if (cargando) return <p className="empty-note">Buscando a quién retomar…</p>;
+  if (cargando) return <p className="empty-note">{t("retomar.cargando")}</p>;
 
-  if (error) {
+  if (falla) {
     return (
       <div className="neg-load-error" role="alert">
         <div>
-          <strong>No mostramos «todo al día» si no pudimos verificarlo</strong>
-          <p>{error}</p>
-          <button type="button" className="chip" onClick={() => { setError(""); setCargando(true); void cargar(); }}>
-            Reintentar
+          <strong>{t("retomar.sin_verificar")}</strong>
+          <p>{delServidor(falla.motivo, t("retomar.no_calculo"))}</p>
+          <button type="button" className="chip" onClick={() => { setFalla(null); setCargando(true); void cargar(); }}>
+            {tc("acciones.otro_intento")}
           </button>
         </div>
       </div>
@@ -94,10 +82,9 @@ export default function SeguimientosCRM({ onIrAConversaciones }: { onIrAConversa
   if (lista.length === 0) {
     return (
       <div className="card">
-        <div className="card-title">Todo al día</div>
+        <div className="card-title">{t("retomar.al_dia")}</div>
         <p className="prose">
-          No hay ningún cliente para retomar hoy. Cuando alguien deje de contestar, una oportunidad se
-          estanque o se acerque un cierre, va a aparecer acá con un mensaje listo para revisar.
+          {t("retomar.al_dia_detalle")}
         </p>
       </div>
     );
@@ -107,7 +94,7 @@ export default function SeguimientosCRM({ onIrAConversaciones }: { onIrAConversa
     <>
       <div className="card">
         <div className="card-title" style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          <BellRing size={16} /> Para retomar hoy
+          <BellRing size={16} /> {t("retomar.titulo")}
         </div>
         <div className="card-sub">{datos?.titular}</div>
       </div>
@@ -139,9 +126,15 @@ function Fila({
   onCambio: () => void;
   onIrAConversaciones?: () => void;
 }) {
+  const t = useTranslations("crm");
+  const tc = useTranslations("common");
+  const { dinero } = useFormato();
+  const { delServidor } = useErrores();
   const [texto, setTexto] = useState(s.borrador ?? "");
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState("");
+  // Pasaron las 24 horas: se arregla con una plantilla, desde Conversaciones.
+  const [conPlantilla, setConPlantilla] = useState(false);
   const [ocupado, setOcupado] = useState(false);
   // Una clave por intento de envío: un doble clic o un reintento de red no manda dos mensajes.
   const [clave, setClave] = useState(() => crypto.randomUUID());
@@ -158,10 +151,10 @@ function Fila({
         body: JSON.stringify({ clave: s.clave, estado, ...(dias ? { dias } : {}) }),
       });
       const cuerpo = await r.json().catch(() => null);
-      if (!r.ok) throw new Error(cuerpo?.error || "No pudimos guardarlo.");
+      if (!r.ok) throw new Error(delServidor(cuerpo?.error, t("retomar.no_guardo")));
       onCambio();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No pudimos guardarlo.");
+      setError(e instanceof Error && !(e instanceof TypeError) ? e.message : t("sin_red"));
     } finally {
       setOcupado(false);
     }
@@ -171,6 +164,7 @@ function Fila({
     if (enviando || !s.contacto_id || !texto.trim()) return;
     setEnviando(true);
     setError("");
+    setConPlantilla(false);
 
     try {
       const r = await fetch("/api/crm/whatsapp/enviar", {
@@ -182,7 +176,9 @@ function Fila({
 
       if (!r.ok) {
         // No salió: NO se marca como hecho. El motivo, tal cual lo dio el servidor.
-        setError(cuerpo?.error || "No se pudo enviar el mensaje.");
+        const pidePlantilla = /24 horas|plantilla/i.test(String(cuerpo?.error ?? ""));
+        setConPlantilla(pidePlantilla);
+        setError(delServidor(cuerpo?.error, t(pidePlantilla ? "retomar.fuera_de_ventana" : "retomar.no_envio")));
         setClave(crypto.randomUUID());
         return;
       }
@@ -190,22 +186,22 @@ function Fila({
       // Salió. Se recuerda para que no vuelva a aparecer.
       await recordar("hecho");
     } catch {
-      setError("No pudimos comunicarnos con el servidor. Reintentá en un momento.");
+      setError(t("sin_red"));
       setClave(crypto.randomUUID());
     } finally {
       setEnviando(false);
     }
   }
 
-  const monto = dinero(s.monto);
+  const monto = s.monto ? dinero(s.monto.valor, s.monto.moneda) : "";
 
   return (
     <div className="card" style={s.prioridad === 1 ? { borderLeft: "3px solid var(--accent, currentColor)" } : undefined}>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 8, alignItems: "flex-start" }}>
         <div>
           <div style={{ display: "flex", gap: 6, flexWrap: "wrap", marginBottom: 4 }}>
-            <span className="chip">{ETIQUETA[s.tipo]}</span>
-            <span className="chip">{PRIORIDAD[s.prioridad]}</span>
+            <span className="chip">{t(`retomar.tipo.${s.tipo}`)}</span>
+            <span className="chip">{t("retomar.prioridad", { prioridad: String(s.prioridad) })}</span>
             {monto && <span className="chip">{monto}</span>}
           </div>
           <div className="card-title" style={{ marginBottom: 2 }}>{s.contacto_nombre}</div>
@@ -218,7 +214,7 @@ function Fila({
       {abierto && s.borrador !== null && (
         <div style={{ borderTop: "1px solid var(--line-soft)", paddingTop: 10, marginTop: 4 }}>
           <label style={{ fontSize: 13, color: "var(--muted)" }} htmlFor={`borrador-${s.clave}`}>
-            Esto es lo que va a leer {s.contacto_nombre}. Editalo si querés:
+            {t("retomar.va_a_leer", { nombre: s.contacto_nombre })}
           </label>
           <textarea
             id={`borrador-${s.clave}`}
@@ -232,9 +228,9 @@ function Fila({
           <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
             <button type="button" className="reco-btn" disabled={enviando || !texto.trim()} onClick={enviar}>
               <Send size={14} style={{ marginRight: 6 }} />
-              {enviando ? "Enviando…" : "Enviar por WhatsApp"}
+              {t(enviando ? "retomar.enviando" : "retomar.enviar")}
             </button>
-            <button type="button" className="ghost-btn" onClick={onAbrir}>Cancelar</button>
+            <button type="button" className="ghost-btn" onClick={onAbrir}>{tc("acciones.cancelar")}</button>
           </div>
         </div>
       )}
@@ -242,8 +238,8 @@ function Fila({
       {error && (
         <p className="neg-error" role="alert" style={{ marginTop: 8 }}>
           {error}{" "}
-          {onIrAConversaciones && /24 horas|plantilla/i.test(error) && (
-            <button type="button" className="chip" onClick={onIrAConversaciones}>Ir a Conversaciones</button>
+          {onIrAConversaciones && conPlantilla && (
+            <button type="button" className="chip" onClick={onIrAConversaciones}>{t("retomar.ir")}</button>
           )}
         </p>
       )}
@@ -253,22 +249,22 @@ function Fila({
           {s.accion === "escribir" && s.puede_escribir && s.borrador !== null && (
             <button type="button" className="reco-btn" onClick={onAbrir}>
               <MessageCircle size={14} style={{ marginRight: 6 }} />
-              Sí, escribile
+              {t("retomar.si_escribile")}
             </button>
           )}
           {s.accion === "escribir" && !s.puede_escribir && (
             <span className="prose" style={{ fontSize: 13, color: "var(--muted)", alignSelf: "center" }}>
-              No se le puede escribir desde EOS (falta conectar WhatsApp, su teléfono, o pidió la baja).
+              {t("retomar.no_se_puede")}
             </span>
           )}
           <button type="button" className="chip" disabled={ocupado} onClick={() => void recordar("hecho")}>
-            <Check size={13} /> Hecho
+            <Check size={13} /> {t("retomar.hecho")}
           </button>
           <button type="button" className="chip" disabled={ocupado} onClick={() => void recordar("pospuesto", 3)}>
-            <Clock size={13} /> En 3 días
+            <Clock size={13} /> {t("retomar.en_dias", { dias: 3 })}
           </button>
           <button type="button" className="chip" disabled={ocupado} onClick={() => void recordar("descartado")}>
-            <X size={13} /> Descartar
+            <X size={13} /> {t("retomar.descartar")}
           </button>
         </div>
       )}

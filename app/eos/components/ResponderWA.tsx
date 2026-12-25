@@ -2,7 +2,9 @@
 
 import { useState } from "react";
 import { Send } from "lucide-react";
+import { useTranslations } from "use-intl";
 import type { PlantillaWA } from "./PlantillasWA";
+import { useErrores } from "./regional/useErrores";
 
 /**
  * La caja para contestarle a un cliente desde el hilo.
@@ -25,6 +27,9 @@ type Props = {
 };
 
 export default function ResponderWA({ contactoId, nombre, plantillas, bloqueado, onEnviado }: Props) {
+  const t = useTranslations("crm");
+  const tc = useTranslations("common");
+  const { delServidor } = useErrores();
   const aprobadas = plantillas.filter((p) => p.estado === "aprobada");
 
   const [modo, setModo] = useState<"texto" | "plantilla">("texto");
@@ -63,7 +68,8 @@ export default function ResponderWA({ contactoId, nombre, plantillas, bloqueado,
       const datos = await r.json().catch(() => null);
 
       if (!r.ok) {
-        setError(datos?.error || "No se pudo enviar el mensaje.");
+        const pidePlantilla = /24 horas|plantilla/i.test(String(datos?.error ?? ""));
+        setError(delServidor(datos?.error, t(pidePlantilla ? "retomar.fuera_de_ventana" : "retomar.no_envio")));
         // Un intento que falló no se repite con la misma clave: el servidor lo recordaría como ya procesado.
         setClave(crypto.randomUUID());
         return;
@@ -73,7 +79,7 @@ export default function ResponderWA({ contactoId, nombre, plantillas, bloqueado,
       setClave(crypto.randomUUID());
       onEnviado();
     } catch {
-      setError("No pudimos comunicarnos con el servidor. Reintentá en un momento.");
+      setError(t("sin_red"));
       setClave(crypto.randomUUID());
     } finally {
       setEnviando(false);
@@ -89,7 +95,7 @@ export default function ResponderWA({ contactoId, nombre, plantillas, bloqueado,
       {aprobadas.length > 0 && (
         <div style={{ display: "flex", gap: 6, marginBottom: 8 }}>
           <button type="button" className={`chip ${modo === "texto" ? "active" : ""}`} onClick={() => setModo("texto")}>
-            Mensaje
+            {t("responder.mensaje")}
           </button>
           <button
             type="button"
@@ -99,7 +105,7 @@ export default function ResponderWA({ contactoId, nombre, plantillas, bloqueado,
               if (!variables.length) elegirPlantilla(plantillaId || aprobadas[0].id);
             }}
           >
-            Plantilla
+            {t("responder.plantilla")}
           </button>
         </div>
       )}
@@ -109,7 +115,7 @@ export default function ResponderWA({ contactoId, nombre, plantillas, bloqueado,
           className="neg-input"
           rows={3}
           maxLength={1000}
-          placeholder={`Escribile a ${nombre}…`}
+          placeholder={t("responder.escribile", { nombre })}
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
           style={{ width: "100%" }}
@@ -128,7 +134,7 @@ export default function ResponderWA({ contactoId, nombre, plantillas, bloqueado,
             <input
               key={i}
               className="neg-input"
-              placeholder={`Dato ${i + 1}`}
+              placeholder={t("responder.dato", { numero: i + 1 })}
               value={v}
               onChange={(e) => setVariables((prev) => prev.map((x, j) => (j === i ? e.target.value : x)))}
               style={{ width: "100%", marginBottom: 6 }}
@@ -149,7 +155,7 @@ export default function ResponderWA({ contactoId, nombre, plantillas, bloqueado,
         disabled={enviando || (modo === "texto" ? !texto.trim() : !plantilla || variables.some((v) => !v.trim()))}
         style={{ marginTop: 8, display: "inline-flex", gap: 6, alignItems: "center" }}
       >
-        <Send size={14} /> {enviando ? "Enviando…" : "Enviar"}
+        <Send size={14} /> {enviando ? t("retomar.enviando") : tc("acciones.enviar")}
       </button>
     </form>
   );

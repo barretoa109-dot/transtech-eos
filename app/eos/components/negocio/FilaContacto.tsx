@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "use-intl";
 import { Building2, Pencil, Phone } from "lucide-react";
 import Confirmar from "./Confirmar";
+import { useErrores } from "../regional/useErrores";
 import type { Contacto } from "./tipos";
 
 /**
@@ -27,6 +29,9 @@ type Props = {
 };
 
 export default function FilaContacto({ contacto, onCambio, onFicha }: Props) {
+  const t = useTranslations("crm");
+  const tc = useTranslations("common");
+  const { delServidor } = useErrores();
   const [editando, setEditando] = useState(false);
 
   /** La baja es lógica: el historial que ya lo nombra no se toca. */
@@ -35,19 +40,14 @@ export default function FilaContacto({ contacto, onCambio, onFicha }: Props) {
 
     if (!respuesta.ok) {
       const datos = await respuesta.json().catch(() => null);
-      window.alert(datos?.error || "No pudimos darlo de baja.");
+      window.alert(delServidor(datos?.error, t("contacto.no_baja")));
       return;
     }
 
     onCambio();
   }
 
-  const rol =
-    contacto.es_proveedor && contacto.es_cliente
-      ? "cliente y proveedor"
-      : contacto.es_proveedor
-        ? "proveedor"
-        : "cliente";
+  const rol = contacto.es_proveedor ? (contacto.es_cliente ? "ambos" : "proveedor") : "cliente";
 
   return (
     <div className="neg-fila">
@@ -58,23 +58,23 @@ export default function FilaContacto({ contacto, onCambio, onFicha }: Props) {
         <strong>{contacto.nombre}</strong>
         <small>
           {contacto.ruc
-            ? `RUC ${contacto.ruc}${contacto.ruc_dv !== null ? `-${contacto.ruc_dv}` : ""}`
-            : "Sin RUC"}
+            ? t("contacto.ruc", { ruc: `${contacto.ruc}${contacto.ruc_dv !== null ? `-${contacto.ruc_dv}` : ""}` })
+            : t("contacto.sin_ruc")}
           {contacto.telefono ? ` · ${contacto.telefono}` : ""}
         </small>
       </div>
 
-      <span className="neg-estado">{rol}</span>
+      <span className="neg-estado">{t("contacto.rol", { rol })}</span>
 
       {onFicha && !editando && (
         <button type="button" className="chip crm-contacto-accion" onClick={() => onFicha(contacto)}>
-          Ficha
+          {t("contacto.ficha")}
         </button>
       )}
 
       {contacto.telefono && !editando && (
-        <a className="chip crm-contacto-accion" href={`tel:${contacto.telefono}`} aria-label={`Llamar a ${contacto.nombre}`}>
-          <Phone size={11} /> Llamar
+        <a className="chip crm-contacto-accion" href={`tel:${contacto.telefono}`} aria-label={t("contacto.llamar_a", { nombre: contacto.nombre })}>
+          <Phone size={11} /> {t("llamar")}
         </a>
       )}
 
@@ -85,13 +85,10 @@ export default function FilaContacto({ contacto, onCambio, onFicha }: Props) {
       */}
       {!editando && (
         <Confirmar
-          etiqueta="Dar de baja"
+          etiqueta={t("contacto.baja")}
           peligro
-          consecuencia={
-            `"${contacto.nombre}" deja de aparecer al cargar ventas y compras. ` +
-            "Los documentos que ya lo tienen siguen mostrándolo. No se borra nada."
-          }
-          confirmar="Sí, darlo de baja"
+          consecuencia={t("contacto.baja_que_pasa", { nombre: contacto.nombre })}
+          confirmar={t("contacto.si_baja")}
           onConfirmar={() => void darDeBaja()}
         />
       )}
@@ -108,7 +105,7 @@ export default function FilaContacto({ contacto, onCambio, onFicha }: Props) {
       ) : (
         <button type="button" className="chip crm-contacto-accion" onClick={() => setEditando(true)}>
           <Pencil size={11} style={{ display: "inline", marginRight: 3, verticalAlign: -1 }} />
-          Editar
+          {tc("acciones.editar")}
         </button>
       )}
     </div>
@@ -124,6 +121,9 @@ function Editar({
   onCerrar: () => void;
   onListo: () => void;
 }) {
+  const t = useTranslations("crm");
+  const tc = useTranslations("common");
+  const { delServidor } = useErrores();
   const [nombre, setNombre] = useState(contacto.nombre);
   const [ruc, setRuc] = useState(contacto.ruc ?? "");
   const [telefono, setTelefono] = useState(contacto.telefono ?? "");
@@ -154,12 +154,12 @@ function Editar({
 
   async function guardar() {
     if (!nombre.trim()) {
-      setError("El contacto necesita un nombre.");
+      setError(t("contacto.falta_nombre"));
       return;
     }
 
     if (!esCliente && !esProveedor) {
-      setError("Marcá al menos si te compra o si te vende.");
+      setError(t("contacto.falta_rol"));
       return;
     }
 
@@ -189,11 +189,11 @@ function Editar({
 
       // El error del RUC llega redactado desde el servidor y dice qué dígito
       // esperaba: mostrarlo entero le ahorra al usuario adivinar.
-      if (!respuesta.ok) throw new Error(datos?.error || "No se pudo guardar.");
+      if (!respuesta.ok) throw new Error(delServidor(datos?.error, t("no_guardo")));
 
       onListo();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo guardar.");
+      setError(err instanceof Error && !(err instanceof TypeError) ? err.message : t("sin_red"));
     } finally {
       setGuardando(false);
     }
@@ -207,7 +207,7 @@ function Editar({
           value={nombre}
           maxLength={160}
           autoFocus
-          placeholder="Nombre"
+          placeholder={t("contacto.nombre")}
           onChange={(e) => setNombre(e.target.value)}
         />
 
@@ -226,7 +226,7 @@ function Editar({
           className="neg-input neg-cantidad"
           value={telefono}
           maxLength={40}
-          placeholder="Teléfono"
+          placeholder={t("contacto.telefono")}
           onChange={(e) => setTelefono(e.target.value)}
         />
 
@@ -235,7 +235,7 @@ function Editar({
           type="email"
           value={email}
           maxLength={180}
-          placeholder="Email (para la factura)"
+          placeholder={t("contacto.email_factura")}
           onChange={(e) => setEmail(e.target.value)}
         />
 
@@ -247,7 +247,7 @@ function Editar({
           className="neg-input neg-cantidad"
           value={documento}
           maxLength={40}
-          placeholder="Cédula u otro documento"
+          placeholder={t("contacto.documento")}
           onChange={(e) => setDocumento(e.target.value)}
         />
 
@@ -255,7 +255,7 @@ function Editar({
           className="neg-input"
           value={direccion}
           maxLength={200}
-          placeholder="Dirección"
+          placeholder={t("contacto.direccion")}
           onChange={(e) => setDireccion(e.target.value)}
         />
 
@@ -263,7 +263,7 @@ function Editar({
           className="neg-input neg-cantidad"
           value={ciudad}
           maxLength={80}
-          placeholder="Ciudad"
+          placeholder={t("contacto.ciudad")}
           onChange={(e) => setCiudad(e.target.value)}
         />
       </div>
@@ -274,14 +274,14 @@ function Editar({
           className={`chip${tipo === "persona" ? " active" : ""}`}
           onClick={() => setTipo("persona")}
         >
-          Persona
+          {t("contacto.persona")}
         </button>
         <button
           type="button"
           className={`chip${tipo === "empresa" ? " active" : ""}`}
           onClick={() => setTipo("empresa")}
         >
-          Empresa
+          {t("contacto.empresa")}
         </button>
       </div>
 
@@ -290,7 +290,7 @@ function Editar({
         rows={2}
         value={notas}
         maxLength={2000}
-        placeholder="Notas: cómo prefiere que le avisen, qué suele pedir…"
+        placeholder={t("contacto.notas")}
         onChange={(e) => setNotas(e.target.value)}
       />
 
@@ -300,14 +300,14 @@ function Editar({
           className={`chip${esCliente ? " active" : ""}`}
           onClick={() => setEsCliente((v) => !v)}
         >
-          Me compra
+          {t("contacto.me_compra")}
         </button>
         <button
           type="button"
           className={`chip${esProveedor ? " active" : ""}`}
           onClick={() => setEsProveedor((v) => !v)}
         >
-          Me vende
+          {t("contacto.me_vende")}
         </button>
       </div>
 
@@ -315,10 +315,10 @@ function Editar({
 
       <div className="anular-acciones">
         <button type="button" className="chip active" disabled={guardando} onClick={guardar}>
-          {guardando ? "Guardando…" : "Guardar"}
+          {guardando ? tc("acciones.guardando") : tc("acciones.guardar")}
         </button>
         <button type="button" className="chip" disabled={guardando} onClick={onCerrar}>
-          Cancelar
+          {tc("acciones.cancelar")}
         </button>
       </div>
     </div>

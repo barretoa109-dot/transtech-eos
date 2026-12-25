@@ -16,6 +16,7 @@ export type Textos = {
   finanzas: typeof import("../../mensajes/es/finanzas.json");
   agenda: typeof import("../../mensajes/es/agenda.json");
   negocio: typeof import("../../mensajes/es/negocio.json");
+  crm: typeof import("../../mensajes/es/crm.json");
 };
 
 declare module "use-intl" {

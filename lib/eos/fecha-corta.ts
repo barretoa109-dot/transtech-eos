@@ -68,6 +68,20 @@ export function diaYMesCorto(iso: string, idioma: Idioma): string {
   return nombrar(iso.slice(0, 10), idioma, { day: "numeric", month: "short" });
 }
 
+/** "04/12/2026", "Dec 4, 2026": con el año, para lo que puede ser del año pasado o del que viene. */
+export function diaConAnio(iso: string, idioma: Idioma): string {
+  const dia = iso.slice(0, 10);
+  if (!esFechaISOValida(dia)) return iso;
+  return nombrar(dia, idioma, idioma === "en" ? { dateStyle: "medium" } : { day: "2-digit", month: "2-digit", year: "numeric" });
+}
+
+/** El día en Paraguay de un momento exacto: un mensaje de las 22 es de ese día, no del siguiente. */
+export function diaDelMomento(momento: string): string {
+  const d = new Date(momento);
+  if (momento.length <= 10 || Number.isNaN(d.getTime())) return momento;
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Asuncion" }).format(d);
+}
+
 function nombrar(dia: string, idioma: Idioma, opciones: Intl.DateTimeFormatOptions): string {
   return new Intl.DateTimeFormat(REGION[idioma], { ...opciones, timeZone: "UTC" }).format(new Date(`${dia}T00:00:00Z`));
 }
