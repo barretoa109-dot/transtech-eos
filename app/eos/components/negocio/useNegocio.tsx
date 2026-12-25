@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
-import { useTranslations } from "use-intl";
+import { useLocale, useTranslations } from "use-intl";
 
 import { tasaValida } from "@/lib/erp/impuestos";
 import { pendientes, vigentes } from "@/lib/erp/pendientes";
@@ -58,6 +58,7 @@ const b = (texto: ReactNode) => <strong>{texto}</strong>;
 export function useNegocio() {
   const t = useTranslations("inicio");
   const tc = useTranslations("common.acciones");
+  const idioma = useLocale();
   const { dinero } = useFormato();
   const [contactos, setContactos] = useState<Contacto[]>([]);
   const [productos, setProductos] = useState<Producto[]>([]);
@@ -172,7 +173,7 @@ export function useNegocio() {
         tono: "mal",
         texto:
           vencidas.length === 1
-            ? t.rich("avisos.debe", { b, nombre, monto: dinero(v.total, v.moneda), fecha: diaMes(v.vence_el as string) })
+            ? t.rich("avisos.debe", { b, nombre, monto: dinero(v.total, v.moneda), fecha: diaMes(v.vence_el as string, idioma) })
             : t.rich("avisos.deben", { b, nombre, n: vencidas.length - 1 }),
         accion: t("negocio.cobrar"),
         ir: "cobrar",
@@ -190,7 +191,7 @@ export function useNegocio() {
           pagosVencidos.length > 1
             ? t.rich("avisos.pagos_vencidos", { b, nombre, n: pagosVencidos.length })
             : p.vence_el
-              ? t.rich("avisos.pago_vencio", { b, nombre, monto, fecha: diaMes(p.vence_el) })
+              ? t.rich("avisos.pago_vencio", { b, nombre, monto, fecha: diaMes(p.vence_el, idioma) })
               : t.rich("avisos.pago_vencido", { b, nombre, monto }),
         accion: tc("ver"),
         ir: "pagar",
@@ -238,7 +239,7 @@ export function useNegocio() {
     }
 
     return lista.slice(0, 3);
-  }, [resumen, pagosVencidos, productos, diasRestantes, t, tc, dinero]);
+  }, [resumen, pagosVencidos, productos, diasRestantes, t, tc, dinero, idioma]);
 
 
   /*

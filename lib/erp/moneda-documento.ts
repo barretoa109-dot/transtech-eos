@@ -45,11 +45,3 @@ export function monedaDelDocumento(
 
   return { ok: false, monedas: distintas.sort() };
 }
-
-/** El texto que ve el usuario cuando mezcló monedas en un mismo documento. */
-export function avisoMonedasMezcladas(monedas: string[]): string {
-  return (
-    `Este documento mezcla ${monedas.join(" y ")}. ` +
-    "Un total no puede estar en dos monedas: separalos en dos documentos, uno por moneda."
-  );
-}

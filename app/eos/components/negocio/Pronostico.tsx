@@ -2,7 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { AlertTriangle, CalendarClock, HelpCircle } from "lucide-react";
-import { formatearMonto } from "@/lib/finanzas/formato";
+import { useLocale, useTranslations } from "use-intl";
+import { diaYMesCorto } from "@/lib/eos/fecha-corta";
+
+import { useFormato } from "../regional/ProveedorRegional";
+import { useErrores } from "../regional/useErrores";
 
 /**
  * Lo que viene: la caja a 30, 60 y 90 días.
@@ -76,9 +80,15 @@ type Escenario = {
 type Respuesta = { hoy: string; monedas: Moneda[]; escenarios: Escenario[] };
 
 export default function Pronostico() {
+  const t = useTranslations("negocio.pronostico");
+  const tn = useTranslations("negocio.comun");
+  const idioma = useLocale();
+  const { dinero } = useFormato();
+  const { delServidor } = useErrores();
   const [datos, setDatos] = useState<Respuesta | null>(null);
   const [cargando, setCargando] = useState(true);
-  const [error, setError] = useState("");
+  /** Lo que explicó el servidor, o "" si no dijo nada. */
+  const [error, setError] = useState<string | null>(null);
   const [dias, setDias] = useState(30);
 
   useEffect(() => {
@@ -95,15 +105,14 @@ export default function Pronostico() {
     };
   }, []);
 
-  if (cargando) return <p className="neg-loading" role="status">Calculando lo que viene…</p>;
-  if (error) return <p className="neg-load-error" role="alert">{error}</p>;
+  if (cargando) return <p className="neg-loading" role="status">{t("calculando")}</p>;
+  if (error !== null) return <p className="neg-load-error" role="alert">{delServidor(error, t("fallo"))}</p>;
   if (!datos) return null;
 
   if (datos.monedas.length === 0) {
     return (
       <p className="neg-empty-state">
-        Todavía no hay nada que proyectar. En cuanto cargues ventas o compras con vencimiento, acá
-        vas a ver cuánto entra y cuánto sale en los próximos tres meses.
+        {t("vacio")}
       </p>
     );
   }
@@ -118,33 +127,33 @@ export default function Pronostico() {
             className={`chip ${dias === d ? "active" : ""}`}
             onClick={() => setDias(d)}
           >
-            {d} días
+            {tn("dias", { dias: d })}
           </button>
         ))}
       </div>
 
       {datos.monedas.map((m) => {
-        const t = m.tramos.find((x) => x.dias === dias) ?? m.tramos[0];
+        const tramo = m.tramos.find((x) => x.dias === dias) ?? m.tramos[0];
 
         return (
           <div key={m.moneda} className="card" style={{ marginBottom: 16 }}>
             <div className="card-title">
-              <CalendarClock size={15} /> Próximos {dias} días en {m.moneda}
+              <CalendarClock size={15} /> {t("proximos", { dias: String(dias), moneda: m.moneda })}
             </div>
-            <div className="card-sub">Hasta el {formatearDia(t.hasta)}</div>
+            <div className="card-sub">{t("hasta", { fecha: diaYMesCorto(tramo.hasta, idioma) })}</div>
 
             <div className="neg-metricas">
               <div className="neg-metrica">
-                <span>Entra</span>
-                <strong>{formatearMonto(t.entradas, m.moneda)}</strong>
+                <span>{t("entra")}</span>
+                <strong>{dinero(tramo.entradas, m.moneda)}</strong>
               </div>
               <div className="neg-metrica">
-                <span>Sale</span>
-                <strong>{formatearMonto(t.salidas, m.moneda)}</strong>
+                <span>{t("sale")}</span>
+                <strong>{dinero(tramo.salidas, m.moneda)}</strong>
               </div>
-              <div className={`neg-metrica${t.neto < 0 ? " is-danger" : ""}`}>
-                <span>Queda</span>
-                <strong>{formatearMonto(t.neto, m.moneda)}</strong>
+              <div className={`neg-metrica${tramo.neto < 0 ? " is-danger" : ""}`}>
+                <span>{t("queda")}</span>
+                <strong>{dinero(tramo.neto, m.moneda)}</strong>
               </div>
             </div>
 
@@ -153,23 +162,26 @@ export default function Pronostico() {
               cero acá se leería como "no te queda nada", que es una afirmación
               muy distinta de "no sabemos con cuánto arrancás".
             */}
-            {t.saldo_proyectado !== null ? (
+            {tramo.saldo_proyectado !== null ? (
               <p className="prose">
-                Arrancando con {formatearMonto(m.saldo_inicial ?? 0, m.moneda)}, al{" "}
-                {formatearDia(t.hasta)} tendrías{" "}
-                <strong>{formatearMonto(t.saldo_proyectado, m.moneda)}</strong>.
+                {t.rich("arrancando", {
+                  b: (x) => <strong>{x}</strong>,
+                  inicial: dinero(m.saldo_inicial ?? 0, m.moneda),
+                  fecha: diaYMesCorto(tramo.hasta, idioma),
+                  monto: dinero(tramo.saldo_proyectado, m.moneda),
+                })}
               </p>
             ) : null}
 
             {m.rojo && (
               <p className="neg-error" role="alert">
-                <AlertTriangle size={13} /> La caja se te va a cero el {formatearDia(m.rojo.fecha)}
+                <AlertTriangle size={13} /> {t("rojo", { fecha: diaYMesCorto(m.rojo.fecha, idioma) })}
               </p>
             )}
 
             {m.supuestos.length > 0 && (
               <div className="pron-supuestos">
-                <span className="pron-supuestos-titulo">Esto da por hecho que:</span>
+                <span className="pron-supuestos-titulo">{t("supuestos")}</span>
                 <ul>
                   {m.supuestos.map((s) => (
                     <li key={s}>{s}</li>
@@ -186,23 +198,23 @@ export default function Pronostico() {
               </div>
             )}
 
-            {t.partidas.length > 0 && (
+            {tramo.partidas.length > 0 && (
               <>
                 <div className="emp-subtitulo">
-                  {dias === 30 ? "Qué pasa este mes" : `Qué pasa entre el día ${dias - 30} y el ${dias}`}
+                  {dias === 30 ? t("este_mes") : t("entre", { desde: String(dias - 30), hasta: String(dias) })}
                 </div>
                 <div className="neg-lista">
-                  {t.partidas.map((p, i) => (
+                  {tramo.partidas.map((p, i) => (
                     <div key={`${p.documento_id ?? p.concepto}-${p.fecha}-${i}`} className="neg-fila">
                       <div className="neg-fila-texto">
                         <strong>{p.concepto}</strong>
                         <small>
-                          {formatearDia(p.fecha)}
-                          {p.certeza === "esperado" && " · se repite todos los meses"}
+                          {diaYMesCorto(p.fecha, idioma)}
+                          {p.certeza === "esperado" && ` · ${t("se_repite")}`}
                         </small>
                       </div>
                       <div className={`neg-fila-monto${p.monto < 0 ? " is-danger" : ""}`}>
-                        {formatearMonto(p.monto, m.moneda)}
+                        {dinero(p.monto, m.moneda)}
                       </div>
                     </div>
                   ))}
@@ -219,21 +231,19 @@ export default function Pronostico() {
         .map((m) => (
           <div key={`vencido-${m.moneda}`} className="card" style={{ marginBottom: 16 }}>
             <div className="card-title">
-              <AlertTriangle size={15} /> Fuera del pronóstico
+              <AlertTriangle size={15} /> {t("fuera")}
             </div>
             <div className="neg-metricas">
               <div className="neg-metrica is-danger">
-                <span>Vencido sin cobrar</span>
-                <strong>{formatearMonto(m.vencido_sin_cobrar, m.moneda)}</strong>
+                <span>{t("vencido")}</span>
+                <strong>{dinero(m.vencido_sin_cobrar, m.moneda)}</strong>
                 <small className="neg-metrica-nota">
-                  {m.vencido_documentos}{" "}
-                  {m.vencido_documentos === 1 ? "documento" : "documentos"}
+                  {tn("documentos", { cantidad: m.vencido_documentos })}
                 </small>
               </div>
             </div>
             <p className="prose">
-              No se cuenta como que va a entrar: ya no entró cuando debía. Si lo cobrás, el
-              pronóstico mejora en ese monto.
+              {t("fuera_ayuda")}
             </p>
           </div>
         ))}
@@ -241,10 +251,10 @@ export default function Pronostico() {
       {datos.escenarios.length > 0 && (
         <div className="card">
           <div className="card-title">
-            <HelpCircle size={15} /> ¿Y si…?
+            <HelpCircle size={15} /> {t("y_si")}
           </div>
           <div className="card-sub">
-            De qué tamaño es cada palanca. No son recomendaciones.
+            {t("y_si_ayuda")}
           </div>
 
           <div className="neg-lista">
@@ -256,12 +266,11 @@ export default function Pronostico() {
                     .filter((d) => d.neto !== 0)
                     .map((d) => (
                       <span key={d.moneda} className={d.neto > 0 ? "is-mejor" : "is-peor"}>
-                        {d.neto > 0 ? "+" : ""}
-                        {formatearMonto(d.neto, d.moneda)} a 90 días
+                        {t("a_90", { monto: `${d.neto > 0 ? "+" : ""}${dinero(d.neto, d.moneda)}` })}
                       </span>
                     ))}
                   {e.diferencia.every((d) => d.neto === 0) && (
-                    <span>No cambia el total a 90 días, solo cuándo se mueve la plata.</span>
+                    <span>{t("no_cambia")}</span>
                   )}
                 </div>
                 {e.supuestos.map((s) => (
@@ -282,19 +291,10 @@ async function traer(): Promise<Respuesta | { error: string }> {
     const r = await fetch("/api/pronostico", { cache: "no-store" });
     if (!r.ok) {
       const cuerpo = await r.json().catch(() => ({}));
-      return { error: cuerpo?.error ?? "No pudimos calcular tu pronóstico." };
+      return { error: cuerpo?.error ?? "" };
     }
     return (await r.json()) as Respuesta;
   } catch {
-    return { error: "No pudimos calcular tu pronóstico." };
+    return { error: "" };
   }
-}
-
-function formatearDia(fecha: string): string {
-  const [a, m, d] = fecha.split("-").map(Number);
-  return new Date(Date.UTC(a, m - 1, d)).toLocaleDateString("es-PY", {
-    day: "numeric",
-    month: "short",
-    timeZone: "UTC",
-  });
 }

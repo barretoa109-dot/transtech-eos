@@ -77,17 +77,6 @@ export type EventoAgenda = {
   completable: boolean;
 };
 
-export const ETIQUETAS: Record<CategoriaAgenda, string> = {
-  agenda: "Agenda",
-  recordatorio: "Recordatorio",
-  actividad: "Actividad",
-  seguimiento: "Seguimiento",
-  trabajo: "Trabajo realizado",
-  cobro: "Cobro",
-  pago: "Pago",
-  meta: "Meta",
-};
-
 const ORDEN_CATEGORIA: Record<CategoriaAgenda, number> = {
   agenda: 0,
   recordatorio: 1,

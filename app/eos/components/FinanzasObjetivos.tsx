@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "use-intl";
 
 import { nombreDelMes } from "@/lib/finanzas/formato";
 import { leerCasilla } from "@/lib/regional/formato";
+import { enumerar } from "@/lib/regional/idiomas";
 
 import { useFormato } from "./regional/ProveedorRegional";
 import { useErrores } from "./regional/useErrores";
@@ -132,7 +133,7 @@ export default function FinanzasObjetivos({ moneda = "PYG" }: { moneda?: string 
                     monto: fmt(contraste.ahorro_mensual),
                     falta: fmt(contraste.faltante),
                     cantidad: contraste.no_entran.length,
-                    titulos: enumerar(contraste.no_entran, idioma),
+                    titulos: enumerar(contraste.no_entran.map((o) => o.titulo), idioma),
                     b: (x) => <strong>{x}</strong>,
                   })}
             </p>
@@ -160,7 +161,7 @@ export default function FinanzasObjetivos({ moneda = "PYG" }: { moneda?: string 
       */}
       {(datos.no_financieros ?? []).length > 0 && (
         <p className="prose" style={{ marginTop: 12, fontSize: 12, opacity: 0.65 }}>
-          {t("tambien", { titulos: enumerar(datos.no_financieros ?? [], idioma) })}
+          {t("tambien", { titulos: enumerar((datos.no_financieros ?? []).map((o) => o.titulo), idioma) })}
         </p>
       )}
 
@@ -195,11 +196,6 @@ export default function FinanzasObjetivos({ moneda = "PYG" }: { moneda?: string 
       )}
     </div>
   );
-}
-
-/** "el terreno, el viaje y la moto", con la "y" de cada idioma. */
-function enumerar(lista: { titulo: string }[], idioma: string): string {
-  return new Intl.ListFormat(idioma, { type: "conjunction" }).format(lista.map((o) => o.titulo));
 }
 
 /** Un objetivo: la cuenta arriba, el detalle abajo. */

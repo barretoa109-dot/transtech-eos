@@ -102,18 +102,3 @@ export function calcularMargen(datos: {
     costo_neto,
   };
 }
-
-/** "30% de margen · 43% sobre el costo". Un decimal: más es precisión falsa. */
-export function textoMargen(margen: Margen): string {
-  if (!margen.conocido) {
-    return margen.motivo === "sin-costo"
-      ? "Cargá el costo para ver cuánto ganás"
-      : "Cargá el precio de venta";
-  }
-
-  const redondo = (n: number) => (Math.round(n * 10) / 10).toString().replace(".", ",");
-
-  return margen.pierde
-    ? `Pierde ${redondo(Math.abs(margen.margen))}% en cada venta`
-    : `${redondo(margen.margen)}% de margen · ${redondo(margen.marcaje)}% sobre el costo`;
-}
