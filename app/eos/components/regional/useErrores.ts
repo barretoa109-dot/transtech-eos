@@ -24,3 +24,11 @@ export function useErrores() {
     [t, idioma],
   );
 }
+
+/**
+ * ¿El error trae un motivo escrito para la persona? Un corte de conexión llega como
+ * `TypeError` y una respuesta rota como `SyntaxError`, los dos con el texto del navegador.
+ */
+export function esExplicado(e: unknown): e is Error {
+  return e instanceof Error && !(e instanceof TypeError) && !(e instanceof SyntaxError);
+}

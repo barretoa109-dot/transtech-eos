@@ -2,9 +2,12 @@
 
 import { useMemo, useState } from "react";
 import { AlertTriangle, Check, Lightbulb, Target, TrendingDown, TrendingUp } from "lucide-react";
+import { useLocale, useTranslations } from "use-intl";
 import PanelIndicadores from "./PanelIndicadores";
 import Hallazgos from "./Hallazgos";
 import EvolucionScore, { type FuenteScore } from "./graficos/EvolucionScore";
+import { useFormato } from "./regional/ProveedorRegional";
+import TextosDeSeccion from "./regional/TextosDeSeccion";
 import type { Briefing, DiagnosticoScore, ScorePunto, SeriesScore } from "../types/briefing";
 
 type DashboardViewProps = {
@@ -22,7 +25,15 @@ type DashboardViewProps = {
   onOpenChat: () => void;
 };
 
-export default function DashboardView({
+export default function DashboardView(props: DashboardViewProps) {
+  return (
+    <TextosDeSeccion archivo="indicadores">
+      <Centro {...props} />
+    </TextosDeSeccion>
+  );
+}
+
+function Centro({
   briefing,
   briefingHistory,
   scoreHistory,
@@ -32,6 +43,9 @@ export default function DashboardView({
   totalMessages,
   onOpenChat,
 }: DashboardViewProps) {
+  const t = useTranslations("indicadores");
+  const { porcentaje } = useFormato();
+  const motivosSinScore = useMotivosSinScore(scoreDiagnostico);
   const fuentes = briefing.fuentes ?? {};
 
   const prioridades = [briefing.prioridad_1, briefing.prioridad_2, briefing.prioridad_3].filter(
@@ -67,13 +81,13 @@ export default function DashboardView({
   const fuentesScore = useMemo<FuenteScore[]>(() => {
     const fuentes: FuenteScore[] = [];
     if (scoreSeries?.negocio.length) {
-      fuentes.push({ clave: "negocio", label: "Negocio", puntos: scoreSeries.negocio, unidad: "día" });
+      fuentes.push({ clave: "negocio", puntos: scoreSeries.negocio, unidad: "dia" });
     }
     if (scoreSeries?.personal.length) {
-      fuentes.push({ clave: "personal", label: "Personal", puntos: scoreSeries.personal, unidad: "día" });
+      fuentes.push({ clave: "personal", puntos: scoreSeries.personal, unidad: "dia" });
     }
     if (fuentes.length === 0) {
-      fuentes.push({ clave: "briefing", label: "Briefing", puntos: puntosScore, unidad: "briefing" });
+      fuentes.push({ clave: "briefing", puntos: puntosScore, unidad: "briefing" });
     }
     return fuentes;
   }, [scoreSeries, puntosScore]);
@@ -88,9 +102,9 @@ export default function DashboardView({
     <div className="view" id="view-dashboard">
       <div className="page page-in">
         <div className="page-header">
-          <div className="page-eyebrow">Dashboard</div>
-          <div className="page-title">Centro de control</div>
-          <div className="page-sub">Métricas, prioridades y recomendaciones en un solo lugar.</div>
+          <div className="page-eyebrow">{t("centro.eyebrow")}</div>
+          <div className="page-title">{t("centro.titulo")}</div>
+          <div className="page-sub">{t("centro.detalle")}</div>
         </div>
 
         {/* El bloque financiero PERSONAL —"¿estoy bien?", la trayectoria del
@@ -122,39 +136,39 @@ export default function DashboardView({
 
         <div className="kpi-grid">
           <div className="kpi-card" style={{ animationDelay: ".04s" }}>
-            <div className="l">EOS Score</div>
+            <div className="l">{t("centro.score")}</div>
             <div className="v">{ultimoScore}</div>
             <div className={`d ${ultimoScore >= 50 ? "up" : "warn"}`}>
               {ultimoScore >= 50 ? <TrendingUp size={13} /> : <TrendingDown size={13} />}
-              sobre 100
+              {t("centro.sobre_cien")}
             </div>
           </div>
           <div className="kpi-card" style={{ animationDelay: ".09s" }}>
-            <div className="l">Objetivos activos</div>
+            <div className="l">{t("centro.objetivos")}</div>
             <div className="v">{fuentes.objetivos_activos ?? 0}</div>
             <div className="d">&nbsp;</div>
           </div>
           <div className="kpi-card" style={{ animationDelay: ".14s" }}>
-            <div className="l">Progreso promedio</div>
-            <div className="v">{fuentes.progreso_promedio ?? 0}%</div>
+            <div className="l">{t("centro.progreso")}</div>
+            <div className="v">{porcentaje(fuentes.progreso_promedio ?? 0, 0)}</div>
             <div className="d">&nbsp;</div>
           </div>
           <div className="kpi-card" style={{ animationDelay: ".19s" }}>
-            <div className="l">Tareas pendientes</div>
+            <div className="l">{t("centro.tareas")}</div>
             <div className="v">{fuentes.tareas_pendientes ?? 0}</div>
             <div className={`d ${(fuentes.acciones_con_error ?? 0) > 0 ? "warn" : ""}`}>
-              {(fuentes.acciones_con_error ?? 0) > 0 ? `⚠ ${fuentes.acciones_con_error} con error` : ""}
+              {(fuentes.acciones_con_error ?? 0) > 0 ? t("centro.con_error", { cantidad: fuentes.acciones_con_error ?? 0 }) : ""}
             </div>
           </div>
         </div>
 
-        <EvolucionScore fuentes={fuentesScore} motivosSinScore={motivosSinScore(scoreDiagnostico)} />
+        <EvolucionScore fuentes={fuentesScore} motivosSinScore={motivosSinScore} />
 
         <div className="card">
-          <div className="card-title">Prioridades de hoy</div>
-          <div className="card-sub">{prioridades.length} del briefing de EOS</div>
+          <div className="card-title">{t("centro.prioridades")}</div>
+          <div className="card-sub">{t("centro.del_briefing", { cantidad: prioridades.length })}</div>
           {prioridades.length === 0 ? (
-            <p className="empty-note">Todavía no hay prioridades generadas.</p>
+            <p className="empty-note">{t("centro.sin_prioridades")}</p>
           ) : (
             <div className="priority-list">
               {prioridades.map((texto, i) => (
@@ -163,13 +177,13 @@ export default function DashboardView({
                     type="button"
                     className={`p-check ${completadas[i] ? "done" : ""}`}
                     onClick={() => setCompletadas((actual) => ({ ...actual, [i]: !actual[i] }))}
-                    aria-label={completadas[i] ? "Marcar como pendiente" : "Marcar como completada"}
+                    aria-label={t("centro.marcar", { hecha: completadas[i] ? "si" : "no" })}
                   >
                     {completadas[i] && <Check size={12} />}
                   </button>
                   <div className="p-text">{texto}</div>
                   <div className={`p-tag ${i === 0 ? "alta" : i === 1 ? "media" : "baja"}`}>
-                    {i === 0 ? "Alta" : i === 1 ? "Media" : "Normal"}
+                    {t("centro.nivel", { nivel: i === 0 ? "alta" : i === 1 ? "media" : "normal" })}
                   </div>
                 </div>
               ))}
@@ -178,8 +192,8 @@ export default function DashboardView({
         </div>
 
         <div className="card">
-          <div className="card-title">Recomendaciones de EOS</div>
-          <div className="card-sub">Basadas en tu actividad reciente</div>
+          <div className="card-title">{t("centro.recomendaciones")}</div>
+          <div className="card-sub">{t("centro.basadas")}</div>
 
           <div className="reco">
             <div className="ric">
@@ -188,11 +202,11 @@ export default function DashboardView({
             <div>
               <div className="rt">{briefing.recomendacion_principal}</div>
               <div className="rs">
-                {totalConversations} conversaciones · {totalMessages} mensajes intercambiados con EOS.
+                {t("centro.intercambio", { conversaciones: totalConversations, mensajes: totalMessages })}
               </div>
               <button type="button" className="reco-btn" onClick={onOpenChat}>
                 <Target size={12} style={{ display: "inline", marginRight: 4, verticalAlign: -2 }} />
-                Conversar con EOS
+                {t("centro.conversar")}
               </button>
             </div>
           </div>
@@ -221,30 +235,34 @@ export default function DashboardView({
  * personal pudieron puntuarse). Cada frase dice qué falta y dónde se carga,
  * o el error tal cual si algo falló: "sigue en 0" sin causa no le sirve a nadie.
  */
-function motivosSinScore(d: DiagnosticoScore | null): string[] {
+function useMotivosSinScore(d: DiagnosticoScore | null): string[] {
+  const t = useTranslations("indicadores");
+  // Lo que falló adentro llega escrito en español.
+  const idioma = useLocale();
+  const explicado = (motivo: string) => (idioma === "es" ? motivo : t("motivo.fallo"));
   if (!d) return [];
   const motivos: string[] = [];
 
   if (!d.negocio.habilitado) {
-    motivos.push("Negocio: no tenés el ERP ni el CRM activos, así que no hay indicadores del negocio que puntuar.");
+    motivos.push(t("motivo.negocio_apagado"));
   } else if (d.negocio.dias === 0) {
     motivos.push(
       d.negocio.errores.length
-        ? `Negocio: ${d.negocio.errores[0]}`
-        : "Negocio: tus indicadores todavía no tienen datos que se puedan puntuar (por ejemplo, ventas, cobros o stock registrados).",
+        ? t("motivo.negocio", { motivo: explicado(d.negocio.errores[0]) })
+        : t("motivo.negocio_sin_datos"),
     );
   }
 
   if (!d.personal.habilitado) {
-    motivos.push("Personal: no hay Constitución Financiera ni cuentas personales con saldo cargado. Cargá el saldo de tus cuentas en Personal.");
+    motivos.push(t("motivo.personal_apagado"));
   } else if (d.personal.dias === 0) {
     motivos.push(
       d.personal.errores.length
-        ? `Personal: ${d.personal.errores[0]}`
-        : "Personal: tus indicadores todavía no tienen datos que se puedan puntuar (saldo conciliado, gastos, deudas o tarjetas).",
+        ? t("motivo.personal", { motivo: explicado(d.personal.errores[0]) })
+        : t("motivo.personal_sin_datos"),
     );
   }
 
-  for (const e of d.errores) motivos.push(`Error: ${e}`);
+  for (const e of d.errores) motivos.push(t("motivo.error", { motivo: explicado(e) }));
   return motivos;
 }

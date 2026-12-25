@@ -63,9 +63,9 @@ export function diaCompleto(iso: string, idioma: Idioma): string {
   return nombrar(iso.slice(0, 10), idioma, { weekday: "long", day: "numeric", month: "long" });
 }
 
-/** "24 dic", "Dec 24", "24 de dez.". */
+/** "24 dic", "Dec 24", "24 de dez". */
 export function diaYMesCorto(iso: string, idioma: Idioma): string {
-  return nombrar(iso.slice(0, 10), idioma, { day: "numeric", month: "short" });
+  return nombrar(iso.slice(0, 10), idioma, { day: "numeric", month: "short" }).replace(/\.$/, "");
 }
 
 /** "04/12/2026", "Dec 4, 2026": con el año, para lo que puede ser del año pasado o del que viene. */

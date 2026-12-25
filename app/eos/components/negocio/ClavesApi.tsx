@@ -2,6 +2,9 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Copy, KeyRound, Trash2 } from "lucide-react";
+import { useLocale, useTranslations } from "use-intl";
+import { diaConAnio, diaDelMomento } from "@/lib/eos/fecha-corta";
+import { useErrores } from "../regional/useErrores";
 
 /**
  * Las claves de API del Developer Platform (ítem 25, primera pieza, solo
@@ -22,12 +25,12 @@ type Clave = {
   revocada_en: string | null;
 };
 
-function fecha(iso: string | null): string {
-  if (!iso) return "nunca";
-  return new Date(iso).toLocaleDateString("es-PY", { day: "2-digit", month: "2-digit", year: "numeric" });
-}
-
 export default function ClavesApi({ puedoAdministrar }: { puedoAdministrar: boolean }) {
+  const t = useTranslations("empresa");
+  const tc = useTranslations("common");
+  const idioma = useLocale();
+  const { delServidor } = useErrores();
+  const fecha = (iso: string | null) => (iso ? diaConAnio(diaDelMomento(iso), idioma) : t("claves.nunca"));
   const [claves, setClaves] = useState<Clave[] | null>(null);
   const [error, setError] = useState("");
   const [nombre, setNombre] = useState("");
@@ -39,11 +42,11 @@ export default function ClavesApi({ puedoAdministrar }: { puedoAdministrar: bool
     fetch("/api/desarrollador/claves", { cache: "no-store" })
       .then(async (r) => {
         const cuerpo = await r.json().catch(() => null);
-        if (!r.ok) throw new Error(cuerpo?.error || "No pudimos leer tus claves.");
+        if (!r.ok) throw new Error(delServidor(cuerpo?.error, t("claves.no_leyo")));
         setClaves(cuerpo.claves as Clave[]);
       })
-      .catch((e) => setError(e instanceof Error ? e.message : "No pudimos leer tus claves."));
-  }, []);
+      .catch((e) => setError(e instanceof Error && !(e instanceof TypeError) ? e.message : t("sin_red")));
+  }, [t, delServidor]);
 
   useEffect(() => {
     cargar();
@@ -62,27 +65,27 @@ export default function ClavesApi({ puedoAdministrar }: { puedoAdministrar: bool
         body: JSON.stringify({ nombre: nombre.trim() || undefined }),
       });
       const cuerpo = await r.json().catch(() => null);
-      if (!r.ok) throw new Error(cuerpo?.error || "No pudimos crear la clave.");
+      if (!r.ok) throw new Error(delServidor(cuerpo?.error, t("claves.no_creo")));
       setRecienCreada(cuerpo.clave as string);
       setNombre("");
       cargar();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No pudimos crear la clave.");
+      setError(e instanceof Error && !(e instanceof TypeError) ? e.message : t("sin_red"));
     } finally {
       setCreando(false);
     }
   }
 
   async function revocar(id: string) {
-    if (!confirm("¿Revocar esta clave? Cualquier sistema que la use deja de poder leer tus datos.")) return;
+    if (!confirm(t("claves.confirmar"))) return;
 
     try {
       const r = await fetch(`/api/desarrollador/claves/${id}`, { method: "DELETE" });
       const cuerpo = await r.json().catch(() => null);
-      if (!r.ok) throw new Error(cuerpo?.error || "No pudimos revocarla.");
+      if (!r.ok) throw new Error(delServidor(cuerpo?.error, t("claves.no_revoco")));
       cargar();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No pudimos revocarla.");
+      setError(e instanceof Error && !(e instanceof TypeError) ? e.message : t("sin_red"));
     }
   }
 
@@ -94,27 +97,26 @@ export default function ClavesApi({ puedoAdministrar }: { puedoAdministrar: bool
   }
 
   if (!puedoAdministrar) {
-    return <p className="empty-note">Solo el dueño o un administrador del negocio ven y crean claves de API.</p>;
+    return <p className="empty-note">{t("claves.solo_admin")}</p>;
   }
 
   return (
     <div className="card">
       <div className="card-title" style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        <KeyRound size={16} /> Claves de API
+        <KeyRound size={16} /> {t("claves.titulo")}
       </div>
       <div className="card-sub">
-        Para leer tus datos desde otro sistema (tu contador, tu propia planilla) sin entrar al panel. Solo lectura:
-        saldo, ventas y cartera.
+        {t("claves.detalle")}
       </div>
 
       {recienCreada && (
         <div className="neg-load-error" role="alert" style={{ marginTop: 10, borderColor: "var(--blue)" }}>
           <div>
-            <strong>Copiá esta clave ahora — no se va a volver a mostrar.</strong>
+            <strong>{t("claves.copiala")}</strong>
             <div className="field-row" style={{ gap: 8, marginTop: 8, flexWrap: "wrap" }}>
               <code style={{ wordBreak: "break-all", fontSize: 13 }}>{recienCreada}</code>
               <button type="button" className="chip" onClick={() => copiar(recienCreada)}>
-                <Copy size={13} /> {copiado ? "Copiada" : "Copiar"}
+                <Copy size={13} /> {t(copiado ? "claves.copiada" : "claves.copiar")}
               </button>
             </div>
           </div>
@@ -125,12 +127,12 @@ export default function ClavesApi({ puedoAdministrar }: { puedoAdministrar: bool
         <input
           className="neg-input"
           style={{ flex: 1, minWidth: 160 }}
-          placeholder="Nombre (ej: Contador, Planilla)"
+          placeholder={t("claves.nombre")}
           value={nombre}
           onChange={(e) => setNombre(e.target.value)}
         />
         <button type="button" className="chip active" disabled={creando} onClick={crear}>
-          {creando ? "Creando…" : "Nueva clave"}
+          {t(creando ? "claves.creando" : "claves.nueva")}
         </button>
       </div>
 
@@ -142,11 +144,11 @@ export default function ClavesApi({ puedoAdministrar }: { puedoAdministrar: bool
 
       {claves === null ? (
         <p className="empty-note" style={{ marginTop: 10 }}>
-          Cargando…
+          {tc("estados.cargando")}
         </p>
       ) : claves.length === 0 ? (
         <p className="empty-note" style={{ marginTop: 10 }}>
-          Todavía no creaste ninguna clave.
+          {t("claves.vacio")}
         </p>
       ) : (
         <div className="funciones-lista" style={{ marginTop: 10 }}>
@@ -158,13 +160,13 @@ export default function ClavesApi({ puedoAdministrar }: { puedoAdministrar: bool
                 </div>
                 <div className="funcion-detalle">
                   {c.revocada_en
-                    ? `Revocada el ${fecha(c.revocada_en)}`
-                    : `Creada el ${fecha(c.creado_en)} · Último uso: ${fecha(c.ultimo_uso_en)}`}
+                    ? t("claves.revocada", { fecha: fecha(c.revocada_en) })
+                    : t("claves.creada", { fecha: fecha(c.creado_en), uso: fecha(c.ultimo_uso_en) })}
                 </div>
               </div>
               {!c.revocada_en && (
                 <button type="button" className="chip" onClick={() => revocar(c.id)}>
-                  <Trash2 size={13} /> Revocar
+                  <Trash2 size={13} /> {t("claves.revocar")}
                 </button>
               )}
             </div>

@@ -1,0 +1,143 @@
+{
+  "sin_red": "We couldn't reach the server. Try again in a moment.",
+  "briefing": {
+    "eyebrow": "{espacio} · Briefing",
+    "resumen_ejecutivo": "Executive summary",
+    "preparando": "Preparing your briefing…",
+    "sin_hoy": "No briefing today",
+    "desactualizado": "out of date",
+    "recientes": "{cantidad} recent briefings",
+    "actualizando": "Updating…",
+    "actualizar": "Update briefing",
+    "del_dia": "Today's summary",
+    "foco": "Focus for today: {foco}",
+    "pendientes": "Pending decisions",
+    "cargando": "Loading decisions…",
+    "sin_pendientes": "You have no decisions waiting for a result right now.",
+    "esperan": "{cantidad, plural, one {# decision is waiting for its result} other {# decisions are waiting for their result}}: {titulos}{mas, plural, =0 {} other { and # more}}.",
+    "revisalas": "Review them in the Decisions section."
+  },
+  "correo": {
+    "no_guardo": "We couldn't save the change. Try again.",
+    "boton": "{estado, select, activo {On} activos {On} other {Turn on}}",
+    "briefing": "Daily briefing by email",
+    "briefing_si": "The briefing reaches you by email every morning. No need to come looking for it.",
+    "briefing_no": "You can get the briefing by email every morning, without having to come looking for it.",
+    "empujon": "A nudge every 3 days",
+    "empujon_si": "Every 3 days you get a short email to encourage you to keep your habit going. You can turn it off any time.",
+    "empujon_no": "You can get a short email every 3 days to encourage you to keep your habit going.",
+    "avisos": "Important alerts by email",
+    "avisos_si": "If something could affect your money or your business (a payment you can't cover, a product running out, a late payment to you), we email you. It's sent only once per situation.",
+    "avisos_no": "They're off. You still see these alerts here, but they don't reach your email."
+  },
+  "decisiones": {
+    "eyebrow": "Decisions",
+    "titulo": "Results and learning",
+    "detalle": "History of decisions made together with EOS, and their results.",
+    "filtro": {
+      "todas": "All",
+      "implementadas": "Implemented",
+      "curso": "In progress",
+      "pendientes": "Pending"
+    },
+    "estado": {
+      "implementada": "Implemented ✓",
+      "cancelada": "Cancelled",
+      "curso": "In progress",
+      "pendiente": "Waiting for a result"
+    },
+    "no_cargo": "We couldn't load the decisions.",
+    "no_guardo": "We couldn't save the decision.",
+    "no_guardo_resultado": "We couldn't save the result.",
+    "nueva": "New decision",
+    "registrar": "Record a decision",
+    "campo_titulo": "Title",
+    "titulo_ejemplo": "E.g. Change the main sales channel",
+    "revision": "Review date",
+    "decision": "Decision",
+    "decision_ejemplo": "What exactly was decided",
+    "razon": "Reason",
+    "razon_ejemplo": "Why it was chosen",
+    "esperado": "Expected result",
+    "esperado_ejemplo": "What should happen",
+    "guardar": "Save decision",
+    "cargando": "Loading records…",
+    "vacio": "No decisions recorded yet",
+    "vacio_detalle": "Create the first one to start measuring real results.",
+    "sin_categoria": "There are no decisions in this category.",
+    "criterio": "<b>Reasoning:</b> {texto}",
+    "se_esperaba": "<b>Expected result:</b> {texto}",
+    "ultimo": "<b>Latest result ({tipo}):</b> {texto}",
+    "aprendizaje": "Learning: {texto}",
+    "tipo": {
+      "positivo": "Positive",
+      "neutral": "Neutral",
+      "negativo": "Negative",
+      "inconcluso": "Inconclusive",
+      "observacion": "Observation"
+    },
+    "que_ocurrio": "What happened",
+    "que_aprendimos": "What we learned",
+    "registrar_resultado": "Record",
+    "agregar_resultado": "Add result"
+  },
+  "patrones": {
+    "eyebrow": "Learnings",
+    "titulo": "Proven patterns",
+    "detalle": "What EOS has been noticing about your business from real data.",
+    "no_cargo": "We couldn't load the learnings.",
+    "no_guardo": "We couldn't save the change.",
+    "confirmar": "\"{patron}\" will be deleted and can't be recovered.\n\nIf you only want EOS to stop using it, dismiss it: that can be undone.",
+    "actualizando": "Updating…",
+    "aprendidos": "Patterns learned",
+    "validas": "Valid evidence",
+    "confianza_media": "Average confidence",
+    "tipos": "Types of evidence",
+    "recopilando": "Gathering evidence",
+    "faltan": "EOS doesn't have enough results to learn from yet. It needs at least {minimo} verifiable results; right now there are {hay}. Decisions with no result aren't used to infer patterns.",
+    "avance": "{hay} of {minimo} pieces of evidence needed",
+    "descartados": "{viendo, select, si {Hide} other {Show}} {cantidad, plural, one {the one you dismissed} other {the # you dismissed}}",
+    "corregido": "you corrected this",
+    "escribilo": "Write it the way EOS should say it",
+    "confianza": "{porcentaje} confidence",
+    "evidencias": "{cantidad, plural, one {# piece of evidence} other {# pieces of evidence}} ({positivas, plural, other {# positive}} · {negativas, plural, other {# negative}})",
+    "observado": "Observed {fecha}",
+    "descartado": "Dismissed",
+    "descartado_el": "Dismissed on {fecha}",
+    "restaurar": "Use it again",
+    "eliminar": "Delete",
+    "no_es_asi": "That's not right",
+    "no_representa": "This no longer fits me"
+  },
+  "telefono": {
+    "manana": {
+      "titulo": "Your goal or a tip",
+      "cuando": "In the morning",
+      "detalle": "How your goal is going, or a short tip about your money. On Mondays, a summary of your week."
+    },
+    "mediodia": {
+      "titulo": "Check-ins and streaks",
+      "cuando": "At midday",
+      "detalle": "A reminder if you haven't logged anything for days, and a celebration when you reach several days in a row."
+    },
+    "noche": {
+      "titulo": "End of day",
+      "cuando": "In the evening",
+      "detalle": "A review before the day ends, or a heads-up that your streak will break if you don't log anything today."
+    },
+    "agenda": {
+      "titulo": "Your calendar",
+      "cuando": "In the morning, if you have something",
+      "detalle": "What you wrote down for today and tomorrow in your Calendar."
+    },
+    "riesgos": {
+      "titulo": "Important alerts",
+      "cuando": "Only when something happens",
+      "detalle": "If the money won't be enough, a payment to you is late or a product is running out. Two a day at most."
+    },
+    "titulo": "Notifications",
+    "ninguna": "They're all off. EOS won't send anything to your phone; turn the useful ones back on whenever you like.",
+    "elegi": "Choose what you want EOS to notify you about on your phone. You can change it any time.",
+    "estado": "{titulo}: {activa, select, si {on} other {off}}"
+  }
+}

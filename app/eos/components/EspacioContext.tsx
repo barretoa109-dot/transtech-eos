@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useContext } from "react";
+import { useTranslations } from "use-intl";
 
 import type { Espacio } from "./espacios";
 
@@ -28,6 +29,7 @@ export function useEspacio(): EspacioActual {
 /** El texto de la etiqueta azul: "Granja 79 · Negocio". Sin nombre, solo el espacio. */
 export function useEtiquetaEspacio(): string {
   const { espacio, nombre } = useEspacio();
-  const tipo = espacio === "personal" ? "Personal" : "Negocio";
+  const t = useTranslations("common.espacios");
+  const tipo = t(espacio);
   return nombre ? `${nombre} · ${tipo}` : tipo;
 }

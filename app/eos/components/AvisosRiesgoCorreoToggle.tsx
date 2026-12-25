@@ -2,6 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { BellRing, Check } from "lucide-react";
+import { useTranslations } from "use-intl";
+
+import TextosDeSeccion from "./regional/TextosDeSeccion";
 
 /**
  * Apagar o volver a encender los avisos de riesgo por correo.
@@ -13,6 +16,16 @@ import { BellRing, Check } from "lucide-react";
  * está mirando sus preferencias de correo.
  */
 export default function AvisosRiesgoCorreoToggle() {
+  return (
+    <TextosDeSeccion archivo="aprendizaje">
+      <Interruptor />
+    </TextosDeSeccion>
+  );
+}
+
+function Interruptor() {
+  const t = useTranslations("aprendizaje");
+  const tc = useTranslations("common");
   const [activo, setActivo] = useState<boolean | null>(null);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
@@ -41,7 +54,7 @@ export default function AvisosRiesgoCorreoToggle() {
       if (!res.ok) throw new Error("fallo");
     } catch {
       setActivo(!valor);
-      setError("No pudimos guardar el cambio. Probá de nuevo.");
+      setError(t("correo.no_guardo"));
     } finally {
       setGuardando(false);
     }
@@ -51,12 +64,10 @@ export default function AvisosRiesgoCorreoToggle() {
     <div className="card">
       <div className="card-title">
         <BellRing size={14} style={{ display: "inline", marginRight: 6, verticalAlign: -2 }} />
-        Avisos importantes por correo
+        {t("correo.avisos")}
       </div>
       <p className="prose">
-        {activo
-          ? "Si algo puede afectar tu plata o tu negocio —un pago que no te alcanza, un producto que se acaba, un cobro demorado— te lo mandamos por correo. Sale una sola vez por cada situación."
-          : "Están apagados. Seguís viendo estos avisos acá, pero no te llegan al correo."}
+        {t(activo ? "correo.avisos_si" : "correo.avisos_no")}
       </p>
       <button
         type="button"
@@ -72,7 +83,7 @@ export default function AvisosRiesgoCorreoToggle() {
         }}
       >
         {activo && <Check size={12} />}
-        {guardando ? "Guardando…" : activo ? "Activados" : "Activar"}
+        {guardando ? tc("acciones.guardando") : t("correo.boton", { estado: activo ? "activos" : "apagado" })}
       </button>
       {error && (
         <p className="prose" style={{ marginTop: 8, color: "var(--amber)" }}>

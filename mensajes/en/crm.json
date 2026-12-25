@@ -67,7 +67,7 @@
     "esperado": "Expected",
     "esperado_detalle": "weighted by stage",
     "ganado": "Won",
-    "cerradas": "{cantidad} closed",
+    "cerradas": "{cantidad, plural, other {# closed}}",
     "oportunidades": "Opportunities",
     "primera": "Turn an inquiry into your first opportunity",
     "primera_detalle": "Record what they want to buy, the estimated value and when you expect to close. EOS will help you keep up with it.",
