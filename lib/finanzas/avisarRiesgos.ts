@@ -2,7 +2,7 @@ import { leerTarjetas } from "./leerTarjetas.ts";
 import { armarPanorama, tramoHastaElProximoIngreso } from "./panorama.ts";
 import { medirRitmo, redactarRitmo } from "./ritmo.ts";
 import { armarSaldoLibre } from "./saldoLibre.ts";
-import { codigoMoneda } from "./monedas.ts";
+import { codigoMoneda, soloDe } from "./monedas.ts";
 import { detectarRiesgo, redactarAviso } from "./riesgo.ts";
 import { convieneAvisar, TITULO_AVISO } from "./avisos.ts";
 import { enviarAviso, pushConfigurado, resumirParaPush, type Suscripcion } from "../push/enviar.ts";
@@ -184,7 +184,7 @@ export async function avisarRiesgos(
       const panorama = armarPanorama({
         hoy,
         hasta,
-        obligacionesTarjeta: deTarjetas,
+        obligacionesTarjeta: soloDe(deTarjetas, principal),
         saldoInicial: num(politica.saldo_inicial),
         saldoInicialFecha: politica.saldo_inicial_fecha,
         reservaMinima: num(politica.reserva_minima),

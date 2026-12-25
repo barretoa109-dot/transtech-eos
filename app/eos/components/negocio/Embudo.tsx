@@ -10,6 +10,8 @@ import { useEscape } from "../useEscape";
 import ConfigurarEtapas, { type EtapaCfg } from "./ConfigurarEtapas";
 import TarjetaOportunidad from "./TarjetaOportunidad";
 import SoloEnWeb from "@/components/app-nativa/SoloEnWeb";
+import CasillaMonto from "../regional/CasillaMonto";
+import { AVISO_ILEGIBLE, hayIlegible } from "@/lib/regional/casilla";
 
 /**
  * El embudo y la agenda del CRM.
@@ -332,6 +334,10 @@ function NuevaOportunidad({
 
   async function guardar() {
     if (!titulo.trim() || guardando) return;
+    if (hayIlegible(monto)) {
+      setError(AVISO_ILEGIBLE);
+      return;
+    }
 
     setGuardando(true);
     setError("");
@@ -404,12 +410,12 @@ function NuevaOportunidad({
         </label>
         <label className="neg-field">
           <span>Valor estimado</span>
-        <input
+        <CasillaMonto
           className="neg-input"
           placeholder="Monto estimado"
-          inputMode="numeric"
-          value={monto}
-          onChange={(e) => setMonto(e.target.value.replace(/[^\d]/g, ""))}
+          moneda={moneda}
+          valor={monto}
+          onValor={setMonto}
         />
         </label>
         <label className="neg-field neg-field-small">

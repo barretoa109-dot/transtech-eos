@@ -524,3 +524,52 @@ test("sin ingreso a la vista el tramo es el ciclo por defecto", () => {
   assert.equal(tramo.horizonte, "2026-10-08");
   assert.equal(tramo.total, 300_000);
 });
+
+/* ==================== LO QUE YA PASÓ NO SE ESPERA OTRA VEZ ==================== */
+
+const mov = (tipo: "ingreso" | "gasto", descripcion: string, monto: number, fecha: string) => ({ tipo, descripcion, monto, fecha });
+
+test("el sueldo que entró hoy no se vuelve a esperar para hoy", () => {
+  /*
+   * Con el próximo ingreso puesto en hoy, el tramo quedaba en cero días y no se
+   * restaba ningún pago: el Saldo Libre salía con el alquiler adentro.
+   */
+  const panorama = armarPanorama({
+    ...base(),
+    movimientos: [mov("ingreso", "Transferencia recibida", 4_000_000, HOY)],
+    fijos: [
+      { tipo: "ingreso", descripcion: "Sueldo", monto: 4_000_000, dia_del_mes: 24 },
+      { tipo: "gasto", descripcion: "Alquiler", monto: 2_000_000, dia_del_mes: 5 },
+    ],
+  });
+  const tramo = tramoHastaElProximoIngreso(panorama, HOY);
+
+  assert.equal(tramo.horizonte, "2026-09-24");
+  assert.equal(tramo.total, 2_000_000);
+});
+
+test("un fijo pagado unos días antes no se resta dos veces", () => {
+  const fijos = [{ tipo: "gasto" as const, descripcion: "Alquiler", monto: 2_000_000, dia_del_mes: 26 }];
+  const pagado = armarPanorama({
+    ...base(),
+    movimientos: [mov("gasto", "pagué el alquiler", 2_000_000, "2026-08-23")],
+    fijos,
+  });
+  assert.deepEqual(pagado.egresos.map((e) => e.fecha), ["2026-09-26"]);
+
+  // Otro gasto del mismo monto no lo tapa: diría que hay plata que no hay.
+  const otro = armarPanorama({
+    ...base(),
+    movimientos: [mov("gasto", "Mecánico", 2_000_000, "2026-08-23")],
+    fijos,
+  });
+  assert.deepEqual(otro.egresos.map((e) => e.fecha), ["2026-08-26", "2026-09-26"]);
+});
+
+test("una deuda de un solo pago también se resta", () => {
+  const panorama = armarPanorama({
+    ...base(),
+    deudas: [{ ...PRESTAMO, acreedor: "Mi hermano", saldo_declarado: 800_000, cuota_monto: null, cuota_dia: null, cuotas_totales: null, vence_el: "2026-09-10" }],
+  });
+  assert.deepEqual(panorama.egresos.map((e) => [e.descripcion, e.monto, e.fecha]), [["Mi hermano", 800_000, "2026-09-10"]]);
+});

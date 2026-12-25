@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { Activity, Sparkles } from "lucide-react";
 
-import { leerMonto } from "@/lib/finanzas/gastoRapido";
+import { leerMonto, type MonedaRapida } from "@/lib/finanzas/gastoRapido";
 import { formatearMonto } from "@/lib/finanzas/formato";
 
 type Indicador = {
@@ -265,8 +265,9 @@ function Escenario({ moneda }: { moneda: string }) {
 
   async function preguntar() {
     // "1.500.000" y "300 mil" se leen igual que en el alta rápida de gastos.
-    const leido = leerMonto(monto);
-    if (!leido) {
+    // Y en la moneda de la pregunta: "100 usd" sobre un saldo en guaraníes no se compara.
+    const leido = leerMonto(monto, moneda as MonedaRapida);
+    if (!leido || leido.moneda !== moneda) {
       setResultado(null);
       setError("No entendí el monto. Escribilo con números, por ejemplo 1.500.000.");
       return;

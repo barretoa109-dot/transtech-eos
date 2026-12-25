@@ -82,3 +82,9 @@ test("obtenerDeGoogleSheet lee el número de una respuesta real", async () => {
     globalThis.fetch = original;
   }
 });
+
+test("entiende la planilla en español y en inglés", () => {
+  for (const [celda, valor] of [["7350,5", 7350.5], ["7.350,50", 7350.5], ["7,350.50", 7350.5], ["0,85", 0.85], ["7350.123", 7350.123], ["0.0001361", 0.0001361]] as const) {
+    assert.equal(leerNumeroDeCsv(celda), valor, celda);
+  }
+});

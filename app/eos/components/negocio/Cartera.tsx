@@ -6,6 +6,8 @@ import { formatearMonto } from "@/lib/finanzas/formato";
 import type { Tramo } from "@/lib/erp/cartera";
 import { enlaceDeCobro } from "@/lib/erp/cobro-whatsapp";
 import { useEscape } from "../useEscape";
+import { useFormato } from "../regional/ProveedorRegional";
+import { valorDeCasilla } from "@/lib/regional/casilla";
 
 /**
  * El estado de cuenta: quién te debe, desde cuándo, y cobrar una parte.
@@ -128,6 +130,7 @@ function Lista({ tipo, onCambio }: { tipo: "cobrar" | "pagar"; onCambio?: () => 
   // llegar hasta "Cancelar" son varios Tab en una dirección que la
   // persona no puede prever. Ver `useEscape`.
   useEscape(cobrando !== null, () => setCobrando(null));
+  const formato = useFormato();
   const [monto, setMonto] = useState("");
   const [guardando, setGuardando] = useState(false);
   const [avisoCobro, setAvisoCobro] = useState("");
@@ -163,7 +166,8 @@ function Lista({ tipo, onCambio }: { tipo: "cobrar" | "pagar"; onCambio?: () => 
   }
 
   async function registrar(documento: Vencido) {
-    const valor = Number(monto.replace(/\./g, "").replace(",", "."));
+    // "12.50" en una factura en dólares son doce con cincuenta, no 1250.
+    const valor = Number(valorDeCasilla(formato, monto, documento.moneda) || NaN);
 
     if (!Number.isFinite(valor) || valor <= 0) {
       setAvisoCobro("Poné un monto mayor a cero.");

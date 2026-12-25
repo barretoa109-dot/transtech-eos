@@ -6,6 +6,8 @@ import Confirmar from "./negocio/Confirmar";
 import { CalendarClock, Heart, Pencil } from "lucide-react";
 import { formatearMonto } from "@/lib/finanzas/formato";
 import { nombreDeMoneda } from "@/lib/finanzas/monedas";
+import CasillaMonto from "./regional/CasillaMonto";
+import { AVISO_ILEGIBLE, hayIlegible } from "@/lib/regional/casilla";
 
 /**
  * A quién le debés y cuánto falta.
@@ -333,6 +335,11 @@ function EditarDeuda({
   const [error, setError] = useState("");
 
   async function guardar() {
+    if (hayIlegible(saldo, cuotaMonto)) {
+      setError(AVISO_ILEGIBLE);
+      return;
+    }
+
     setGuardando(true);
     setError("");
 
@@ -366,24 +373,22 @@ function EditarDeuda({
   return (
     <div className="fila-editor">
       <div className="fila-editor-campos">
-        <input
+        <CasillaMonto
           className="neg-input neg-cantidad"
-          type="number"
-          min={0}
-          value={saldo}
+          moneda={deuda.moneda}
+          valor={saldo}
           autoFocus
           placeholder="Saldo"
           title="Cuánto debés hoy"
-          onChange={(e) => setSaldo(e.target.value)}
+          onValor={setSaldo}
         />
-        <input
+        <CasillaMonto
           className="neg-input neg-cantidad"
-          type="number"
-          min={0}
-          value={cuotaMonto}
+          moneda={deuda.moneda}
+          valor={cuotaMonto}
           placeholder="Cuota"
           title="De cuánto es la cuota. Vacío si no tiene."
-          onChange={(e) => setCuotaMonto(e.target.value)}
+          onValor={setCuotaMonto}
         />
         <input
           className="neg-input neg-cantidad"

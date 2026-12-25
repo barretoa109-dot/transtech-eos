@@ -89,7 +89,7 @@ export async function POST(request: Request) {
   if (!gasto) {
     return NextResponse.json(
       {
-        error: "No encontré un importe ahí. Probá algo como “gasté 50 mil en nafta”.",
+        error: "No me quedó claro el importe. Escribí uno solo, por ejemplo “gasté 50 mil en nafta”.",
         entendido: null,
       },
       { status: 400, headers: noStore() },

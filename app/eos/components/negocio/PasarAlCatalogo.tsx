@@ -6,6 +6,8 @@ import { Check, PackagePlus } from "lucide-react";
 import { formatearMonto } from "@/lib/finanzas/formato";
 import { conceptosSinCatalogo, type CompraParaCatalogo } from "@/lib/erp/conceptos-sin-catalogo";
 import { calcularMargen, textoMargen } from "@/lib/erp/margen";
+import CasillaMonto from "../regional/CasillaMonto";
+import { AVISO_ILEGIBLE, hayIlegible } from "@/lib/regional/casilla";
 
 /**
  * Pasar al catálogo lo que se compró escribiendo el concepto a mano.
@@ -49,6 +51,11 @@ export default function PasarAlCatalogo({
   }
 
   async function guardar() {
+    if (hayIlegible(...conceptos.map((c) => fila(c.clave, c.nombre, c.cantidad).precio))) {
+      setError(AVISO_ILEGIBLE);
+      return;
+    }
+
     setGuardando(true);
     setError("");
     setExito("");
@@ -152,12 +159,12 @@ export default function PasarAlCatalogo({
                 </label>
                 <label className="neg-field">
                   <span>Precio de venta (IVA incluido)</span>
-                  <input
+                  <CasillaMonto
                     className="neg-input"
-                    inputMode="numeric"
                     placeholder="Falta este"
-                    value={f.precio}
-                    onChange={(e) => cambiar(c.clave, f, { precio: e.target.value.replace(/[^\d]/g, "") })}
+                    moneda={c.moneda}
+                    valor={f.precio}
+                    onValor={(precio) => cambiar(c.clave, f, { precio })}
                   />
                 </label>
                 <label className="neg-field neg-field-small">

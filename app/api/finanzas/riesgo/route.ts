@@ -129,7 +129,7 @@ async function armarPanoramaPersonal(): Promise<
   const panorama = armarPanorama({
     hoy,
     hasta,
-    obligacionesTarjeta: deTarjetas,
+    obligacionesTarjeta: deLaPrincipal(deTarjetas),
     saldoInicial: num(politica.saldo_inicial),
     saldoInicialFecha: politica.saldo_inicial_fecha,
     reservaMinima: num(politica.reserva_minima),

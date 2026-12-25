@@ -5,6 +5,7 @@ import FallaDeCarga from "./FallaDeCarga";
 import { AlertTriangle, ShieldCheck, Sparkles, WifiOff } from "lucide-react";
 import { formatearMonto } from "@/lib/finanzas/formato";
 import { guardarSnapshot, hace, leerSnapshot } from "@/lib/offline/cache";
+import CasillaMonto from "./regional/CasillaMonto";
 
 /**
  * Los próximos 45 días de tu plata, dibujados.
@@ -281,13 +282,12 @@ function SimuladorCuota({
               value={descripcion}
               onChange={(e) => setDescripcion(e.target.value)}
             />
-            <input
+            <CasillaMonto
               className="neg-input neg-cantidad"
-              type="number"
-              min={0}
               placeholder={`Monto en ${moneda}`}
-              value={monto}
-              onChange={(e) => setMonto(e.target.value)}
+              moneda={moneda}
+              valor={monto}
+              onValor={setMonto}
             />
             {frecuencia === "unica" ? (
               <input

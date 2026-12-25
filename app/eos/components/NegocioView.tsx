@@ -29,6 +29,8 @@ import ImportarProductos from "./negocio/ImportarProductos";
 import type { Contacto, Producto } from "./negocio/tipos";
 import { useNegocio, type Venta, type VentaItem } from "./negocio/useNegocio";
 import SoloEnWeb from "@/components/app-nativa/SoloEnWeb";
+import CasillaMonto from "./regional/CasillaMonto";
+import { AVISO_ILEGIBLE, hayIlegible } from "@/lib/regional/casilla";
 
 /**
  * El ERP de EOS.
@@ -344,6 +346,10 @@ function Ventas({
 
   async function registrar() {
     if (lineas.length === 0 || guardando) return;
+    if (lineas.some((l) => !Number.isFinite(l.precio_unitario))) {
+      setError(AVISO_ILEGIBLE);
+      return;
+    }
 
     // La base lo rechaza igual (trigger v93), pero enterarse acá evita perder
     // la carga entera contra un error que ya se podía ver.
@@ -564,18 +570,18 @@ function Ventas({
                       vender y volver a editarlo después.
                     */}
                     <label className="neg-linea-control"><small>Precio unitario</small>
-                    <input
+                    <CasillaMonto
                       className="neg-input neg-cantidad"
-                      inputMode="numeric"
                       placeholder="Precio"
-                      value={lineas[i].precio_unitario || ""}
-                      onChange={(e) =>
+                      moneda={monedaDeLinea(lineas[i]?.producto_id)}
+                      valor={lineas[i].precio_unitario === 0 ? "" : String(lineas[i].precio_unitario)}
+                      onValor={(v) =>
                         setLineas((actual) =>
                           actual.map((linea, j) =>
                             j === i
                               ? {
                                   ...linea,
-                                  precio_unitario: Number(e.target.value.replace(/[^\d]/g, "")) || 0,
+                                  precio_unitario: v === "" ? 0 : Number(v),
                                 }
                               : linea,
                           ),
@@ -979,6 +985,10 @@ function Productos({
 
   async function guardar() {
     if (!nombre.trim() || guardando) return;
+    if (hayIlegible(precio, mayorista, costo)) {
+      setError(AVISO_ILEGIBLE);
+      return;
+    }
 
     setGuardando(true);
     setError("");
@@ -1077,27 +1087,27 @@ function Productos({
             maxLength={200}
             onChange={(e) => setVariantes(e.target.value)}
           />
-          <input
+          <CasillaMonto
             className="neg-input"
             placeholder="Precio final"
-            inputMode="numeric"
-            value={precio}
-            onChange={(e) => setPrecio(e.target.value.replace(/[^\d]/g, ""))}
+            moneda="PYG"
+            valor={precio}
+            onValor={setPrecio}
           />
-          <input
+          <CasillaMonto
             className="neg-input"
             placeholder="Mayorista (opcional)"
             title="Precio al por mayor, con IVA incluido. Solo para mostrarlo en el catálogo"
-            inputMode="numeric"
-            value={mayorista}
-            onChange={(e) => setMayorista(e.target.value.replace(/[^\d]/g, ""))}
+            moneda="PYG"
+            valor={mayorista}
+            onValor={setMayorista}
           />
-          <input
+          <CasillaMonto
             className="neg-input"
             placeholder="Costo (opcional)"
-            inputMode="numeric"
-            value={costo}
-            onChange={(e) => setCosto(e.target.value.replace(/[^\d]/g, ""))}
+            moneda="PYG"
+            valor={costo}
+            onValor={setCosto}
           />
           <input
             className="neg-input"

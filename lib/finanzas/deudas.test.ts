@@ -269,3 +269,11 @@ test("validarDeuda no deja que el cliente invente un estado", () => {
   assert.ok("valor" in r);
   assert.equal(r.valor.estado, "al_dia");
 });
+
+test("cada cuota proyectada lleva su número", () => {
+  const cuotas = cuotasPendientes([deuda({ cuotas_pagadas: 9 })], { desde: "2026-08-24", hasta: "2027-08-24" });
+  assert.deepEqual(
+    cuotas.map((c) => c.descripcion),
+    ["Cuota 10 de 12 — Banco Itaú", "Cuota 11 de 12 — Banco Itaú", "Cuota 12 de 12 — Banco Itaú"],
+  );
+});

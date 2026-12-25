@@ -6,6 +6,7 @@ import { createAdminClient } from "@/lib/supabase-admin";
 import { registrarAuditoria } from "@/lib/auditoria/registrar";
 import { hoyEnParaguay, sumarDias } from "@/lib/fecha";
 import { armarPanorama } from "@/lib/finanzas/panorama";
+import { codigoMoneda, soloDe } from "@/lib/finanzas/monedas";
 import { cuotasPendientes, type Deuda } from "@/lib/finanzas/deudas";
 import { armarPlan } from "@/lib/finanzas/planPago";
 import { ADVERTENCIA, redactarNegociacion } from "@/lib/finanzas/negociacion";
@@ -48,7 +49,7 @@ export async function GET() {
       leerTodas((a, b) =>
         supabase
           .from("eos_movimientos_financieros")
-          .select("tipo,monto,fecha,descripcion")
+          .select("tipo,monto,moneda,fecha,descripcion")
           .eq("usuario_id", user.id)
           .eq("ambito", "personal")
           .order("fecha", { ascending: true })
@@ -61,7 +62,7 @@ export async function GET() {
         .eq("usuario_id", user.id),
       supabase
         .from("eos_finanzas_fijos")
-        .select("tipo,descripcion,monto,dia_del_mes,pagado_hasta")
+        .select("tipo,descripcion,monto,moneda,dia_del_mes,pagado_hasta")
         .eq("usuario_id", user.id)
         .eq("ambito", "personal")
         .eq("activo", true),
@@ -80,7 +81,10 @@ export async function GET() {
     return NextResponse.json({ configurado: false }, { headers: noStore() });
   }
 
-  const deudas = ((deudasRes.data ?? []) as unknown as Deuda[]).map((d) => ({
+  // El plan reparte lo que sobra en la moneda con la que se vive: una deuda en
+  // dólares sumada como guaraníes parecía casi pagada.
+  const principal = codigoMoneda(politica.moneda, "PYG");
+  const deudas = soloDe((deudasRes.data ?? []) as unknown as Deuda[], principal).map((d) => ({
     ...d,
     saldo_declarado: num(d.saldo_declarado),
     cuota_monto: d.cuota_monto === null ? null : num(d.cuota_monto),
@@ -99,7 +103,7 @@ export async function GET() {
     saldoInicial: num(politica.saldo_inicial),
     saldoInicialFecha: politica.saldo_inicial_fecha,
     reservaMinima: num(politica.reserva_minima),
-    movimientos: ((movimientosRes.data ?? []) as Record<string, unknown>[]).map((m) => ({
+    movimientos: soloDe((movimientosRes.data ?? []) as Record<string, unknown>[], principal).map((m) => ({
       tipo: m.tipo as "ingreso" | "gasto" | "compromiso",
       monto: num(m.monto),
       fecha: m.fecha as string,
@@ -109,7 +113,7 @@ export async function GET() {
       fecha: c.fecha as string,
       saldo_declarado: num(c.saldo_declarado),
     })),
-    fijos: ((fijosRes.data ?? []) as Record<string, unknown>[]).map<Fijo>((f) => ({
+    fijos: soloDe((fijosRes.data ?? []) as Record<string, unknown>[], principal).map<Fijo>((f) => ({
       tipo: f.tipo === "ingreso" ? "ingreso" : "gasto",
       descripcion: f.descripcion as string,
       monto: num(f.monto),

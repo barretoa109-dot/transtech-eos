@@ -106,7 +106,7 @@ test("una compra terminada de pagar no sigue comprometiendo cuotas", () => {
 
 test("el resumen manda sobre las cuotas: incluye consumos que EOS no vio", () => {
   const e = estadoDeTarjeta(
-    tarjeta({ pago_total: 2_300_000, pago_minimo: 400_000, resumen_al: "2026-09-01" }),
+    tarjeta({ pago_total: 2_300_000, pago_minimo: 400_000, resumen_al: "2026-09-07" }),
     [compra()],
     HOY,
   );
@@ -128,6 +128,32 @@ test("sin resumen las cuotas son un PISO, y queda dicho", () => {
   assert.equal(e.a_pagar_origen, "cuotas");
   assert.equal(e.a_pagar_es_piso, true);
   assert.match(e.confianza.motivos.join(" "), /en el mes seguro hubo más/);
+});
+
+test("un resumen que ya venció no se cobra otra vez al mes siguiente", () => {
+  // El del 1 se pagó el 5. El 8, lo que viene el 5 de octubre son las cuotas.
+  const e = estadoDeTarjeta(tarjeta({ pago_total: 2_300_000, resumen_al: "2026-09-01" }), [compra()], HOY);
+
+  assert.equal(e.a_pagar, 500_000);
+  assert.equal(e.a_pagar_origen, "cuotas");
+});
+
+test("una compra deja de pesar cuando se le terminan las cuotas", () => {
+  const e = estadoDeTarjeta(
+    tarjeta(),
+    [compra({ cuotas_pagadas: 10 }), compra({ id: "c2", monto_cuota: 200_000, cuotas_pagadas: 0, primera_cuota: "2026-11-05" })],
+    HOY,
+  );
+  const montos = obligacionesDe([e], { desde: HOY, hasta: "2027-01-31" }).map((o) => o.monto);
+
+  assert.deepEqual(montos, [500_000, 700_000, 200_000, 200_000]);
+});
+
+test("una compra en dólares no se suma a la tarjeta en guaraníes", () => {
+  const e = estadoDeTarjeta(tarjeta(), [compra(), compra({ id: "c2", moneda: "USD", monto_cuota: 50 })], HOY);
+
+  assert.equal(e.a_pagar, 500_000);
+  assert.equal(obligacionesDe([e], { desde: HOY, hasta: "2026-10-31" })[0].moneda, "PYG");
 });
 
 test("un resumen viejo no se usa como si fuera el de este ciclo", () => {
@@ -168,7 +194,7 @@ test("el segundo vencimiento usa solo las cuotas: el resumen del mes que viene n
    * del mes que viene. Lo único comprometido de verdad son las cuotas.
    */
   const e = estadoDeTarjeta(
-    tarjeta({ pago_total: 2_300_000, resumen_al: "2026-09-01" }),
+    tarjeta({ pago_total: 2_300_000, resumen_al: "2026-09-07" }),
     [compra()],
     HOY,
   );

@@ -10,6 +10,8 @@ import { calcularMargen, textoMargen } from "@/lib/erp/margen";
 import { tasaValida } from "@/lib/erp/impuestos";
 import Confirmar from "./Confirmar";
 import type { Producto } from "./tipos";
+import CasillaMonto from "../regional/CasillaMonto";
+import { AVISO_ILEGIBLE, hayIlegible } from "@/lib/regional/casilla";
 
 /**
  * Una fila del catálogo, con sus dos formas de corregir.
@@ -389,6 +391,10 @@ function Editar({
       setError("El producto necesita un nombre.");
       return;
     }
+    if (hayIlegible(precio, costo, mayorista)) {
+      setError(AVISO_ILEGIBLE);
+      return;
+    }
 
     setGuardando(true);
     setError("");
@@ -475,34 +481,31 @@ function Editar({
           onChange={(e) => setNombre(e.target.value)}
         />
 
-        <input
+        <CasillaMonto
           className="neg-input neg-cantidad"
-          type="number"
-          min={0}
-          value={costo}
+          moneda={producto.moneda}
+          valor={costo}
           placeholder="Costo"
           title="Lo que te cuesta a vos, con IVA incluido como viene en la factura del proveedor"
-          onChange={(e) => setCosto(e.target.value)}
+          onValor={setCosto}
         />
 
-        <input
+        <CasillaMonto
           className="neg-input neg-cantidad"
-          type="number"
-          min={0}
-          value={precio}
+          moneda={producto.moneda}
+          valor={precio}
           placeholder="Precio"
           title="Lo que cobrás, con IVA incluido"
-          onChange={(e) => setPrecio(e.target.value)}
+          onValor={setPrecio}
         />
 
-        <input
+        <CasillaMonto
           className="neg-input neg-cantidad"
-          type="number"
-          min={0}
-          value={mayorista}
+          moneda={producto.moneda}
+          valor={mayorista}
           placeholder="Mayorista (opcional)"
           title="Precio al por mayor, con IVA incluido. Solo para mostrarlo en el catálogo"
-          onChange={(e) => setMayorista(e.target.value)}
+          onValor={setMayorista}
         />
 
         <select

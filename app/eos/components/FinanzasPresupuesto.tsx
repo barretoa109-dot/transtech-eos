@@ -153,12 +153,12 @@ export default function FinanzasPresupuesto({ moneda = "PYG" }: { moneda?: strin
         <p className="prose" style={{ marginTop: 12, fontSize: 13 }}>
           {p.margen >= 0 ? (
             <>
-              Normalmente gastás <strong>{fmt(p.gasto_habitual)}</strong> por mes, así que te
-              sobrarían <strong>{fmt(p.margen)}</strong>.
+              En el día a día normalmente gastás <strong>{fmt(p.gasto_habitual)}</strong> por mes, así
+              que te sobrarían <strong>{fmt(p.margen)}</strong>.
             </>
           ) : (
             <>
-              Normalmente gastás <strong>{fmt(p.gasto_habitual)}</strong> por mes, que es{" "}
+              En el día a día normalmente gastás <strong>{fmt(p.gasto_habitual)}</strong> por mes, que es{" "}
               <strong>{fmt(Math.abs(p.margen))}</strong> más de lo que te queda. Eso es lo que hay
               que resolver este mes.
             </>

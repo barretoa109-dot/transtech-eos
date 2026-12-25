@@ -15,6 +15,7 @@ import { pendientes, vigentes } from "@/lib/erp/pendientes";
 import type { Compra, Contacto, CompraItem, Producto } from "./tipos";
 import { useEscape } from "../useEscape";
 import { diaMes, hoyIso } from "./fecha";
+import CasillaMonto from "../regional/CasillaMonto";
 
 /**
  * Qué se compró, para el renglón de la lista.
@@ -308,7 +309,7 @@ export default function Compras({
 
   async function registrar() {
     if (lineas.length === 0 || guardando) return;
-    if (lineas.some((l) => l.cantidad <= 0 || l.precio_unitario <= 0)) {
+    if (lineas.some((l) => l.cantidad <= 0 || !(l.precio_unitario > 0))) {
       setError("Revisá las cantidades y costos: deben ser mayores que cero.");
       return;
     }
@@ -506,7 +507,7 @@ export default function Compras({
             <div className="neg-form-title"><ShoppingCart size={17} /> Qué compraste y cuánto costó</div>
             <div className="neg-manual-item">
               <label className="neg-field neg-field-wide"><span>Producto, servicio o gasto *</span><input className="neg-input" placeholder="Ej. Cajas de embalaje" value={concepto} maxLength={300} onChange={(e) => setConcepto(e.target.value)} /></label>
-              <label className="neg-field"><span>Costo unitario *</span><input className="neg-input" inputMode="numeric" placeholder="0" value={costoConcepto} onChange={(e) => setCostoConcepto(e.target.value.replace(/[^\d]/g, ""))} /></label>
+              <label className="neg-field"><span>Costo unitario *</span><CasillaMonto className="neg-input" placeholder="0" moneda="PYG" valor={costoConcepto} onValor={setCostoConcepto} /></label>
               <label className="neg-field neg-field-small"><span>IVA incluido</span><select className="neg-input" value={ivaConcepto} onChange={(e) => setIvaConcepto(tasaValida(Number(e.target.value)))}><option value={10}>10%</option><option value={5}>5%</option><option value={0}>Exenta</option></select></label>
               <button type="button" className="chip active" onClick={agregarConcepto}><Plus size={14} /> Agregar línea</button>
             </div>
@@ -548,18 +549,18 @@ export default function Compras({
                       }
                     /></label>
                     <label className="neg-linea-control"><small>Costo unitario</small>
-                    <input
+                    <CasillaMonto
                       className="neg-input neg-cantidad"
-                      inputMode="numeric"
                       placeholder="Costo"
-                      value={lineas[i].precio_unitario || ""}
-                      onChange={(e) =>
+                      moneda={monedaDeLinea(lineas[i]?.producto_id)}
+                      valor={lineas[i].precio_unitario === 0 ? "" : String(lineas[i].precio_unitario)}
+                      onValor={(v) =>
                         setLineas((actual) =>
                           actual.map((linea, j) =>
                             j === i
                               ? {
                                   ...linea,
-                                  precio_unitario: Number(e.target.value.replace(/[^\d]/g, "")) || 0,
+                                  precio_unitario: v === "" ? 0 : Number(v),
                                 }
                               : linea,
                           ),

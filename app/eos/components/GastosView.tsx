@@ -41,6 +41,7 @@ import FinanzasPatrimonio from "./FinanzasPatrimonio";
 import FinanzasInforme from "./FinanzasInforme";
 import FinanzasImpacto from "./FinanzasImpacto";
 import FinanzasProgreso from "./FinanzasProgreso";
+import { decimalesDe } from "@/lib/finanzas/monedas";
 
 /**
  * Personal: las finanzas de la persona, completas y en un solo lugar.
@@ -1004,7 +1005,9 @@ function EditarMovimiento({
   async function guardar() {
     const valor = numeroEscrito(monto.replace(/[^\d.,]/g, ""));
 
-    if (valor === null || valor <= 0) {
+    // "12.50" en guaraníes no es un monto: no hay centavos.
+    const enteros = decimalesDe(movimiento.moneda) === 0;
+    if (valor === null || valor <= 0 || (enteros && !Number.isInteger(valor))) {
       setAviso("Escribí el monto en números, por ejemplo 14.550.");
       return;
     }

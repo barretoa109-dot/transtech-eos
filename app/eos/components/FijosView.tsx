@@ -8,6 +8,11 @@ import { numeroEscrito } from "@/lib/finanzas/gastoRapido";
 import type { EstadoFijo } from "@/lib/finanzas/estado-fijo";
 import Confirmar from "./negocio/Confirmar";
 import { useEtiquetaEspacio } from "./EspacioContext";
+import { decimalesDe } from "@/lib/finanzas/monedas";
+
+/** "12.50" en guaraníes no es un monto: no hay centavos. */
+const sinCentavos = (monto: number, moneda: string | null | undefined) =>
+  decimalesDe(moneda ?? "PYG") === 0 && !Number.isInteger(monto);
 
 /**
  * Fijos y recurrentes (05/10/2026), para Personal y para el negocio.
@@ -120,7 +125,7 @@ export default function FijosView({ ambito }: { ambito: Ambito }) {
       if (!b.descripcion.trim() && !b.monto.trim()) continue;
       const monto = numeroEscrito(b.monto);
       const dia = Number(b.dia_del_mes);
-      if (b.descripcion.trim().length < 2 || !monto || monto <= 0 || !Number.isInteger(dia) || dia < 1 || dia > 31) {
+      if (b.descripcion.trim().length < 2 || !monto || monto <= 0 || sinCentavos(monto, fijos.find((f) => f.id === b.id)?.moneda) || !Number.isInteger(dia) || dia < 1 || dia > 31) {
         setErrorEdicion("Cada fijo necesita un nombre, un monto mayor a cero y un día del mes entre 1 y 31.");
         return;
       }
@@ -149,7 +154,7 @@ export default function FijosView({ ambito }: { ambito: Ambito }) {
 
   async function registrarPago(fijo: Fijo, montoTexto: string) {
     const monto = numeroEscrito(montoTexto);
-    if (!monto || monto <= 0) {
+    if (!monto || monto <= 0 || sinCentavos(monto, fijo.moneda)) {
       setAviso("Escribí el monto que pagaste.");
       return;
     }

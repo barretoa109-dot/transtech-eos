@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { createClient } from "@/lib/supabase/server";
 import { hoyEnParaguay } from "@/lib/fecha";
+import { monedaConocida } from "@/lib/finanzas/monedas";
 import { leerTodas } from "@/lib/avisos-paginas";
 
 export const dynamic = "force-dynamic";
@@ -85,7 +86,7 @@ export async function GET() {
 
   const segunMovimientos = await calcularSegunMovimientos(
     supabase,
-    cuentas as unknown as { id: string; saldo_declarado: number | null; saldo_declarado_el: string | null }[],
+    cuentas as unknown as { id: string; moneda: string | null; saldo_declarado: number | null; saldo_declarado_el: string | null }[],
   );
 
   return NextResponse.json(
@@ -119,16 +120,17 @@ export async function GET() {
  */
 async function calcularSegunMovimientos(
   supabase: Awaited<ReturnType<typeof createClient>>,
-  cuentas: { id: string; saldo_declarado: number | null; saldo_declarado_el: string | null }[],
+  cuentas: { id: string; moneda: string | null; saldo_declarado: number | null; saldo_declarado_el: string | null }[],
 ): Promise<Map<string, number>> {
   const conPunto = cuentas.filter((c) => c.saldo_declarado !== null && c.saldo_declarado_el !== null);
+  const hoy = hoyEnParaguay();
   const resultado = new Map<string, number>();
   if (conPunto.length === 0) return resultado;
 
   const { data: movimientos, error } = await leerTodas((a, b) =>
     supabase
       .from("eos_movimientos_financieros")
-      .select("cuenta_id, tipo, monto, fecha")
+      .select("cuenta_id, tipo, monto, moneda, fecha")
       .eq("ambito", "personal")
       .in(
         "cuenta_id",
@@ -150,7 +152,10 @@ async function calcularSegunMovimientos(
         (m) =>
           m.cuenta_id === c.id &&
           m.tipo !== "compromiso" &&
-          m.fecha > (c.saldo_declarado_el as string),
+          // Otra moneda no se suma, y lo que está anotado para adelante todavía no pasó.
+          monedaConocida(m.moneda as string | null) === monedaConocida(c.moneda) &&
+          m.fecha > (c.saldo_declarado_el as string) &&
+          m.fecha <= hoy,
       )
       .reduce((total, m) => total + (m.tipo === "ingreso" ? m.monto : -m.monto), 0);
 

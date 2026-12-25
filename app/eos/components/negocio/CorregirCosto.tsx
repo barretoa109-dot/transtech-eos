@@ -6,6 +6,8 @@ import { Check, Pencil, X } from "lucide-react";
 import { formatearMonto } from "@/lib/finanzas/formato";
 import { calcularMargen, textoMargen } from "@/lib/erp/margen";
 import { tasaValida } from "@/lib/erp/impuestos";
+import CasillaMonto from "../regional/CasillaMonto";
+import { AVISO_ILEGIBLE, hayIlegible } from "@/lib/regional/casilla";
 
 /**
  * Corregir lo que se cargó mal, en una venta o en una compra.
@@ -125,6 +127,11 @@ export default function CorregirCosto({
       return;
     }
 
+    if (hayIlegible(...items.map((i) => valores[i.id] ?? ""))) {
+      setError(AVISO_ILEGIBLE);
+      return;
+    }
+
     setGuardando(true);
     setError("");
 
@@ -180,7 +187,7 @@ export default function CorregirCosto({
          * que mostrar: se muestra el total de la línea, que es lo que cambia.
          */
         const escrito = valores[item.id]?.trim() ?? "";
-        const numero = escrito === "" ? null : Number(escrito);
+        const numero = escrito === "" || hayIlegible(escrito) ? null : Number(escrito);
 
         const margen =
           modo === "venta"
@@ -202,17 +209,12 @@ export default function CorregirCosto({
               </small>
             </span>
 
-            <input
+            <CasillaMonto
               className="neg-input"
-              inputMode="numeric"
               placeholder={config.marcador}
-              value={valores[item.id] ?? ""}
-              onChange={(e) =>
-                setValores((previo) => ({
-                  ...previo,
-                  [item.id]: e.target.value.replace(/[^\d]/g, ""),
-                }))
-              }
+              moneda={moneda}
+              valor={valores[item.id] ?? ""}
+              onValor={(v) => setValores((previo) => ({ ...previo, [item.id]: v }))}
             />
 
             <small

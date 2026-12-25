@@ -6,6 +6,7 @@ import {
   codigoMoneda,
   ordenarMonedas,
   puntosDePartida,
+  soloDe,
   volumenPorMoneda,
 } from "./monedas.ts";
 
@@ -117,4 +118,11 @@ test("el volumen no se deja engañar por los signos", () => {
 
   assert.equal(volumenes.get("USD"), 200);
   assert.equal(volumenes.get("PYG"), 50);
+});
+
+test("soloDe no deja sumar dólares como guaraníes", () => {
+  const filas = [{ moneda: "PYG", monto: 1 }, { moneda: "usd", monto: 2 }, { moneda: null, monto: 3 }];
+  assert.deepEqual(soloDe(filas, "PYG").map((f) => f.monto), [1, 3]);
+  // Una fila sin moneda es de la principal, no de la que se está mirando.
+  assert.deepEqual(soloDe(filas, "USD", "PYG").map((f) => f.monto), [2]);
 });

@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { adminSinTipos } from "@/lib/supabase/sin-tipos";
 import { hoyEnParaguay, sumarDias } from "@/lib/fecha";
 import { armarPanorama, tramoHastaElProximoIngreso } from "@/lib/finanzas/panorama";
-import { codigoMoneda } from "@/lib/finanzas/monedas";
+import { codigoMoneda, soloDe } from "@/lib/finanzas/monedas";
 import { detectarAnomalias, ordenar, type Anomalia } from "@/lib/kpi/anomalias";
 import { calcularScore, explicarCambio, avisoDeCobertura } from "@/lib/kpi/score";
 import { exigirModulo } from "@/lib/modulos/acceso";
@@ -185,13 +185,14 @@ async function armarPulso(): Promise<
   const [politica, movimientosRes, conciliacionesRes, fijosRes, deudasRes, objetivosRes, lectura] =
     await Promise.all([
       leerPoliticaPersonal(supabase, usuarioId, hoy),
+      // Todos, no los últimos seis meses: el saldo parte de una fecha que puede
+      // ser anterior, y lo que faltara daría otro número que el del Inicio.
       leerTodas((a, b) =>
         supabase
           .from("eos_movimientos_financieros")
-          .select("tipo,monto,fecha,descripcion")
+          .select("tipo,monto,moneda,fecha,descripcion")
           .eq("ambito", "personal")
           .eq("usuario_id", usuarioId)
-          .gte("fecha", desdeHistoria)
           .order("fecha", { ascending: true })
           .order("id")
           .range(a, b),
@@ -202,13 +203,13 @@ async function armarPulso(): Promise<
         .eq("usuario_id", usuarioId),
       supabase
         .from("eos_finanzas_fijos")
-        .select("tipo,descripcion,monto,dia_del_mes,pagado_hasta")
+        .select("tipo,descripcion,monto,moneda,dia_del_mes,pagado_hasta")
         .eq("ambito", "personal")
         .eq("usuario_id", usuarioId)
         .eq("activo", true),
       supabase
         .from("eos_finanzas_deudas")
-        .select("acreedor,tipo,moneda,saldo_declarado,cuota_monto,cuota_dia,cuotas_totales,cuotas_pagadas,estado")
+        .select("acreedor,tipo,moneda,saldo_declarado,cuota_monto,cuota_dia,cuotas_totales,cuotas_pagadas,vence_el,estado")
         .eq("ambito", "personal")
         .eq("usuario_id", usuarioId)
         .neq("estado", "saldada"),
@@ -227,14 +228,14 @@ async function armarPulso(): Promise<
 
   const moneda = codigoMoneda(politica.moneda, "PYG");
 
-  const movimientos = filas(movimientosRes.data).map((m) => ({
+  const movimientos = soloDe(filas(movimientosRes.data), moneda).map((m) => ({
     tipo: m.tipo as "ingreso" | "gasto" | "compromiso",
     monto: num(m.monto),
     fecha: m.fecha as string,
     descripcion: (m.descripcion as string | null) ?? null,
   }));
 
-  const deudas = (filas(deudasRes.data) as unknown as Deuda[]).map((d) => ({
+  const deudas = soloDe(filas(deudasRes.data) as unknown as Deuda[], moneda).map((d) => ({
     ...d,
     saldo_declarado: num(d.saldo_declarado),
     cuota_monto: d.cuota_monto === null ? null : num(d.cuota_monto),
@@ -251,7 +252,7 @@ async function armarPulso(): Promise<
       fecha: c.fecha as string,
       saldo_declarado: num(c.saldo_declarado),
     })),
-    fijos: filas(fijosRes.data).map<Fijo>((f) => ({
+    fijos: soloDe(filas(fijosRes.data), moneda).map<Fijo>((f) => ({
       tipo: f.tipo === "ingreso" ? "ingreso" : "gasto",
       descripcion: f.descripcion as string,
       monto: num(f.monto),
@@ -259,7 +260,7 @@ async function armarPulso(): Promise<
       pagado_hasta: (f.pagado_hasta as string | null | undefined) ?? null,
     })),
     deudas,
-    obligacionesTarjeta: lectura.obligaciones,
+    obligacionesTarjeta: soloDe(lectura.obligaciones, moneda),
   });
 
   // El mismo tramo que usa el panel, calculado por la misma función: dos
@@ -275,11 +276,15 @@ async function armarPulso(): Promise<
     .filter((m) => m.tipo === "gasto" && m.fecha >= inicioDelMes && m.fecha <= hoy)
     .reduce((t, m) => t + m.monto, 0);
 
-  const ahorroComprometido = (ingresoDelMes * num(politica.porcentaje_ahorro)) / 100;
+  // El ahorro del disponible sale de lo mismo que en `/api/finanzas/estado`: lo
+  // que entró desde el punto de partida. Con lo del mes, el 1 de enero esta
+  // pantalla mostraba más plata que el Inicio.
+  const ahorroComprometido = (panorama.aplicado.ingresos * num(politica.porcentaje_ahorro)) / 100;
+  const ahorroDelMes = (ingresoDelMes * num(politica.porcentaje_ahorro)) / 100;
   const reserva = num(politica.reserva_minima);
   const disponibleReal = panorama.saldoActual - comprometido - reserva - ahorroComprometido;
 
-  const gastoHabitual = medianaDeMeses(movimientos, inicioDelMes);
+  const gastoHabitual = medianaDeMeses(movimientos, desdeHistoria, inicioDelMes);
 
   /*
    * Lo que los objetivos piden por mes.
@@ -311,7 +316,7 @@ async function armarPulso(): Promise<
     moneda,
     historia,
     margenMensual:
-      gastoHabitual === null ? null : Math.max(0, ingresoDelMes - gastoHabitual - ahorroComprometido),
+      gastoHabitual === null ? null : Math.max(0, ingresoDelMes - gastoHabitual - ahorroDelMes),
     entrada: {
       hoy,
       moneda,
@@ -325,7 +330,7 @@ async function armarPulso(): Promise<
       // tarjetas, la carga de deuda de quien vive de la tarjeta daría cero.
       cuotasMensuales: redondear(
         deudas.reduce((t, d) => t + (d.cuota_monto ?? 0), 0) +
-          lectura.tarjetas.reduce((t, x) => t + (x.a_pagar ?? 0), 0),
+          soloDe(lectura.tarjetas, moneda).reduce((t, x) => t + (x.a_pagar ?? 0), 0),
       ),
       porcentajeAhorroDeclarado: num(politica.porcentaje_ahorro),
       mesesCubiertos,
@@ -423,12 +428,13 @@ function resultadosDeHace(
 /** La mediana de gasto de los meses anteriores completos. */
 function medianaDeMeses(
   movimientos: { tipo: string; monto: number; fecha: string }[],
+  desdeHistoria: string,
   inicioDelMes: string,
 ): number | null {
   const porMes = new Map<string, number>();
 
   for (const m of movimientos) {
-    if (m.tipo !== "gasto" || m.fecha >= inicioDelMes) continue;
+    if (m.tipo !== "gasto" || m.fecha < desdeHistoria || m.fecha >= inicioDelMes) continue;
     const clave = m.fecha.slice(0, 7);
     porMes.set(clave, (porMes.get(clave) ?? 0) + m.monto);
   }
