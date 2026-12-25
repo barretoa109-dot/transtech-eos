@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 
 import FinanzasBuzon from "./FinanzasBuzon";
+import SelectorIdioma from "./SelectorIdioma";
 import { createClient } from "@/lib/supabase/client";
 import {
   aTextoEditable,
@@ -498,6 +499,7 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
             {indice + 1} de {secuencia.length}
           </span>
         )}
+        {paso === "bienvenida" && <SelectorIdioma compacto />}
       </div>
 
       {enCuestionario && (

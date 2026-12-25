@@ -1,11 +1,12 @@
 "use client";
 
 import { createClient } from "@/lib/supabase/client";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import "./eosApp.css";
 import "./shell.css";
 import "./escritorio.css";
+import "./prestamos.css";
 
 import { X } from "lucide-react";
 import { useTranslations } from "use-intl";
@@ -50,6 +51,8 @@ import ListaChats, { type ListaChatsProps } from "../components/shell/ListaChats
 import Mas from "../components/shell/Mas";
 import MenuLateral, { type OpcionEspacio } from "../components/shell/MenuLateral";
 import PorVencer from "../components/shell/PorVencer";
+import Prestamos from "../components/prestamos/Prestamos";
+import { TextosDe } from "../components/regional/ProveedorRegional";
 import Proximamente from "../components/shell/Proximamente";
 import Seccion from "../components/shell/Seccion";
 import { ProveedorShell, type Shell, type TipoCaptura } from "../components/shell/ShellContext";
@@ -699,6 +702,15 @@ export default function EOSPage({ inicial, llegada }: { inicial: DatosIniciales 
 
     if (id === "eos-pay") return <EosPay />;
     if (id === "escudo") return <Escudo key={espacio} espacio={espacio} onCambio={refrescar} />;
+    if (parte === "prestamos") {
+      return (
+        <Suspense fallback={null}>
+          <TextosDe archivo="loans">
+            <Prestamos key={`${espacio}-${empresaActiva?.id ?? ""}`} espacio={espacio} />
+          </TextosDe>
+        </Suspense>
+      );
+    }
     if (parte === "vencer") return <PorVencer key={espacio} espacio={espacio} />;
     if (id === "pagos" && parte === "fijos") return <FijosView key="personal" ambito="personal" />;
     if (id === "compras" && parte === "fijos") return <FijosView key="negocio" ambito="negocio" />;

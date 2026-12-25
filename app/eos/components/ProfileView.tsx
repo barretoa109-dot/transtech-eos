@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Check, Copy } from "lucide-react";
 import CerrarSesion from "./CerrarSesion";
+import SelectorIdioma from "./SelectorIdioma";
 import EliminarCuenta from "./EliminarCuenta";
 import RehacerOnboarding from "./RehacerOnboarding";
 import MisModulos from "./MisModulos";
@@ -226,6 +227,8 @@ export default function ProfileView({ parte, nombre, email, usuarioId, conversac
           ))}
         </div>
       </div>
+
+      <SelectorIdioma />
 
       <div className="card">
         <div className="card-title">Memoria y contexto</div>
