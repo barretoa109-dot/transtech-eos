@@ -32,6 +32,7 @@
     "titulo": "Sin presupuestar",
     "gasto": "Gastos que no están en ninguna categoría de este presupuesto. Ya se restan de lo que te queda."
   },
+  "otras_monedas": "También gastaste {montos}. No se suma a este presupuesto.",
   "propuesta": {
     "titulo": "EOS armó esta propuesta",
     "ayuda": "Sale de lo que ya gastaste en los últimos meses. Tocá una categoría para corregirla.",
@@ -57,7 +58,7 @@
     "sugeridas": "Categorías sugeridas",
     "tope": "Cuánto por mes",
     "espera": "Cuánto esperás por mes",
-    "avisar": "Avisarme al llegar al",
+    "avisar": "Marcarla al llegar al",
     "gastado": "Este mes gastaste {monto}.",
     "entrado": "Este mes entraron {monto}.",
     "propuesto": "El monto lo propuso EOS por lo que gastaste en los últimos meses.",
@@ -67,6 +68,11 @@
     "repetida": "Esa categoría ya está en el presupuesto.",
     "falta_monto": "Escribí un monto mayor que cero."
   },
+  "borrar": {
+    "boton": "Empezar el mes de nuevo",
+    "ayuda": "Se borra el presupuesto de {mes}. Tus gastos e ingresos anotados quedan igual.",
+    "confirmar": "Borrar el presupuesto"
+  },
   "estados": {
     "error": "No pudimos cargar tu presupuesto.",
     "sin_conexion": "No hay conexión. Tu presupuesto aparece cuando vuelva.",
@@ -74,6 +80,7 @@
     "no_actualizo": "No pudimos actualizar. Estos son los datos de las {hora}.",
     "sin_permiso": "Tu rol en este negocio no ve los presupuestos.",
     "no_se_guardo": "No pudimos guardar el cambio. Probá de nuevo.",
-    "solo_ver": "Tu rol puede ver este presupuesto, pero no cambiarlo."
+    "solo_ver": "Tu rol puede ver este presupuesto, pero no cambiarlo.",
+    "cambio": "Este presupuesto cambió mientras lo editabas. Ahora ves lo último: revisalo y probá de nuevo."
   }
 }

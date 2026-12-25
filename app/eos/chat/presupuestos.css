@@ -84,6 +84,10 @@
 .eos-app .ps-editar .eo-par-botones .eo-boton { width: 100%; }
 .eos-app .ps-quitar { width: 100%; min-height: 48px; margin-top: 4px; color: var(--red); font-size: 16px; font-weight: 500; }
 
+.eos-app .ps-de-nuevo { display: block; min-height: 48px; margin: 4px auto 0; color: var(--muted); font-size: 15px; }
+.eos-app .ps-borrar { margin-top: 16px; text-align: center; }
+.eos-app .ps-borrar p { font-size: 15px; }
+
 .eos-app .ps-cargando { display: grid; gap: 14px; }
 .eos-app .ps-hueco { height: 24px; border-radius: 12px; background: var(--relleno); animation: ps-late 1.4s ease-in-out infinite; }
 .eos-app .ps-hueco.grande { height: 148px; border-radius: var(--radio); }
@@ -106,4 +110,7 @@
   .eos-app .ps-grupos { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; gap: 32px; }
   .eos-app .ps-grupos > :only-child { grid-column: 1 / -1; }
   .eos-app .ps-sumar { width: auto; }
+  .eos-app .ps-de-nuevo { display: inline-block; margin: 16px 0 0 20px; }
+  .eos-app .ps-borrar { text-align: left; }
+  .eos-app .ps-borrar .ps-quitar { width: auto; margin-right: 24px; }
 }

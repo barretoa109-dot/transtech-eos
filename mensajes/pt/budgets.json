@@ -32,6 +32,7 @@
     "titulo": "Fora do orçamento",
     "gasto": "Gastos que não estão em nenhuma categoria deste orçamento. Já são descontados do que sobra."
   },
+  "otras_monedas": "Você também gastou {montos}. Não entra neste orçamento.",
   "propuesta": {
     "titulo": "O EOS montou esta proposta",
     "ayuda": "Vem do que você já gastou nos últimos meses. Toque em uma categoria para corrigir.",
@@ -57,7 +58,7 @@
     "sugeridas": "Categorias sugeridas",
     "tope": "Quanto por mês",
     "espera": "Quanto você espera por mês",
-    "avisar": "Me avisar ao chegar a",
+    "avisar": "Destacar ao chegar a",
     "gastado": "Este mês você gastou {monto}.",
     "entrado": "Este mês entraram {monto}.",
     "propuesto": "O EOS propôs este valor pelo que você gastou nos últimos meses.",
@@ -67,6 +68,11 @@
     "repetida": "Essa categoria já está no orçamento.",
     "falta_monto": "Escreva um valor maior que zero."
   },
+  "borrar": {
+    "boton": "Recomeçar o mês",
+    "ayuda": "O orçamento de {mes} será apagado. Os gastos e receitas anotados continuam iguais.",
+    "confirmar": "Apagar o orçamento"
+  },
   "estados": {
     "error": "Não conseguimos carregar seu orçamento.",
     "sin_conexion": "Sem conexão. Seu orçamento aparece quando ela voltar.",
@@ -74,6 +80,7 @@
     "no_actualizo": "Não conseguimos atualizar. Estes são os dados das {hora}.",
     "sin_permiso": "Sua função neste negócio não vê os orçamentos.",
     "no_se_guardo": "Não conseguimos salvar a mudança. Tente de novo.",
-    "solo_ver": "Sua função pode ver este orçamento, mas não mudar."
+    "solo_ver": "Sua função pode ver este orçamento, mas não mudar.",
+    "cambio": "Este orçamento mudou enquanto você editava. Agora você vê o mais recente: confira e tente de novo."
   }
 }

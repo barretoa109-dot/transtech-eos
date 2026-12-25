@@ -34,7 +34,8 @@ export default function EditarPartida({
   espacio: Espacio;
   usadas: Partida[];
   ocupado: boolean;
-  falla: boolean;
+  /** Por qué no se guardó, ya escrito para la persona. */
+  falla: string | null;
   onGuardar: (cambio: CambioPartida) => void;
   onQuitar?: () => void;
 }) {
@@ -172,7 +173,7 @@ export default function EditarPartida({
       ) : null}
       {error || falla ? (
         <p className="eo-nota eo-error" role="alert">
-          {error ?? t("estados.no_se_guardo")}
+          {error ?? falla}
         </p>
       ) : null}
 

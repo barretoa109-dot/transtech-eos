@@ -3,56 +3,30 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import { hoyEnParaguay } from "@/lib/fecha";
+import type { Clase, FilaComparada, Partida, Presupuesto } from "@/lib/finanzas/presupuestosMensuales";
 import type { Espacio } from "../espacios";
 
 /*
- * El presupuesto del mes, tal como lo da `/api/finanzas/presupuestos`. Los
- * tipos son los del plan (pestaña "Datos y API"); al llegar los de `lib/`, se
- * importan de ahí. Lo real ya viene comparado: la pantalla no hace esa cuenta.
+ * El presupuesto del mes, tal como lo da `/api/finanzas/presupuestos`. Lo real
+ * ya viene comparado: la pantalla no hace esa cuenta.
  */
 
-export type Presupuesto = {
-  id: string;
-  nombre: string;
-  moneda: string;
-  tipo: "mensual" | "proyecto";
-  desde: string;
-  hasta: string;
-  estado: "borrador" | "activo" | "cerrado";
-  version: number;
-};
-
-export type Partida = {
-  id: string;
-  padre_id: string | null;
-  orden: number;
-  clase: "ingreso" | "gasto";
-  nombre: string;
-  categoria: string | null;
-  origen: "propuesto" | "persona";
-  aviso_pct: number;
-};
-
-export type FilaComparada = {
-  partida_id: string;
-  previsto: number;
-  real: number;
-  consumido_pct: number | null;
-  estado: "bien" | "cerca" | "pasado";
-};
+export type { FilaComparada, Partida } from "@/lib/finanzas/presupuestosMensuales";
 
 export type Detalle = {
   presupuesto: Presupuesto;
   partidas: Partida[];
   comparado: FilaComparada[];
-  sin_presupuestar: { gasto: number; ingreso: number };
+  sin_presupuestar: Record<Clase, number>;
+  /** No se convierten ni se suman a lo demás. */
+  otras_monedas: { moneda: string; gasto: number; ingreso: number }[];
 };
 
 /** De dónde sale uno nuevo. */
 export type Desde = { desde: "propuesta" | "cero" } | { desde: "copia"; copiado_de: string };
 
 export type CambioPartida = {
-  clase: Partida["clase"];
+  clase: Clase;
   nombre: string;
   categoria: string | null;
   costo_unitario: number;
@@ -75,7 +49,7 @@ type Carga =
       viejo: null | "sin_conexion" | "error";
     };
 
-export type Falla = "no_se_guardo" | "sin_historial";
+export type Falla = "no_se_guardo" | "sin_historial" | "repetida" | "cambio";
 
 const RUTA = "/api/finanzas/presupuestos";
 
@@ -125,6 +99,7 @@ export function usePresupuesto(espacio: Espacio) {
       poner({ tipo: "listo", permiso, meses, detalle, leidoA: new Date(), viejo: null });
     } catch (error) {
       const estado = error instanceof RespuestaMala ? error : null;
+      if (estado?.estado === 402 || estado?.codigo === "sin_empresa") return poner({ tipo: "sin_modulo" });
       if (estado?.estado === 403) return poner({ tipo: estado.codigo === "sin_permiso" ? "sin_permiso" : "sin_modulo" });
       const sinConexion = !navigator.onLine;
       poner((antes) =>
@@ -152,16 +127,20 @@ export function usePresupuesto(espacio: Espacio) {
     void cargar();
   }, [cargar]);
 
-  /** Manda un cambio y vuelve a leer. Con 409 alguien lo cambió antes: se ve lo último y no se pisa. */
+  /** Manda un cambio y vuelve a leer. Si alguien lo cambió antes, se ve lo último y no se pisa. */
   async function guardar(ruta: string, opciones: RequestInit): Promise<Falla | null> {
     try {
       await pedir(ruta, opciones);
       await cargar();
       return null;
     } catch (error) {
-      if (error instanceof RespuestaMala && error.estado === 409) {
+      if (error instanceof RespuestaMala) {
         if (error.codigo === "sin_historial") return "sin_historial";
-        await cargar();
+        if (error.codigo === "partida_repetida") return "repetida";
+        if (error.estado === 409 || error.estado === 404) {
+          await cargar();
+          return "cambio";
+        }
       }
       return "no_se_guardo";
     }
@@ -177,6 +156,8 @@ export function usePresupuesto(espacio: Espacio) {
     verMes: setElegido,
     crear: (desde: Desde) => guardar(RUTA, mandar("POST", { ambito: espacio, tipo: "mensual", mes: hoyEnParaguay().slice(0, 7), ...desde })),
     activar: () => guardar(`${RUTA}/${actual?.id}`, mandar("PATCH", { version: actual?.version, estado: "activo" })),
+    /** Hay uno solo por mes: para armarlo de otra forma, primero se borra. */
+    borrar: () => guardar(`${RUTA}/${actual?.id}`, { method: "DELETE" }),
     sumar: (cambio: CambioPartida) => partidas("POST", { ...cambio, cantidad: 1 }),
     cambiar: (id: string, cambio: Partial<CambioPartida>) => partidas("PATCH", { id, ...cambio }),
     quitar: (id: string) => partidas("DELETE", { id }),

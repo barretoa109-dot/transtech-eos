@@ -29,6 +29,13 @@ function renglones({ partidas, comparado }: Detalle, clase: Partida["clase"]): R
     .sort((a, b) => (clase === "gasto" ? URGENCIA[a.estado] - URGENCIA[b.estado] : 0) || a.orden - b.orden);
 }
 
+const TEXTO_FALLA = {
+  no_se_guardo: "estados.no_se_guardo",
+  sin_historial: "vacio.sin_historial",
+  repetida: "editar.repetida",
+  cambio: "estados.cambio",
+} as const satisfies Record<Falla, string>;
+
 const diasHasta = (desde: string, hasta: string) => Math.round((Date.parse(hasta) - Date.parse(desde)) / 86_400_000);
 
 const sumar = (lista: Renglon[], campo: "previsto" | "real") => lista.reduce((total, r) => total + r[campo], 0);
@@ -39,11 +46,12 @@ export default function Presupuestos({ espacio }: { espacio: Espacio }) {
   const tc = useTranslations("common");
   const palabras = useFormatter();
   const f = useFormato();
-  const { carga, reintentar, verMes, crear, activar, sumar: agregar, cambiar, quitar } = usePresupuesto(espacio);
+  const { carga, reintentar, verMes, crear, activar, borrar, sumar: agregar, cambiar, quitar } = usePresupuesto(espacio);
   /** La partida que muestra la hoja, o una nueva. Sigue puesta mientras la hoja baja. */
   const [abierta, setAbierta] = useState<Renglon | "nueva">("nueva");
   const [hoja, setHoja] = useState(false);
   const [falla, setFalla] = useState<Falla | null>(null);
+  const [porBorrar, setPorBorrar] = useState(false);
   const [ocupado, setOcupado] = useState(false);
 
   if (carga.tipo === "cargando") return <Cargando texto={tc("estados.cargando")} />;
@@ -122,7 +130,7 @@ export default function Presupuestos({ espacio }: { espacio: Espacio }) {
 
   const aviso = falla ? (
     <p className={`eo-nota${falla === "sin_historial" ? "" : " eo-error"}`} role="alert">
-      {t(falla === "sin_historial" ? "vacio.sin_historial" : "estados.no_se_guardo")}
+      {t(TEXTO_FALLA[falla])}
     </p>
   ) : null;
 
@@ -171,7 +179,9 @@ export default function Presupuestos({ espacio }: { espacio: Espacio }) {
   const real = sumar(gastos, "real") + afuera.gasto;
   const queda = previsto - real;
   const esteMes = esDelMes(presupuesto, hoy);
-  const editable = puede && presupuesto.estado !== "cerrado";
+  // El mes que ya pasó queda como se armó.
+  const editable = puede && presupuesto.estado !== "cerrado" && presupuesto.hasta >= hoy;
+  const otras = detalle.otras_monedas.filter((o) => o.gasto > 0);
 
   const abrir = (r: Renglon | "nueva") => {
     setFalla(null);
@@ -242,7 +252,7 @@ export default function Presupuestos({ espacio }: { espacio: Espacio }) {
         </p>
       </section>
 
-      {presupuesto.estado === "borrador" && gastos.length > 0 ? (
+      {presupuesto.estado === "borrador" && detalle.partidas.length > 0 ? (
         <section className="ps-propuesta">
           <b>{t("propuesta.titulo")}</b>
           <p>{t("propuesta.ayuda")}</p>
@@ -254,7 +264,7 @@ export default function Presupuestos({ espacio }: { espacio: Espacio }) {
         </section>
       ) : null}
 
-      {hoja ? null : aviso}
+      {hoja || porBorrar ? null : aviso}
       {permiso === "ver" ? <p className="eo-nota">{t("estados.solo_ver")}</p> : null}
 
       {gastos.length === 0 && ingresos.length === 0 ? (
@@ -263,6 +273,12 @@ export default function Presupuestos({ espacio }: { espacio: Espacio }) {
           <b>{t("cero.titulo")}</b>
           <p>{t("cero.ayuda")}</p>
         </div>
+      ) : null}
+
+      {otras.length > 0 ? (
+        <p className="eo-nota">
+          {t("otras_monedas", { montos: palabras.list(otras.map((o) => f.dinero(o.gasto, o.moneda))) })}
+        </p>
       ) : null}
 
       <div className="ps-grupos">
@@ -289,10 +305,54 @@ export default function Presupuestos({ espacio }: { espacio: Espacio }) {
         </button>
       ) : null}
 
+      {editable && esteMes ? (
+        porBorrar ? (
+          <section className="ps-borrar" role="group" aria-label={t("borrar.boton")}>
+            <p>{t("borrar.ayuda", { mes: soloMes(desde) })}</p>
+            {aviso}
+            <button
+              type="button"
+              className="ps-quitar"
+              disabled={ocupado}
+              onClick={async () => {
+                if (await hacer(borrar)) setPorBorrar(false);
+              }}
+            >
+              {t("borrar.confirmar")}
+            </button>
+            <button
+              type="button"
+              className="eo-ver"
+              disabled={ocupado}
+              onClick={() => {
+                setPorBorrar(false);
+                setFalla(null);
+              }}
+            >
+              {tc("acciones.cancelar")}
+            </button>
+          </section>
+        ) : (
+          <button
+            type="button"
+            className="ps-de-nuevo"
+            onClick={() => {
+              setFalla(null);
+              setPorBorrar(true);
+            }}
+          >
+            {t("borrar.boton")}
+          </button>
+        )
+      ) : null}
+
       <Hoja
         abierta={hoja}
         titulo={abierta !== "nueva" ? abierta.nombre : t("editar.sumar")}
-        onCerrar={() => setHoja(false)}
+        onCerrar={() => {
+          setHoja(false);
+          setFalla(null);
+        }}
       >
         <EditarPartida
           key={abierta === "nueva" ? "nueva" : abierta.id}
@@ -301,7 +361,7 @@ export default function Presupuestos({ espacio }: { espacio: Espacio }) {
           espacio={espacio}
           usadas={[...gastos, ...ingresos]}
           ocupado={ocupado}
-          falla={falla !== null}
+          falla={falla && t(TEXTO_FALLA[falla])}
           onGuardar={async (cambio) => {
             const listo = await hacer(() => (abierta === "nueva" ? agregar(cambio) : cambiar(abierta.id, cambio)));
             if (listo) setHoja(false);
