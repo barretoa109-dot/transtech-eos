@@ -6,6 +6,7 @@ import { Plus, Scale, X } from "lucide-react";
 import { useLocale, useTranslations } from "use-intl";
 
 import { nombreDeMonedaEn } from "@/lib/finanzas/monedas";
+import { diaConAnio } from "@/lib/eos/fecha-corta";
 import { leerCasilla } from "@/lib/regional/formato";
 
 import type { Motivos } from "@/lib/regional/frases";
@@ -286,7 +287,7 @@ export default function FinanzasPatrimonio({ moneda = "PYG" }: { moneda?: string
           </div>
           {principal.desde_cuando && (
             <div className="prose" style={{ fontSize: 12, opacity: 0.6, marginTop: 2 }}>
-              {t("segun", { fecha: formato.fecha(principal.desde_cuando) })}
+              {t("segun", { fecha: diaConAnio(principal.desde_cuando, idioma) })}
             </div>
           )}
         </div>
@@ -323,7 +324,7 @@ export default function FinanzasPatrimonio({ moneda = "PYG" }: { moneda?: string
                   <span className="fin-row-label">
                     {l.nombre}
                     {l.declarado_el && (
-                      <span style={{ opacity: 0.55 }}> · {t("del", { fecha: formato.fecha(l.declarado_el) })}</span>
+                      <span style={{ opacity: 0.55 }}> · {t("del", { fecha: diaConAnio(l.declarado_el, idioma) })}</span>
                     )}
                   </span>
                   <span className="fin-row-value is-ok">{fmt(l.monto)}</span>
@@ -334,7 +335,7 @@ export default function FinanzasPatrimonio({ moneda = "PYG" }: { moneda?: string
                   <span className="fin-row-label">
                     {l.nombre}
                     {l.declarado_el && (
-                      <span style={{ opacity: 0.55 }}> · {t("del", { fecha: formato.fecha(l.declarado_el) })}</span>
+                      <span style={{ opacity: 0.55 }}> · {t("del", { fecha: diaConAnio(l.declarado_el, idioma) })}</span>
                     )}
                   </span>
                   <span className="fin-row-value">− {fmt(l.monto)}</span>

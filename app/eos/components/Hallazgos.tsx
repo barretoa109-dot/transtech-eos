@@ -167,8 +167,8 @@ export default function Hallazgos() {
         <div className="hallazgo-causas">
           <div className="hallazgo-causas-titulo">{t("hallazgos.riesgos")}</div>
           <ul className="hallazgo-lista">
-            {riesgos.map((r) => (
-              <li key={r.tipo} className="hallazgo is-atencion">
+            {riesgos.map((r, i) => (
+              <li key={`${r.tipo}-${i}`} className="hallazgo is-atencion">
                 <AlertTriangle className="hallazgo-icono" size={16} />
                 <div>
                   <span className="hallazgo-evidencia">{r.frases.map(escribir).join(" ")}</span>

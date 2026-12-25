@@ -5,7 +5,7 @@ import { CreditCard, Plus, X } from "lucide-react";
 
 import { useLocale, useTranslations } from "use-intl";
 
-import { diaYMes } from "@/lib/eos/fecha-corta";
+import { diaConAnio, diaYMes } from "@/lib/eos/fecha-corta";
 import { leerCasilla } from "@/lib/regional/formato";
 
 import type { Motivos } from "@/lib/regional/frases";
@@ -602,7 +602,7 @@ export default function FinanzasTarjetas({
 
               {x.libre_desde && (
                 <p className="prose" style={{ marginTop: 5, fontSize: 12, opacity: 0.7 }}>
-                  {t("comprometen", { monto: fmt(x.cuotas_por_mes, x.moneda), fecha: formato.fecha(x.libre_desde) })}
+                  {t("comprometen", { monto: fmt(x.cuotas_por_mes, x.moneda), fecha: diaConAnio(x.libre_desde, idioma) })}
                 </p>
               )}
 

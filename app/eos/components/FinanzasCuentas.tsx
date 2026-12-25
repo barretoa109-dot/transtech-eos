@@ -3,8 +3,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { Eye, EyeOff, Landmark, Plus, X } from "lucide-react";
 
-import { useTranslations } from "use-intl";
+import { useLocale, useTranslations } from "use-intl";
 
+import { diaConAnio } from "@/lib/eos/fecha-corta";
 import { leerCasilla } from "@/lib/regional/formato";
 
 import { useFormato } from "./regional/ProveedorRegional";
@@ -89,6 +90,7 @@ export default function FinanzasCuentas({ moneda }: { moneda: string }) {
   const t = useTranslations("finanzas.cuentas");
   const tc = useTranslations("common");
   const formato = useFormato();
+  const idioma = useLocale();
   const { deGuardado } = useErrores();
   const [cuentas, setCuentas] = useState<Cuenta[] | null>(null);
   const [cobertura, setCobertura] = useState<Cobertura | null>(null);
@@ -225,7 +227,7 @@ export default function FinanzasCuentas({ moneda }: { moneda: string }) {
                 </div>
                 {desdeCuando && (
                   <div className="prose" style={{ fontSize: 12, opacity: 0.6, marginTop: 2 }}>
-                    {t("segun", { fecha: formato.fecha(desdeCuando) })}
+                    {t("segun", { fecha: diaConAnio(desdeCuando, idioma) })}
                   </div>
                 )}
                 {estimadoHoy && (
