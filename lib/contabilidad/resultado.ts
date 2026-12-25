@@ -48,6 +48,7 @@
  * Todo acá es puro.
  */
 
+import { enEspanol, frase, type Frase } from "../regional/frases.ts";
 import { sinIva } from "../erp/margen.ts";
 import { costoDeLoVendido, type MovimientoKardex } from "../erp/kardex.ts";
 import { monedaConocida } from "../finanzas/monedas.ts";
@@ -80,6 +81,8 @@ export type Resultado = {
   faltantes: string[];
   /** Lo que hay que leer antes de usar este número para algo. */
   advertencias: string[];
+  /** Lo mismo, para escribirlo en el idioma de la persona. */
+  frases: { faltantes: Frase[]; advertencias: Frase[] };
   /** De 0 a 1. Baja cuando falta costo o cuando falta el kardex. */
   confianza: number;
 };
@@ -88,8 +91,7 @@ export type Resultado = {
 /** Exportado: `lib/contabilidad/trazabilidad.ts` filtra las mismas ventas. */
 export const VENTAS_VIVAS = new Set(["emitida", "cobrada"]);
 
-export const NO_ES_PARA_LA_SET =
-  "Este es el resultado operativo del negocio, no un estado contable: no tiene asientos, ni plan de cuentas, ni impuestos. No sirve para presentar ante la SET.";
+const NO_ES_PARA_LA_SET = frase("resultado.no_es_para_la_set");
 
 /**
  * Arma el estado de resultados, uno por moneda.
@@ -147,7 +149,7 @@ function armar(
       ventasSinItems += 1;
       continue;
     }
-    for (const item of v.items) ventasNetas += sinIva(item.total, item.iva);
+    for (const item of v.items) ventasNetas += sinIva(item.total, item.iva, moneda);
   }
 
   const kardex: MovimientoKardex[] = datos.stock
@@ -186,31 +188,23 @@ function armar(
   const resultadoBruto = costo === null ? null : ventasNetas - costo;
   const resultadoOperativo = resultadoBruto === null ? null : resultadoBruto - gastosOperativos;
 
-  const faltantes: string[] = [];
-  const advertencias: string[] = [NO_ES_PARA_LA_SET];
+  const faltantes: Frase[] = [];
+  const advertencias: Frase[] = [NO_ES_PARA_LA_SET];
   let confianza = 1;
 
   if (costo === null) {
-    faltantes.push(
-      "No se puede calcular el costo de lo vendido: falta el kardex valorizado de las salidas del período.",
-    );
+    faltantes.push(frase("resultado.sin_costo"));
     confianza -= 0.5;
   }
   if (ventasSinItems > 0) {
-    faltantes.push(
-      `${ventasSinItems} ${ventasSinItems === 1 ? "venta no tiene detalle" : "ventas no tienen detalle"} y no se ${ventasSinItems === 1 ? "pudo" : "pudieron"} netear de IVA: ${ventasSinItems === 1 ? "quedó" : "quedaron"} fuera.`,
-    );
+    faltantes.push(frase("resultado.sin_detalle", { n: ventasSinItems }));
     confianza -= Math.min(0.3, (ventasSinItems / Math.max(ventas.length, 1)) * 0.5);
   }
   if (gastosFijos > 0) {
-    advertencias.push(
-      "Los gastos fijos se contaron una sola vez. Si el período abarca más de un mes, el gasto real es mayor.",
-    );
+    advertencias.push(frase("resultado.fijos_una_vez"));
   }
 
-  faltantes.push(
-    "El resultado se corta en el operativo: intereses, depreciación e impuestos necesitan datos que el sistema no guarda.",
-  );
+  faltantes.push(frase("resultado.hasta_operativo"));
 
   const lineas: LineaResultado[] = [
     { concepto: "Ventas netas", monto: ventasNetas, es_subtotal: false },
@@ -229,8 +223,9 @@ function armar(
     gastos_operativos: gastosOperativos,
     resultado_operativo: resultadoOperativo,
     lineas,
-    faltantes,
-    advertencias,
+    faltantes: faltantes.map(enEspanol),
+    advertencias: advertencias.map(enEspanol),
+    frases: { faltantes, advertencias },
     confianza: Math.max(0, Math.min(1, confianza)),
   };
 }

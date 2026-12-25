@@ -132,7 +132,9 @@
     "fecha": "Fecha",
     "cuenta": "Cuenta",
     "sin_elegir": "Sin elegir",
-    "transferencias": "Una transferencia entre tus cuentas no es gasto ni ingreso: contásela a EOS en el chat y la anota en las dos."
+    "transferencias": "Una transferencia entre tus cuentas no es gasto ni ingreso: contásela a EOS en el chat y la anota en las dos.",
+    "error_sin_monto": "No entendí cuánto fue. Probá con algo como «gasté 50 mil en nafta».",
+    "error_red": "No pudimos anotarlo. Probá de nuevo."
   },
   "chats": {
     "nuevo": "Nuevo chat",
@@ -189,5 +191,34 @@
     "sumar": "Ver cómo sumarlo",
     "sin_leer": "No mostramos ceros si no pudimos verificar los datos",
     "reintentar": "Reintentar"
+  },
+  "pay": {
+    "error": "No pudimos abrir la lista de espera.",
+    "codigo_malo": "Ese código no es válido. Tiene 8 letras y números.",
+    "error_copiar": "No pudimos copiarlo. Mantené apretado el código para copiarlo.",
+    "enlace_copiado": "Enlace copiado",
+    "codigo_copiado": "Código copiado",
+    "invitacion": "Sumate conmigo a la lista de espera de EOS Pay.",
+    "tu_puesto": "Tu puesto en la lista",
+    "de_total": "De {n, plural, =1 {{total} persona} other {{total} personas}}",
+    "subis": "Subís {puestos} puestos por cada persona que se anote con tu enlace y confirme su correo.",
+    "sumaste": "Ya sumaste {n, plural, =1 {{total} persona} other {{total} personas}}.",
+    "compartir": "Compartir mi enlace",
+    "tu_codigo": "Tu código",
+    "copiar_codigo": "Copiar mi código",
+    "nota": "EOS Pay todavía no se puede usar. Hoy EOS no guarda ni mueve tu plata.",
+    "salir_y_perder": "Salir y perder mi puesto",
+    "quedarme": "Quedarme",
+    "salir": "Salir de la lista",
+    "en_lista": "En la lista de espera",
+    "anotadas": "{n, plural, =1 {persona anotada} other {personas anotadas}}",
+    "que_es": "Hoy EOS te avisa qué vence. Con EOS Pay lo vas a pagar desde acá.",
+    "pagar": "Pagar lo que vence sin salir de EOS",
+    "anotado_solo": "Que el pago quede anotado solo",
+    "todavia_no": "Todavía no se puede usar. EOS no guarda ni mueve tu plata.",
+    "codigo_ajeno": "Código de quien te invitó",
+    "sumarme": "Sumarme a la lista",
+    "tengo_codigo": "Tengo un código de invitación",
+    "gratis": "Es gratis y no te pedimos tarjeta ni datos del banco."
   }
 }

@@ -75,8 +75,30 @@ export function decimalesDe(moneda: string): number {
   return MONEDAS[moneda]?.decimales ?? 2;
 }
 
+/**
+ * A la unidad en guaraníes, a los centavos en las monedas que los tienen.
+ *
+ * Es la misma cuenta que `eos_redondear_monto_v288` en la base. `toPrecision`
+ * saca la basura del punto flotante (1,005 × 100 da 100,49999999999999), que
+ * si no redondearía para abajo lo que la base redondea para arriba.
+ */
+export function redondearMonto(valor: number, moneda: string | null | undefined): number {
+  const factor = 10 ** decimalesDe(codigoMoneda(moneda, "PYG"));
+  return Math.round(Number((valor * factor).toPrecision(15))) / factor;
+}
+
 export function nombreDeMoneda(moneda: string): string {
   return MONEDAS[moneda]?.nombre ?? moneda;
+}
+
+/** Cómo se llama una moneda en otro idioma. En español, el nombre de siempre. */
+export function nombreDeMonedaEn(moneda: string, idioma: string): string {
+  if (idioma === "es") return nombreDeMoneda(moneda);
+  try {
+    return new Intl.DisplayNames(idioma, { type: "currency" }).of(moneda) ?? nombreDeMoneda(moneda);
+  } catch {
+    return nombreDeMoneda(moneda);
+  }
 }
 
 /** Las filas repartidas por moneda, con la del usuario como refugio. */

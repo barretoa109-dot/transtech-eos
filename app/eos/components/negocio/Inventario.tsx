@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { PackageX } from "lucide-react";
-import { formatearMonto } from "@/lib/finanzas/formato";
+import { useTranslations } from "use-intl";
+
+import { useFormato } from "../regional/ProveedorRegional";
 
 /**
  * Cuánto vale el stock y qué parte no se mueve.
@@ -46,6 +48,9 @@ type Respuesta = {
 };
 
 export default function Inventario() {
+  const t = useTranslations("negocio.inventario");
+  const tn = useTranslations("negocio");
+  const { dinero, numero } = useFormato();
   const [datos, setDatos] = useState<Respuesta | null>(null);
   const [cargando, setCargando] = useState(true);
   // Separado de `datos === null` a propósito: "no se pudo leer" y "no hay
@@ -66,18 +71,16 @@ export default function Inventario() {
     };
   }, []);
 
-  if (cargando) return <p className="neg-loading">Calculando tu inventario…</p>;
+  if (cargando) return <p className="neg-loading">{t("calculando")}</p>;
 
   if (error) {
-    return <p className="neg-load-error">No pudimos leer tu inventario.</p>;
+    return <p className="neg-load-error">{t("no_leyo")}</p>;
   }
 
   if (!datos || datos.monedas.length === 0) {
     return (
       <p className="neg-empty-state">
-        Todavía no hay stock que valorizar. En cuanto cargues productos con
-        costo y registres movimientos, acá vas a ver cuánto vale tu depósito,
-        cada cuánto rota y qué se quedó quieto.
+        {t("vacio")}
       </p>
     );
   }
@@ -86,33 +89,33 @@ export default function Inventario() {
     <>
       {datos.monedas.map((m) => (
         <div key={m.moneda} className="card" style={{ marginBottom: 16 }}>
-          <div className="card-title">Tu inventario en {m.moneda}</div>
-          <div className="card-sub">Rotación de los últimos {datos.periodo.dias} días.</div>
+          <div className="card-title">{t("titulo", { moneda: m.moneda })}</div>
+          <div className="card-sub">{t("periodo", { dias: String(datos.periodo.dias) })}</div>
 
           <div className="neg-metricas">
             <div className="neg-metrica">
-              <span>Valor del stock</span>
-              <strong>{formatearMonto(m.valor, m.moneda)}</strong>
+              <span>{t("valor")}</span>
+              <strong>{dinero(m.valor, m.moneda)}</strong>
               {m.sin_costo > 0 && (
                 // El número real es MAYOR que el que se muestra, y quien lo
                 // lea tiene que saberlo antes de decidir sobre él.
                 <small className="neg-metrica-nota">
-                  {m.sin_costo} de {m.productos} productos no tienen costo cargado: vale más que esto
+                  {t("sin_costo", { sin: String(m.sin_costo), total: String(m.productos) })}
                 </small>
               )}
             </div>
 
             <div className="neg-metrica">
-              <span>Rotación</span>
-              <strong>{m.rotacion === null ? "—" : `${m.rotacion} veces`}</strong>
+              <span>{t("rotacion")}</span>
+              <strong>{m.rotacion === null ? "—" : t("veces", { veces: numero(m.rotacion) })}</strong>
               {m.falta_rotacion && <small className="neg-metrica-nota">{m.falta_rotacion}</small>}
             </div>
 
             <div className="neg-metrica">
-              <span>Días de inventario</span>
-              <strong>{m.dias_inventario === null ? "—" : `${m.dias_inventario} días`}</strong>
+              <span>{t("dias")}</span>
+              <strong>{m.dias_inventario === null ? "—" : tn("comun.dias", { dias: m.dias_inventario })}</strong>
               {m.dias_inventario !== null && (
-                <small className="neg-metrica-nota">Lo que dura el stock al ritmo actual</small>
+                <small className="neg-metrica-nota">{t("dias_ayuda")}</small>
               )}
             </div>
           </div>
@@ -120,20 +123,20 @@ export default function Inventario() {
           {m.quietos.length > 0 && (
             <>
               <div className="inv-quietos-titulo">
-                <PackageX size={14} /> No se movieron en {datos.periodo.dias} días
+                <PackageX size={14} /> {t("quietos", { dias: String(datos.periodo.dias) })}
               </div>
               <div className="neg-lista">
                 {m.quietos.map((q) => (
                   <div key={q.id} className="neg-fila">
                     <div className="neg-fila-texto">
                       <strong>{q.nombre}</strong>
-                      <small>{q.stock} en stock</small>
+                      <small>{tn("compras.en_stock", { cantidad: numero(q.stock, 3) })}</small>
                     </div>
                     <div className="neg-fila-monto">
                       {q.valor === null ? (
-                        <span className="inv-sin-costo">sin costo cargado</span>
+                        <span className="inv-sin-costo">{t("sin_costo_cargado")}</span>
                       ) : (
-                        formatearMonto(q.valor, m.moneda)
+                        dinero(q.valor, m.moneda)
                       )}
                     </div>
                   </div>

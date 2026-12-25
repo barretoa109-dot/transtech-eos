@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { borrarCache, guardarSnapshot, hace, leerSnapshot } from "./cache.ts";
+import { antiguedad, borrarCache, guardarSnapshot, leerSnapshot } from "./cache.ts";
 
 // Node no tiene `indexedDB`: exactamente el mismo camino que un navegador
 // viejo o un modo privado estricto. Sirve para probar que ninguno de los
@@ -21,18 +21,18 @@ test("sin indexedDB, borrarCache no lanza", async () => {
   await assert.doesNotReject(borrarCache());
 });
 
-test("hace: minutos, horas y días, en singular y plural", () => {
+test("antiguedad: minutos, horas y días", () => {
   const ahora = new Date("2026-11-07T12:00:00Z");
 
-  assert.equal(hace("2026-11-07T11:59:45Z", ahora), "hace un momento");
-  assert.equal(hace("2026-11-07T11:59:00Z", ahora), "hace 1 minuto");
-  assert.equal(hace("2026-11-07T11:30:00Z", ahora), "hace 30 minutos");
-  assert.equal(hace("2026-11-07T11:00:00Z", ahora), "hace 1 hora");
-  assert.equal(hace("2026-11-07T06:00:00Z", ahora), "hace 6 horas");
-  assert.equal(hace("2026-11-06T12:00:00Z", ahora), "hace 1 día");
-  assert.equal(hace("2026-11-04T12:00:00Z", ahora), "hace 3 días");
+  assert.deepEqual(antiguedad("2026-11-07T11:59:45Z", ahora), { unidad: "instantes", cantidad: 0 });
+  assert.deepEqual(antiguedad("2026-11-07T11:59:00Z", ahora), { unidad: "minutos", cantidad: 1 });
+  assert.deepEqual(antiguedad("2026-11-07T11:30:00Z", ahora), { unidad: "minutos", cantidad: 30 });
+  assert.deepEqual(antiguedad("2026-11-07T11:00:00Z", ahora), { unidad: "horas", cantidad: 1 });
+  assert.deepEqual(antiguedad("2026-11-07T06:00:00Z", ahora), { unidad: "horas", cantidad: 6 });
+  assert.deepEqual(antiguedad("2026-11-06T12:00:00Z", ahora), { unidad: "dias", cantidad: 1 });
+  assert.deepEqual(antiguedad("2026-11-04T12:00:00Z", ahora), { unidad: "dias", cantidad: 3 });
 });
 
-test("hace: una fecha ilegible no lanza (NaN en vez de un número negativo)", () => {
-  assert.equal(hace("no es fecha"), "hace un momento");
+test("antiguedad: una fecha ilegible no lanza (NaN en vez de un número negativo)", () => {
+  assert.deepEqual(antiguedad("no es fecha"), { unidad: "instantes", cantidad: 0 });
 });

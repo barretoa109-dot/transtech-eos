@@ -1,5 +1,5 @@
-import { crearFormato } from "../regional/formato.ts";
-import type { FormatoRegional } from "../regional/idiomas.ts";
+import { crearFormato, REGION } from "../regional/formato.ts";
+import type { FormatoRegional, Idioma } from "../regional/idiomas.ts";
 
 /**
  * Cómo se escribe la plata en pantalla.
@@ -60,8 +60,13 @@ const MESES_LARGOS = [
  * Paraguay (UTC-3/-4) muestra julio. Un mes de diferencia en un título como
  * "en qué se te fue la plata en julio" es un error que se nota enseguida.
  */
-export function nombreDelMes(mesISO: string, largo = false): string {
+export function nombreDelMes(mesISO: string, largo = false, idioma: Idioma = "es"): string {
   const mes = Number(mesISO.slice(5, 7));
   if (!mes || mes < 1 || mes > 12) return mesISO;
+  if (idioma !== "es") {
+    return new Intl.DateTimeFormat(REGION[idioma], { month: largo ? "long" : "short", timeZone: "UTC" })
+      .format(new Date(Date.UTC(2026, mes - 1, 1)))
+      .replace(/\.$/, "");
+  }
   return (largo ? MESES_LARGOS : MESES_CORTOS)[mes - 1];
 }

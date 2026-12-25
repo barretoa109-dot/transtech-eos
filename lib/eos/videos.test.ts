@@ -31,9 +31,12 @@ test("la duración se escribe como en un reproductor", () => {
 test("un video largo o que no abre se rechaza con un motivo claro", () => {
   assert.equal(revisarVideo("a.mp4", 10_000_000, 42), null);
   assert.equal(revisarVideo("a.mp4", 10_000_000, DURACION_MAXIMA_VIDEO), null);
-  assert.match(revisarVideo("largo.mov", 10_000_000, 95) ?? "", /dura 1:35 y el máximo es 1:00/);
-  assert.match(revisarVideo("roto.mov", 10_000_000, Number.NaN) ?? "", /No pude abrir/);
-  assert.match(revisarVideo("enorme.mov", 200 * 1024 * 1024, 30) ?? "", /150 MB/);
+  assert.deepEqual(revisarVideo("largo.mov", 10_000_000, 95), {
+    clave: "video_largo",
+    datos: { nombre: "largo.mov", duracion: "1:35", maximo: "1:00" },
+  });
+  assert.equal(revisarVideo("roto.mov", 10_000_000, Number.NaN)?.clave, "video_no_abre");
+  assert.equal(revisarVideo("enorme.mov", 200 * 1024 * 1024, 30)?.clave, "video_pesado");
 });
 
 test("el WAV sale mono, a la frecuencia pedida y con el largo justo", () => {
@@ -90,7 +93,7 @@ test("un video ocupa un lugar por pieza, no uno solo", () => {
   assert.equal(revisarAdjuntos([video("v.mp4", 5), ...[1, 2, 3, 4, 5].map(foto)]), null);
 
   const rechazo = revisarAdjuntos([video("v.mp4", 5), ...[1, 2, 3, 4, 5, 6].map(foto)]);
-  assert.match(rechazo?.motivo ?? "", /Un video ocupa 5 de los 10 lugares/);
+  assert.deepEqual(rechazo, { clave: "archivos_video_ocupa", datos: { lugares: 5, maximo: 10 } });
 });
 
 test("el texto por defecto nombra al video", () => {

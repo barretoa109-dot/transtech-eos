@@ -8,36 +8,18 @@ import Anular from "./Anular";
 import PasarAlCatalogo from "./PasarAlCatalogo";
 import CorregirCosto from "./CorregirCosto";
 import { AlertCircle, Check, MoreHorizontal, PackagePlus, Pencil, Plus, ReceiptText, Search, ShoppingCart, UserPlus } from "lucide-react";
-import { formatearMonto } from "@/lib/finanzas/formato";
+import { useLocale, useTranslations } from "use-intl";
+import { enumerar } from "@/lib/regional/idiomas";
+import { leerCasilla } from "@/lib/regional/formato";
 import { calcularVenta, tasaValida, type LineaVenta } from "@/lib/erp/impuestos";
-import { avisoMonedasMezcladas, monedaDelDocumento } from "@/lib/erp/moneda-documento";
+import { monedaDelDocumento } from "@/lib/erp/moneda-documento";
 import { pendientes, vigentes } from "@/lib/erp/pendientes";
-import type { Compra, Contacto, CompraItem, Producto } from "./tipos";
+import type { Compra, Contacto, Producto } from "./tipos";
 import { useEscape } from "../useEscape";
 import { diaMes, hoyIso } from "./fecha";
-
-/**
- * Qué se compró, para el renglón de la lista.
- *
- * Mismo criterio que en ventas, por el mismo motivo: el proveedor se repite
- * —una tienda a la que se le compra todas las semanas son diez filas
- * iguales— y lo que distingue una compra de otra es la mercadería. El
- * proveedor baja a la segunda línea, junto a la fecha y el comprobante.
- */
-function loComprado(items: CompraItem[] | undefined): string {
-  if (!items || items.length === 0) return "Compra sin detalle";
-
-  const [primero, ...resto] = [...items].sort((a, b) => a.orden - b.orden);
-  const cantidad = Number(primero.cantidad);
-
-  const veces = Number.isInteger(cantidad)
-    ? String(cantidad)
-    : String(cantidad).replace(".", ",");
-
-  const cabeza = cantidad === 1 ? primero.descripcion : `${veces} × ${primero.descripcion}`;
-
-  return resto.length === 0 ? cabeza : `${cabeza} y ${resto.length} más`;
-}
+import { useItems } from "./useItems";
+import { useFormato } from "../regional/ProveedorRegional";
+import { useErrores } from "../regional/useErrores";
 
 /**
  * Lo que el negocio compra.
@@ -53,7 +35,11 @@ function loComprado(items: CompraItem[] | undefined): string {
  * y en Paraguay los precios de reposición se mueven seguido.
  */
 
-type LineaEnEdicion = LineaVenta & { producto_id: string | null };
+type LineaEnEdicion = LineaVenta & {
+  producto_id: string | null;
+  /** El costo como está escrito en la casilla; `precio_unitario` es lo que se entendió. */
+  precio_texto: string;
+};
 
 export default function Compras({
   contactos,
@@ -64,6 +50,15 @@ export default function Compras({
   productos: Producto[];
   onCambio: () => void;
 }) {
+  const t = useTranslations("negocio");
+  const tc = useTranslations("common.acciones");
+  const idioma = useLocale();
+  const formato = useFormato();
+  const { dinero } = formato;
+  const { deGuardado, delServidor } = useErrores();
+  // El proveedor se repite; lo que distingue una compra de otra es la mercadería.
+  const loComprado = useItems("compras.sin_detalle");
+  const estadoDeCompra = useEstadoDeCompra();
   const [compras, setCompras] = useState<Compra[]>([]);
   const [cargando, setCargando] = useState(true);
   const [abierto, setAbierto] = useState(false);
@@ -130,22 +125,20 @@ export default function Compras({
       })
       .then(async (r) => {
         const data = await r.json().catch(() => null);
-        if (!r.ok) throw new Error(data?.error || "No se pudieron cargar las compras.");
-        return data;
+        if (r.ok) setCompras(data?.compras ?? []);
+        else setErrorCarga(delServidor(data?.error, t("compras.no_cargo")));
       })
-      .then((data) => setCompras(data?.compras ?? []))
       .catch((err) => {
         console.error("No se pudieron cargar las compras:", err);
-        setErrorCarga(err instanceof Error ? err.message : "No se pudieron cargar las compras.");
+        setErrorCarga(t("compras.no_cargo"));
       })
       .finally(() => setCargando(false));
-  }, []);
+  }, [t, delServidor]);
 
   useEffect(() => {
     void cargar();
   }, [cargar]);
 
-  const totales = useMemo(() => calcularVenta(lineas), [lineas]);
   const proveedores = useMemo(
     () => proveedorNuevo && !contactos.some((c) => c.id === proveedorNuevo.id)
       ? [...contactos, proveedorNuevo]
@@ -184,6 +177,10 @@ export default function Compras({
 
   const moneda = monedaDocumento.ok ? monedaDocumento.moneda : "PYG";
   const mezclaMonedas = !monedaDocumento.ok;
+  // Con dos monedas mezcladas no hay total: se calcula con centavos para que
+  // cada línea se vea bien en la suya.
+  const monedaDeLaCuenta = mezclaMonedas ? "USD" : moneda;
+  const totales = useMemo(() => calcularVenta(lineas, monedaDeLaCuenta), [lineas, monedaDeLaCuenta]);
 
   /** Cada línea se muestra en la moneda de SU producto, mezcladas o no. */
   function monedaDeLinea(productoId: string | null | undefined) {
@@ -211,6 +208,7 @@ export default function Compras({
           // arrancar con el precio de venta hace registrar compras al valor de
           // la góndola y borra el margen de un plumazo.
           precio_unitario: Number(producto.costo ?? 0),
+          precio_texto: formato.paraEditar(producto.costo || null, producto.moneda),
           iva: tasaValida(producto.iva),
         },
       ];
@@ -219,13 +217,27 @@ export default function Compras({
 
   function agregarConcepto() {
     const descripcion = concepto.trim();
-    const costo = Number(costoConcepto);
-    if (!descripcion) return setError("Escribí qué compraste.");
-    if (!Number.isFinite(costo) || costo <= 0) return setError("Ingresá un costo mayor que cero.");
+    const enMoneda = monedaDeLinea(null);
+    if (!descripcion) return setError(t("compras.falta_que"));
+    let costo: number | null;
+    try {
+      costo = leerCasilla(formato, costoConcepto, enMoneda);
+    } catch (err) {
+      return setError(deGuardado(err));
+    }
+    if (costo === null || costo <= 0) return setError(t("compras.falta_costo"));
+    const precio_unitario = costo;
 
     setLineas((actual) => [
       ...actual,
-      { producto_id: null, descripcion, cantidad: 1, precio_unitario: costo, iva: ivaConcepto },
+      {
+        producto_id: null,
+        descripcion,
+        cantidad: 1,
+        precio_unitario,
+        precio_texto: formato.paraEditar(precio_unitario, enMoneda),
+        iva: ivaConcepto,
+      },
     ]);
     setConcepto("");
     setCostoConcepto("");
@@ -248,17 +260,23 @@ export default function Compras({
         }),
       });
       const resultado = await respuesta.json().catch(() => null);
-      if (!respuesta.ok) throw new Error(resultado?.error || "No se pudo guardar el proveedor.");
+      if (!respuesta.ok) {
+        setError(delServidor(resultado?.error, t("compras.no_proveedor")));
+        return;
+      }
       const proveedor = resultado?.contacto as Contacto | undefined;
-      if (!proveedor) throw new Error("El proveedor se guardó, pero no pudimos seleccionarlo.");
+      if (!proveedor) {
+        setError(t("compras.proveedor_sin_elegir"));
+        return;
+      }
       setProveedorNuevo(proveedor);
       setContactoId(proveedor.id);
       setNombreProveedor("");
       setTelefonoProveedor("");
       setCreandoProveedor(false);
-      setExito("Proveedor guardado y seleccionado.");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo guardar el proveedor.");
+      setExito(t("compras.proveedor_listo"));
+    } catch {
+      setError(t("compras.no_proveedor"));
     } finally {
       setGuardandoProveedor(false);
     }
@@ -288,6 +306,7 @@ export default function Compras({
           descripcion: item.descripcion,
           cantidad: item.cantidad,
           precio_unitario: item.precio_unitario,
+          precio_texto: formato.paraEditar(item.precio_unitario, compra.moneda),
           iva: tasaValida(item.iva),
         })),
     );
@@ -308,20 +327,27 @@ export default function Compras({
 
   async function registrar() {
     if (lineas.length === 0 || guardando) return;
+    try {
+      // Primero que se entiendan los costos: si no, uno mal escrito se avisaría como un cero.
+      for (const l of lineas) leerCasilla(formato, l.precio_texto, monedaDeLinea(l.producto_id));
+    } catch (err) {
+      setError(deGuardado(err));
+      return;
+    }
     if (lineas.some((l) => l.cantidad <= 0 || l.precio_unitario <= 0)) {
-      setError("Revisá las cantidades y costos: deben ser mayores que cero.");
+      setError(t("compras.revisa"));
       return;
     }
 
     // La base lo rechaza igual (trigger v93), pero enterarse acá evita perder
     // la carga entera contra un error que ya se podía ver.
     if (!monedaDocumento.ok) {
-      setError(avisoMonedasMezcladas(monedaDocumento.monedas));
+      setError(t("mezcla", { monedas: enumerar(monedaDocumento.monedas, idioma) }));
       return;
     }
 
     if (editandoId && motivoEdicion.trim().length < 3) {
-      setError("Escribí brevemente qué corregiste.");
+      setError(t("comun.falta_motivo"));
       return;
     }
 
@@ -371,25 +397,22 @@ export default function Compras({
 
       const resultado = await respuesta.json().catch(() => null);
       if (!respuesta.ok) {
-        throw new Error(
-          resultado?.error || (editandoId ? "No se pudo editar la compra." : "No se pudo registrar la compra."),
-        );
+        setError(delServidor(resultado?.error, t(editandoId ? "compras.no_edito" : "compras.no_registro")));
+        return;
       }
 
       const fueEdicion = Boolean(editandoId);
       cerrarFormulario();
       setExito(
         fueEdicion
-          ? "Compra editada. El stock y los indicadores ya están actualizados."
-          : "Compra registrada. El stock y los indicadores ya están actualizados.",
+          ? t("compras.editada")
+          : t("compras.registrada"),
       );
       await cargar();
       // El panel financiero cambió: la compra pagada ya descontó.
       onCambio();
-    } catch (err) {
-      setError(
-        err instanceof Error ? err.message : editandoId ? "No se pudo editar la compra." : "No se pudo registrar la compra.",
-      );
+    } catch {
+      setError(t(editandoId ? "compras.no_edito" : "compras.no_registro"));
     } finally {
       setGuardando(false);
     }
@@ -403,12 +426,15 @@ export default function Compras({
     try {
       const respuesta = await fetch(`/api/erp/compras/${compra.id}/pagar`, { method: "POST" });
       const resultado = await respuesta.json().catch(() => null);
-      if (!respuesta.ok) throw new Error(resultado?.error || "No se pudo registrar el pago.");
-      setExito("Pago registrado en el panel financiero.");
+      if (!respuesta.ok) {
+        setError(delServidor(resultado?.error, t("compras.no_pago")));
+        return;
+      }
+      setExito(t("compras.pago_listo"));
       await cargar();
       onCambio();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo registrar el pago.");
+    } catch {
+      setError(t("compras.no_pago"));
     } finally {
       setPagandoId(null);
     }
@@ -429,7 +455,7 @@ export default function Compras({
       <div className="neg-barra">
         {!abierto ? (
           <button type="button" className="btn-pri" onClick={() => { setAbierto(true); setExito(""); }}>
-            <Plus size={14} /> Nueva compra
+            <Plus size={14} /> {t("compras.nueva")}
           </button>
         ) : (
           <span />
@@ -446,15 +472,15 @@ export default function Compras({
           disabled={anuladas.length === 0}
           onClick={() => setVerAnuladas((v) => !v)}
         >
-          {verAnuladas ? "Ocultar anuladas" : `Ver anuladas (${anuladas.length})`}
+          {t("comun.anuladas", { viendo: verAnuladas ? "si" : "no", cantidad: String(anuladas.length) })}
         </button>
       </div>
 
       {!cargando && compras.length > 0 && (
-        <div className="neg-kpis" aria-label="Resumen de compras">
-          <div className="neg-kpi"><span>Compras registradas</span><strong>{resumen.registradas}</strong></div>
-          <div className="neg-kpi"><span>Pagos pendientes</span><strong>{resumen.pendientes}</strong></div>
-          <div className="neg-kpi"><span>Saldo pendiente</span><strong>{resumen.montoPendiente === null ? "Varias monedas" : formatearMonto(resumen.montoPendiente, resumen.moneda)}</strong></div>
+        <div className="neg-kpis" aria-label={t("compras.resumen")}>
+          <div className="neg-kpi"><span>{t("compras.registradas")}</span><strong>{resumen.registradas}</strong></div>
+          <div className="neg-kpi"><span>{t("compras.pendientes")}</span><strong>{resumen.pendientes}</strong></div>
+          <div className="neg-kpi"><span>{t("compras.saldo")}</span><strong>{resumen.montoPendiente === null ? t("compras.varias_monedas") : dinero(resumen.montoPendiente, resumen.moneda)}</strong></div>
         </div>
       )}
 
@@ -464,66 +490,66 @@ export default function Compras({
         <div className="card">
           <div className="neg-section-heading">
             <div>
-              <div className="card-title">{editandoId ? "Corregir compra" : "Nueva compra"}</div>
+              <div className="card-title">{editandoId ? t("compras.corregir") : t("compras.nueva")}</div>
               <div className="card-sub">
                 {editandoId
-                  ? "Se anula la compra vieja y se registra de nuevo con tus cambios."
-                  : "Registrá la factura: se actualizan los costos y el stock."}
+                  ? t("compras.corregir_ayuda")
+                  : t("compras.nueva_ayuda")}
               </div>
             </div>
           </div>
-            <div className="neg-form-title"><ReceiptText size={17} /> Datos de la factura</div>
+            <div className="neg-form-title"><ReceiptText size={17} /> {t("compras.datos")}</div>
             <div className="neg-form">
-              <label className="neg-field"><span>Proveedor</span><select className="neg-input" value={contactoId} onChange={(e) => setContactoId(e.target.value)}><option value="">Sin proveedor asignado</option>{proveedores.map((c) => <option key={c.id} value={c.id}>{c.nombre}{c.es_proveedor ? "" : " · contacto existente"}</option>)}</select></label>
-              <label className="neg-field"><span>Nº de factura</span><input className="neg-input" placeholder="Ej. 001-001-0001234" value={comprobante} maxLength={40} onChange={(e) => setComprobante(e.target.value)} /></label>
-              <label className="neg-field"><span>Fecha</span><input className="neg-input" type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} /></label>
-              <label className="neg-field"><span>Condición</span><select className="neg-input" value={condicion} onChange={(e) => setCondicion(e.target.value === "credito" ? "credito" : "contado")}><option value="contado">Contado · registrar pago ahora</option><option value="credito">Crédito · pagar después</option></select></label>
+              <label className="neg-field"><span>{t("compras.proveedor")}</span><select className="neg-input" value={contactoId} onChange={(e) => setContactoId(e.target.value)}><option value="">{t("compras.sin_asignar")}</option>{proveedores.map((c) => <option key={c.id} value={c.id}>{c.nombre}{c.es_proveedor ? "" : ` · ${t("compras.contacto_existente")}`}</option>)}</select></label>
+              <label className="neg-field"><span>{t("compras.numero")}</span><input className="neg-input" placeholder={t("compras.numero_ejemplo")} value={comprobante} maxLength={40} onChange={(e) => setComprobante(e.target.value)} /></label>
+              <label className="neg-field"><span>{t("comun.fecha")}</span><input className="neg-input" type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} /></label>
+              <label className="neg-field"><span>{t("comun.condicion")}</span><select className="neg-input" value={condicion} onChange={(e) => setCondicion(e.target.value === "credito" ? "credito" : "contado")}><option value="contado">{t("compras.contado")}</option><option value="credito">{t("compras.credito")}</option></select></label>
               {condicion === "credito" && (
                 <label className="neg-field">
-                  <span>Vence el</span>
+                  <span>{t("comun.vence_el")}</span>
                   <input className="neg-input" type="date" value={venceEl} onChange={(e) => setVenceEl(e.target.value)} />
                   <small style={{ color: "var(--muted)" }}>
                     {editandoId
-                      ? "Si lo dejás como está, se conserva. Para quitarlo, anulá la compra y cargala de nuevo"
-                      : "Opcional. Con fecha, EOS te avisa cuando el pago esté por vencer"}
+                      ? t("compras.vence_conserva")
+                      : t("compras.vence_opcional")}
                   </small>
                 </label>
               )}
-              <label className="neg-field neg-field-wide"><span>Notas</span><input className="neg-input" placeholder="Observación, orden de compra o referencia (opcional)" value={notas} maxLength={2000} onChange={(e) => setNotas(e.target.value)} /></label>
+              <label className="neg-field neg-field-wide"><span>{t("compras.notas")}</span><input className="neg-input" placeholder={t("compras.notas_ejemplo")} value={notas} maxLength={2000} onChange={(e) => setNotas(e.target.value)} /></label>
             </div>
 
             <button type="button" className="chip neg-inline-action" onClick={() => setCreandoProveedor((actual) => !actual)}>
-              <UserPlus size={14} /> {creandoProveedor ? "Cancelar proveedor nuevo" : "Agregar proveedor nuevo"}
+              <UserPlus size={14} /> {creandoProveedor ? t("compras.cancelar_proveedor") : t("compras.agregar_proveedor")}
             </button>
             {creandoProveedor && (
               <div className="neg-inline-create">
-                <label className="neg-field"><span>Nombre o razón social *</span><input className="neg-input" value={nombreProveedor} maxLength={160} onChange={(e) => setNombreProveedor(e.target.value)} /></label>
-                <label className="neg-field"><span>Teléfono</span><input className="neg-input" value={telefonoProveedor} maxLength={40} onChange={(e) => setTelefonoProveedor(e.target.value)} /></label>
-                <button type="button" className="reco-btn" disabled={!nombreProveedor.trim() || guardandoProveedor} onClick={() => void crearProveedor()}>{guardandoProveedor ? "Guardando…" : "Guardar proveedor"}</button>
+                <label className="neg-field"><span>{t("compras.razon_social")}</span><input className="neg-input" value={nombreProveedor} maxLength={160} onChange={(e) => setNombreProveedor(e.target.value)} /></label>
+                <label className="neg-field"><span>{t("compras.telefono")}</span><input className="neg-input" value={telefonoProveedor} maxLength={40} onChange={(e) => setTelefonoProveedor(e.target.value)} /></label>
+                <button type="button" className="reco-btn" disabled={!nombreProveedor.trim() || guardandoProveedor} onClick={() => void crearProveedor()}>{guardandoProveedor ? tc("guardando") : t("compras.guardar_proveedor")}</button>
               </div>
             )}
 
-            <div className="neg-form-title"><ShoppingCart size={17} /> Qué compraste y cuánto costó</div>
+            <div className="neg-form-title"><ShoppingCart size={17} /> {t("compras.que_compraste")}</div>
             <div className="neg-manual-item">
-              <label className="neg-field neg-field-wide"><span>Producto, servicio o gasto *</span><input className="neg-input" placeholder="Ej. Cajas de embalaje" value={concepto} maxLength={300} onChange={(e) => setConcepto(e.target.value)} /></label>
-              <label className="neg-field"><span>Costo unitario *</span><input className="neg-input" inputMode="numeric" placeholder="0" value={costoConcepto} onChange={(e) => setCostoConcepto(e.target.value.replace(/[^\d]/g, ""))} /></label>
-              <label className="neg-field neg-field-small"><span>IVA incluido</span><select className="neg-input" value={ivaConcepto} onChange={(e) => setIvaConcepto(tasaValida(Number(e.target.value)))}><option value={10}>10%</option><option value={5}>5%</option><option value={0}>Exenta</option></select></label>
-              <button type="button" className="chip active" onClick={agregarConcepto}><Plus size={14} /> Agregar línea</button>
+              <label className="neg-field neg-field-wide"><span>{t("compras.concepto_pide")}</span><input className="neg-input" placeholder={t("compras.concepto_ejemplo")} value={concepto} maxLength={300} onChange={(e) => setConcepto(e.target.value)} /></label>
+              <label className="neg-field"><span>{t("compras.costo_unitario_pide")}</span><input className="neg-input" inputMode="decimal" placeholder="0" value={costoConcepto} onChange={(e) => setCostoConcepto(e.target.value)} /></label>
+              <label className="neg-field neg-field-small"><span>{t("compras.iva_incluido")}</span><select className="neg-input" value={ivaConcepto} onChange={(e) => setIvaConcepto(tasaValida(Number(e.target.value)))}><option value={10}>10%</option><option value={5}>5%</option><option value={0}>{t("comun.iva", { tasa: "0" })}</option></select></label>
+              <button type="button" className="chip active" onClick={agregarConcepto}><Plus size={14} /> {t("compras.agregar_linea")}</button>
             </div>
 
             {productos.length > 0 && (
               <details className="neg-catalog-details">
-                <summary><PackagePlus size={15} /> Elegir del catálogo para actualizar stock</summary>
-                <label className="neg-search"><Search size={15} /><input value={busqueda} placeholder="Buscar por nombre o código" onChange={(e) => setBusqueda(e.target.value)} /></label>
+                <summary><PackagePlus size={15} /> {t("compras.del_catalogo")}</summary>
+                <label className="neg-search"><Search size={15} /><input value={busqueda} placeholder={t("compras.buscar")} onChange={(e) => setBusqueda(e.target.value)} /></label>
                 <div className="neg-catalogo">
                   {productosVisibles.map((p) => (
                     <button key={p.id} type="button" className="neg-chip" onClick={() => agregar(p)}>
                       {p.nombre}
-                      <span>{p.codigo ? `${p.codigo} · ` : ""}{p.controla_stock ? `${p.stock_actual} en stock` : "servicio"}</span>
+                      <span>{p.codigo ? `${p.codigo} · ` : ""}{p.controla_stock ? t("compras.en_stock", { cantidad: formato.numero(p.stock_actual, 3) }) : t("compras.servicio")}</span>
                     </button>
                   ))}
                 </div>
-                {productosVisibles.length === 0 && <p className="empty-note">No encontramos productos con “{busqueda}”.</p>}
+                {productosVisibles.length === 0 && <p className="empty-note">{t("compras.sin_coincidencia", { texto: busqueda })}</p>}
               </details>
             )}
 
@@ -531,8 +557,8 @@ export default function Compras({
               <div className="neg-lineas">
                 {totales.lineas.map((l, i) => (
                   <div className="neg-linea" key={`${l.descripcion}-${i}`}>
-                    <span className="neg-linea-nombre"><small>Concepto</small>{l.descripcion}</span>
-                    <label className="neg-linea-control"><small>Cantidad</small>
+                    <span className="neg-linea-nombre"><small>{t("compras.concepto")}</small>{l.descripcion}</span>
+                    <label className="neg-linea-control"><small>{t("comun.cantidad")}</small>
                     <input
                       className="neg-input neg-cantidad"
                       type="number"
@@ -547,19 +573,21 @@ export default function Compras({
                         )
                       }
                     /></label>
-                    <label className="neg-linea-control"><small>Costo unitario</small>
+                    <label className="neg-linea-control"><small>{t("compras.costo_unitario")}</small>
                     <input
                       className="neg-input neg-cantidad"
-                      inputMode="numeric"
-                      placeholder="Costo"
-                      value={lineas[i].precio_unitario || ""}
+                      inputMode="decimal"
+                      placeholder={t("producto.costo")}
+                      value={lineas[i].precio_texto}
                       onChange={(e) =>
                         setLineas((actual) =>
                           actual.map((linea, j) =>
                             j === i
                               ? {
                                   ...linea,
-                                  precio_unitario: Number(e.target.value.replace(/[^\d]/g, "")) || 0,
+                                  precio_texto: e.target.value,
+                                  precio_unitario:
+                                    formato.leerDinero(e.target.value, monedaDeLinea(linea.producto_id)) ?? 0,
                                 }
                               : linea,
                           ),
@@ -567,13 +595,13 @@ export default function Compras({
                       }
                     /></label>
                     <span className="neg-linea-total">
-                      {formatearMonto(l.total, monedaDeLinea(lineas[i]?.producto_id))}
+                      {dinero(l.total, monedaDeLinea(lineas[i]?.producto_id))}
                     </span>
                     <button
                       type="button"
                       className="neg-quitar"
                       onClick={() => setLineas((actual) => actual.filter((_, j) => j !== i))}
-                      aria-label={`Quitar ${l.descripcion}`}
+                      aria-label={t("comun.quitar", { nombre: l.descripcion })}
                     >
                       ×
                     </button>
@@ -587,12 +615,12 @@ export default function Compras({
                 */}
                 {mezclaMonedas ? (
                   <p className="neg-error" role="alert">
-                    {avisoMonedasMezcladas(monedaDocumento.monedas)}
+                    {t("mezcla", { monedas: enumerar(monedaDocumento.monedas, idioma) })}
                   </p>
                 ) : (
                   <div className="neg-total">
-                    <span>IVA incluido {formatearMonto(totales.iva_total, moneda)}</span>
-                    <strong>{formatearMonto(totales.total, moneda)}</strong>
+                    <span>{t("comun.iva_incluido", { monto: dinero(totales.iva_total, moneda) })}</span>
+                    <strong>{dinero(totales.total, moneda)}</strong>
                   </div>
                 )}
               </div>
@@ -600,10 +628,10 @@ export default function Compras({
 
             {editandoId && (
               <label className="neg-field neg-field-wide">
-                <span>¿Qué corregiste? *</span>
+                <span>{t("compras.que_corregiste")}</span>
                 <input
                   className="neg-input"
-                  placeholder="Obligatorio"
+                  placeholder={t("compras.obligatorio")}
                   value={motivoEdicion}
                   maxLength={500}
                   onChange={(e) => {
@@ -623,10 +651,10 @@ export default function Compras({
                 disabled={lineas.length === 0 || guardando || mezclaMonedas}
                 onClick={registrar}
               >
-                {guardando ? "Guardando…" : editandoId ? "Guardar cambios" : "Registrar compra"}
+                {guardando ? tc("guardando") : editandoId ? t("comun.guardar_cambios") : t("compras.registrar")}
               </button>
               <button type="button" className="chip" disabled={guardando} onClick={cerrarFormulario}>
-                Cancelar
+                {tc("cancelar")}
               </button>
             </div>
         </div>
@@ -636,9 +664,9 @@ export default function Compras({
         <div className="card">
           <div className="neg-empty-state">
             <PackagePlus size={28} />
-            <strong>Podés registrar una compra aunque todavía no tengas catálogo</strong>
-            <p>Agregá el proveedor y escribí cada concepto con su costo. Después vas a poder pasar lo comprado al catálogo para ver su stock y su margen.</p>
-            <button type="button" className="btn-pri" onClick={() => setAbierto(true)}>Registrar primera compra</button>
+            <strong>{t("compras.sin_catalogo_titulo")}</strong>
+            <p>{t("compras.sin_catalogo_ayuda")}</p>
+            <button type="button" className="btn-pri" onClick={() => setAbierto(true)}>{t("compras.registrar_primera")}</button>
           </div>
         </div>
       )}
@@ -652,25 +680,25 @@ export default function Compras({
       )}
 
       {cargando ? (
-        <div className="card"><div className="neg-loading" role="status"><span /> Cargando compras…</div></div>
+        <div className="card"><div className="neg-loading" role="status"><span /> {t("compras.cargando")}</div></div>
       ) : errorCarga ? (
-        <div className="card"><div className="neg-empty-state is-error"><AlertCircle size={25} /><strong>No pudimos cargar las compras</strong><p>{errorCarga}</p><button type="button" className="chip active" onClick={() => void cargar()}>Reintentar</button></div></div>
+        <div className="card"><div className="neg-empty-state is-error"><AlertCircle size={25} /><strong>{t("compras.no_pudimos")}</strong><p>{errorCarga}</p><button type="button" className="chip active" onClick={() => void cargar()}>{tc("otro_intento")}</button></div></div>
       ) : comprasVisibles.length === 0 && compras.length > 0 ? (
-        <div className="card"><p className="empty-note">Todas tus compras de este período están anuladas.</p></div>
+        <div className="card"><p className="empty-note">{t("compras.todas_anuladas")}</p></div>
       ) : compras.length === 0 ? (
         productos.length > 0 && !abierto ? (
-          <div className="card"><div className="neg-empty-state"><ReceiptText size={28} /><strong>Tu historial empieza con la primera factura</strong><p>Las compras registradas aparecerán acá con su proveedor, condición de pago y total.</p><button type="button" className="btn-pri" onClick={() => setAbierto(true)}>Registrar primera compra</button></div></div>
+          <div className="card"><div className="neg-empty-state"><ReceiptText size={28} /><strong>{t("compras.historial_titulo")}</strong><p>{t("compras.historial_ayuda")}</p><button type="button" className="btn-pri" onClick={() => setAbierto(true)}>{t("compras.registrar_primera")}</button></div></div>
         ) : null
       ) : (
-        <div className="neg-tabla" role="table" aria-label="Compras">
+        <div className="neg-tabla" role="table" aria-label={t("compras.titulo")}>
           <div className="neg-tabla-scroll">
             <div className="neg-tabla-fila neg-tabla-cab es-compras" role="row">
-              <span>Fecha</span>
-              <span>Proveedor</span>
-              <span>Factura</span>
-              <span className="n">Total</span>
-              <span>Estado</span>
-              <span className="n">Acciones</span>
+              <span>{t("comun.fecha")}</span>
+              <span>{t("compras.proveedor")}</span>
+              <span>{t("compras.factura")}</span>
+              <span className="n">{t("comun.total")}</span>
+              <span>{t("comun.estado")}</span>
+              <span className="n">{t("comun.acciones")}</span>
             </div>
 
             {comprasVisibles.map((c) => {
@@ -689,13 +717,13 @@ export default function Compras({
 
               return (
                 <div className={`neg-tabla-fila es-compras${anulada ? " is-anulada" : ""}`} role="row" key={c.id}>
-                  <span className="neg-tabla-fecha">{diaMes(c.fecha)}</span>
+                  <span className="neg-tabla-fecha">{diaMes(c.fecha, idioma)}</span>
                   <span className="neg-tabla-principal">
-                    {c.contacto?.nombre ?? "Sin proveedor"}
+                    {c.contacto?.nombre ?? t("compras.sin_proveedor")}
                     <small>{loComprado(c.items)}</small>
                   </span>
                   <span className="neg-tabla-sec neg-tabla-codigo">{c.numero_comprobante || "—"}</span>
-                  <span className="n neg-tabla-monto">{formatearMonto(c.total, c.moneda)}</span>
+                  <span className="n neg-tabla-monto">{dinero(c.total, c.moneda)}</span>
                   <span>
                     <span className={`neg-pill is-${estado.tono}`}>{estado.texto}</span>
                   </span>
@@ -705,23 +733,20 @@ export default function Compras({
                       <>
                         {!c.movimiento_id && (
                           <Confirmar
-                            etiqueta="Pagar"
+                            etiqueta={t("compras.pagar")}
                             clase="chip is-primario"
-                            consecuencia={
-                              `Se registra un egreso de ${formatearMonto(c.total, c.moneda)} en tu panel, ` +
-                              "con la fecha de hoy. Si te equivocaste de compra, se corrige anulándola."
-                            }
-                            confirmar="Sí, pagar"
+                            consecuencia={t("compras.pagar_que_pasa", { monto: dinero(c.total, c.moneda) })}
+                            confirmar={t("compras.pagar_si")}
                             onConfirmar={() => void pagar(c)}
                             ocupado={pagandoId === c.id}
-                            ocupadoTexto="Registrando…"
+                            ocupadoTexto={t("comun.registrando")}
                           />
                         )}
                         <button
                           type="button"
                           className="chip"
                           aria-expanded={masAbiertoId === c.id}
-                          aria-label="Más acciones"
+                          aria-label={t("comun.cancelar_mas")}
                           onClick={() => setMasAbiertoId((actual) => (actual === c.id ? null : c.id))}
                         >
                           <MoreHorizontal size={13} />
@@ -741,11 +766,11 @@ export default function Compras({
                     <div className="neg-tabla-mas">
                       <button type="button" className="chip" onClick={() => editar(c)}>
                         <Pencil size={11} style={{ display: "inline", marginRight: 3, verticalAlign: -1 }} />
-                        Corregir compra
+                        {t("compras.corregir")}
                       </button>
                       <CorregirCosto
                         modo="compra"
-                        etiqueta="Corregir precios"
+                        etiqueta={t("compras.corregir_precios")}
                         documentoId={c.id}
                         moneda={c.moneda}
                         items={c.items ?? []}
@@ -765,10 +790,17 @@ export default function Compras({
 }
 
 /** El estado de una compra en una palabra, con el color de lo que pide. */
-function estadoDeCompra(c: Compra, hoy: string): { texto: string; tono: "ok" | "mal" | "av" | "neutro" } {
-  if (c.estado === "anulada") return { texto: "Anulada", tono: "neutro" };
-  if (c.movimiento_id) return { texto: "Pagada", tono: "ok" };
-  if (c.vence_el && c.vence_el < hoy) return { texto: `Venció el ${diaMes(c.vence_el)}`, tono: "mal" };
-  if (c.vence_el) return { texto: `Vence el ${diaMes(c.vence_el)}`, tono: "av" };
-  return { texto: "Por pagar", tono: "av" };
+function useEstadoDeCompra() {
+  const t = useTranslations("negocio");
+  const idioma = useLocale();
+
+  return (c: Compra, hoy: string): { texto: string; tono: "ok" | "mal" | "av" | "neutro" } => {
+    if (c.estado === "anulada") return { texto: t("comun.anulada"), tono: "neutro" };
+    if (c.movimiento_id) return { texto: t("compras.pagada"), tono: "ok" };
+    if (!c.vence_el) return { texto: t("compras.por_pagar"), tono: "av" };
+    const fecha = diaMes(c.vence_el, idioma);
+    return c.vence_el < hoy
+      ? { texto: t("comun.vencio", { fecha }), tono: "mal" }
+      : { texto: t("comun.vence", { fecha }), tono: "av" };
+  };
 }

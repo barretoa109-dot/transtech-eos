@@ -3,9 +3,15 @@
 import { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, ArrowRight, Check, Copy, ListOrdered, MessageSquare } from "lucide-react";
 
-import { formatearMonto } from "@/lib/finanzas/formato";
+import { useLocale, useTranslations } from "use-intl";
 
-type PasoPlan = { acreedor: string; monto: number; fecha: string | null; motivo: string };
+import { diaMesCorto } from "@/lib/eos/fecha-corta";
+
+import type { Frase } from "@/lib/regional/frases";
+import { useFormato } from "./regional/ProveedorRegional";
+import { useFrases } from "./regional/useFrases";
+
+type PasoPlan = { acreedor: string; monto: number; fecha: string | null; motivo: Frase };
 
 type Plan = {
   capacidad_mensual: number;
@@ -15,7 +21,7 @@ type Plan = {
   orden: PasoPlan[];
   a_negociar: string[];
   excedente: number;
-  destino_excedente: { acreedor: string; motivo: string } | null;
+  destino_excedente: { acreedor: string; motivo: Frase } | null;
   meses_para_salir: number | null;
 };
 
@@ -25,7 +31,7 @@ type Negociacion = {
   asunto: string;
   mensaje: string;
   /** Por qué EOS eligió esta estrategia. Es para el usuario, no para el acreedor. */
-  porque?: string;
+  porque?: Frase;
 };
 
 type Respuesta = {
@@ -33,15 +39,11 @@ type Respuesta = {
   sin_deudas?: boolean;
   plan: Plan | null;
   negociaciones: Negociacion[];
-  advertencia?: string;
+  advertencia?: Frase;
   eos_no_paga?: boolean;
 };
 
-const ESTRATEGIA: Record<string, string> = {
-  prorroga: "Pedir prórroga",
-  pago_parcial: "Ofrecer un pago parcial",
-  refinanciacion: "Pedir refinanciación",
-};
+const ESTRATEGIAS = ["prorroga", "pago_parcial", "refinanciacion"] as const;
 
 /**
  * El plan de pago del mes, y los borradores para negociar lo que no entra.
@@ -81,6 +83,11 @@ const ESTRATEGIA: Record<string, string> = {
  * quede esperando un pago que nunca va a salir.
  */
 export default function FinanzasPlanDeudas({ moneda = "PYG" }: { moneda?: string }) {
+  const escribir = useFrases();
+  const t = useTranslations("finanzas.plan");
+  const tc = useTranslations("common");
+  const idioma = useLocale();
+  const { dinero } = useFormato();
   const [datos, setDatos] = useState<Respuesta | null>(null);
   const [adoptando, setAdoptando] = useState(false);
   const [adoptado, setAdoptado] = useState(false);
@@ -104,6 +111,11 @@ export default function FinanzasPlanDeudas({ moneda = "PYG" }: { moneda?: string
   if (!datos || datos.sin_deudas || !datos.plan) return null;
 
   const plan = datos.plan;
+
+  function nombreDeEstrategia(estrategia: string): string {
+    const conocida = ESTRATEGIAS.find((e) => e === estrategia);
+    return conocida ? t(`estrategia.${conocida}`) : estrategia;
+  }
 
   async function adoptar() {
     setAdoptando(true);
@@ -137,7 +149,7 @@ export default function FinanzasPlanDeudas({ moneda = "PYG" }: { moneda?: string
       <div className="fin-head">
         <span className={`fin-badge ${plan.alcanza ? "fin-badge-seguro" : "fin-badge-atencion"}`}>
           <ListOrdered size={14} />
-          {plan.alcanza ? "TU PLAN DE ESTE MES" : "ESTE MES NO ALCANZA"}
+          {plan.alcanza ? t("titulo") : t("no_alcanza")}
         </span>
       </div>
 
@@ -145,34 +157,33 @@ export default function FinanzasPlanDeudas({ moneda = "PYG" }: { moneda?: string
           vivir. Sin ella, el orden de abajo es una opinión. */}
       <div style={{ marginTop: 8, marginBottom: 14 }}>
         <div className="fin-row-label" style={{ opacity: 0.75 }}>
-          Te queda por mes para deudas, después de vivir
+          {t("te_queda")}
         </div>
         <div style={{ fontSize: 26, fontWeight: 600, letterSpacing: "-0.02em" }}>
-          {formatearMonto(plan.capacidad_mensual, moneda)}
+          {dinero(plan.capacidad_mensual, moneda)}
         </div>
         <div className="prose" style={{ fontSize: 13, opacity: 0.75, marginTop: 2 }}>
-          Tus cuotas de este mes suman {formatearMonto(plan.total_cuotas, moneda)}
           {plan.alcanza
-            ? "."
-            : `, así que te faltan ${formatearMonto(plan.faltante, moneda)}.`}
+            ? t("cuotas", { monto: dinero(plan.total_cuotas, moneda) })
+            : t("cuotas_faltan", { monto: dinero(plan.total_cuotas, moneda), falta: dinero(plan.faltante, moneda) })}
         </div>
       </div>
 
       {plan.orden.length > 0 && (
         <>
-          <div className="dest-seccion">En qué orden pagar</div>
+          <div className="dest-seccion">{t("orden")}</div>
           <div className="fin-rows">
             {plan.orden.map((paso, i) => (
               <div className="fin-row" key={`${paso.acreedor}-${i}`} style={{ alignItems: "flex-start" }}>
                 <span className="fin-row-label">
                   <strong>{i + 1}.</strong> {paso.acreedor}
-                  {paso.fecha ? ` · vence ${paso.fecha.slice(8, 10)}/${paso.fecha.slice(5, 7)}` : ""}
+                  {paso.fecha ? ` · ${t("vence", { fecha: diaMesCorto(paso.fecha, idioma) })}` : ""}
                   {/* El motivo es lo que convierte una orden en un consejo. */}
                   <span className="prose" style={{ display: "block", fontSize: 12, opacity: 0.7 }}>
-                    {paso.motivo}
+                    {escribir(paso.motivo)}
                   </span>
                 </span>
-                <span className="fin-row-value">{formatearMonto(paso.monto, moneda)}</span>
+                <span className="fin-row-value">{dinero(paso.monto, moneda)}</span>
               </div>
             ))}
           </div>
@@ -182,18 +193,18 @@ export default function FinanzasPlanDeudas({ moneda = "PYG" }: { moneda?: string
       {plan.excedente > 0 && plan.destino_excedente && (
         <p className="prose" style={{ marginTop: 12, fontSize: 13 }}>
           <ArrowRight size={12} style={{ display: "inline", marginRight: 4, verticalAlign: -1 }} />
-          Te sobran {formatearMonto(plan.excedente, moneda)}. Si los ponés en{" "}
-          <strong>{plan.destino_excedente.acreedor}</strong>, {plan.destino_excedente.motivo}
+          {t.rich("sobran", {
+            monto: dinero(plan.excedente, moneda),
+            acreedor: plan.destino_excedente.acreedor,
+            motivo: escribir(plan.destino_excedente.motivo),
+            b: (x) => <strong>{x}</strong>,
+          })}
         </p>
       )}
 
       {plan.meses_para_salir !== null && (
         <p className="prose" style={{ marginTop: 8, fontSize: 13, opacity: 0.8 }}>
-          A este ritmo salís de todas tus deudas en aproximadamente{" "}
-          <strong>
-            {plan.meses_para_salir} {plan.meses_para_salir === 1 ? "mes" : "meses"}
-          </strong>
-          . Es una estimación con los saldos y las cuotas que declaraste; cambia si cambian.
+          {t.rich("salis", { meses: plan.meses_para_salir, b: (x) => <strong>{x}</strong> })}
         </p>
       )}
 
@@ -207,12 +218,12 @@ export default function FinanzasPlanDeudas({ moneda = "PYG" }: { moneda?: string
         >
           {adoptado ? (
             <>
-              <Check size={12} /> Plan adoptado
+              <Check size={12} /> {t("adoptado")}
             </>
           ) : adoptando ? (
-            "Guardando…"
+            tc("acciones.guardando")
           ) : (
-            "Adoptar este plan"
+            t("adoptar")
           )}
         </button>
       )}
@@ -224,8 +235,7 @@ export default function FinanzasPlanDeudas({ moneda = "PYG" }: { moneda?: string
       {datos.negociaciones.length > 0 && (
         <div style={{ marginTop: 18 }}>
           <div className="dest-seccion">
-            Lo que no entra este mes: {datos.negociaciones.length}{" "}
-            {datos.negociaciones.length === 1 ? "mensaje listo" : "mensajes listos"}
+            {t("no_entra", { cantidad: datos.negociaciones.length })}
           </div>
 
           {datos.negociaciones.map((n) => (
@@ -237,14 +247,14 @@ export default function FinanzasPlanDeudas({ moneda = "PYG" }: { moneda?: string
                 onClick={() => setAbierta(abierta === n.acreedor ? null : n.acreedor)}
                 aria-expanded={abierta === n.acreedor}
               >
-                <MessageSquare size={12} /> {n.acreedor} · {ESTRATEGIA[n.estrategia] ?? n.estrategia}
+                <MessageSquare size={12} /> {n.acreedor} · {nombreDeEstrategia(n.estrategia)}
               </button>
 
               {abierta === n.acreedor && (
                 <div style={{ marginTop: 8 }}>
                   {n.porque && (
                     <p className="prose" style={{ fontSize: 12, opacity: 0.7, marginBottom: 6 }}>
-                      {n.porque}
+                      {escribir(n.porque)}
                     </p>
                   )}
                   <p className="prose" style={{ fontSize: 13, whiteSpace: "pre-wrap" }}>
@@ -258,11 +268,11 @@ export default function FinanzasPlanDeudas({ moneda = "PYG" }: { moneda?: string
                   >
                     {copiado === n.acreedor ? (
                       <>
-                        <Check size={12} /> Copiado
+                        <Check size={12} /> {t("copiado")}
                       </>
                     ) : (
                       <>
-                        <Copy size={12} /> Copiar
+                        <Copy size={12} /> {t("copiar")}
                       </>
                     )}
                   </button>
@@ -274,7 +284,7 @@ export default function FinanzasPlanDeudas({ moneda = "PYG" }: { moneda?: string
           {datos.advertencia && (
             <p className="prose" style={{ marginTop: 12, fontSize: 12, opacity: 0.75 }}>
               <AlertTriangle size={12} style={{ display: "inline", marginRight: 4, verticalAlign: -1 }} />
-              {datos.advertencia}
+              {escribir(datos.advertencia)}
             </p>
           )}
         </div>
@@ -283,7 +293,7 @@ export default function FinanzasPlanDeudas({ moneda = "PYG" }: { moneda?: string
       {/* Lo que EOS no hace, escrito. */}
       {datos.eos_no_paga && (
         <p className="prose" style={{ marginTop: 12, fontSize: 12, opacity: 0.6 }}>
-          EOS no paga por vos: arma el plan y redacta los mensajes, el pago lo hacés vos.
+          {t("eos_no_paga")}
         </p>
       )}
     </div>

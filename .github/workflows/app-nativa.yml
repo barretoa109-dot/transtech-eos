@@ -71,9 +71,10 @@ jobs:
           retention-days: 30
 
   ios:
-    # Apple exige el SDK de iOS 26 (Xcode 26) para subir builds desde el
-    # 26/10/2026; macos-15 solo trae hasta Xcode 16.4.
-    runs-on: macos-26
+    # Apple exige el SDK de iOS 27 (Xcode 27) para subir builds desde abril de
+    # 2027 (aviso ITMS-90725); macos-26 solo trae hasta Xcode 26.6. La imagen
+    # con Xcode 27 se llama `xcode-27`, no `macos-27`.
+    runs-on: xcode-27
     timeout-minutes: 40
     # Mismo truco que en el job de Android: `secrets` no se puede leer en un
     # `if:`, así que se vuelca a una variable una sola vez acá.
@@ -116,10 +117,13 @@ jobs:
       - name: Instalar Fastlane
         if: ${{ env.TIENE_FIRMA_IOS == 'true' }}
         run: gem install fastlane --no-document
+      # Con "[sin subir]" en el título del PR se archiva y se firma igual,
+      # pero no se sube nada a TestFlight. Sin esa marca, sube como siempre.
       - name: Archivar, firmar y subir a TestFlight
         if: ${{ env.TIENE_FIRMA_IOS == 'true' }}
         working-directory: ios/App
         env:
+          EOS_SIN_SUBIR: ${{ contains(github.event.pull_request.title, '[sin subir]') }}
           EOS_IOS_CERT_PATH: ${{ runner.temp }}/distribucion.p12
           EOS_IOS_CERT_PASSWORD: ${{ secrets.IOS_DISTRIBUTION_CERTIFICATE_PASSWORD }}
           EOS_IOS_PROFILE_APP_PATH: ${{ runner.temp }}/app.mobileprovision

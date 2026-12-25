@@ -2,7 +2,12 @@
 
 import { BrainCircuit, RefreshCw, TrendingDown, TrendingUp } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { useLocale, useTranslations } from "use-intl";
 
+import { diaConAnio, diaDelMomento } from "@/lib/eos/fecha-corta";
+import { useFormato } from "./regional/ProveedorRegional";
+import TextosDeSeccion from "./regional/TextosDeSeccion";
+import { esExplicado, useErrores } from "./regional/useErrores";
 type Learning = {
   id: string;
   categoria: string;
@@ -55,6 +60,18 @@ function trendIcon(tendencia: Learning["tendencia"]) {
 }
 
 export default function LearningsView() {
+  return (
+    <TextosDeSeccion archivo="aprendizaje">
+      <Aprendizajes />
+    </TextosDeSeccion>
+  );
+}
+
+function Aprendizajes() {
+  const t = useTranslations("aprendizaje");
+  const tc = useTranslations("common");
+  const { porcentaje } = useFormato();
+  const { delServidor } = useErrores();
   const [summary, setSummary] = useState<Summary>(emptySummary);
   const [learnings, setLearnings] = useState<Learning[]>([]);
   const [minimumEvidence, setMinimumEvidence] = useState(3);
@@ -73,16 +90,16 @@ export default function LearningsView() {
     try {
       const response = await fetch("/api/learnings", { cache: "no-store" });
       const payload = await response.json();
-      if (!response.ok) throw new Error(payload.error);
+      if (!response.ok) throw new Error(delServidor(payload.error, t("patrones.no_cargo")));
       setSummary(payload.summary ?? emptySummary);
       setLearnings(payload.learnings ?? []);
       setMinimumEvidence(payload.minimum_evidence ?? 3);
     } catch (loadError) {
-      setError(loadError instanceof Error ? loadError.message : "No pudimos cargar los aprendizajes.");
+      setError(esExplicado(loadError) ? loadError.message : t("sin_red"));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t, delServidor]);
 
   useEffect(() => {
     const timeout = window.setTimeout(() => void load(), 0);
@@ -98,10 +115,7 @@ export default function LearningsView() {
    */
   async function accionar(learning: Learning, accion: Accion, texto?: string) {
     if (accion === "eliminar") {
-      const seguro = window.confirm(
-        `Se borra "${learning.patron}" y no se puede recuperar.\n\n` +
-          "Si solo querés que EOS deje de usarlo, descartalo: eso se puede deshacer.",
-      );
+      const seguro = window.confirm(t("patrones.confirmar", { patron: learning.patron }));
 
       if (!seguro) return;
     }
@@ -117,13 +131,13 @@ export default function LearningsView() {
       });
 
       const payload = await respuesta.json().catch(() => null);
-      if (!respuesta.ok) throw new Error(payload?.error || "No pudimos guardar el cambio.");
+      if (!respuesta.ok) throw new Error(delServidor(payload?.error, t("patrones.no_guardo")));
 
       setCorrigiendo(null);
       setBorrador("");
       await load();
     } catch (fallo) {
-      setError(fallo instanceof Error ? fallo.message : "No pudimos guardar el cambio.");
+      setError(esExplicado(fallo) ? fallo.message : t("sin_red"));
     } finally {
       setOcupado(null);
     }
@@ -138,9 +152,9 @@ export default function LearningsView() {
     <div className="view" id="view-aprendizajes">
       <div className="page page-in">
         <div className="page-header">
-          <div className="page-eyebrow">Aprendizajes</div>
-          <div className="page-title">Patrones comprobados</div>
-          <div className="page-sub">Lo que EOS fue detectando sobre tu negocio a partir de los datos reales.</div>
+          <div className="page-eyebrow">{t("patrones.eyebrow")}</div>
+          <div className="page-title">{t("patrones.titulo")}</div>
+          <div className="page-sub">{t("patrones.detalle")}</div>
         </div>
 
         <div className="chip-row">
@@ -152,25 +166,25 @@ export default function LearningsView() {
             style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
           >
             <RefreshCw size={12} className={loading ? "learn-spin" : ""} />
-            {loading ? "Actualizando…" : "Actualizar"}
+            {loading ? t("patrones.actualizando") : tc("acciones.actualizar")}
           </button>
         </div>
 
         <div className="kpi-grid">
           <div className="kpi-card">
-            <div className="l">Patrones aprendidos</div>
+            <div className="l">{t("patrones.aprendidos")}</div>
             <div className="v">{summary.active_learnings}</div>
           </div>
           <div className="kpi-card">
-            <div className="l">Evidencias válidas</div>
+            <div className="l">{t("patrones.validas")}</div>
             <div className="v">{summary.evidence_count}</div>
           </div>
           <div className="kpi-card">
-            <div className="l">Confianza media</div>
-            <div className="v">{formatConfidence(summary.average_confidence)}</div>
+            <div className="l">{t("patrones.confianza_media")}</div>
+            <div className="v">{summary.average_confidence === null ? "—" : porcentaje(Number(summary.average_confidence) * 100, 0)}</div>
           </div>
           <div className="kpi-card">
-            <div className="l">Tipos de evidencia</div>
+            <div className="l">{t("patrones.tipos")}</div>
             <div className="v">{summary.evidence_type_count}</div>
           </div>
         </div>
@@ -183,17 +197,15 @@ export default function LearningsView() {
 
         {!loading && !summary.eligible && (
           <div className="card">
-            <div className="card-title">Recopilando evidencia</div>
+            <div className="card-title">{t("patrones.recopilando")}</div>
             <p className="prose">
-              EOS todavía no tiene resultados suficientes para aprender. Necesita al menos {minimumEvidence} resultados
-              verificables — actualmente hay {summary.evidence_count}. Las decisiones sin resultado no se usan para
-              inferir patrones.
+              {t("patrones.faltan", { minimo: minimumEvidence, hay: summary.evidence_count })}
             </p>
             <div className="usage-bar" style={{ marginTop: 14 }}>
               <div className="usage-fill" style={{ width: `${progress}%` }} />
             </div>
             <div className="usage-text">
-              {summary.evidence_count} de {minimumEvidence} evidencias mínimas
+              {t("patrones.avance", { hay: summary.evidence_count, minimo: minimumEvidence })}
             </div>
           </div>
         )}
@@ -233,7 +245,7 @@ export default function LearningsView() {
               className="chip"
               onClick={() => setVerDescartados((v) => !v)}
             >
-              {verDescartados ? "Ocultar" : "Ver"} los {descartados.length} que descartaste
+              {t("patrones.descartados", { viendo: verDescartados ? "si" : "no", cantidad: descartados.length })}
             </button>
 
             {verDescartados && (
@@ -297,6 +309,11 @@ function Patron({
   onCancelar: () => void;
   onAccion: (accion: Accion, texto?: string) => void;
 }) {
+  const t = useTranslations("aprendizaje");
+  const tc = useTranslations("common");
+  const idioma = useLocale();
+  const { porcentaje } = useFormato();
+  const fecha = (iso: string) => diaConAnio(diaDelMomento(iso), idioma);
   const descartado = learning.estado === "descartado";
   const confianza = Math.round(Number(learning.confianza) * 100);
 
@@ -309,7 +326,7 @@ function Patron({
         <p className="pattern-reco">
           {learning.recomendacion}
           {learning.corregido_en && (
-            <span className="pattern-corregido"> · lo corregiste vos</span>
+            <span className="pattern-corregido"> · {t("patrones.corregido")}</span>
           )}
         </p>
       )}
@@ -317,7 +334,7 @@ function Patron({
       {corrigiendo && (
         <div className="pattern-editor">
           <label htmlFor={`corregir-${learning.id}`}>
-            Escribilo como tendría que decirlo EOS
+            {t("patrones.escribilo")}
           </label>
           <textarea
             id={`corregir-${learning.id}`}
@@ -333,32 +350,39 @@ function Patron({
               disabled={ocupado || borrador.trim().length === 0}
               onClick={() => onAccion("corregir", borrador)}
             >
-              {ocupado ? "Guardando…" : "Guardar"}
+              {ocupado ? tc("acciones.guardando") : tc("acciones.guardar")}
             </button>
             <button type="button" className="chip" onClick={onCancelar} disabled={ocupado}>
-              Cancelar
+              {tc("acciones.cancelar")}
             </button>
           </div>
         </div>
       )}
 
       <div className="conf-row">
-        <span className="conf-label">{confianza}% confianza</span>
+        <span className="conf-label">{t("patrones.confianza", { porcentaje: porcentaje(confianza, 0) })}</span>
         <div className="conf-bar">
           <div className="conf-fill" style={{ width: `${confianza}%` }} />
         </div>
       </div>
 
       <div className="pattern-meta">
-        {learning.evidence_count} evidencias ({learning.positive_count} positivas ·{" "}
-        {learning.negative_count} negativas)
-        {learning.last_observed_at ? ` · Observado ${formatDate(learning.last_observed_at)}` : ""}
+        {t("patrones.evidencias", {
+          cantidad: learning.evidence_count,
+          positivas: learning.positive_count,
+          negativas: learning.negative_count,
+        })}
+        {learning.last_observed_at
+          ? ` · ${t("patrones.observado", { fecha: fecha(learning.last_observed_at) })}`
+          : ""}
       </div>
 
       {descartado ? (
         <div className="chip-row pattern-acciones">
           <span className="pattern-meta">
-            Descartado{learning.descartado_en ? ` el ${formatDate(learning.descartado_en)}` : ""}
+            {learning.descartado_en
+              ? t("patrones.descartado_el", { fecha: fecha(learning.descartado_en) })
+              : t("patrones.descartado")}
             {learning.descartado_motivo ? ` · ${learning.descartado_motivo}` : ""}
           </span>
           <button
@@ -367,7 +391,7 @@ function Patron({
             disabled={ocupado}
             onClick={() => onAccion("restaurar")}
           >
-            Volver a usarlo
+            {t("patrones.restaurar")}
           </button>
           <button
             type="button"
@@ -375,14 +399,14 @@ function Patron({
             disabled={ocupado}
             onClick={() => onAccion("eliminar")}
           >
-            Eliminar
+            {t("patrones.eliminar")}
           </button>
         </div>
       ) : (
         !corrigiendo && (
           <div className="chip-row pattern-acciones">
             <button type="button" className="chip" disabled={ocupado} onClick={onCorregir}>
-              No es así
+              {t("patrones.no_es_asi")}
             </button>
             <button
               type="button"
@@ -390,19 +414,11 @@ function Patron({
               disabled={ocupado}
               onClick={() => onAccion("descartar")}
             >
-              Ya no me representa
+              {t("patrones.no_representa")}
             </button>
           </div>
         )
       )}
     </div>
   );
-}
-
-function formatConfidence(value: number | null) {
-  return value === null ? "—" : `${Math.round(Number(value) * 100)}%`;
-}
-
-function formatDate(value: string) {
-  return new Intl.DateTimeFormat("es-PY", { day: "2-digit", month: "short", year: "numeric" }).format(new Date(value));
 }

@@ -61,15 +61,17 @@ export type Margen =
     };
 
 /** El precio sin el IVA que lleva adentro. */
-export function sinIva(total: number, tasa: TasaIva): number {
-  return total - ivaIncluido(total, tasa);
+export function sinIva(total: number, tasa: TasaIva, moneda = "PYG"): number {
+  return total - ivaIncluido(total, tasa, moneda);
 }
 
 export function calcularMargen(datos: {
   costo: number | null | undefined;
   precio_venta: number | null | undefined;
   iva: TasaIva;
+  moneda?: string | null;
 }): Margen {
+  const moneda = datos.moneda ?? "PYG";
   const precio = Number(datos.precio_venta ?? 0);
   const costo = Number(datos.costo ?? 0);
 
@@ -88,8 +90,8 @@ export function calcularMargen(datos: {
     return { conocido: false, motivo: "sin-costo" };
   }
 
-  const precio_neto = sinIva(precio, datos.iva);
-  const costo_neto = sinIva(costo, datos.iva);
+  const precio_neto = sinIva(precio, datos.iva, moneda);
+  const costo_neto = sinIva(costo, datos.iva, moneda);
   const ganancia = precio_neto - costo_neto;
 
   return {
@@ -101,19 +103,4 @@ export function calcularMargen(datos: {
     precio_neto,
     costo_neto,
   };
-}
-
-/** "30% de margen · 43% sobre el costo". Un decimal: más es precisión falsa. */
-export function textoMargen(margen: Margen): string {
-  if (!margen.conocido) {
-    return margen.motivo === "sin-costo"
-      ? "Cargá el costo para ver cuánto ganás"
-      : "Cargá el precio de venta";
-  }
-
-  const redondo = (n: number) => (Math.round(n * 10) / 10).toString().replace(".", ",");
-
-  return margen.pierde
-    ? `Pierde ${redondo(Math.abs(margen.margen))}% en cada venta`
-    : `${redondo(margen.margen)}% de margen · ${redondo(margen.marcaje)}% sobre el costo`;
 }

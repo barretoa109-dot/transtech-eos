@@ -66,6 +66,7 @@ import { useBusquedaChats } from "../hooks/useBusquedaChats";
 
 import type { Escudo as DatosEscudo } from "@/lib/finanzas/escudo";
 import { revisarAdjuntos } from "@/lib/eos/adjuntos";
+import { ErrorConAviso, type Aviso } from "@/lib/regional/aviso";
 import { convertirArchivoABase64 } from "../services/uploads";
 import { textoParaCompartir } from "../services/supabaseChat";
 import type { ArchivoAdjunto } from "../types/chat";
@@ -82,19 +83,22 @@ function formatearTamanio(bytes?: number): string {
   return `${valor.toFixed(decimales)} ${unidades[indice]}`;
 }
 
-function obtenerEtiquetaArchivo(archivo: ArchivoAdjunto): string {
+function obtenerEtiquetaArchivo(archivo: ArchivoAdjunto, imagen: string, otro: string): string {
   const tipo = archivo.tipo.toLowerCase();
   const extension = archivo.extension || archivo.nombre.split(".").pop()?.toLowerCase() || "";
 
-  if (tipo.startsWith("image/")) return "IMAGEN";
+  if (tipo.startsWith("image/")) return imagen;
   if (tipo === "application/pdf" || extension === "pdf") return "PDF";
   if (tipo.includes("word") || ["doc", "docx"].includes(extension)) return "WORD";
   if (tipo.includes("excel") || tipo.includes("spreadsheet") || ["xls", "xlsx"].includes(extension)) return "EXCEL";
   if (tipo === "text/csv" || extension === "csv") return "CSV";
   if (tipo === "text/plain" || extension === "txt") return "TXT";
 
-  return extension ? extension.toUpperCase() : "ARCHIVO";
+  return extension ? extension.toUpperCase() : otro;
 }
+
+/** Lo que se dice cuando un archivo no se pudo leer y no se sabe por qué. */
+const ILEGIBLE: Aviso = { clave: "archivo_ilegible" };
 
 /** El último espacio usado en este dispositivo. En una cookie, para que el servidor ya arme el correcto. */
 const COOKIE_ESPACIO = "eos-espacio";
@@ -139,6 +143,7 @@ export type Llegada = { vista: string | null; parte: string | null; espacio: Esp
 export default function EOSPage({ inicial, llegada }: { inicial: DatosIniciales | null; llegada: Llegada }) {
   const t = useTranslations("marco");
   const tc = useTranslations("common");
+  const th = useTranslations("chat");
   /*
    * Arranca con lo que resolvió el servidor, así el saludo sale bien en el
    * primer pintado. Antes esto empezaba en "Usuario" y el nombre real llegaba
@@ -358,7 +363,8 @@ export default function EOSPage({ inicial, llegada }: { inicial: DatosIniciales 
         nuevos.push(await convertirArchivoABase64(file));
       } catch (error) {
         console.error("No se pudo cargar el archivo:", error);
-        window.alert(error instanceof Error ? error.message : "No se pudo cargar el archivo.");
+        const { clave, datos } = error instanceof ErrorConAviso ? error.aviso : ILEGIBLE;
+        window.alert(th(`avisos.${clave}`, datos ?? {}));
       }
     }
 
@@ -368,7 +374,7 @@ export default function EOSPage({ inicial, llegada }: { inicial: DatosIniciales 
     const rechazo = revisarAdjuntos(juntos);
 
     if (rechazo) {
-      window.alert(rechazo.motivo);
+      window.alert(th(`avisos.${rechazo.clave}`, rechazo.datos ?? {}));
       return;
     }
 
@@ -893,7 +899,7 @@ export default function EOSPage({ inicial, llegada }: { inicial: DatosIniciales 
                     onEnviar={(texto) => enviarMensaje(texto)}
                     onArchivosSeleccionados={manejarArchivos}
                     onQuitarArchivo={quitarArchivoAdjunto}
-                    obtenerEtiquetaArchivo={obtenerEtiquetaArchivo}
+                    obtenerEtiquetaArchivo={(archivo) => obtenerEtiquetaArchivo(archivo, th("caja.imagen"), th("caja.archivo"))}
                     formatearTamanio={formatearTamanio}
                     onRegenerar={regenerarRespuesta}
                     cuentaNueva={conversaciones.length > 0 && conversaciones.every(tieneTituloPorDefecto)}

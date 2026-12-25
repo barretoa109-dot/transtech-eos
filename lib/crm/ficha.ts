@@ -1,3 +1,5 @@
+import { frase, type Frase } from "../regional/frases.ts";
+
 /**
  * La ficha de un cliente: lo que se le puede cargar, y su historia.
  *
@@ -108,30 +110,19 @@ export type EntradaHistorial = {
   /** ISO. Lo que se ordena. */
   cuando: string;
   tipo: TipoHistorial;
-  titulo: string;
-  detalle: string | null;
+  titulo: Frase;
+  /** Como texto, si es lo que alguien escribió. */
+  detalle: Frase | string | null;
 };
 
 export const MAX_HISTORIAL = 60;
 
-const ACTIVIDAD: Record<string, string> = {
-  llamada: "Llamada",
-  reunion: "Reunión",
-  correo: "Correo",
-  whatsapp: "WhatsApp",
-  nota: "Nota",
-  tarea: "Tarea",
-};
-
-function monto(valor: number, moneda: string): string {
-  const n = new Intl.NumberFormat("es-PY", { maximumFractionDigits: 0 }).format(valor);
-  return moneda === "PYG" ? `₲ ${n}` : `${moneda} ${n}`;
-}
+const plata = (monto: number, moneda: string) => frase("historial.monto", { monto: { monto, moneda } });
 
 /** Un día sin hora (`2026-09-15`) se ordena al mediodía UTC: no cambia de día en Paraguay. */
 const alMediodia = (dia: string) => (dia.length <= 10 ? `${dia}T12:00:00.000Z` : dia);
 
-const recortar = (t: string | null, max: number) => (t && t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t);
+const recortar = <T extends string | null>(t: T, max: number) => (t && t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t);
 
 export function armarHistorial(f: {
   mensajes: MensajeFila[];
@@ -146,13 +137,13 @@ export function armarHistorial(f: {
     const texto = m.texto ?? (m.tipo === "plantilla" ? "Plantilla" : `(${m.tipo})`);
 
     if (m.direccion === "entrante") {
-      entradas.push({ clave: `msg:${i}:${m.ocurrio_en}`, cuando: m.ocurrio_en, tipo: "mensaje_recibido", titulo: "Escribió por WhatsApp", detalle: recortar(texto, 200) });
+      entradas.push({ clave: `msg:${i}:${m.ocurrio_en}`, cuando: m.ocurrio_en, tipo: "mensaje_recibido", titulo: frase("historial.escribio"), detalle: recortar(texto, 200) });
     } else if (salio) {
       entradas.push({
         clave: `msg:${i}:${m.ocurrio_en}`,
         cuando: m.ocurrio_en,
         tipo: "mensaje_enviado",
-        titulo: m.origen === "eos_autonomo" ? "EOS le escribió por WhatsApp" : "Le escribiste por WhatsApp",
+        titulo: frase(m.origen === "eos_autonomo" ? "historial.le_escribio_eos" : "historial.le_escribiste"),
         detalle: recortar(texto, 200),
       });
     } else {
@@ -161,7 +152,7 @@ export function armarHistorial(f: {
         clave: `msg:${i}:${m.ocurrio_en}`,
         cuando: m.ocurrio_en,
         tipo: "mensaje_no_salio",
-        titulo: m.estado === "pendiente_aprobacion" ? "Mensaje esperando aprobación" : "Un mensaje NO salió",
+        titulo: frase(m.estado === "pendiente_aprobacion" ? "historial.por_aprobar" : "historial.no_salio"),
         detalle: m.motivo ? recortar(m.motivo, 200) : recortar(texto, 200),
       });
     }
@@ -172,7 +163,7 @@ export function armarHistorial(f: {
       clave: `act:${a.id}`,
       cuando: alMediodia(a.fecha),
       tipo: a.hecha ? "actividad" : "pendiente",
-      titulo: `${a.hecha ? "" : "Pendiente · "}${ACTIVIDAD[a.tipo] ?? "Actividad"}`,
+      titulo: frase("historial.actividad", { hecha: a.hecha ? "si" : "no", tipo: a.tipo }),
       detalle: recortar(a.detalle, 200),
     });
   }
@@ -182,8 +173,8 @@ export function armarHistorial(f: {
       clave: `op:${o.id}:creada`,
       cuando: o.creado_en,
       tipo: "oportunidad_creada",
-      titulo: `Nueva oportunidad: ${o.titulo}`,
-      detalle: o.monto > 0 ? monto(o.monto, o.moneda) : null,
+      titulo: frase("historial.nueva", { titulo: o.titulo }),
+      detalle: o.monto > 0 ? plata(o.monto, o.moneda) : null,
     });
 
     if ((o.etapa === "ganada" || o.etapa === "perdida") && o.cerrada_en) {
@@ -191,8 +182,13 @@ export function armarHistorial(f: {
         clave: `op:${o.id}:cierre`,
         cuando: o.cerrada_en,
         tipo: o.etapa === "ganada" ? "oportunidad_ganada" : "oportunidad_perdida",
-        titulo: `${o.etapa === "ganada" ? "Ganada" : "Perdida"}: ${o.titulo}`,
-        detalle: o.etapa === "perdida" && o.motivo_perdida ? `Motivo: ${recortar(o.motivo_perdida, 160)}` : o.monto > 0 ? monto(o.monto, o.moneda) : null,
+        titulo: frase(o.etapa === "ganada" ? "historial.ganada" : "historial.perdida", { titulo: o.titulo }),
+        detalle:
+          o.etapa === "perdida" && o.motivo_perdida
+            ? frase("historial.motivo", { motivo: recortar(o.motivo_perdida, 160) })
+            : o.monto > 0
+              ? plata(o.monto, o.moneda)
+              : null,
       });
     }
   }
@@ -203,8 +199,10 @@ export function armarHistorial(f: {
       clave: `venta:${v.id}`,
       cuando: alMediodia(v.fecha),
       tipo: "venta",
-      titulo: "Venta",
-      detalle: `${monto(v.total, v.moneda)}${v.estado === "cobrada" ? " · cobrada" : ""}`,
+      titulo: frase("historial.venta"),
+      detalle: frase(v.estado === "cobrada" ? "historial.cobrada" : "historial.monto", {
+        monto: { monto: v.total, moneda: v.moneda },
+      }),
     });
   }
 

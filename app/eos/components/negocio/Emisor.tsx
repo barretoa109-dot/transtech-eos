@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { ShieldCheck } from "lucide-react";
+import { useTranslations } from "use-intl";
+import { useErrores } from "../regional/useErrores";
 import SoloEnWeb from "@/components/app-nativa/SoloEnWeb";
 
 /**
@@ -64,6 +66,9 @@ const VACIA = {
 };
 
 export default function Emisor() {
+  const t = useTranslations("empresa");
+  const tc = useTranslations("common");
+  const { delServidor } = useErrores();
   const [campos, setCampos] = useState(VACIA);
   const [configurado, setConfigurado] = useState(false);
   const [sinModulo, setSinModulo] = useState(false);
@@ -133,12 +138,12 @@ export default function Emisor() {
       });
 
       const resultado = await respuesta.json().catch(() => null);
-      if (!respuesta.ok) throw new Error(resultado?.error || "No se pudo guardar.");
+      if (!respuesta.ok) throw new Error(delServidor(resultado?.error, t("no_guardo")));
 
       setConfigurado(true);
       setGuardado(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo guardar.");
+      setError(err instanceof Error && !(err instanceof TypeError) ? err.message : t("sin_red"));
     } finally {
       setGuardando(false);
     }
@@ -147,20 +152,20 @@ export default function Emisor() {
   if (sinModulo) {
     return (
       <div className="card">
-        <div className="card-title">La facturación electrónica se contrata aparte</div>
+        <div className="card-title">{t("emisor.aparte")}</div>
         <p className="prose">
-          Emite documentos electrónicos sobre las ventas que ya cargás, sin volver a tipear nada.
+          {t("emisor.aparte_detalle")}
         </p>
         <SoloEnWeb>
           <a className="reco-btn" href="/planes" style={{ display: "inline-flex", marginTop: 12 }}>
-            Ver cómo sumarla
+            {t("emisor.como_sumarla")}
           </a>
         </SoloEnWeb>
       </div>
     );
   }
 
-  if (cargando) return <p className="empty-note">Cargando…</p>;
+  if (cargando) return <p className="empty-note">{tc("estados.cargando")}</p>;
 
   return (
     <>
@@ -173,41 +178,36 @@ export default function Emisor() {
         <div className="fin-head">
           <span className="fin-badge fin-badge-atencion">
             <ShieldCheck size={14} />
-            FACTURACIÓN — EN PREPARACIÓN
+            {t("emisor.en_preparacion")}
           </span>
         </div>
 
         <p className="prose" style={{ marginTop: 10 }}>
-          Con estos datos EOS ya arma tus comprobantes: numeración correlativa, código de control
-          (CDC) y el papel imprimible para tu cliente.
+          {t("emisor.que_hace")}
         </p>
 
         <p className="prose" style={{ marginTop: 8 }}>
-          <strong>Todavía no son facturas electrónicas ante la SET.</strong> Para eso faltan dos
-          cosas que no dependen de EOS: tu <strong>certificado digital</strong>, que se compra a un
-          prestador habilitado, y la <strong>habilitación de tu RUC</strong> como facturador
-          electrónico. Cuando las tengas, los mismos comprobantes se firman y se envían a SIFEN sin
-          volver a cargar nada.
+          {t.rich("emisor.que_falta", { b: (x) => <strong>{x}</strong> })}
         </p>
       </div>
 
       <div className="card">
-        <div className="card-title">Datos del emisor</div>
+        <div className="card-title">{t("emisor.titulo")}</div>
         <div className="card-sub">
-          Van impresos en cada comprobante y adentro del código de control.
+          {t("emisor.detalle")}
         </div>
 
         <div className="neg-form">
           <input
             className="neg-input"
-            placeholder="Razón social"
+            placeholder={t("emisor.razon_social")}
             value={campos.razon_social}
             maxLength={200}
             onChange={(e) => actualizar("razon_social", e.target.value)}
           />
           <input
             className="neg-input"
-            placeholder="Nombre de fantasía"
+            placeholder={t("emisor.fantasia")}
             value={campos.nombre_fantasia}
             maxLength={200}
             onChange={(e) => actualizar("nombre_fantasia", e.target.value)}
@@ -221,7 +221,7 @@ export default function Emisor() {
           />
           <input
             className="neg-input neg-cantidad"
-            placeholder="DV"
+            placeholder={t("emisor.dv")}
             inputMode="numeric"
             maxLength={1}
             value={campos.ruc_dv}
@@ -232,15 +232,15 @@ export default function Emisor() {
             value={campos.tipo_contribuyente}
             onChange={(e) => actualizar("tipo_contribuyente", e.target.value)}
           >
-            <option value="1">Persona física</option>
-            <option value="2">Persona jurídica</option>
+            <option value="1">{t("emisor.fisica")}</option>
+            <option value="2">{t("emisor.juridica")}</option>
           </select>
         </div>
 
         <div className="neg-form">
           <input
             className="neg-input"
-            placeholder="Timbrado"
+            placeholder={t("emisor.timbrado")}
             inputMode="numeric"
             value={campos.timbrado_numero}
             onChange={(e) => actualizar("timbrado_numero", e.target.value.replace(/[^\d]/g, ""))}
@@ -248,27 +248,27 @@ export default function Emisor() {
           <input
             className="neg-input"
             type="date"
-            title="Inicio de vigencia del timbrado"
+            title={t("emisor.inicio")}
             value={campos.timbrado_inicio}
             onChange={(e) => actualizar("timbrado_inicio", e.target.value)}
           />
           <input
             className="neg-input"
             type="date"
-            title="Fin de vigencia del timbrado"
+            title={t("emisor.fin")}
             value={campos.timbrado_fin}
             onChange={(e) => actualizar("timbrado_fin", e.target.value)}
           />
           <input
             className="neg-input neg-cantidad"
-            placeholder="Est."
+            placeholder={t("emisor.establecimiento")}
             maxLength={3}
             value={campos.establecimiento}
             onChange={(e) => actualizar("establecimiento", e.target.value.replace(/[^\d]/g, ""))}
           />
           <input
             className="neg-input neg-cantidad"
-            placeholder="Punto"
+            placeholder={t("emisor.punto")}
             maxLength={3}
             value={campos.punto_expedicion}
             onChange={(e) => actualizar("punto_expedicion", e.target.value.replace(/[^\d]/g, ""))}
@@ -278,14 +278,14 @@ export default function Emisor() {
         <div className="neg-form">
           <input
             className="neg-input"
-            placeholder="Dirección"
+            placeholder={t("emisor.direccion")}
             value={campos.direccion}
             maxLength={300}
             onChange={(e) => actualizar("direccion", e.target.value)}
           />
           <input
             className="neg-input"
-            placeholder="Teléfono"
+            placeholder={t("emisor.telefono")}
             value={campos.telefono}
             maxLength={40}
             onChange={(e) => actualizar("telefono", e.target.value)}
@@ -295,12 +295,12 @@ export default function Emisor() {
         {error && <p className="neg-error" role="alert">{error}</p>}
         {guardado && (
           <p className="prose" style={{ color: "var(--green)", fontSize: 13 }}>
-            Guardado. Ya podés emitir comprobantes desde la pestaña Ventas.
+            {t("emisor.guardado")}
           </p>
         )}
 
         <button type="button" className="reco-btn" disabled={guardando} onClick={guardar}>
-          {guardando ? "Guardando…" : configurado ? "Actualizar datos" : "Guardar datos"}
+          {guardando ? tc("acciones.guardando") : t(configurado ? "emisor.actualizar" : "emisor.guardar")}
         </button>
       </div>
     </>

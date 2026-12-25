@@ -1,5 +1,5 @@
+import { enEspanol } from "../regional/frases.ts";
 import { formatearValor } from "../kpi/formato.ts";
-import { formatearMonto } from "../finanzas/formato.ts";
 import { descomponerVentas, redactar } from "../kpi/causa.ts";
 import { frase as fraseDeSerie, rachaDe, type PuntoHistoria } from "../kpi/historia.ts";
 import { avisoDeCobertura, type BusinessScore } from "../kpi/score.ts";
@@ -225,11 +225,10 @@ export function ejecutar(
       const moneda = resolverMoneda(ctx, argumentos.moneda);
       if (!moneda) return { ok: true, texto: "Todavía no hay ventas cargadas." };
 
-      const fmt = (n: number) => formatearMonto(n, moneda);
       const porProducto = descomponerVentas(ctx.hechos, ctx.periodo, ctx.anterior, "producto", moneda);
       const porCliente = descomponerVentas(ctx.hechos, ctx.periodo, ctx.anterior, "cliente", moneda);
 
-      const textos = [redactar(porProducto, fmt), redactar(porCliente, fmt)].filter(Boolean);
+      const textos = [redactar(porProducto), redactar(porCliente)].flatMap((f) => (f ? [enEspanol(f)] : []));
 
       if (textos.length === 0) {
         return { ok: true, texto: "Las ventas no se movieron contra el período anterior." };

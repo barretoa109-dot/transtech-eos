@@ -242,7 +242,7 @@ export type ReglaCategoria = { patron: string; categoria: string };
  * palabra, y duplicar cada patrón con y sin tilde es una forma segura de
  * olvidarse una.
  */
-function normalizar(texto: string): string {
+export function normalizar(texto: string): string {
   return texto
     .toLowerCase()
     .normalize("NFD")

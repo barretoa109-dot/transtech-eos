@@ -1,0 +1,236 @@
+{
+  "avisos": {
+    "archivos_demasiados": "You can send up to {maximo} files per message and you chose {cantidad}. Remove {sobran} and send the rest in another message.",
+    "archivos_video_ocupa": "A video takes up {lugares} of the {maximo} slots in a message (its frames and audio), so everything doesn't fit. Send the video on its own, or with fewer photos.",
+    "archivo_incompleto": "One of the files came through incomplete. Try attaching it again.",
+    "archivo_pesado": "\"{nombre}\" is over 15 MB, which is the maximum per file.",
+    "archivos_pesados": "All together it's too heavy for a single message. Send fewer files at a time, or lighter ones.",
+    "archivo_formato": "Unsupported format. EOS accepts images, videos, PDF, Word, Excel, CSV and TXT.",
+    "archivo_ilegible": "We couldn't read the file. Try again or choose another one.",
+    "video_pesado": "\"{nombre}\" is over 150 MB. Trim it or send a shorter one.",
+    "video_no_abre": "I couldn't open \"{nombre}\". Try another video or record it again.",
+    "video_largo": "\"{nombre}\" is {duracion} long and the maximum is {maximo}. Trim it and send it again.",
+    "video_sin_cuadros": "I couldn't read the images in \"{nombre}\". Try another video.",
+    "video_tardo": "The video took too long to open. Try a shorter one.",
+    "video_formato": "I couldn't open the video. Try another format (MP4 or MOV).",
+    "envio_no_llego": "Your message didn't reach me: the connection dropped several times. Tap Regenerate and I'll send it again.",
+    "envio_tardo": "EOS took longer than expected to answer. Try again in a few seconds.",
+    "envio_fallo": "EOS couldn't answer this message. Try again in a few seconds."
+  },
+  "sin_conexion": "I couldn't connect properly just now. Try again in a few seconds.",
+  "limite": {
+    "EOS_MESSAGE_BURST_LIMIT": "A lot of messages came in at once. Wait a moment and we'll carry on.",
+    "EOS_MESSAGE_LIMIT_REACHED": "You've used the messages included in your plan for now.",
+    "EOS_MESSAGE_REQUEST_IN_PROGRESS": "I'm already working on this message.",
+    "EOS_MESSAGE_REQUEST_ALREADY_CONSUMED": "This message has already been processed.",
+    "suscripcion": "Your subscription doesn't allow sending messages right now."
+  },
+  "archivo_listo": "Your file is ready to download.",
+  "listo": "Done.",
+  "no_inicio": "We couldn't start a new conversation.",
+  "nada_que_regenerar": "I couldn't find an earlier message to regenerate.",
+  "pedido": {
+    "imagen": "{cantidad, plural, one {Analyze this image: {nombre}} other {Analyze these # images}}",
+    "video": "{cantidad, plural, one {Analyze this video: {nombre}} other {Analyze these # videos}}",
+    "audio": "{cantidad, plural, one {Analyze this audio: {nombre}} other {Analyze these # audio files}}",
+    "archivo": "{cantidad, plural, one {Analyze this file: {nombre}} other {Analyze these # files}}"
+  },
+  "saludo": "{momento, select, manana {Good morning} tarde {Good afternoon} other {Good evening}}, {nombre}",
+  "inicio": {
+    "resolvemos": "What shall we sort out today?",
+    "hacemos": "What are we doing today?",
+    "arrancamos": "Where do we start?",
+    "andamos": "What's on your mind today?",
+    "anotamos": "What do we write down first?"
+  },
+  "ideas": {
+    "alcanza": "Will my money last until the end of the month?",
+    "en_que_se_fue": "Where did my money go this month?",
+    "pendiente": "What do I have pending today?",
+    "objetivos": "Give me a summary of my goals",
+    "documentos": "Search my documents",
+    "flujo": "Analyze this month's cash flow",
+    "quien_me_debe": "Who owes me?"
+  },
+  "ia": "EOS is an AI and can make mistakes.",
+  "buscando_web": "I'm looking up current information…",
+  "pensando": "Thinking…",
+  "penso": "Thought for {segundos} s",
+  "caja": {
+    "quitar_cita": "Remove the quote",
+    "quitar": "Remove {nombre}",
+    "adjunto": "{tipo} ATTACHED",
+    "imagen": "IMAGE",
+    "archivo": "FILE",
+    "escribile": "Write to EOS",
+    "mensaje": "Message",
+    "adjuntar": "Attach a file"
+  },
+  "voz": {
+    "dictar": "Dictate the message",
+    "dejar": "Stop dictating",
+    "permiso": "Asking the browser for permission…",
+    "escuchando": "Listening…",
+    "segui": "{motivo} You can keep typing as usual.",
+    "error": {
+      "sin_permiso": "You haven't given us permission to use the microphone. Turn it on from the padlock in the address bar.",
+      "silencio": "We didn't hear you. Try again, closer to the microphone.",
+      "sin_microfono": "We couldn't find a connected microphone.",
+      "sin_conexion": "Dictation needs a connection and there isn't one. Just type it.",
+      "otro": "We couldn't use the microphone. Type it and we'll carry on.",
+      "colgado": "We couldn't open the microphone. Type it and we'll carry on."
+    }
+  },
+  "burbuja": {
+    "ver_foto": "View {nombre}",
+    "la_imagen": "the image",
+    "cerrar_foto": "Close the image",
+    "adjunto": {
+      "imagen": "Attached image",
+      "imagenes": "Attached images",
+      "video": "Attached video",
+      "videos": "Attached videos",
+      "fotos_y_videos": "Attached photos and videos",
+      "archivo": "Attached file",
+      "archivos": "Attached files"
+    },
+    "sobre_esto": "Ask about this",
+    "operacion": "Transaction ready to record",
+    "operacion_detalle": "Check the details and confirm so EOS saves it.",
+    "revisar": "Review and approve",
+    "documento": "Document ready",
+    "documento_detalle": "Download it in the format you prefer",
+    "descargar": "Download file",
+    "generado": "Document generated by EOS",
+    "abrir": "Open link",
+    "copiar": "Copy",
+    "copiado": "Copied",
+    "copiar_respuesta": "Copy EOS's answer",
+    "mensaje_copiado": "Message copied",
+    "preguntar": "Ask",
+    "preguntar_respuesta": "Ask about this answer",
+    "regenerar": "Regenerate",
+    "regenerando": "Regenerating",
+    "regenerar_respuesta": "Regenerate EOS's answer"
+  },
+  "reportar": {
+    "boton": "Report",
+    "esta_de_eos": "Report this answer from EOS",
+    "esta": "Report this answer",
+    "gracias": "Thanks, we'll look into it",
+    "titulo": "What's wrong with this answer?",
+    "motivo": {
+      "ofensivo": "Offensive or inappropriate",
+      "peligroso": "Dangerous or harmful",
+      "incorrecto": "Wrong information",
+      "otro": "Another reason"
+    },
+    "contanos": "Tell us more (optional)",
+    "error": "It couldn't be sent. Try again.",
+    "enviando": "Sending…",
+    "enviar": "Send report"
+  },
+  "web": {
+    "fuente": "Source {numero}: {titulo}",
+    "busqueda": "Web search · {fecha}",
+    "fuentes": "Sources",
+    "consultadas": "Sources consulted",
+    "menos": "Show less",
+    "todas": "Show all {cantidad} sources"
+  },
+  "tarjetas": {
+    "venta": {
+      "titulo": "Sales",
+      "detalle": "Record your first sale",
+      "relleno": "I sold "
+    },
+    "gasto_negocio": {
+      "titulo": "Expenses",
+      "detalle": "Record an expense from today",
+      "relleno": "I paid "
+    },
+    "cliente": {
+      "titulo": "Customers",
+      "detalle": "Add a customer",
+      "relleno": "Add my customer "
+    },
+    "foto_lista": {
+      "titulo": "Your product list",
+      "detalle": "Send a photo of your notebook and I'll load it",
+      "relleno": "Load the products in this photo, with their price and stock"
+    },
+    "gasto": {
+      "titulo": "Expenses",
+      "detalle": "Record an expense from today",
+      "relleno": "I spent "
+    },
+    "ingreso": {
+      "titulo": "Income",
+      "detalle": "Record what you were paid",
+      "relleno": "I got paid "
+    },
+    "fijo": {
+      "titulo": "Monthly payments",
+      "detalle": "Tell me one and I'll take it off your balance",
+      "relleno": "Every month I pay "
+    },
+    "extracto": {
+      "titulo": "Your bank statement",
+      "detalle": "Send it as a photo or file and I'll record the transactions",
+      "relleno": "Record the transactions in this statement"
+    },
+    "compras": "Purchases",
+    "ejemplo": "E.g. “{ejemplo}”"
+  },
+  "rubros": {
+    "almacen": {
+      "venta": "Sold 3 packs of yerba at 18,000",
+      "compra": "Bought 10 cases of soda at 120,000",
+      "tercero": "Products",
+      "tercero_ejemplo": "Add rice 1 kg at 9,500",
+      "tercero_relleno": "Add the product "
+    },
+    "ropa": {
+      "venta": "Sold 2 T-shirts at 85,000 to María",
+      "compra": "Bought 20 pairs of jeans at 95,000 each",
+      "tercero": "Costs",
+      "tercero_ejemplo": "The basic T-shirt costs me 50,000",
+      "tercero_relleno": "It costs me "
+    },
+    "ferreteria": {
+      "venta": "Sold 5 bags of cement at 65,000",
+      "compra": "Bought 100 kilos of nails at 18,000 a kilo",
+      "tercero": "Products",
+      "tercero_ejemplo": "Add the drill at 450,000",
+      "tercero_relleno": "Add the product "
+    },
+    "comida": {
+      "venta": "Sold 12 empanadas at 5,000",
+      "compra": "Bought 20 kilos of flour at 6,000 a kilo",
+      "tercero": "Products",
+      "tercero_ejemplo": "Add the full burger at 25,000",
+      "tercero_relleno": "Add the product "
+    },
+    "campo": {
+      "venta": "Sold 3 piglets at 450,000",
+      "compra": "Bought 10 bags of feed at 140,000",
+      "tercero": "Fixed costs",
+      "tercero_ejemplo": "I pay the foreman 1,500,000 every two weeks",
+      "tercero_relleno": "I pay "
+    },
+    "servicios": {
+      "venta": "Charged Juan 350,000 for a service",
+      "compra": "Paid 200,000 for fuel",
+      "tercero": "Customers",
+      "tercero_ejemplo": "Add my customer Pedro Gómez",
+      "tercero_relleno": "Add my customer "
+    },
+    "otro": {
+      "venta": "Sold 2 units at 80,000 each",
+      "compra": "Bought stock for 500,000",
+      "tercero": "Customers",
+      "tercero_ejemplo": "Add my customer Pedro Gómez",
+      "tercero_relleno": "Add my customer "
+    }
+  }
+}

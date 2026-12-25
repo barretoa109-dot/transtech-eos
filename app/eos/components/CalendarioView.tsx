@@ -2,10 +2,13 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AlertTriangle, CalendarClock, CalendarDays, Check, ChevronLeft, ChevronRight, Plus, Undo2 } from "lucide-react";
+import { useLocale, useTranslations } from "use-intl";
 
-import { hoyEnParaguay } from "@/lib/fecha";
+import { diaCompleto, diaDeSemana, diaYMesCorto } from "@/lib/eos/fecha-corta";
+import { hoyEnParaguay, sumarDias } from "@/lib/fecha";
+import { nombreDelMes } from "@/lib/finanzas/formato";
+import { enumerar } from "@/lib/regional/idiomas";
 import {
-  ETIQUETAS,
   agruparPorDia,
   diasDeGrilla,
   mesDe,
@@ -14,12 +17,15 @@ import {
   type EventoAgenda,
   type ResumenAgenda,
 } from "@/lib/calendario/agenda";
-import { ETIQUETAS_REPITE } from "@/lib/calendario/repeticion";
-import type { TareaSinFecha } from "@/lib/calendario/fuentes";
+import type { FuenteAgenda, TareaSinFecha } from "@/lib/calendario/fuentes";
 import Confirmar from "./negocio/Confirmar";
 import AvisosAgenda from "./calendario/AvisosAgenda";
 import FormularioEvento, { type BorradorEvento } from "./calendario/FormularioEvento";
 import SinFecha from "./calendario/SinFecha";
+import { useFormato } from "./regional/ProveedorRegional";
+import TextosDeSeccion from "./regional/TextosDeSeccion";
+import { useErrores } from "./regional/useErrores";
+import { useFrases } from "./regional/useFrases";
 
 /**
  * El calendario: todo lo que tiene fecha, en un solo lugar.
@@ -49,12 +55,8 @@ import SinFecha from "./calendario/SinFecha";
  * en un aviso que el sistema no da.
  */
 
-const DIAS_SEMANA = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
-
-const MESES = [
-  "enero", "febrero", "marzo", "abril", "mayo", "junio",
-  "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
-];
+/** Un lunes cualquiera: de ahí salen los nombres de los días, de lunes a domingo. */
+const UN_LUNES = "2026-01-05";
 
 /** En el orden en que se ofrecen como filtro. */
 const CATEGORIAS: CategoriaAgenda[] = [
@@ -74,34 +76,8 @@ type Respuesta = {
   proximos: EventoAgenda[];
   sin_fecha: TareaSinFecha[];
   resumen: ResumenAgenda;
-  fuentes_caidas: string[];
+  fuentes_caidas: FuenteAgenda[];
 };
-
-function nombreDelDia(iso: string): string {
-  return new Intl.DateTimeFormat("es-PY", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    timeZone: "UTC",
-  }).format(new Date(`${iso}T12:00:00Z`));
-}
-
-function fechaCorta(iso: string): string {
-  return new Intl.DateTimeFormat("es-PY", { day: "numeric", month: "short", timeZone: "UTC" }).format(
-    new Date(`${iso}T12:00:00Z`),
-  );
-}
-
-function dinero(monto: number | null, moneda: string | null): string {
-  if (monto === null) return "";
-  const n = new Intl.NumberFormat("es-PY", { maximumFractionDigits: 2 }).format(monto);
-  return !moneda || moneda === "PYG" ? `₲ ${n}` : `${moneda} ${n}`;
-}
-
-function horario(e: EventoAgenda): string {
-  if (!e.hora) return "Todo el día";
-  return e.hora_fin ? `${e.hora} – ${e.hora_fin}` : e.hora;
-}
 
 /**
  * El id con el que la API de `/api/calendario` reconoce el evento: los propios
@@ -114,18 +90,37 @@ function idParaApi(e: EventoAgenda): string {
   return e.origen === "tareas" ? serie : serie.replace(/^propio:/, "");
 }
 
+function enMayuscula(palabra: string): string {
+  return palabra.charAt(0).toUpperCase() + palabra.slice(1);
+}
+
 /** Los que el calendario puede reabrir: los que son suyos o de las tareas del chat. */
 function esReabrible(e: EventoAgenda): boolean {
   return e.origen === "propio" || e.origen === "tareas";
 }
 
-export default function CalendarioView({ onOpenChat }: { onOpenChat?: () => void }) {
+type Props = { onOpenChat?: () => void };
+
+export default function CalendarioView(props: Props) {
+  return (
+    <TextosDeSeccion archivo="agenda">
+      <Calendario {...props} />
+    </TextosDeSeccion>
+  );
+}
+
+function Calendario({ onOpenChat }: Props) {
+  const t = useTranslations("agenda");
+  const rotular = useRotulo();
+  const tc = useTranslations("common.acciones");
+  const idioma = useLocale();
+  const { delServidor } = useErrores();
   const hoyLocal = hoyEnParaguay();
 
   const [mes, setMes] = useState(() => mesDe(hoyLocal));
   const [seleccionado, setSeleccionado] = useState(hoyLocal);
   const [datos, setDatos] = useState<Respuesta | null>(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<"sesion_vencida" | "no_cargo" | null>(null);
   // El mes (`anio-mes`) para el que ya hubo una respuesta, buena o mala. Con esto
   // "cargando" es una CUENTA y no otro estado que hay que acordarse de prender
   // y apagar: se está cargando cuando se mira un mes que todavía no contestó.
@@ -157,7 +152,7 @@ export default function CalendarioView({ onOpenChat }: { onOpenChat?: () => void
         if (numero !== pedido.current) return;
 
         setDatos(cuerpo);
-        setError("");
+        setError(null);
       })
       .catch((err) => {
         if (numero !== pedido.current) return;
@@ -165,8 +160,8 @@ export default function CalendarioView({ onOpenChat }: { onOpenChat?: () => void
         console.error("No se pudo cargar el calendario:", err);
         setError(
           err instanceof Error && err.message === "SESSION_EXPIRED"
-            ? "Tu sesión venció. Volvé a iniciar sesión para ver tu calendario."
-            : "No pudimos cargar tu calendario. No lo mostramos vacío porque podría tener cosas: reintentá la carga.",
+            ? "sesion_vencida"
+            : "no_cargo",
         );
       })
       .finally(() => {
@@ -294,11 +289,12 @@ export default function CalendarioView({ onOpenChat }: { onOpenChat?: () => void
       const respuesta = await peticion();
       if (!respuesta.ok) {
         const cuerpo = await respuesta.json().catch(() => null);
-        throw new Error(cuerpo?.error || "No se pudo completar la acción.");
+        setErrorAccion(delServidor(cuerpo?.error, t("accion_fallo")));
+        return;
       }
       await cargar(mes.anio, mes.mes);
-    } catch (err) {
-      setErrorAccion(err instanceof Error ? err.message : "No se pudo completar la acción.");
+    } catch {
+      setErrorAccion(t("accion_fallo"));
     } finally {
       setOcupado(null);
     }
@@ -341,19 +337,19 @@ export default function CalendarioView({ onOpenChat }: { onOpenChat?: () => void
       <div className="page page-in">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
           <div className="page-header">
-            <div className="page-eyebrow">Todos tus espacios</div>
-            <div className="page-title">Tu agenda</div>
+            <div className="page-eyebrow">{t("espacio")}</div>
+            <div className="page-title">{t("titulo")}</div>
             <div className="page-sub">
-              Citas, recordatorios, seguimientos, cobros, pagos y trabajos realizados, todo en un solo lugar.
+              {t("sub")}
             </div>
           </div>
           <div className="cal-encabezado-acciones">
             <button type="button" className="reco-btn" onClick={() => nuevoEvento(seleccionado)}>
-              <Plus size={14} /> Nuevo evento
+              <Plus size={14} /> {t("nuevo")}
             </button>
             {onOpenChat && (
               <button type="button" className="ghost-btn" onClick={onOpenChat}>
-                Preguntale a EOS
+                {t("preguntar")}
               </button>
             )}
           </div>
@@ -362,17 +358,17 @@ export default function CalendarioView({ onOpenChat }: { onOpenChat?: () => void
         {error && (
           <div className="neg-load-error" role="alert">
             <div>
-              <strong>No mostramos vacío si no pudimos verificar los datos</strong>
-              <p>{error}</p>
+              <strong>{t("no_vacio")}</strong>
+              <p>{t(error)}</p>
               <button
                 type="button"
                 className="chip"
                 onClick={() => {
-                  setError("");
+                  setError(null);
                   void cargar(mes.anio, mes.mes);
                 }}
               >
-                Reintentar
+                {tc("otro_intento")}
               </button>
             </div>
           </div>
@@ -381,34 +377,35 @@ export default function CalendarioView({ onOpenChat }: { onOpenChat?: () => void
         {datos && datos.fuentes_caidas.length > 0 && (
           <div className="neg-load-error" role="status">
             <div>
-              <strong>Falta información en tu calendario</strong>
+              <strong>{t("falta.titulo")}</strong>
               <p>
-                No pudimos leer: {datos.fuentes_caidas.join(", ")}. Lo que ves puede estar incompleto; no significa que
-                no haya nada.
+                {t("falta.explica", {
+                  fuentes: enumerar(datos.fuentes_caidas.map((f) => t(`falta.fuentes.${f}`)), idioma),
+                })}
               </p>
             </div>
           </div>
         )}
 
         {datos && (
-          <div className="cal-resumen" aria-label="Resumen de tu agenda">
+          <div className="cal-resumen" aria-label={t("resumen.titulo")}>
             <div className={`cal-resumen-card${datos.resumen.atrasados > 0 ? " es-alerta" : ""}`}>
               <AlertTriangle size={16} />
-              <span>Atrasado</span>
+              <span>{t("resumen.atrasado")}</span>
               <strong>{datos.resumen.atrasados}</strong>
-              <small>{datos.resumen.atrasados === 1 ? "pendiente vencido" : "pendientes vencidos"}</small>
+              <small>{t("resumen.vencidos", { cantidad: datos.resumen.atrasados })}</small>
             </div>
             <div className="cal-resumen-card">
               <CalendarClock size={16} />
-              <span>Hoy</span>
+              <span>{t("resumen.hoy")}</span>
               <strong>{datos.resumen.hoy}</strong>
-              <small>{datos.resumen.hoy === 1 ? "cosa por hacer" : "cosas por hacer"}</small>
+              <small>{t("resumen.por_hacer", { cantidad: datos.resumen.hoy })}</small>
             </div>
             <div className="cal-resumen-card">
               <CalendarDays size={16} />
-              <span>Próximos 7 días</span>
+              <span>{t("resumen.proximos")}</span>
               <strong>{datos.resumen.proximos7}</strong>
-              <small>{datos.resumen.proximos7 === 1 ? "cosa por hacer" : "cosas por hacer"}</small>
+              <small>{t("resumen.por_hacer", { cantidad: datos.resumen.proximos7 })}</small>
             </div>
           </div>
         )}
@@ -439,22 +436,25 @@ export default function CalendarioView({ onOpenChat }: { onOpenChat?: () => void
         <div className="card cal-card">
           <div className="cal-barra">
             <div className="cal-nav">
-              <button type="button" className="cal-nav-btn" onClick={() => irAMes(-1)} aria-label="Mes anterior">
+              <button type="button" className="cal-nav-btn" onClick={() => irAMes(-1)} aria-label={t("mes.anterior")}>
                 <ChevronLeft size={16} />
               </button>
               <h2 className="cal-mes" aria-live="polite">
-                {MESES[mes.mes - 1]} de {mes.anio}
+                {t("mes.nombre", {
+                  mes: nombreDelMes(`${mes.anio}-${String(mes.mes).padStart(2, "0")}`, true, idioma),
+                  anio: String(mes.anio),
+                })}
               </h2>
-              <button type="button" className="cal-nav-btn" onClick={() => irAMes(1)} aria-label="Mes siguiente">
+              <button type="button" className="cal-nav-btn" onClick={() => irAMes(1)} aria-label={t("mes.siguiente")}>
                 <ChevronRight size={16} />
               </button>
             </div>
             <button type="button" className="chip" onClick={irAHoy}>
-              Hoy
+              {t("resumen.hoy")}
             </button>
           </div>
 
-          <div className="cal-filtros" role="group" aria-label="Qué mostrar">
+          <div className="cal-filtros" role="group" aria-label={t("mostrar")}>
             {// Solo las que tienen algo, más las que se apagaron (para poder prenderlas de nuevo).
             CATEGORIAS.filter((c) => (conteo.get(c) ?? 0) > 0 || ocultas.has(c)).map((c) => (
               <button
@@ -465,23 +465,23 @@ export default function CalendarioView({ onOpenChat }: { onOpenChat?: () => void
                 onClick={() => alternarCategoria(c)}
               >
                 <span className="cal-punto" aria-hidden="true" />
-                {ETIQUETAS[c]}
+                {t(`categorias.${c}`)}
                 <small>{conteo.get(c) ?? 0}</small>
               </button>
             ))}
           </div>
 
           {cargando && !datos ? (
-            <p className="empty-note">Cargando tu calendario…</p>
+            <p className="empty-note">{t("cargando")}</p>
           ) : (
             <>
               <div className="cal-semana" aria-hidden="true">
-                {DIAS_SEMANA.map((d) => (
-                  <span key={d}>{d}</span>
+                {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+                  <span key={i}>{enMayuscula(diaDeSemana(sumarDias(UN_LUNES, i), idioma, "short"))}</span>
                 ))}
               </div>
 
-              <div className={`cal-grilla${cargando ? " cargando" : ""}`} role="grid" aria-label="Calendario del mes">
+              <div className={`cal-grilla${cargando ? " cargando" : ""}`} role="grid" aria-label={t("mes.calendario")}>
                 {dias.map((dia) => {
                   const lista = porDia.get(dia) ?? [];
                   const delMes = mesDe(dia).mes === mes.mes;
@@ -503,7 +503,10 @@ export default function CalendarioView({ onOpenChat }: { onOpenChat?: () => void
                       role="gridcell"
                       className={clases}
                       onClick={() => setSeleccionado(dia)}
-                      aria-label={`${nombreDelDia(dia)}: ${lista.length} ${lista.length === 1 ? "evento" : "eventos"}`}
+                      aria-label={t("dia_con_eventos", {
+                        dia: diaCompleto(dia, idioma),
+                        eventos: t("eventos", { cantidad: lista.length }),
+                      })}
                       aria-selected={dia === seleccionado}
                     >
                       <span className="cal-num">{Number(dia.slice(8))}</span>
@@ -515,7 +518,7 @@ export default function CalendarioView({ onOpenChat }: { onOpenChat?: () => void
                               atrasoEnElDia && e.estado === "pendiente" ? " atrasado" : ""
                             }`}
                           >
-                            {e.titulo}
+                            {rotular(e).titulo}
                           </span>
                         ))}
                         {lista.length > POR_CELDA && <span className="cal-mas">+{lista.length - POR_CELDA}</span>}
@@ -537,8 +540,7 @@ export default function CalendarioView({ onOpenChat }: { onOpenChat?: () => void
 
         {sinNada && (
           <p className="empty-note">
-            No hay nada agendado en este mes. Podés sumar un evento con “Nuevo evento”, o pedírselo a EOS en el
-            chat.
+            {t("mes_vacio")}
           </p>
         )}
 
@@ -547,16 +549,16 @@ export default function CalendarioView({ onOpenChat }: { onOpenChat?: () => void
             <div className="cal-titulo-dia">
               <div>
                 <div className="card-title cal-dia-titulo">
-                  {nombreDelDia(seleccionado)}
+                  {diaCompleto(seleccionado, idioma)}
                 </div>
                 <div className="card-sub">
                   {delDia.length === 0
-                    ? "Sin eventos este día."
-                    : `${delDia.length} ${delDia.length === 1 ? "evento" : "eventos"}`}
+                    ? t("dia_vacio")
+                    : t("eventos", { cantidad: delDia.length })}
                 </div>
               </div>
               <button type="button" className="chip" onClick={() => nuevoEvento(seleccionado)}>
-                <Plus size={12} /> Agregar
+                <Plus size={12} /> {tc("agregar")}
               </button>
             </div>
 
@@ -590,42 +592,42 @@ export default function CalendarioView({ onOpenChat }: { onOpenChat?: () => void
 
             {datos && datos.atrasados.length > 0 && (
               <div className="card cal-alerta">
-                <div className="card-title">Atrasado</div>
-                <div className="card-sub">Quedó pendiente y su día ya pasó.</div>
+                <div className="card-title">{t("resumen.atrasado")}</div>
+                <div className="card-sub">{t("atrasados_sub")}</div>
                 <ul className="cal-lista compacta">
                   {datos.atrasados.slice(0, 8).map((e) => (
                     <li key={e.id}>
                       <button type="button" className="cal-salto" onClick={() => irAlDia(e.fecha)}>
                         <span className={`cal-punto cat-${e.categoria}`} aria-hidden="true" />
-                        <span className="cal-salto-titulo">{e.titulo}</span>
-                        <small>{fechaCorta(e.fecha)}</small>
+                        <span className="cal-salto-titulo">{rotular(e).titulo}</span>
+                        <small>{diaYMesCorto(e.fecha, idioma)}</small>
                       </button>
                     </li>
                   ))}
                 </ul>
                 {datos.atrasados.length > 8 && (
-                  <p className="empty-note">Y {datos.atrasados.length - 8} más.</p>
+                  <p className="empty-note">{t("y_mas", { cantidad: String(datos.atrasados.length - 8) })}</p>
                 )}
               </div>
             )}
 
             <div className="card">
-              <div className="card-title">Lo que viene</div>
-              <div className="card-sub">Hoy y los próximos 7 días.</div>
+              <div className="card-title">{t("viene.titulo")}</div>
+              <div className="card-sub">{t("viene.sub")}</div>
               {datos && datos.proximos.length > 0 ? (
                 <ul className="cal-lista compacta">
                   {datos.proximos.slice(0, 10).map((e) => (
                     <li key={e.id}>
                       <button type="button" className="cal-salto" onClick={() => irAlDia(e.fecha)}>
                         <span className={`cal-punto cat-${e.categoria}`} aria-hidden="true" />
-                        <span className="cal-salto-titulo">{e.titulo}</span>
-                        <small>{e.fecha === hoy ? "Hoy" : fechaCorta(e.fecha)}</small>
+                        <span className="cal-salto-titulo">{rotular(e).titulo}</span>
+                        <small>{e.fecha === hoy ? t("resumen.hoy") : diaYMesCorto(e.fecha, idioma)}</small>
                       </button>
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="empty-note">No tenés nada pendiente para esta semana.</p>
+                <p className="empty-note">{t("viene.nada")}</p>
               )}
             </div>
           </div>
@@ -635,6 +637,15 @@ export default function CalendarioView({ onOpenChat }: { onOpenChat?: () => void
       </div>
     </div>
   );
+}
+
+/** Cómo se llama un evento en el idioma de la persona. Lo que escribió ella queda como está. */
+function useRotulo() {
+  const escribir = useFrases();
+  return (e: EventoAgenda) => ({
+    titulo: e.frases?.titulo ? escribir(e.frases.titulo) : e.titulo,
+    detalle: e.frases?.detalle ? e.frases.detalle.map(escribir).join(" · ") : e.detalle,
+  });
 }
 
 function FilaEvento({
@@ -652,6 +663,10 @@ function FilaEvento({
   onEditar: (e: EventoAgenda) => void;
   onBorrar: (e: EventoAgenda) => void;
 }) {
+  const { titulo, detalle } = useRotulo()(e);
+  const t = useTranslations("agenda");
+  const tc = useTranslations("common.acciones");
+  const { dinero } = useFormato();
   const atrasado = e.estado === "pendiente" && e.fecha < hoy;
   // Se marca hecho lo pendiente que se pueda completar (los propios, las tareas del
   // chat y las del CRM); se reabre lo hecho que sea propio o del chat. Una tarea del
@@ -663,52 +678,52 @@ function FilaEvento({
     <li className={`cal-item cat-${e.categoria}${e.estado !== "pendiente" ? " terminado" : ""}`}>
       <div className="cal-item-cuerpo">
         <div className="cal-item-meta">
-          <span className={`cal-etiqueta cat-${e.categoria}`}>{ETIQUETAS[e.categoria]}</span>
-          <span>{horario(e)}</span>
-          {e.repite && <span className="cal-repite">↻ {ETIQUETAS_REPITE[e.repite]}</span>}
-          {atrasado && <span className="cal-atrasado">Atrasado</span>}
-          {e.estado === "hecho" && <span className="cal-hecho">Hecho</span>}
-          {e.estado === "cancelado" && <span>Cancelado</span>}
+          <span className={`cal-etiqueta cat-${e.categoria}`}>{t(`categorias.${e.categoria}`)}</span>
+          <span>{e.hora ? (e.hora_fin ? `${e.hora} – ${e.hora_fin}` : e.hora) : t("evento.todo_el_dia")}</span>
+          {e.repite && <span className="cal-repite">↻ {t(`repite.${e.repite}`)}</span>}
+          {atrasado && <span className="cal-atrasado">{t("resumen.atrasado")}</span>}
+          {e.estado === "hecho" && <span className="cal-hecho">{t("evento.hecho")}</span>}
+          {e.estado === "cancelado" && <span>{t("evento.cancelado")}</span>}
         </div>
 
-        <div className="cal-item-titulo">{e.titulo}</div>
+        <div className="cal-item-titulo">{titulo}</div>
 
         {(e.contacto || e.monto !== null) && (
           <div className="cal-item-sub">
             {e.contacto && <span>{e.contacto}</span>}
-            {e.monto !== null && <strong>{dinero(e.monto, e.moneda)}</strong>}
+            {e.monto !== null && <strong>{dinero(e.monto, e.moneda ?? "PYG")}</strong>}
           </div>
         )}
 
-        {e.detalle && <div className="cal-item-detalle">{e.detalle}</div>}
+        {detalle && <div className="cal-item-detalle">{detalle}</div>}
       </div>
 
       <div className="cal-item-acciones">
         {puedeReabrir && (
           <button type="button" className="chip" disabled={ocupado} onClick={() => onCambiarEstado(e, "pendiente")}>
-            <Undo2 size={12} /> Reabrir
+            <Undo2 size={12} /> {t("evento.reabrir")}
           </button>
         )}
 
         {puedeHecho && (
           <button type="button" className="chip" disabled={ocupado} onClick={() => onCambiarEstado(e, "hecho")}>
-            <Check size={12} /> Hecho
+            <Check size={12} /> {t("evento.hecho")}
           </button>
         )}
 
         {e.editable && (
           <>
             <button type="button" className="chip" disabled={ocupado} onClick={() => onEditar(e)}>
-              Editar
+              {tc("editar")}
             </button>
             <Confirmar
-              etiqueta="Borrar"
+              etiqueta={tc("borrar")}
               consecuencia={
                 e.repite
-                  ? `Se borra “${e.titulo}” y TODAS sus repeticiones, también las de otros meses. No se puede deshacer.`
-                  : `Se borra “${e.titulo}” del calendario. No se puede deshacer.`
+                  ? t("evento.borra_serie", { titulo })
+                  : t("evento.borra", { titulo })
               }
-              confirmar="Borrar evento"
+              confirmar={t("evento.borrar")}
               peligro
               ocupado={ocupado}
               onConfirmar={() => onBorrar(e)}

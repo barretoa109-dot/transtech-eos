@@ -1,5 +1,6 @@
 import { diasSinPoderCalcular, rachaDe, promedioReciente, MINIMO_PARA_RACHA } from "./historia.ts";
-import { formatearValor } from "./formato.ts";
+import textos from "../../mensajes/es/servidor.json" with { type: "json" };
+import { enEspanol, frase, type Dato, type Frase } from "../regional/frases.ts";
 import type { PuntoHistoria } from "./historia.ts";
 import type { Direccion, ResultadoKPI } from "./tipos.ts";
 
@@ -57,6 +58,8 @@ export type Anomalia = {
   titulo: string;
   /** Los números que lo sostienen. */
   evidencia: string;
+  /** Los dos anteriores, para escribirlos en el idioma de la persona. */
+  frases: { titulo: Frase; evidencia: Frase };
   /**
    * Para ordenar. No es plata: es una nota de 0 a 1 que combina cuánto
    * importa, cuán urgente es y cuánto se confía en el dato.
@@ -95,6 +98,36 @@ function esMalo(direccion: Direccion, sube: boolean): boolean {
   return direccion === "mas_es_mejor" ? !sube : sube;
 }
 
+/** El nombre del indicador, o el que trae si es uno nuevo sin traducir. */
+function nombreDe(r: ResultadoKPI): Dato {
+  return r.id in textos.kpi ? frase(`kpi.${r.id as keyof typeof textos.kpi}`) : r.nombre;
+}
+
+/** Lo mismo que `formatearValor`, sin escribir: el formato es de cada persona. */
+function valorDe(r: ResultadoKPI, valor: number): Dato {
+  switch (r.unidad) {
+    case "moneda":
+      return { monto: valor, moneda: r.moneda };
+    case "porcentaje":
+      return { porcentaje: valor, decimales: 1 };
+    case "dias":
+      return frase("hallazgos.dias", { cuantos: valor, dias: { numero: valor, decimales: 1 } });
+    case "ratio":
+      return { numero: valor, decimales: 2 };
+    case "cantidad":
+      return { numero: valor, decimales: 1 };
+  }
+}
+
+/** `explicada`: el dato exacto que falta, que el catálogo explica solo en español. */
+function redactada(titulo: Frase, evidencia: Frase, explicada: string | null = null) {
+  return {
+    titulo: enEspanol(titulo),
+    evidencia: explicada ?? enEspanol(evidencia),
+    frases: { titulo, evidencia },
+  };
+}
+
 export type EntradaAnomalias = {
   resultado: ResultadoKPI;
   /** La serie del indicador, si se tiene. Sin ella solo se evalúa el hoy. */
@@ -106,6 +139,7 @@ export function detectarAnomalias(entradas: EntradaAnomalias[]): Anomalia[] {
 
   for (const { resultado: r, puntos } of entradas) {
     const conf = r.confianza.nivel;
+    const nombre = nombreDe(r);
 
     // ---- 1. Cruzó su umbral. Es un hecho del día, no necesita historia. ----
     if (r.estado === "alerta" || r.estado === "atencion") {
@@ -116,11 +150,11 @@ export function detectarAnomalias(entradas: EntradaAnomalias[]): Anomalia[] {
         moneda: r.moneda,
         severidad,
         clase: "hecho",
-        titulo: `${r.nombre} está en zona de ${r.estado === "alerta" ? "alerta" : "atención"}.`,
-        evidencia:
-          r.valor === null
-            ? (r.falta ?? "Sin valor.")
-            : `Hoy: ${formatearValor(r.valor, r.unidad, r.moneda)}.`,
+        ...redactada(
+          frase("hallazgos.umbral", { nombre, nivel: r.estado }),
+          r.valor === null ? frase("hallazgos.falta_dato") : frase("hallazgos.hoy", { valor: valorDe(r, r.valor) }),
+          r.valor === null ? r.falta : null,
+        ),
         prioridad: prioridadDe(severidad, conf),
       });
     }
@@ -135,8 +169,11 @@ export function detectarAnomalias(entradas: EntradaAnomalias[]): Anomalia[] {
           moneda: r.moneda,
           severidad: "atencion",
           clase: "hecho",
-          titulo: `Hace ${sin} días que no se puede calcular ${r.nombre.toLowerCase()}.`,
-          evidencia: r.falta ?? "Falta cargar el dato que necesita.",
+          ...redactada(
+            frase("hallazgos.sin_calcular", { nombre, dias: sin }),
+            frase("hallazgos.falta_dato"),
+            r.falta,
+          ),
           prioridad: prioridadDe("atencion", 1),
         });
       }
@@ -160,11 +197,12 @@ export function detectarAnomalias(entradas: EntradaAnomalias[]): Anomalia[] {
           moneda: r.moneda,
           severidad: "atencion",
           clase: "hecho",
-          titulo: `${r.nombre} viene ${sube ? "subiendo" : "bajando"} hace ${racha.dias} días seguidos.`,
-          evidencia:
+          ...redactada(
+            frase("hallazgos.racha", { nombre, sentido: racha.direccion, dias: racha.dias }),
             r.valor === null
-              ? "Sin valor hoy."
-              : `Hoy: ${formatearValor(r.valor, r.unidad, r.moneda)}.`,
+              ? frase("hallazgos.sin_valor")
+              : frase("hallazgos.hoy", { valor: valorDe(r, r.valor) }),
+          ),
           prioridad: prioridadDe("atencion", conf),
         });
       }
@@ -187,14 +225,14 @@ export function detectarAnomalias(entradas: EntradaAnomalias[]): Anomalia[] {
             moneda: r.moneda,
             severidad,
             clase: "hecho",
-            titulo: `${r.nombre} está ${Math.abs(Math.round(desvio * 100))}% ${
-              desvio > 0 ? "por encima" : "por debajo"
-            } de su promedio.`,
-            evidencia: `Hoy ${formatearValor(r.valor, r.unidad, r.moneda)} contra ${formatearValor(
-              promedio,
-              r.unidad,
-              r.moneda,
-            )} de promedio de los últimos días.`,
+            ...redactada(
+              frase("hallazgos.desvio", {
+                nombre,
+                desvio: { porcentaje: Math.abs(desvio * 100), decimales: 0 },
+                sentido: desvio > 0 ? "sube" : "baja",
+              }),
+              frase("hallazgos.contra", { valor: valorDe(r, r.valor), promedio: valorDe(r, promedio) }),
+            ),
             prioridad: prioridadDe(severidad, conf),
           });
         }

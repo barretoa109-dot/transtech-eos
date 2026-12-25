@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
+import { enEspanol } from "../regional/frases.ts";
 import { escenariosSugeridos, simular, type Entrada } from "./escenario.ts";
 import { proyectarCaja } from "./caja.ts";
 import type { CompraHecho, FijoHecho, VentaHecho } from "../kpi/tipos.ts";
@@ -107,7 +108,7 @@ test("cobrar lo vencido respeta lo ya cobrado del documento", () => {
 test("cobrar lo vencido declara que el supuesto no tiene respaldo", () => {
   const e = entrada({ ventas: [venta({ vence_el: dia(-30) })] });
   const s = simular(e, { tipo: "cobrar_vencido", parte: 0.5, en_dias: 30 });
-  assert.ok(s.supuestos.some((x) => x.includes("no hay nada en los datos que lo respalde")));
+  assert.ok(s.supuestos.some((x) => enEspanol(x).includes("no hay nada en los datos que lo respalde")));
 });
 
 // ---------------------------------------------------------------------------
@@ -127,7 +128,7 @@ test("estirar no reduce lo que se debe a 90 días, y lo dice", () => {
   const e = entrada({ compras: [compra({ vence_el: dia(10), total: 500_000 })] });
   const s = simular(e, { tipo: "estirar_pagos", dias: 15 });
   assert.equal(s.diferencia[0].neto, 0, "estirar no es ahorrar");
-  assert.ok(s.supuestos.some((x) => x.includes("la plata sale igual, más tarde")));
+  assert.ok(s.supuestos.some((x) => enEspanol(x).includes("la plata sale igual, más tarde")));
 });
 
 test("estirar un pago sin vencimiento no inventa uno", () => {
@@ -196,19 +197,19 @@ test("cada escenario se explica en una frase que alguien puede evaluar", () => {
   const e = entrada({ ventas: [venta({ vence_el: dia(-10) })], compras: [compra()], fijos: [fijo()] });
 
   assert.equal(
-    simular(e, { tipo: "cobrar_vencido", parte: 0.5, en_dias: 30 }).pregunta,
+    enEspanol(simular(e, { tipo: "cobrar_vencido", parte: 0.5, en_dias: 30 }).pregunta),
     "¿Y si cobro el 50% de lo que está vencido, dentro de 30 días?",
   );
-  assert.equal(simular(e, { tipo: "estirar_pagos", dias: 15 }).pregunta, "¿Y si le pido 15 días más a los proveedores?");
-  assert.equal(simular(e, { tipo: "recortar_fijos", parte: 0.1 }).pregunta, "¿Y si recorto el 10% de los gastos fijos?");
-  assert.equal(simular(e, { tipo: "mover_cobros", dias: 7 }).pregunta, "¿Y si me pagan 7 días antes?");
-  assert.equal(simular(e, { tipo: "mover_cobros", dias: -7 }).pregunta, "¿Y si me pagan 7 días más tarde?");
+  assert.equal(enEspanol(simular(e, { tipo: "estirar_pagos", dias: 15 }).pregunta), "¿Y si le pido 15 días más a los proveedores?");
+  assert.equal(enEspanol(simular(e, { tipo: "recortar_fijos", parte: 0.1 }).pregunta), "¿Y si recorto el 10% de los gastos fijos?");
+  assert.equal(enEspanol(simular(e, { tipo: "mover_cobros", dias: 7 }).pregunta), "¿Y si me pagan 7 días antes?");
+  assert.equal(enEspanol(simular(e, { tipo: "mover_cobros", dias: -7 }).pregunta), "¿Y si me pagan 7 días más tarde?");
 });
 
 test("todo escenario declara al menos un supuesto", () => {
   const e = entrada({ ventas: [venta({ vence_el: dia(-10) })], compras: [compra()], fijos: [fijo()] });
   for (const s of escenariosSugeridos(e)) {
-    assert.ok(s.supuestos.length > 0, `sin supuestos: ${s.pregunta}`);
+    assert.ok(s.supuestos.length > 0, `sin supuestos: ${enEspanol(s.pregunta)}`);
   }
 });
 
@@ -218,12 +219,12 @@ test("todo escenario declara al menos un supuesto", () => {
 
 test("no se sugiere cobrar lo vencido cuando no hay nada vencido", () => {
   const e = entrada({ ventas: [venta({ vence_el: dia(20) })], compras: [compra()], fijos: [fijo()] });
-  assert.ok(!escenariosSugeridos(e).some((s) => s.pregunta.includes("vencido")));
+  assert.ok(!escenariosSugeridos(e).some((s) => enEspanol(s.pregunta).includes("vencido")));
 });
 
 test("no se sugiere recortar fijos cuando no hay fijos", () => {
   const e = entrada({ ventas: [venta({ vence_el: dia(-5) })] });
-  assert.ok(!escenariosSugeridos(e).some((s) => s.pregunta.includes("fijos")));
+  assert.ok(!escenariosSugeridos(e).some((s) => enEspanol(s.pregunta).includes("fijos")));
 });
 
 test("sin nada que mover no se sugiere nada", () => {
@@ -233,8 +234,8 @@ test("sin nada que mover no se sugiere nada", () => {
 test("los sugeridos son moderados a propósito", () => {
   const e = entrada({ ventas: [venta({ vence_el: dia(-30) })], compras: [compra()], fijos: [fijo()] });
   const preguntas = escenariosSugeridos(e).map((s) => s.pregunta);
-  assert.ok(preguntas.some((p) => p.includes("50%")), "la mitad de lo vencido, no todo");
-  assert.ok(preguntas.some((p) => p.includes("10%")), "un recorte chico, no uno drástico");
+  assert.ok(preguntas.some((p) => enEspanol(p).includes("50%")), "la mitad de lo vencido, no todo");
+  assert.ok(preguntas.some((p) => enEspanol(p).includes("10%")), "un recorte chico, no uno drástico");
 });
 
 // ---------------------------------------------------------------------------

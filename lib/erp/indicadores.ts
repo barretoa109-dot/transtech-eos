@@ -1,3 +1,4 @@
+import { frase, type Frase } from "../regional/frases.ts";
 import { sinIva } from "./margen.ts";
 import type { TasaIva } from "./impuestos.ts";
 import { monedaConocida } from "../finanzas/monedas.ts";
@@ -123,7 +124,7 @@ export function calcularIndicadores(datos: {
      * mismo 9% y ninguno lo delataría.
      */
     const netoDe = (v: VentaIndicador) =>
-      v.items.reduce((s, it) => s + sinIva(it.total, it.iva), 0);
+      v.items.reduce((s, it) => s + sinIva(it.total, it.iva, moneda), 0);
 
     /** Solo las líneas que tienen costo: las demás no se pueden costear. */
     const costeadasDe = (v: VentaIndicador) =>
@@ -135,7 +136,7 @@ export function calcularIndicadores(datos: {
     const conCosto = ventasPeriodo.filter((v) => costeadasDe(v).length > 0);
 
     const netoConCosto = conCosto.reduce(
-      (s, v) => s + costeadasDe(v).reduce((t, it) => t + sinIva(it.total, it.iva), 0),
+      (s, v) => s + costeadasDe(v).reduce((t, it) => t + sinIva(it.total, it.iva, moneda), 0),
       0,
     );
 
@@ -143,7 +144,7 @@ export function calcularIndicadores(datos: {
       (s, v) =>
         s +
         costeadasDe(v).reduce(
-          (t, it) => t + sinIva(Number(it.costo_unitario) * it.cantidad, it.iva),
+          (t, it) => t + sinIva(Number(it.costo_unitario) * it.cantidad, it.iva, moneda),
           0,
         ),
       0,
@@ -216,27 +217,12 @@ export function calcularIndicadores(datos: {
  * quien programa: sirve para que sepa qué le falta cargar, y para que no crea
  * que el tablero está completo cuando no lo está.
  */
-export function loQueFalta(): { indicador: string; necesita: string }[] {
+export function loQueFalta(): { indicador: Frase; necesita: Frase }[] {
   return [
-    {
-      indicador: "Rotación de inventario",
-      necesita: "El stock valorizado al inicio y al final del período. Hoy el stock es un saldo del momento, sin historia.",
-    },
-    {
-      indicador: "Liquidez corriente y prueba ácida",
-      necesita: "Separar el activo y el pasivo corriente. EOS conoce las cuentas por cobrar y por pagar, pero no el resto del balance.",
-    },
-    {
-      indicador: "ROE y ROA",
-      necesita: "El patrimonio y el activo total del negocio, que nadie declaró todavía.",
-    },
-    {
-      indicador: "EBITDA",
-      necesita: "Distinguir intereses, impuestos, depreciación y amortización dentro de los gastos. Hoy son todos gastos.",
-    },
-    {
-      indicador: "Ciclo de conversión de efectivo",
-      necesita: "Fechas de vencimiento en las cuentas por cobrar y por pagar. Llegan con la cuenta corriente.",
-    },
+    { indicador: frase("faltan.rotacion"), necesita: frase("faltan.rotacion_que") },
+    { indicador: frase("faltan.liquidez"), necesita: frase("faltan.liquidez_que") },
+    { indicador: frase("faltan.roe"), necesita: frase("faltan.roe_que") },
+    { indicador: frase("faltan.ebitda"), necesita: frase("faltan.ebitda_que") },
+    { indicador: frase("faltan.ciclo"), necesita: frase("faltan.ciclo_que") },
   ];
 }

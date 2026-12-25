@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "use-intl";
 import { diaYMes } from "@/lib/eos/fecha-corta";
 import type { ClaveCifra, Termino, Trazado } from "@/lib/finanzas/trazabilidad";
 import { useFormato } from "./regional/ProveedorRegional";
+import { useNombre } from "./regional/useFrases";
 
 /**
  * "¿De dónde sale este número?"
@@ -64,7 +65,7 @@ import { useFormato } from "./regional/ProveedorRegional";
  * perder el camino mientras `inicial` no cambie.
  */
 
-/** El nombre de una cifra o de un término. Los del negocio todavía van en español, como llegan. */
+/** El nombre de una cifra o de un término. */
 function useNombreDe(): (x: Trazado | Termino) => string {
   const t = useTranslations("inicio.traza.cifras");
   return (x) => {
@@ -125,6 +126,7 @@ export default function Traza({
   const tc = useTranslations("common.acciones");
   const idioma = useLocale();
   const nombreDe = useNombreDe();
+  const nombrar = useNombre();
   const { dinero } = useFormato();
   const [camino, setCamino] = useState<ClaveCifra[]>([inicial]);
   const actual = trazas.find((x) => x.cifra === camino[camino.length - 1]);
@@ -186,7 +188,7 @@ export default function Traza({
               {actual.partidas.map((p, i) => (
                 <li key={`${p.fecha}-${p.descripcion}-${i}`}>
                   <span className="traza-fecha">{fecha(p.fecha)}</span>
-                  <span className="traza-desc">{p.descripcion}</span>
+                  <span className="traza-desc">{nombrar(p)}</span>
                   <span className="traza-monto">{fmt(p.monto)}</span>
                 </li>
               ))}

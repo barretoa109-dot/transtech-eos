@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { enEspanol, type Frase } from "../regional/frases.ts";
 import { armarHistorial, leerCamposFicha, MAX_HISTORIAL, resumenDeFicha, type MensajeFila } from "./ficha.ts";
 
 const UUID = "11111111-1111-4111-8111-111111111111";
@@ -57,22 +58,22 @@ test("mezcla las cuatro fuentes, lo más nuevo primero", () => {
   });
 
   assert.deepEqual(h.map((e) => e.tipo), ["venta", "actividad", "mensaje_enviado", "oportunidad_creada"]);
-  assert.match(h[0].detalle ?? "", /₲ 300\.000 · cobrada/);
+  assert.match(enEspanol(h[0].detalle as Frase), /₲ 300\.000 · cobrada/);
 });
 
 test("un mensaje que NO salió aparece como tal, con su motivo", () => {
   const [e] = armarHistorial({ ...vacio, mensajes: [msg({ estado: "bloqueado", motivo: "Pasaron más de 24 horas.", texto: "Hola" })] });
 
   assert.equal(e.tipo, "mensaje_no_salio");
-  assert.equal(e.titulo, "Un mensaje NO salió");
+  assert.equal(enEspanol(e.titulo), "Un mensaje NO salió");
   assert.equal(e.detalle, "Pasaron más de 24 horas.");
 });
 
 test("lo que escribió EOS se distingue de lo que escribió la persona", () => {
   const h = armarHistorial({ ...vacio, mensajes: [msg({ origen: "eos_autonomo", ocurrio_en: "2026-09-16T10:00:00Z" }), msg()] });
 
-  assert.equal(h[0].titulo, "EOS le escribió por WhatsApp");
-  assert.equal(h[1].titulo, "Le escribiste por WhatsApp");
+  assert.equal(enEspanol(h[0].titulo), "EOS le escribió por WhatsApp");
+  assert.equal(enEspanol(h[1].titulo), "Le escribiste por WhatsApp");
 });
 
 test("una oportunidad cerrada suma su cierre; la perdida dice el motivo", () => {
@@ -82,7 +83,7 @@ test("una oportunidad cerrada suma su cierre; la perdida dice el motivo", () => 
   });
 
   assert.deepEqual(h.map((e) => e.tipo), ["oportunidad_perdida", "oportunidad_creada"]);
-  assert.equal(h[0].detalle, "Motivo: precio");
+  assert.equal(enEspanol(h[0].detalle as Frase), "Motivo: precio");
 });
 
 test("una venta anulada no es historia comercial; una tarea pendiente se marca", () => {
@@ -94,12 +95,12 @@ test("una venta anulada no es historia comercial; una tarea pendiente se marca",
 
   assert.equal(h.length, 1);
   assert.equal(h[0].tipo, "pendiente");
-  assert.match(h[0].titulo, /^Pendiente · Tarea/);
+  assert.match(enEspanol(h[0].titulo), /^Pendiente · Tarea/);
 });
 
 test("un mensaje largo se recorta y el historial tiene tope", () => {
   const largo = armarHistorial({ ...vacio, mensajes: [msg({ texto: "a".repeat(600) })] })[0];
-  assert.ok((largo.detalle ?? "").length <= 200);
+  assert.ok((largo.detalle as string).length <= 200);
 
   const muchos = Array.from({ length: 100 }, (_, i) => msg({ ocurrio_en: `2026-08-${String((i % 28) + 1).padStart(2, "0")}T10:00:00Z` }));
   assert.equal(armarHistorial({ ...vacio, mensajes: muchos }).length, MAX_HISTORIAL);

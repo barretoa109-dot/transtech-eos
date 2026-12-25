@@ -250,7 +250,7 @@ test("el aviso de stock nombra el producto y sus dos números", () => {
     ventasACobrar: [],
   })[0];
 
-  const texto = redactarRiesgoNegocio(riesgo, formatearMonto);
+  const texto = redactarRiesgoNegocio(riesgo);
 
   assert.match(texto, /Harina/);
   assert.match(texto, /1 de 5/);
@@ -263,7 +263,7 @@ test("el aviso de cobros dice cuánto y desde hace cuánto", () => {
     ventasACobrar: [venta({ id: "v", fecha: "2026-07-01", total: 1_200_000 })],
   })[0];
 
-  const texto = redactarRiesgoNegocio(riesgo, formatearMonto);
+  const texto = redactarRiesgoNegocio(riesgo);
 
   assert.match(texto, /Una venta a crédito lleva/);
   assert.match(texto, /1\.200\.000/);
@@ -334,7 +334,7 @@ test("con salidas reales avisa del que se agota antes de bajar del mínimo", () 
   assert.equal(riesgos.length, 1);
   assert.equal(riesgos[0].tipo, "stock_por_agotarse");
 
-  const texto = redactarRiesgoNegocio(riesgos[0], formatearMonto);
+  const texto = redactarRiesgoNegocio(riesgos[0]);
   assert.match(texto, /Harina tiene 8 unidades/);
   assert.match(texto, /unos 8 días/);
   assert.match(texto, /reposición como tarea/);
@@ -410,7 +410,7 @@ test("un pago a un proveedor vencido es un aviso, con el monto y el atraso", () 
   assert.equal(riesgos.length, 1);
   assert.equal(riesgos[0].tipo, "pagos_a_proveedores");
 
-  const texto = redactarRiesgoNegocio(riesgos[0], formatearMonto);
+  const texto = redactarRiesgoNegocio(riesgos[0]);
   assert.match(texto, /1 pago a un proveedor vencido/);
   assert.match(texto, /300\.000/); // el saldo, no el total
   assert.match(texto, /5 días de atraso/);
@@ -513,7 +513,7 @@ test("el enlace de cobro lleva el mensaje escrito, con el monto y el primer nomb
 
 test("el resumen (que sale por push) NO lleva nombres ni enlaces; el detalle del correo sí", () => {
   const r = cobros([venta({ id: "1", fecha: "2026-07-01", total: 700_000, contacto: ana })]);
-  const resumen = redactarRiesgoNegocio(r, formatearMonto);
+  const resumen = redactarRiesgoNegocio(r);
   assert.doesNotMatch(resumen, /Ana|wa\.me/);
 
   const detalle = detalleDeCobros(r, formatearMonto) ?? "";

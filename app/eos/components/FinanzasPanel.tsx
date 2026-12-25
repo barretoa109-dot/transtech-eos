@@ -2,17 +2,20 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { AlertTriangle, CalendarDays, Check, ChevronDown, Lock, Receipt, ShieldCheck, SlidersHorizontal } from "lucide-react";
+import { useLocale, useTranslations } from "use-intl";
 import FinanzasSetup from "./FinanzasSetup";
 import FinanzasCandidatos from "./FinanzasCandidatos";
 import FinanzasBuzon from "./FinanzasBuzon";
 import AvisosDescartados from "./AvisosDescartados";
 import FinanzasConciliar from "./FinanzasConciliar";
 import FinanzasFijos from "./FinanzasFijos";
-import { formatearMonto } from "@/lib/finanzas/formato";
+import { useFormato } from "./regional/ProveedorRegional";
+import { diaYMes } from "@/lib/eos/fecha-corta";
 import Traza, { Cifra } from "./Traza";
 import type { ClaveCifra, Trazado } from "@/lib/finanzas/trazabilidad";
+import type { Periodicidad } from "@/lib/finanzas/recurrencia";
 import type { SaldoLibre } from "@/lib/finanzas/saldoLibre";
-import { nombreDeMoneda } from "@/lib/finanzas/monedas";
+import { nombreDeMonedaEn } from "@/lib/finanzas/monedas";
 import SoloEnWeb from "@/components/app-nativa/SoloEnWeb";
 
 type Estado = "seguro" | "atencion" | "accion";
@@ -63,7 +66,7 @@ type EstadoFinanciero = {
       total: number;
       cantidad: number;
       hasta: string;
-      detalle: { fecha: string; descripcion: string; monto: number; periodicidad: string }[];
+      detalle: { fecha: string; descripcion: string; monto: number; periodicidad: Periodicidad }[];
     };
     cuotas: {
       total: number;
@@ -106,12 +109,6 @@ type BloqueMoneda = {
 };
 
 type Respuesta = EstadoFinanciero | { configurado: false };
-
-const COPY: Record<Estado, { titulo: string; sub: string }> = {
-  seguro: { titulo: "FINANZAS — SEGURO", sub: "Todo está bajo control." },
-  atencion: { titulo: "FINANZAS — EN OBSERVACIÓN", sub: "Nada urgente, pero hay algo que EOS está vigilando." },
-  accion: { titulo: "FINANZAS — NECESITA UNA DECISIÓN", sub: "Hay algo que requiere que decidas vos." },
-};
 
 type FinanzasPanelProps = {
   /**
@@ -163,6 +160,9 @@ export default function FinanzasPanel({
   modo = "completo",
   onVerDetalle,
 }: FinanzasPanelProps = {}) {
+  const t = useTranslations("finanzas.panel");
+  const idioma = useLocale();
+  const { dinero } = useFormato();
   const [data, setData] = useState<Respuesta | null>(null);
   const [error, setError] = useState(false);
   /*
@@ -243,16 +243,15 @@ export default function FinanzasPanel({
     return (
       <div className="card fin-card">
         <div className="fin-head">
-          <span className="fin-badge fin-badge-neutral">FINANZAS</span>
+          <span className="fin-badge fin-badge-neutral">{t("finanzas")}</span>
         </div>
-        <div className="card-title">Todavía no tenés el Panel financiero</div>
+        <div className="card-title">{t("sin_modulo.titulo")}</div>
         <p className="prose">
-          Con él, EOS te dice si estás bien, de dónde sale tu disponible real y qué se viene —todo
-          calculado sobre lo que ya vas anotando.
+          {t("sin_modulo.explica")}
         </p>
         <SoloEnWeb>
           <a className="reco-btn" href="/planes" style={{ display: "inline-flex", marginTop: 12 }}>
-            Ver cómo sumarlo
+            {t("sin_modulo.ver")}
           </a>
         </SoloEnWeb>
       </div>
@@ -271,11 +270,10 @@ export default function FinanzasPanel({
     return (
       <div className="card fin-card">
         <div className="fin-head">
-          <span className="fin-badge fin-badge-neutral">FINANZAS</span>
+          <span className="fin-badge fin-badge-neutral">{t("finanzas")}</span>
         </div>
         <p className="neg-load-error" role="alert">
-          No pudimos leer tus finanzas en este momento. Tus datos están; lo que falló
-          fue la lectura. Volvé a entrar en un rato.
+          {t("no_cargo")}
         </p>
       </div>
     );
@@ -290,10 +288,10 @@ export default function FinanzasPanel({
     return (
       <div className="card fin-card">
         <div className="fin-head">
-          <span className="fin-badge fin-badge-neutral">FINANZAS</span>
+          <span className="fin-badge fin-badge-neutral">{t("finanzas")}</span>
         </div>
         <p className="neg-loading" role="status">
-          Calculando tu disponible real…
+          {t("calculando")}
         </p>
       </div>
     );
@@ -304,21 +302,19 @@ export default function FinanzasPanel({
     return (
       <div className="card fin-card">
         <div className="fin-head">
-          <span className="fin-badge fin-badge-neutral">FINANZAS — SIN CONFIGURAR</span>
+          <span className="fin-badge fin-badge-neutral">{t("sin_configurar")}</span>
         </div>
         <p className="prose" style={{ marginTop: 10 }}>
-          EOS todavía no conoce tu situación financiera. Definí tus reglas una sola vez y a partir de ahí va a calcular
-          tu disponible real y avisarte solo cuando haga falta.
+          {t("sin_configurar_explica")}
         </p>
         <button type="button" className="reco-btn" style={{ marginTop: 12 }} onClick={() => setConfigurando(true)}>
-          Configurar mis finanzas
+          {t("configurar")}
         </button>
       </div>
     );
   }
 
-  const fmt = (valor: number) => formatearMonto(valor, data.moneda);
-  const copy = COPY[data.estado];
+  const fmt = (valor: number) => dinero(valor, data.moneda);
   const trazas = data.trazas ?? [];
 
   /** Cualquier cifra del panel, tocable si sabemos de dónde sale. */
@@ -341,11 +337,10 @@ export default function FinanzasPanel({
   const avisoDesdeCuentas = data.desde_cuentas ? (
     <div className="fin-desde-cuentas">
       <p>
-        Calculado con el saldo que cargaste en tus cuentas, menos lo que fuiste anotando. Todavía no separa una
-        reserva ni un ahorro: para eso, configurá tus finanzas.
+        {t("desde_cuentas")}
       </p>
       <button type="button" className="reco-btn" onClick={() => setConfigurando(true)}>
-        Configurar mis finanzas
+        {t("configurar")}
       </button>
     </div>
   ) : null;
@@ -370,9 +365,9 @@ export default function FinanzasPanel({
             )}
             {data.desde_cuentas && (
               <p className="fin-aviso-compacto-linea">
-                <span>Calculado con el saldo de tus cuentas: todavía sin reserva ni ahorro definidos.</span>
+                <span>{t("desde_cuentas_corto")}</span>
                 <button type="button" className="reco-btn" onClick={() => setConfigurando(true)}>
-                  Configurar mis finanzas
+                  {t("configurar")}
                 </button>
               </p>
             )}
@@ -409,35 +404,34 @@ export default function FinanzasPanel({
       <div className="fin-head">
         <span className={`fin-badge fin-badge-${data.estado}`}>
           {data.estado === "seguro" ? <ShieldCheck size={14} /> : <AlertTriangle size={14} />}
-          {copy.titulo}
+          {t(`estado.${data.estado}.titulo`)}
         </span>
         <button
           type="button"
           className="fin-editar"
           onClick={() => setConfigurando(true)}
-          aria-label="Editar mi política financiera"
-          title="Editar mi política financiera"
+          aria-label={t("editar_politica")}
+          title={t("editar_politica")}
         >
           <SlidersHorizontal size={14} />
         </button>
       </div>
-      <div className="fin-sub">{copy.sub}</div>
+      <div className="fin-sub">{t(`estado.${data.estado}.sub`)}</div>
       {modo !== "detalle" && avisoDesdeCuentas}
 
       {data.sin_datos ? (
         <p className="prose" style={{ marginTop: 14 }}>
-          Tu política ya está definida, pero EOS todavía no registró movimientos. En cuanto haya información, acá vas a
-          ver tu disponible real sin tener que calcular nada.
+          {t("sin_movimientos")}
         </p>
       ) : (
         <>
           <div className="fin-main">
-            <div className="fin-main-label">Disponible real</div>
+            <div className="fin-main-label">{t("disponible")}</div>
             <div className="fin-main-value">
               {cifra(data.disponible_real, "disponible_real")}
             </div>
             <div className="fin-main-hint">
-              Después de compromisos, gastos previsibles, reserva y ahorro
+              {t("disponible_sub")}
             </div>
             {/*
               La doctrina pone esta línea al lado del disponible real porque es
@@ -446,8 +440,10 @@ export default function FinanzasPanel({
             */}
             {data.prevision.proximo_ingreso && (
               <div className="fin-main-hint">
-                Próximo ingreso estimado: {formatearFecha(data.prevision.proximo_ingreso.fecha)} ·{" "}
-                {fmt(data.prevision.proximo_ingreso.monto)}
+                {t("proximo_ingreso", {
+                  fecha: diaYMes(data.prevision.proximo_ingreso.fecha, idioma),
+                  monto: fmt(data.prevision.proximo_ingreso.monto),
+                })}
               </div>
             )}
           </div>
@@ -476,60 +472,64 @@ export default function FinanzasPanel({
 
           <div className="fin-rows">
             <FinRow
-              label="Próximos compromisos"
+              label={t("filas.compromisos")}
               ok={data.compromisos.cubiertos}
-              okText="Cubiertos"
-              badText="Sin cobertura"
+              okText={t("filas.cubiertos")}
+              badText={t("filas.sin_cobertura")}
             />
             {data.prevision.gastos_previsibles.cantidad > 0 && (
               <div className="fin-row">
-                <span className="fin-row-label">Gastos previsibles</span>
+                <span className="fin-row-label">{t("filas.previsibles")}</span>
                 <span className="fin-row-value is-ok">
                   <Check size={13} />
-                  {data.prevision.gastos_previsibles.cantidad} ya contemplado
-                  {data.prevision.gastos_previsibles.cantidad === 1 ? "" : "s"}
+                  {t("filas.contemplados", { cantidad: data.prevision.gastos_previsibles.cantidad })}
                 </span>
               </div>
             )}
-            <FinRow label="Reserva" ok={data.reserva_protegida} okText="Protegida" badText="Por debajo del mínimo" />
             <FinRow
-              label="Objetivos"
+              label={t("filas.reserva")}
+              ok={data.reserva_protegida}
+              okText={t("filas.protegida")}
+              badText={t("filas.bajo_minimo")}
+            />
+            <FinRow
+              label={t("filas.objetivos")}
               ok={data.objetivos_en_ritmo}
-              okText={data.objetivos_activos === 0 ? "Sin objetivos activos" : "En ritmo"}
-              badText="Necesitan atención"
+              okText={data.objetivos_activos === 0 ? t("filas.sin_objetivos") : t("filas.en_ritmo")}
+              badText={t("filas.necesitan")}
             />
             <div className="fin-row">
-              <span className="fin-row-label">EOS necesita de vos</span>
+              <span className="fin-row-label">{t("filas.de_vos")}</span>
               <span className={`fin-row-value ${data.estado === "accion" ? "is-bad" : "is-ok"}`}>
-                {data.estado === "accion" ? "Una decisión" : "Nada"}
+                {data.estado === "accion" ? t("filas.una_decision") : t("filas.nada")}
               </span>
             </div>
           </div>
 
           <button type="button" className="fin-toggle" onClick={() => setDetalles((v) => !v)}>
             <ChevronDown size={13} className={detalles ? "fin-chevron-open" : ""} />
-            {detalles ? "Ocultar detalles" : "Ver detalles"}
+            {detalles ? t("detalles.ocultar") : t("detalles.ver")}
           </button>
 
           {detalles && (
             <div className="fin-detalles">
               <div className="field-row">
-                <span className="field-label">Saldo estimado</span>
+                <span className="field-label">{t("detalles.saldo")}</span>
                 <span className="field-value">{cifra(data.saldo_estimado, "saldo_estimado")}</span>
               </div>
               <div className="field-row">
-                <span className="field-label">Ingresos registrados</span>
+                <span className="field-label">{t("detalles.ingresos")}</span>
                 <span className="field-value">{cifra(data.ingresos, "ingresos")}</span>
               </div>
               <div className="field-row">
-                <span className="field-label">Gastos registrados</span>
+                <span className="field-label">{t("detalles.gastos")}</span>
                 <span className="field-value">{cifra(data.gastos, "gastos")}</span>
               </div>
               <div className="field-row">
                 <span className="field-label">
-                  Compromisos por pagar
+                  {t("detalles.por_pagar")}
                   {data.compromisos.cantidad > 0 && (
-                    <span className="field-hint">{data.compromisos.cantidad} pendiente(s)</span>
+                    <span className="field-hint">{t("detalles.pendientes", { cantidad: data.compromisos.cantidad })}</span>
                   )}
                 </span>
                 <span className="field-value">{cifra(data.compromisos.total, "compromisos")}</span>
@@ -537,9 +537,9 @@ export default function FinanzasPanel({
               {data.prevision.gastos_previsibles.cantidad > 0 && (
                 <div className="field-row">
                   <span className="field-label">
-                    Gastos previsibles
+                    {t("filas.previsibles")}
                     <span className="field-hint">
-                      detectados por EOS, hasta el {formatearFecha(data.prevision.gastos_previsibles.hasta)}
+                      {t("detalles.detectados", { fecha: diaYMes(data.prevision.gastos_previsibles.hasta, idioma) })}
                     </span>
                   </span>
                   <span className="field-value">
@@ -551,7 +551,7 @@ export default function FinanzasPanel({
                 <div className="field-row" key={`${p.descripcion}-${p.fecha}`}>
                   <span className="field-label">
                     <span className="field-hint">
-                      {formatearFecha(p.fecha)} · {p.descripcion} ({p.periodicidad})
+                      {diaYMes(p.fecha, idioma)} · {p.descripcion} ({t(`periodicidad.${p.periodicidad}`)})
                     </span>
                   </span>
                   <span className="field-value">{fmt(p.monto)}</span>
@@ -566,9 +566,9 @@ export default function FinanzasPanel({
               {data.prevision.cuotas.cantidad > 0 && (
                 <div className="field-row">
                   <span className="field-label">
-                    Cuotas de tus deudas
+                    {t("detalles.cuotas")}
                     <span className="field-hint">
-                      {data.prevision.cuotas.cantidad} en este tramo
+                      {t("detalles.en_tramo", { cantidad: String(data.prevision.cuotas.cantidad) })}
                     </span>
                   </span>
                   <span className="field-value">{fmt(data.prevision.cuotas.total)}</span>
@@ -578,7 +578,7 @@ export default function FinanzasPanel({
                 <div className="field-row" key={`cuota-${c.descripcion}-${c.fecha}`}>
                   <span className="field-label">
                     <span className="field-hint">
-                      {formatearFecha(c.fecha)} · {c.descripcion}
+                      {diaYMes(c.fecha, idioma)} · {c.descripcion}
                     </span>
                   </span>
                   <span className="field-value">{fmt(c.monto)}</span>
@@ -591,20 +591,20 @@ export default function FinanzasPanel({
               {data.conciliacion?.aprendido && data.conciliacion.gasto_invisible > 0 && (
                 <div className="field-row">
                   <span className="field-label">
-                    Gastos que EOS no ve
+                    {t("detalles.no_ve")}
                     <span className="field-hint">
-                      billetera y efectivo, aprendido de tu ritmo
+                      {t("detalles.no_ve_sub")}
                     </span>
                   </span>
                   <span className="field-value">{fmt(data.conciliacion.gasto_invisible)}</span>
                 </div>
               )}
               <div className="field-row">
-                <span className="field-label">Reserva mínima</span>
+                <span className="field-label">{t("detalles.reserva")}</span>
                 <span className="field-value">{fmt(data.reserva_minima)}</span>
               </div>
               <div className="field-row">
-                <span className="field-label">Ahorro comprometido</span>
+                <span className="field-label">{t("detalles.ahorro")}</span>
                 <span className="field-value">{fmt(data.ahorro_comprometido)}</span>
               </div>
             </div>
@@ -676,6 +676,9 @@ function useCotizaciones(monedas: string[], hasta: string): Map<string, Cotizaci
 }
 
 function OtrasMonedas({ monedas, principal }: { monedas: BloqueMoneda[]; principal: string }) {
+  const t = useTranslations("finanzas.panel.monedas");
+  const idioma = useLocale();
+  const { dinero } = useFormato();
   const otras = monedas.filter((m) => !m.principal);
   const cotizaciones = useCotizaciones(
     otras.map((m) => m.moneda),
@@ -683,12 +686,24 @@ function OtrasMonedas({ monedas, principal }: { monedas: BloqueMoneda[]; princip
   );
   if (otras.length === 0) return null;
 
+  /** De dónde salió el punto de partida de esta moneda. */
+  function origenDelSaldo(m: BloqueMoneda): string {
+    const fecha = diaYMes(m.punto_de_partida.desde, idioma);
+    if (m.punto_de_partida.origen === "cuentas") {
+      return t("parte_de", { base: dinero(m.punto_de_partida.base, m.moneda), fecha, cuentas: m.cuentas.length });
+    }
+    if (m.movimientos_registrados === 0) return t("sin_movimientos");
+
+    // Sin saldo declarado, lo único que EOS puede afirmar es lo que vio pasar.
+    return t("contado_desde", { fecha });
+  }
+
   return (
     <div className="fin-monedas">
-      <div className="fin-monedas-titulo">También tenés</div>
+      <div className="fin-monedas-titulo">{t("titulo")}</div>
 
       {otras.map((m) => {
-        const fmt = (valor: number) => formatearMonto(valor, m.moneda);
+        const fmt = (valor: number) => dinero(valor, m.moneda);
         const comprometido =
           m.compromisos.total + m.prevision.cuotas.total + m.prevision.gastos_previsibles.total;
         const cot = cotizaciones.get(m.moneda);
@@ -696,17 +711,17 @@ function OtrasMonedas({ monedas, principal }: { monedas: BloqueMoneda[]; princip
         return (
           <div className={`fin-moneda fin-moneda-${m.estado}`} key={m.moneda}>
             <div className="fin-moneda-head">
-              <span className="fin-moneda-nombre">{nombreDeMoneda(m.moneda)}</span>
+              <span className="fin-moneda-nombre">{nombreDeMonedaEn(m.moneda, idioma)}</span>
               <span className="fin-moneda-valor">{fmt(m.disponible_real)}</span>
             </div>
 
             <div className="fin-moneda-hint">
               {comprometido > 0
-                ? `Saldo ${fmt(m.saldo_estimado)} · ${fmt(comprometido)} ya comprometidos`
-                : `Saldo ${fmt(m.saldo_estimado)}`}
+                ? t("saldo_comprometido", { monto: fmt(m.saldo_estimado), comprometido: fmt(comprometido) })
+                : t("saldo", { monto: fmt(m.saldo_estimado) })}
             </div>
 
-            <div className="fin-moneda-hint">{origenDelSaldo(m, fmt)}</div>
+            <div className="fin-moneda-hint">{origenDelSaldo(m)}</div>
 
             {/*
               Una vista más, nunca un reemplazo -- ver el comentario de
@@ -716,8 +731,10 @@ function OtrasMonedas({ monedas, principal }: { monedas: BloqueMoneda[]; princip
             */}
             {cot && (
               <div className="fin-moneda-hint fin-moneda-cotizacion">
-                ≈ {formatearMonto(m.disponible_real * cot.valor, principal)} · según Google el{" "}
-                {formatearFecha(cot.obtenida_en)}
+                {t("google", {
+                  monto: dinero(m.disponible_real * cot.valor, principal),
+                  fecha: diaYMes(cot.obtenida_en, idioma),
+                })}
               </div>
             )}
           </div>
@@ -725,23 +742,6 @@ function OtrasMonedas({ monedas, principal }: { monedas: BloqueMoneda[]; princip
       })}
     </div>
   );
-}
-
-/** De dónde salió el punto de partida de esta moneda, dicho en castellano. */
-function origenDelSaldo(m: BloqueMoneda, fmt: (v: number) => string): string {
-  if (m.punto_de_partida.origen === "cuentas") {
-    const cuantas = m.cuentas.length;
-    return `Parte de ${fmt(m.punto_de_partida.base)} según lo que declaraste el ${formatearFecha(
-      m.punto_de_partida.desde,
-    )}${cuantas > 1 ? ` en ${cuantas} cuentas` : ""}.`;
-  }
-
-  if (m.movimientos_registrados === 0) {
-    return "Todavía no hay movimientos en esta moneda.";
-  }
-
-  // Sin saldo declarado, lo único que EOS puede afirmar es lo que vio pasar.
-  return `Contado desde tu primer movimiento del ${formatearFecha(m.punto_de_partida.desde)}: si ya tenías algo antes, declaralo como cuenta para que el número cierre.`;
 }
 
 /**
@@ -756,6 +756,7 @@ function origenDelSaldo(m: BloqueMoneda, fmt: (v: number) => string): string {
  * tiene dueño. Por eso ninguno se pinta de rojo salvo el faltante real.
  */
 function ComposicionSaldo({ data, fmt }: { data: EstadoFinanciero; fmt: (v: number) => string }) {
+  const t = useTranslations("finanzas.panel");
   const comprometido =
     data.compromisos.total +
     data.prevision.gastos_previsibles.total +
@@ -772,10 +773,10 @@ function ComposicionSaldo({ data, fmt }: { data: EstadoFinanciero; fmt: (v: numb
   if (base <= 0) return null;
 
   const tramos = [
-    { clave: "compromisos", etiqueta: "Compromisos ya asumidos", monto: data.compromisos.total },
+    { clave: "compromisos", etiqueta: t("composicion.compromisos"), monto: data.compromisos.total },
     {
       clave: "previsibles",
-      etiqueta: "Gastos que EOS ya prevé",
+      etiqueta: t("composicion.previsibles"),
       monto: data.prevision.gastos_previsibles.total,
     },
     {
@@ -783,42 +784,42 @@ function ComposicionSaldo({ data, fmt }: { data: EstadoFinanciero; fmt: (v: numb
       // EOS dedujo, es algo que el usuario ya firmó. Verla en su propio tramo
       // es lo que hace que el descuento se entienda en vez de sorprender.
       clave: "cuotas",
-      etiqueta: "Cuotas de tus deudas",
+      etiqueta: t("composicion.cuotas"),
       monto: data.prevision.cuotas.total,
     },
-    { clave: "reserva", etiqueta: "Tu reserva intocable", monto: data.reserva_minima },
-    { clave: "ahorro", etiqueta: "Ahorro comprometido", monto: data.ahorro_comprometido },
+    { clave: "reserva", etiqueta: t("composicion.reserva"), monto: data.reserva_minima },
+    { clave: "ahorro", etiqueta: t("composicion.ahorro"), monto: data.ahorro_comprometido },
     alcanza
-      ? { clave: "libre", etiqueta: "Libre para decidir", monto: data.disponible_real }
-      : { clave: "faltante", etiqueta: "Sin respaldo", monto: -data.disponible_real },
-  ].filter((t) => t.monto > 0);
+      ? { clave: "libre", etiqueta: t("composicion.libre"), monto: data.disponible_real }
+      : { clave: "faltante", etiqueta: t("composicion.faltante"), monto: -data.disponible_real },
+  ].filter((x) => x.monto > 0);
 
   if (tramos.length === 0) return null;
 
   return (
     <div className="fin-composicion">
       <div className="fin-comp-label">
-        {alcanza ? "Dónde está tu saldo" : "Lo asumido supera tu saldo"}
+        {alcanza ? t("composicion.donde") : t("composicion.supera")}
         <span className="fin-comp-base">{fmt(base)}</span>
       </div>
 
-      <div className="fin-comp-barra" role="img" aria-label="Reparto del saldo estimado">
-        {tramos.map((t) => (
+      <div className="fin-comp-barra" role="img" aria-label={t("composicion.grafico")}>
+        {tramos.map((x) => (
           <span
-            key={t.clave}
-            className={`fin-comp-tramo fin-comp-${t.clave}`}
-            style={{ width: `${(t.monto / base) * 100}%` }}
-            title={`${t.etiqueta}: ${fmt(t.monto)}`}
+            key={x.clave}
+            className={`fin-comp-tramo fin-comp-${x.clave}`}
+            style={{ width: `${(x.monto / base) * 100}%` }}
+            title={`${x.etiqueta}: ${fmt(x.monto)}`}
           />
         ))}
       </div>
 
       <div className="fin-comp-lista">
-        {tramos.map((t) => (
-          <span className="fin-comp-item" key={t.clave}>
-            <span className={`fin-comp-punto fin-comp-${t.clave}`} />
-            {t.etiqueta}
-            <b>{fmt(t.monto)}</b>
+        {tramos.map((x) => (
+          <span className="fin-comp-item" key={x.clave}>
+            <span className={`fin-comp-punto fin-comp-${x.clave}`} />
+            {x.etiqueta}
+            <b>{fmt(x.monto)}</b>
           </span>
         ))}
       </div>
@@ -836,34 +837,6 @@ function FinRow({ label, ok, okText, badText }: { label: string; ok: boolean; ok
       </span>
     </div>
   );
-}
-
-const MESES_ES = [
-  "enero",
-  "febrero",
-  "marzo",
-  "abril",
-  "mayo",
-  "junio",
-  "julio",
-  "agosto",
-  "septiembre",
-  "octubre",
-  "noviembre",
-  "diciembre",
-];
-
-/**
- * Formatea una fecha ISO sin pasar por `new Date`.
- *
- * `new Date("2026-08-30")` es medianoche UTC, y al formatearla en la zona de
- * Paraguay (UTC-3/-4) mostraría el 29. Un día de diferencia en "próximo
- * ingreso" es exactamente el tipo de error que rompe la confianza.
- */
-function formatearFecha(iso: string) {
-  const [anio, mes, dia] = iso.slice(0, 10).split("-").map(Number);
-  if (!anio || !mes || !dia || mes < 1 || mes > 12) return iso;
-  return `${dia} de ${MESES_ES[mes - 1]}`;
 }
 
 /**
@@ -885,56 +858,51 @@ function ResumenPersonal({
   fmt: (valor: number) => string;
   onVerDetalle?: () => void;
 }) {
+  const t = useTranslations("finanzas.panel");
+  const idioma = useLocale();
   const ingreso = data.prevision.proximo_ingreso;
   const porDia = ingreso ? data.saldo_libre.por_dia : null;
   const { total: porPagar, cantidad: cuantos } = data.saldo_libre.pagos;
-  const estado =
-    data.estado === "seguro"
-      ? { texto: "Vas bien", tono: "ok" }
-      : data.estado === "atencion"
-        ? { texto: "En observación", tono: "av" }
-        : { texto: "Necesita una decisión", tono: "mal" };
+  const tono = data.estado === "seguro" ? "ok" : data.estado === "atencion" ? "av" : "mal";
 
   return (
-    <div className="neg-resumen is-negocio is-personal" aria-label="Resumen de tus finanzas">
+    <div className="neg-resumen is-negocio is-personal" aria-label={t("resumen.titulo")}>
       <button type="button" className="neg-resumen-card is-primary" onClick={onVerDetalle}>
         <ShieldCheck size={17} />
-        <span>Disponible real</span>
+        <span>{t("disponible")}</span>
         <strong>{fmt(data.disponible_real)}</strong>
         <small>
-          <span className={`neg-pill is-${estado.tono}`}>{estado.texto}</span>
+          <span className={`neg-pill is-${tono}`}>{t(`estado.${data.estado}.corto`)}</span>
         </small>
       </button>
       <button type="button" className="neg-resumen-card" onClick={onVerDetalle}>
         <CalendarDays size={17} />
-        <span>Para el día a día</span>
+        <span>{t("resumen.dia_a_dia")}</span>
         <strong>{porDia === null ? fmt(data.saldo_estimado) : fmt(Math.floor(porDia))}</strong>
         <small>
           {porDia === null || !ingreso
-            ? "Saldo estimado de hoy"
-            : `por día hasta el ${formatearFecha(ingreso.fecha)}`}
+            ? t("resumen.saldo_hoy")
+            : t("resumen.por_dia", { fecha: diaYMes(ingreso.fecha, idioma) })}
         </small>
       </button>
       <button type="button" className="neg-resumen-card" onClick={onVerDetalle}>
         <Receipt size={17} />
-        <span>Lo que viene</span>
+        <span>{t("resumen.lo_que_viene")}</span>
         <strong>{fmt(porPagar)}</strong>
         <small>
-          {cuantos === 0
-            ? "Nada por pagar a la vista"
-            : `${cuantos} ${cuantos === 1 ? "pago" : "pagos"} ya contemplado${cuantos === 1 ? "" : "s"}`}
+          {t("resumen.pagos", { cantidad: cuantos })}
         </small>
       </button>
       <button type="button" className="neg-resumen-card" onClick={onVerDetalle}>
         <Lock size={17} />
-        <span>Reserva mínima</span>
+        <span>{t("detalles.reserva")}</span>
         <strong>{fmt(data.reserva_minima)}</strong>
         <small className={data.reserva_protegida ? "" : "is-alert"}>
           {data.desde_cuentas
-            ? "Todavía sin definir"
+            ? t("resumen.sin_definir")
             : data.reserva_protegida
-              ? "Protegida, no se toca"
-              : "Por debajo del mínimo"}
+              ? t("resumen.no_se_toca")
+              : t("filas.bajo_minimo")}
         </small>
       </button>
     </div>

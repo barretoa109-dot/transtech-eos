@@ -55,6 +55,8 @@ const TABLAS = [
   "eos_finanzas_tarjetas",
   // Desde la v287. Un préstamo para el negocio no se mezcla con uno personal.
   "eos_prestamo_ofertas_v287",
+  // Desde la v289. Las partidas quedan afuera: heredan el ámbito de su presupuesto.
+  "eos_presupuestos_v289",
 ];
 const CARPETAS = ["app", "lib"];
 

@@ -3,13 +3,18 @@
 import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, ImageIcon, MoreHorizontal, Scale, X } from "lucide-react";
+import { useTranslations } from "use-intl";
+
 import { useEscape } from "../useEscape";
 import { achicarFoto } from "./foto";
-import { formatearMonto } from "@/lib/finanzas/formato";
-import { calcularMargen, textoMargen } from "@/lib/erp/margen";
+import { leerCasilla } from "@/lib/regional/formato";
+import { calcularMargen } from "@/lib/erp/margen";
 import { tasaValida } from "@/lib/erp/impuestos";
 import Confirmar from "./Confirmar";
 import type { Producto } from "./tipos";
+import { useMargen } from "./useMargen";
+import { useFormato } from "../regional/ProveedorRegional";
+import { useErrores } from "../regional/useErrores";
 
 /**
  * Una fila del catálogo, con sus dos formas de corregir.
@@ -48,16 +53,23 @@ type Props = {
  * en las próximas dos semanas. Del resto no se dice un número que no se
  * calculó: se dice el estado.
  */
-function alcance(p: Producto, dias: number | undefined): { texto: string; tono: "ok" | "mal" | "av" | "neutro" } {
-  if (!p.controla_stock) return { texto: "Servicio", tono: "neutro" };
-  if (p.stock_actual < 0) return { texto: "Sobrepedido", tono: "mal" };
-  if (p.stock_actual === 0) return { texto: "Sin stock", tono: "mal" };
-  if (dias !== undefined) return { texto: `${dias} ${dias === 1 ? "día" : "días"}`, tono: dias <= 7 ? "mal" : "av" };
-  if (p.bajo_minimo) return { texto: "Bajo mínimo", tono: "av" };
-  return { texto: "Alcanza", tono: "ok" };
+type Alcance = "servicio" | "sobrepedido" | "sin_stock" | "dias" | "bajo_minimo" | "alcanza";
+
+function alcance(p: Producto, dias: number | undefined): { clave: Alcance; tono: "ok" | "mal" | "av" | "neutro" } {
+  if (!p.controla_stock) return { clave: "servicio", tono: "neutro" };
+  if (p.stock_actual < 0) return { clave: "sobrepedido", tono: "mal" };
+  if (p.stock_actual === 0) return { clave: "sin_stock", tono: "mal" };
+  if (dias !== undefined) return { clave: "dias", tono: dias <= 7 ? "mal" : "av" };
+  if (p.bajo_minimo) return { clave: "bajo_minimo", tono: "av" };
+  return { clave: "alcanza", tono: "ok" };
 }
 
 export default function FilaProducto({ producto, diasRestantes, onCambio }: Props) {
+  const t = useTranslations("negocio");
+  const tc = useTranslations("common.acciones");
+  const { delServidor } = useErrores();
+  const { dinero, numero } = useFormato();
+  const textoDeMargen = useMargen();
   const [modo, setModo] = useState<"ver" | "editar" | "ajustar">("ver");
   const [masAbierto, setMasAbierto] = useState(false);
   /** La foto grande, encima de todo. Se cierra tocando afuera o con Escape. */
@@ -70,7 +82,7 @@ export default function FilaProducto({ producto, diasRestantes, onCambio }: Prop
 
     if (!respuesta.ok) {
       const datos = await respuesta.json().catch(() => null);
-      window.alert(datos?.error || "No pudimos darlo de baja.");
+      window.alert(delServidor(datos?.error, t("producto.no_baja")));
       return;
     }
 
@@ -82,6 +94,7 @@ export default function FilaProducto({ producto, diasRestantes, onCambio }: Prop
     costo: producto.costo,
     precio_venta: producto.precio_venta,
     iva: tasaValida(producto.iva),
+    moneda: producto.moneda,
   });
   const estado = alcance(producto, diasRestantes);
 
@@ -107,13 +120,13 @@ export default function FilaProducto({ producto, diasRestantes, onCambio }: Prop
             type="button"
             className="prod-foto"
             onClick={() => setVerFoto(true)}
-            aria-label={`Ver la foto de ${producto.nombre}`}
+            aria-label={t("producto.ver_foto", { nombre: producto.nombre })}
           >
             {/* eslint-disable-next-line @next/next/no-img-element -- enlace firmado de Storage, cambia cada hora */}
             <img src={producto.foto_url} alt="" loading="lazy" />
           </button>
         ) : (
-          <span className="prod-foto is-vacia" title="Sin foto" aria-hidden="true">
+          <span className="prod-foto is-vacia" title={t("producto.sin_foto")} aria-hidden="true">
             <ImageIcon size={15} />
           </span>
         )}
@@ -123,12 +136,12 @@ export default function FilaProducto({ producto, diasRestantes, onCambio }: Prop
           {producto.categoria ? <span className="prod-categoria">{producto.categoria}</span> : null}
           {producto.marca ? <span className="prod-categoria">{producto.marca}</span> : null}
           {producto.codigo ? `${producto.codigo} · ` : ""}
-          {producto.iva === 0 ? "Exenta" : `IVA ${producto.iva}%`}
+          {t("comun.iva", { tasa: String(producto.iva) })}
           {producto.costo != null && producto.costo > 0
-            ? ` · costo ${formatearMonto(producto.costo, producto.moneda)}`
+            ? ` · ${t("producto.costo_de", { monto: dinero(producto.costo, producto.moneda) })}`
             : ""}
           {producto.precio_mayorista != null
-            ? ` · mayorista ${formatearMonto(producto.precio_mayorista, producto.moneda)}`
+            ? ` · ${t("producto.mayorista_de", { monto: dinero(producto.precio_mayorista, producto.moneda) })}`
             : ""}
         </small>
         {aviso && <span className="neg-inline-success" role="status"><Check size={12} /> {aviso}</span>}
@@ -145,11 +158,11 @@ export default function FilaProducto({ producto, diasRestantes, onCambio }: Prop
         producto.foto_url &&
         typeof document !== "undefined" &&
         createPortal(
-        <div className="prod-foto-capa" role="dialog" aria-label={`Foto de ${producto.nombre}`} onClick={() => setVerFoto(false)}>
+        <div className="prod-foto-capa" role="dialog" aria-label={t("producto.foto_de", { nombre: producto.nombre })} onClick={() => setVerFoto(false)}>
           <div className="prod-foto-grande" onClick={(e) => e.stopPropagation()}>
             <div className="prod-foto-grande-cab">
               <b>{producto.nombre}</b>
-              <button type="button" className="mas-btn" onClick={() => setVerFoto(false)} aria-label="Cerrar">
+              <button type="button" className="mas-btn" onClick={() => setVerFoto(false)} aria-label={tc("cerrar")}>
                 <X size={16} />
               </button>
             </div>
@@ -158,9 +171,9 @@ export default function FilaProducto({ producto, diasRestantes, onCambio }: Prop
             <small>
               {producto.categoria ? `${producto.categoria} · ` : ""}
               {producto.marca ? `${producto.marca} · ` : ""}
-              {formatearMonto(producto.precio_venta, producto.moneda)}
+              {dinero(producto.precio_venta, producto.moneda)}
               {producto.precio_mayorista != null
-                ? ` · mayorista ${formatearMonto(producto.precio_mayorista, producto.moneda)}`
+                ? ` · ${t("producto.mayorista_de", { monto: dinero(producto.precio_mayorista, producto.moneda) })}`
                 : ""}
             </small>
           </div>
@@ -168,7 +181,7 @@ export default function FilaProducto({ producto, diasRestantes, onCambio }: Prop
           document.querySelector(".eos-app") ?? document.body,
         )}
 
-      <span className="n neg-tabla-monto">{formatearMonto(producto.precio_venta, producto.moneda)}</span>
+      <span className="n neg-tabla-monto">{dinero(producto.precio_venta, producto.moneda)}</span>
 
       {/*
         Cuánto se gana con este producto, calculado solo.
@@ -179,36 +192,38 @@ export default function FilaProducto({ producto, diasRestantes, onCambio }: Prop
         el IVA y da una ganancia que no existe.
       */}
       <span
-        data-etiqueta="Margen"
+        data-etiqueta={t("catalogo.margen")}
         className={`n${margen.conocido && margen.pierde ? " neg-tabla-perdida" : ""}`}
         title={
           margen.conocido
-            ? `Ganás ${formatearMonto(margen.ganancia, producto.moneda)} por unidad, ya descontado el IVA de las dos puntas.`
-            : textoMargen(margen)
+            ? t("producto.ganas", { monto: dinero(margen.ganancia, producto.moneda) })
+            : textoDeMargen.texto(margen)
         }
       >
         {margen.conocido ? `${Math.round(margen.margen)}%` : "—"}
       </span>
 
-      <span data-etiqueta="Stock" className={`n${producto.controla_stock && producto.stock_actual < 0 ? " neg-tabla-perdida" : ""}`}>
-        {producto.controla_stock ? producto.stock_actual : "—"}
+      <span data-etiqueta={t("catalogo.stock")} className={`n${producto.controla_stock && producto.stock_actual < 0 ? " neg-tabla-perdida" : ""}`}>
+        {producto.controla_stock ? numero(producto.stock_actual, 3) : "—"}
       </span>
 
       <span>
-        <span className={`neg-pill is-${estado.tono}`}>{estado.texto}</span>
+        <span className={`neg-pill is-${estado.tono}`}>{estado.clave === "sobrepedido"
+            ? t("ventas.sobrepedido")
+            : t(`producto.alcance.${estado.clave}`, { dias: diasRestantes ?? 0 })}</span>
       </span>
 
       <div className="neg-tabla-acciones">
         {modo === "ver" && (
           <>
             <button type="button" className="chip" onClick={() => setModo("editar")}>
-              Editar
+              {tc("editar")}
             </button>
             <button
               type="button"
               className="chip"
               aria-expanded={masAbierto}
-              aria-label="Más acciones"
+              aria-label={t("comun.cancelar_mas")}
               onClick={() => setMasAbierto((v) => !v)}
             >
               <MoreHorizontal size={13} />
@@ -236,18 +251,14 @@ export default function FilaProducto({ producto, diasRestantes, onCambio }: Prop
           {producto.controla_stock && (
             <button type="button" className="chip" onClick={() => setModo("ajustar")}>
               <Scale size={11} style={{ display: "inline", marginRight: 3, verticalAlign: -1 }} />
-              Ajustar stock
+              {t("producto.ajustar_stock")}
             </button>
           )}
           <Confirmar
-            etiqueta="Dar de baja"
+            etiqueta={t("producto.baja")}
             peligro
-            consecuencia={
-              `"${producto.nombre}" deja de aparecer para cargar ventas y compras. ` +
-              "Las ventas que ya lo incluyen no cambian: siguen mostrando su nombre y su importe. " +
-              "No se borra nada."
-            }
-            confirmar="Sí, darlo de baja"
+            consecuencia={t("producto.baja_que_pasa", { nombre: producto.nombre })}
+            confirmar={t("producto.baja_si")}
             onConfirmar={() => void darDeBaja()}
           />
         </div>
@@ -263,7 +274,7 @@ export default function FilaProducto({ producto, diasRestantes, onCambio }: Prop
               onCambio();
             }}
             onListo={() => {
-              listo("Cambios guardados");
+              listo(t("producto.guardado"));
             }}
           />
         </div>
@@ -275,7 +286,7 @@ export default function FilaProducto({ producto, diasRestantes, onCambio }: Prop
             producto={producto}
             onCerrar={() => setModo("ver")}
             onListo={() => {
-              listo("Stock actualizado");
+              listo(t("producto.stock_listo"));
             }}
           />
         </div>
@@ -295,14 +306,16 @@ function Editar({
   onCerrar: () => void;
   onListo: () => void;
 }) {
+  const t = useTranslations("negocio");
+  const tc = useTranslations("common.acciones");
+  const formato = useFormato();
+  const { deGuardado, delServidor } = useErrores();
+  const textoDeMargen = useMargen();
+  const { moneda } = producto;
   const [nombre, setNombre] = useState(producto.nombre);
-  const [precio, setPrecio] = useState(String(producto.precio_venta));
-  const [mayorista, setMayorista] = useState(
-    producto.precio_mayorista == null ? "" : String(producto.precio_mayorista),
-  );
-  const [costo, setCosto] = useState(
-    producto.costo == null ? "" : String(producto.costo),
-  );
+  const [precio, setPrecio] = useState(formato.paraEditar(producto.precio_venta, moneda));
+  const [mayorista, setMayorista] = useState(formato.paraEditar(producto.precio_mayorista, moneda));
+  const [costo, setCosto] = useState(formato.paraEditar(producto.costo, moneda));
   const [iva, setIva] = useState<0 | 5 | 10>(producto.iva);
   const [minimo, setMinimo] = useState(String(producto.stock_minimo ?? 0));
 
@@ -343,10 +356,14 @@ function Editar({
         body: JSON.stringify({ tipo, base64 }),
       });
       const datos = await r.json().catch(() => null);
-      if (!r.ok) throw new Error(datos?.error || "No pudimos guardar la foto.");
+      if (!r.ok) {
+        setErrorFoto(delServidor(datos?.error, t("producto.foto.no_guardo")));
+        return;
+      }
       setFotoUrl(datos?.foto_url ?? null);
     } catch (e) {
-      setErrorFoto(e instanceof Error ? e.message : "No pudimos guardar la foto.");
+      // `achicarFoto` explica en español qué tiene de malo el archivo.
+      setErrorFoto(delServidor(e instanceof Error ? e.message : null, t("producto.foto.no_guardo")));
     } finally {
       setSubiendoFoto(false);
       if (inputFotoRef.current) inputFotoRef.current.value = "";
@@ -359,10 +376,13 @@ function Editar({
     try {
       const r = await fetch(`/api/erp/productos/${producto.id}/foto`, { method: "DELETE" });
       const datos = await r.json().catch(() => null);
-      if (!r.ok) throw new Error(datos?.error || "No pudimos sacar la foto.");
+      if (!r.ok) {
+        setErrorFoto(delServidor(datos?.error, t("producto.foto.no_saco")));
+        return;
+      }
       setFotoUrl(null);
-    } catch (e) {
-      setErrorFoto(e instanceof Error ? e.message : "No pudimos sacar la foto.");
+    } catch {
+      setErrorFoto(t("producto.foto.no_saco"));
     } finally {
       setSubiendoFoto(false);
     }
@@ -379,14 +399,15 @@ function Editar({
    * después de guardar obligaría a guardar, mirar, volver a entrar y corregir.
    */
   const margenEnVivo = calcularMargen({
-    costo: costo === "" ? null : Number(costo),
-    precio_venta: Number(precio),
+    costo: formato.leerDinero(costo, moneda),
+    precio_venta: formato.leerDinero(precio, moneda),
     iva: tasaValida(iva),
+    moneda: producto.moneda,
   });
 
   async function guardar() {
     if (!nombre.trim()) {
-      setError("El producto necesita un nombre.");
+      setError(t("producto.falta_nombre"));
       return;
     }
 
@@ -399,13 +420,13 @@ function Editar({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           nombre: nombre.trim(),
-          precio_venta: Number(precio) || 0,
+          precio_venta: leerCasilla(formato, precio, moneda) ?? 0,
           // Vacío significa "sin precio mayorista", no cero: un mayorista en
           // cero se mostraría como "gratis al por mayor", que es falso.
-          precio_mayorista: mayorista.trim() === "" ? null : Number(mayorista),
+          precio_mayorista: leerCasilla(formato, mayorista, moneda),
           // Vacío significa "no sé cuánto me cuesta", que es distinto de cero:
           // un costo en cero mostraría 100% de margen, que es falso.
-          costo: costo.trim() === "" ? null : Number(costo),
+          costo: leerCasilla(formato, costo, moneda),
           iva,
           codigo: codigo.trim(),
           unidad: unidad.trim() || "unidad",
@@ -420,11 +441,14 @@ function Editar({
       });
 
       const datos = await respuesta.json().catch(() => null);
-      if (!respuesta.ok) throw new Error(datos?.error || "No se pudo guardar.");
+      if (!respuesta.ok) {
+        setError(delServidor(datos?.error, deGuardado(null)));
+        return;
+      }
 
       onListo();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo guardar.");
+      setError(deGuardado(err));
     } finally {
       setGuardando(false);
     }
@@ -435,18 +459,18 @@ function Editar({
       <div className="prod-foto-editor">
         {fotoUrl ? (
           // eslint-disable-next-line @next/next/no-img-element -- enlace firmado de Storage
-          <img className="prod-foto-muestra" src={fotoUrl} alt={`Foto de ${producto.nombre}`} />
+          <img className="prod-foto-muestra" src={fotoUrl} alt={t("producto.foto_de", { nombre: producto.nombre })} />
         ) : (
           <span className="prod-foto-muestra is-vacia" aria-hidden="true">
             <ImageIcon size={18} />
           </span>
         )}
         <div className="prod-foto-acciones">
-          <span className="prod-foto-titulo">Foto del producto</span>
-          <span className="prod-foto-ayuda">Opcional. Se ve chica en la lista y grande al tocarla.</span>
+          <span className="prod-foto-titulo">{t("producto.foto.titulo")}</span>
+          <span className="prod-foto-ayuda">{t("producto.foto.ayuda")}</span>
           <div className="chip-row" style={{ marginBottom: 0 }}>
             <label className={`chip prod-foto-subir${subiendoFoto ? " is-ocupado" : ""}`}>
-              {subiendoFoto ? "Guardando…" : fotoUrl ? "Cambiar foto" : "Agregar foto"}
+              {subiendoFoto ? tc("guardando") : fotoUrl ? t("producto.foto.cambiar") : t("producto.foto.agregar")}
               <input
                 ref={inputFotoRef}
                 type="file"
@@ -457,7 +481,7 @@ function Editar({
             </label>
             {fotoUrl && (
               <button type="button" className="chip" disabled={subiendoFoto} onClick={() => void sacarFoto()}>
-                Sacar foto
+                {t("producto.foto.sacar")}
               </button>
             )}
           </div>
@@ -471,37 +495,34 @@ function Editar({
           value={nombre}
           maxLength={200}
           autoFocus
-          placeholder="Nombre"
+          placeholder={t("catalogo.nombre")}
           onChange={(e) => setNombre(e.target.value)}
         />
 
         <input
           className="neg-input neg-cantidad"
-          type="number"
-          min={0}
+          inputMode="decimal"
           value={costo}
-          placeholder="Costo"
-          title="Lo que te cuesta a vos, con IVA incluido como viene en la factura del proveedor"
+          placeholder={t("producto.costo")}
+          title={t("producto.costo_ayuda")}
           onChange={(e) => setCosto(e.target.value)}
         />
 
         <input
           className="neg-input neg-cantidad"
-          type="number"
-          min={0}
+          inputMode="decimal"
           value={precio}
-          placeholder="Precio"
-          title="Lo que cobrás, con IVA incluido"
+          placeholder={t("comun.precio")}
+          title={t("producto.precio_ayuda")}
           onChange={(e) => setPrecio(e.target.value)}
         />
 
         <input
           className="neg-input neg-cantidad"
-          type="number"
-          min={0}
+          inputMode="decimal"
           value={mayorista}
-          placeholder="Mayorista (opcional)"
-          title="Precio al por mayor, con IVA incluido. Solo para mostrarlo en el catálogo"
+          placeholder={t("catalogo.mayorista_opcional")}
+          title={t("catalogo.mayorista_ayuda")}
           onChange={(e) => setMayorista(e.target.value)}
         />
 
@@ -510,9 +531,9 @@ function Editar({
           value={iva}
           onChange={(e) => setIva(Number(e.target.value) as 0 | 5 | 10)}
         >
-          <option value={10}>IVA 10%</option>
-          <option value={5}>IVA 5%</option>
-          <option value={0}>Exenta</option>
+          <option value={10}>{t("comun.iva", { tasa: "10" })}</option>
+          <option value={5}>{t("comun.iva", { tasa: "5" })}</option>
+          <option value={0}>{t("comun.iva", { tasa: "0" })}</option>
         </select>
 
         {controlaStock && (
@@ -521,8 +542,8 @@ function Editar({
             type="number"
             min={0}
             value={minimo}
-            placeholder="Mínimo"
-            title="Stock mínimo: debajo de esto se avisa"
+            placeholder={t("producto.minimo")}
+            title={t("producto.minimo_ayuda")}
             onChange={(e) => setMinimo(e.target.value)}
           />
         )}
@@ -531,8 +552,8 @@ function Editar({
           className="neg-input neg-cantidad"
           value={codigo}
           maxLength={60}
-          placeholder="Código"
-          title="Cómo lo llamás vos, o cómo viene en la factura del proveedor"
+          placeholder={t("producto.codigo")}
+          title={t("producto.codigo_ayuda")}
           onChange={(e) => setCodigo(e.target.value)}
         />
 
@@ -540,8 +561,8 @@ function Editar({
           className="neg-input neg-cantidad"
           value={unidad}
           maxLength={20}
-          placeholder="Unidad"
-          title="Unidad, kilo, litro, hora, metro…"
+          placeholder={t("producto.unidad")}
+          title={t("producto.unidad_ayuda")}
           onChange={(e) => setUnidad(e.target.value)}
         />
 
@@ -549,9 +570,9 @@ function Editar({
           className="neg-input neg-cantidad"
           value={categoria}
           maxLength={60}
-          placeholder="Categoría"
-          title="Ropa, Hogar, Bebidas… Sirve para filtrar el catálogo"
-          aria-label="Categoría"
+          placeholder={t("catalogo.categoria")}
+          title={t("producto.categoria_ayuda")}
+          aria-label={t("catalogo.categoria")}
           list="categorias-catalogo"
           onChange={(e) => setCategoria(e.target.value)}
         />
@@ -560,9 +581,9 @@ function Editar({
           className="neg-input neg-cantidad"
           value={marca}
           maxLength={60}
-          placeholder="Marca (opcional)"
-          title="De qué marca es"
-          aria-label="Marca"
+          placeholder={t("catalogo.marca_opcional")}
+          title={t("producto.marca_ayuda")}
+          aria-label={t("catalogo.marca")}
           list="marcas-catalogo"
           onChange={(e) => setMarca(e.target.value)}
         />
@@ -571,7 +592,7 @@ function Editar({
           className="neg-input"
           value={descripcion}
           maxLength={500}
-          placeholder="Descripción (opcional)"
+          placeholder={t("producto.descripcion")}
           onChange={(e) => setDescripcion(e.target.value)}
         />
 
@@ -584,14 +605,14 @@ function Editar({
         */}
         <label
           className="fila-editor-check"
-          title="Si lo prendés, EOS descuenta el stock en cada venta"
+          title={t("producto.inventario_ayuda")}
         >
           <input
             type="checkbox"
             checked={controlaStock}
             onChange={(e) => setControlaStock(e.target.checked)}
           />
-          Llevar inventario
+          {t("producto.inventario")}
         </label>
       </div>
 
@@ -607,12 +628,11 @@ function Editar({
           margenEnVivo.conocido && margenEnVivo.pierde ? " is-perdida" : ""
         }`}
       >
-        {textoMargen(margenEnVivo)}
+        {textoDeMargen.texto(margenEnVivo)}
         {margenEnVivo.conocido && (
           <span className="fila-margen-detalle">
             {" · "}
-            {margenEnVivo.pierde ? "perdés" : "ganás"}{" "}
-            {formatearMonto(Math.abs(margenEnVivo.ganancia), producto.moneda)} por unidad
+            {textoDeMargen.porUnidad(margenEnVivo, moneda)}
           </span>
         )}
       </p>
@@ -624,7 +644,7 @@ function Editar({
       */}
       {controlaStock && (
         <p className="fila-editor-nota">
-          Las existencias se cambian con <strong>Ajustar</strong>, que deja el motivo anotado.
+          {t.rich("producto.existencias", { b: (x) => <strong>{x}</strong> })}
         </p>
       )}
 
@@ -632,10 +652,10 @@ function Editar({
 
       <div className="anular-acciones">
         <button type="button" className="chip active" disabled={guardando} onClick={guardar}>
-          {guardando ? "Guardando…" : "Guardar"}
+          {guardando ? tc("guardando") : tc("guardar")}
         </button>
         <button type="button" className="chip" disabled={guardando} onClick={onCerrar}>
-          Cancelar
+          {tc("cancelar")}
         </button>
       </div>
     </div>
@@ -653,6 +673,10 @@ function Ajustar({
   onCerrar: () => void;
   onListo: () => void;
 }) {
+  const t = useTranslations("negocio.ajuste");
+  const tc = useTranslations("common.acciones");
+  const { delServidor } = useErrores();
+  const { numero } = useFormato();
   const [forma, setForma] = useState<"conteo" | "merma">("conteo");
   const [valor, setValor] = useState("");
   const [motivo, setMotivo] = useState("");
@@ -660,25 +684,25 @@ function Ajustar({
   const [error, setError] = useState("");
 
   async function ajustar() {
-    const numero = Number(valor);
+    const cuantos = Number(valor);
 
-    if (!valor.trim() || !Number.isFinite(numero)) {
-      setError(forma === "conteo" ? "¿Cuántos contaste?" : "¿Cuántos se perdieron?");
+    if (!valor.trim() || !Number.isFinite(cuantos)) {
+      setError(forma === "conteo" ? t("cuantos_conteo") : t("cuantos_merma"));
       return;
     }
 
-    if (forma === "conteo" && numero < 0) {
-      setError("El conteo no puede ser negativo.");
+    if (forma === "conteo" && cuantos < 0) {
+      setError(t("negativo"));
       return;
     }
 
-    if (forma === "merma" && numero <= 0) {
-      setError("Poné cuántos se perdieron, en positivo.");
+    if (forma === "merma" && cuantos <= 0) {
+      setError(t("positivo"));
       return;
     }
 
     if (motivo.trim().length < 3) {
-      setError("Escribí brevemente el motivo.");
+      setError(t("falta_motivo"));
       return;
     }
 
@@ -691,19 +715,22 @@ function Ajustar({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(
           forma === "conteo"
-            ? { stock_contado: numero, motivo: motivo.trim() }
+            ? { stock_contado: cuantos, motivo: motivo.trim() }
             : // La merma se escribe en positivo y se manda en negativo: nadie
               // piensa "menos tres" cuando se le rompen tres.
-              { delta: -numero, motivo: motivo.trim() },
+              { delta: -cuantos, motivo: motivo.trim() },
         ),
       });
 
       const datos = await respuesta.json().catch(() => null);
-      if (!respuesta.ok) throw new Error(datos?.error || "No se pudo ajustar.");
+      if (!respuesta.ok) {
+        setError(delServidor(datos?.error, t("fallo")));
+        return;
+      }
 
       onListo();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo ajustar.");
+    } catch {
+      setError(t("fallo"));
     } finally {
       setEnviando(false);
     }
@@ -717,21 +744,21 @@ function Ajustar({
           className={`chip${forma === "conteo" ? " active" : ""}`}
           onClick={() => setForma("conteo")}
         >
-          Conté y hay…
+          {t("conte")}
         </button>
         <button
           type="button"
           className={`chip${forma === "merma" ? " active" : ""}`}
           onClick={() => setForma("merma")}
         >
-          Se perdieron…
+          {t("perdieron")}
         </button>
       </div>
 
       <p className="fila-editor-nota">
         {forma === "conteo"
-          ? `El sistema dice ${producto.stock_actual}. Poné lo que contaste y la diferencia queda registrada.`
-          : "Para roturas o faltantes puntuales, sin tener que contar todo."}
+          ? t("sistema_dice", { stock: numero(producto.stock_actual, 3) })
+          : t("merma_ayuda")}
       </p>
 
       <div className="fila-editor-campos">
@@ -741,7 +768,7 @@ function Ajustar({
           min={0}
           value={valor}
           autoFocus
-          placeholder={forma === "conteo" ? "Contados" : "Perdidos"}
+          placeholder={forma === "conteo" ? t("contados") : t("perdidos")}
           onChange={(e) => {
             setValor(e.target.value);
             if (error) setError("");
@@ -752,7 +779,7 @@ function Ajustar({
           className="neg-input"
           value={motivo}
           maxLength={300}
-          placeholder={forma === "conteo" ? "Conteo de fin de mes" : "Se rompieron"}
+          placeholder={forma === "conteo" ? t("motivo_conteo") : t("motivo_merma")}
           onChange={(e) => {
             setMotivo(e.target.value);
             if (error) setError("");
@@ -768,10 +795,10 @@ function Ajustar({
 
       <div className="anular-acciones">
         <button type="button" className="chip active" disabled={enviando} onClick={ajustar}>
-          {enviando ? "Ajustando…" : "Ajustar"}
+          {enviando ? t("ajustando") : t("ajustar")}
         </button>
         <button type="button" className="chip" disabled={enviando} onClick={onCerrar}>
-          Cancelar
+          {tc("cancelar")}
         </button>
       </div>
     </div>

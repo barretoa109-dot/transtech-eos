@@ -2,7 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { Wallet } from "lucide-react";
-import { formatearMonto } from "@/lib/finanzas/formato";
+import { useLocale, useTranslations } from "use-intl";
+import { diaYMesCorto } from "@/lib/eos/fecha-corta";
+import { redondearMonto } from "@/lib/finanzas/monedas";
+import { leerCasilla, MontoIlegible } from "@/lib/regional/formato";
+import type { Frase } from "@/lib/regional/frases";
+import { useFormato } from "../regional/ProveedorRegional";
+import TextosDeSeccion from "../regional/TextosDeSeccion";
+import { useErrores } from "../regional/useErrores";
+import { useFrases } from "../regional/useFrases";
 import { useEscape } from "../useEscape";
 
 /**
@@ -48,22 +56,33 @@ type Saldo = {
   cajas: number;
   dias_del_mas_viejo: number;
   confianza: number;
-  avisos: string[];
+  frases: Frase[];
 };
 
 type Respuesta = { hoy: string; cajas: Caja[]; saldos: Saldo[] };
 
-const TIPOS: { valor: string; etiqueta: string }[] = [
-  { valor: "efectivo", etiqueta: "Efectivo" },
-  { valor: "banco", etiqueta: "Banco" },
-  { valor: "cooperativa", etiqueta: "Cooperativa" },
-  { valor: "financiera", etiqueta: "Financiera" },
-  { valor: "billetera", etiqueta: "Billetera" },
-];
-
-const NOMBRE_TIPO = Object.fromEntries(TIPOS.map((t) => [t.valor, t.etiqueta]));
+const TIPOS = ["efectivo", "banco", "cooperativa", "financiera", "billetera"] as const;
 
 export default function Cajas() {
+  return (
+    <TextosDeSeccion archivo="empresa">
+      <ListaDeCajas />
+    </TextosDeSeccion>
+  );
+}
+
+function ListaDeCajas() {
+  const t = useTranslations("empresa");
+  const tc = useTranslations("common");
+  const idioma = useLocale();
+  const formato = useFormato();
+  const escribir = useFrases();
+  const { dinero, paraEditar } = formato;
+  const { deGuardado, delServidor } = useErrores();
+  const nombreDeTipo = (tipo: string) => {
+    const conocido = TIPOS.find((x) => x === tipo);
+    return conocido ? t(`cajas.tipo.${conocido}`) : tipo;
+  };
   const [datos, setDatos] = useState<Respuesta | null>(null);
   const [cargando, setCargando] = useState(true);
   const [aviso, setAviso] = useState("");
@@ -104,14 +123,14 @@ export default function Cajas() {
       const r = await fetch("/api/empresa/cajas", opciones);
       const cuerpo = await r.json().catch(() => ({}));
       if (!r.ok) {
-        setAviso(cuerpo?.error ?? "No pudimos guardar el cambio.");
+        setAviso(delServidor(cuerpo?.error, t("cajas.no_guardo")));
         return false;
       }
       const res = await traer();
       if (res) setDatos(res);
       return true;
     } catch {
-      setAviso("No pudimos guardar el cambio.");
+      setAviso(t("cajas.no_guardo"));
       return false;
     } finally {
       setOcupado(false);
@@ -133,10 +152,10 @@ export default function Cajas() {
     return (
       <div className="card">
         <div className="card-title">
-          <Wallet size={15} /> Tu caja
+          <Wallet size={15} /> {t("cajas.titulo")}
         </div>
         <p className="neg-load-error" role="alert">
-          No pudimos leer tus cajas. Volvé a entrar en un rato.
+          {t("cajas.no_leyo")}
         </p>
       </div>
     );
@@ -147,12 +166,12 @@ export default function Cajas() {
   return (
     <div className="card">
       <div className="card-title">
-        <Wallet size={15} /> Tu caja
+        <Wallet size={15} /> {t("cajas.titulo")}
       </div>
       <div className="card-sub">
         {vivas.length === 0
-          ? "Cargá cuánto tenés y EOS puede decirte qué día se te acaba."
-          : "El saldo que declaraste, más los cobros y pagos que EOS vio después."}
+          ? t("cajas.vacio")
+          : t("cajas.que_es")}
       </div>
 
       {/*
@@ -166,13 +185,15 @@ export default function Cajas() {
         .map((s) => (
         <div key={s.moneda} className="neg-metricas">
           <div className="neg-metrica">
-            <span>Tenés en {s.moneda}</span>
-            <strong>{formatearMonto(s.saldo, s.moneda)}</strong>
+            <span>{t("cajas.tenes_en", { moneda: s.moneda })}</span>
+            <strong>{dinero(s.saldo, s.moneda)}</strong>
             {s.arrastrado !== 0 && (
               <small className="neg-metrica-nota">
-                {formatearMonto(s.declarado, s.moneda)} declarado
-                {s.arrastrado > 0 ? " + " : " − "}
-                {formatearMonto(Math.abs(s.arrastrado), s.moneda)} de cobros y pagos
+                {t("cajas.desglose", {
+                  declarado: dinero(s.declarado, s.moneda),
+                  signo: s.arrastrado > 0 ? "mas" : "menos",
+                  movido: dinero(Math.abs(s.arrastrado), s.moneda),
+                })}
               </small>
             )}
           </div>
@@ -183,9 +204,9 @@ export default function Cajas() {
         Los avisos van con el número y no escondidos: un saldo de hace tres
         meses se lee igual de firme que uno de ayer si nadie dice cuál es cuál.
       */}
-      {datos.saldos.flatMap((s) => s.avisos).length > 0 && (
+      {datos.saldos.flatMap((s) => s.frases).length > 0 && (
         <div className="pron-faltantes">
-          {[...new Set(datos.saldos.flatMap((s) => s.avisos))].map((a) => (
+          {[...new Set(datos.saldos.flatMap((s) => s.frases.map(escribir)))].map((a) => (
             <p key={a}>{a}</p>
           ))}
         </div>
@@ -197,10 +218,10 @@ export default function Cajas() {
             <div className="neg-fila-texto">
               <strong>{c.nombre}</strong>
               <small>
-                {NOMBRE_TIPO[c.tipo] ?? c.tipo} · {c.moneda}
+                {nombreDeTipo(c.tipo)} · {c.moneda} ·{" "}
                 {c.saldo_declarado_el
-                  ? ` · contado el ${formatearDia(c.saldo_declarado_el)}`
-                  : " · sin saldo cargado"}
+                  ? t("cajas.contado", { fecha: diaYMesCorto(c.saldo_declarado_el, idioma) })
+                  : t("cajas.sin_saldo")}
               </small>
             </div>
 
@@ -208,22 +229,33 @@ export default function Cajas() {
               <div className="cartera-cobro">
                 <input
                   className="neg-input neg-cantidad"
-                  inputMode="numeric"
+                  inputMode="decimal"
                   autoFocus
-                  placeholder={c.saldo_declarado === null ? "0" : String(c.saldo_declarado)}
+                  placeholder={c.saldo_declarado === null ? "0" : paraEditar(c.saldo_declarado, c.moneda)}
                   value={monto}
                   onChange={(e) => setMonto(e.target.value)}
-                  aria-label={`Cuánto hay en ${c.nombre}`}
+                  aria-label={t("cajas.cuanto_hay", { caja: c.nombre })}
                 />
                 <button
                   type="button"
                   className="reco-btn"
                   disabled={ocupado || !monto.trim()}
                   onClick={async () => {
+                    let contado: number | null;
+                    try {
+                      // Una cuenta en descubierto se escribe con el menos adelante.
+                      const [, menos, sinSigno] = /^\s*([-−]?)(.*)$/.exec(monto) ?? ["", "", monto];
+                      contado = leerCasilla(formato, sinSigno, c.moneda);
+                      if (contado !== null && menos) contado = -contado;
+                    } catch (e) {
+                      if (!(e instanceof MontoIlegible)) throw e;
+                      setAviso(deGuardado(e));
+                      return;
+                    }
                     const ok = await pedir({
                       method: "PATCH",
                       headers: { "Content-Type": "application/json" },
-                      body: JSON.stringify({ id: c.id, saldo_declarado: monto.trim() }),
+                      body: JSON.stringify({ id: c.id, saldo_declarado: contado }),
                     });
                     if (ok) {
                       setContando(null);
@@ -231,7 +263,7 @@ export default function Cajas() {
                     }
                   }}
                 >
-                  Guardar
+                  {tc("acciones.guardar")}
                 </button>
                 <button
                   type="button"
@@ -242,20 +274,20 @@ export default function Cajas() {
                     setMonto("");
                   }}
                 >
-                  Cancelar
+                  {tc("acciones.cancelar")}
                 </button>
               </div>
             ) : (
               <div className="emp-acciones">
                 <div style={{ textAlign: "right" }}>
                   <div className="neg-fila-monto">
-                    {c.saldo_declarado === null ? "—" : formatearMonto(c.saldo_declarado, c.moneda)}
+                    {c.saldo_declarado === null ? "—" : dinero(c.saldo_declarado, c.moneda)}
                   </div>
                   {c.segun_movimientos != null &&
                     c.saldo_declarado != null &&
-                    Math.round(c.segun_movimientos) !== Math.round(c.saldo_declarado) && (
+                    redondearMonto(c.segun_movimientos, c.moneda) !== redondearMonto(c.saldo_declarado, c.moneda) && (
                       <small className="neg-metrica-nota">
-                        según sus movimientos: {formatearMonto(c.segun_movimientos, c.moneda)}
+                        {t("cajas.segun", { monto: dinero(c.segun_movimientos, c.moneda) })}
                       </small>
                     )}
                 </div>
@@ -268,7 +300,7 @@ export default function Cajas() {
                     setMonto("");
                   }}
                 >
-                  Conté y hay…
+                  {t("cajas.conte")}
                 </button>
               </div>
             )}
@@ -277,24 +309,24 @@ export default function Cajas() {
       </div>
 
       <div className="emp-invitar">
-        <div className="emp-subtitulo">Agregar una caja</div>
+        <div className="emp-subtitulo">{t("cajas.agregar")}</div>
         <div className="neg-form">
           <input
             className="neg-input neg-field-wide"
-            placeholder="Caja chica, Banco Itaú…"
+            placeholder={t("cajas.ejemplo")}
             value={nombre}
             onChange={(e) => setNombre(e.target.value)}
-            aria-label="Nombre de la caja"
+            aria-label={t("cajas.nombre")}
           />
           <select
             className="neg-input"
             value={tipo}
             onChange={(e) => setTipo(e.target.value)}
-            aria-label="Tipo"
+            aria-label={t("cajas.tipo_etiqueta")}
           >
-            {TIPOS.map((t) => (
-              <option key={t.valor} value={t.valor}>
-                {t.etiqueta}
+            {TIPOS.map((x) => (
+              <option key={x} value={x}>
+                {nombreDeTipo(x)}
               </option>
             ))}
           </select>
@@ -311,7 +343,7 @@ export default function Cajas() {
               if (ok) setNombre("");
             }}
           >
-            Agregar
+            {tc("acciones.agregar")}
           </button>
         </div>
       </div>
@@ -330,13 +362,4 @@ async function traer(): Promise<Respuesta | null> {
   } catch {
     return null;
   }
-}
-
-function formatearDia(fecha: string): string {
-  const [a, m, d] = fecha.split("-").map(Number);
-  return new Date(Date.UTC(a, m - 1, d)).toLocaleDateString("es-PY", {
-    day: "numeric",
-    month: "short",
-    timeZone: "UTC",
-  });
 }

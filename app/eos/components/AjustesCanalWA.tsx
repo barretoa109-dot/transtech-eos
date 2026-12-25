@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "use-intl";
 import { InstruccionesWebhook } from "./ConectarWhatsApp";
 import PlantillasWA, { type PlantillaWA } from "./PlantillasWA";
+import { useErrores } from "./regional/useErrores";
 
 /**
  * Administrar el WhatsApp de la empresa: pausar, reanudar, desconectar, los límites
@@ -29,6 +31,9 @@ export type CanalWA = {
 type Props = { canal: CanalWA; plantillas: PlantillaWA[]; onCambio: () => void };
 
 export default function AjustesCanalWA({ canal, plantillas, onCambio }: Props) {
+  const t = useTranslations("crm");
+  const tc = useTranslations("common");
+  const { delServidor } = useErrores();
   const [error, setError] = useState("");
   const [trabajando, setTrabajando] = useState(false);
   const [confirmando, setConfirmando] = useState(false);
@@ -52,14 +57,14 @@ export default function AjustesCanalWA({ canal, plantillas, onCambio }: Props) {
       const datos = await r.json().catch(() => null);
 
       if (!r.ok) {
-        setError(datos?.error || "No pudimos hacer el cambio.");
+        setError(delServidor(datos?.error, t("canal.no_cambio")));
         return false;
       }
 
       onCambio();
       return true;
     } catch {
-      setError("No pudimos comunicarnos con el servidor. Reintentá en un momento.");
+      setError(t("sin_red"));
       return false;
     } finally {
       setTrabajando(false);
@@ -84,35 +89,35 @@ export default function AjustesCanalWA({ canal, plantillas, onCambio }: Props) {
     <>
       {canal.ultimo_error && (
         <p className="neg-error" role="alert">
-          El último envío falló: {canal.ultimo_error}
+          {t("canal.ultimo_error", { motivo: canal.ultimo_error })}
         </p>
       )}
 
       <div className="card">
-        <div className="card-title">Estado del canal</div>
+        <div className="card-title">{t("canal.estado")}</div>
         <p className="prose" style={{ fontSize: 13 }}>
           {pausado
-            ? "Pausado: EOS sigue registrando lo que tus clientes escriben, pero no sale ningún mensaje."
-            : "Activo: los mensajes de tus clientes se registran y podés contestarles."}
+            ? t("canal.pausado")
+            : t("canal.activo")}
         </p>
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           {pausado ? (
             <button type="button" className="reco-btn" disabled={trabajando} onClick={() => void patch({ accion: "reanudar" })}>
-              Reanudar
+              {t("canal.reanudar")}
             </button>
           ) : (
             <button type="button" className="ghost-btn" disabled={trabajando} onClick={() => void patch({ accion: "pausar" })}>
-              Pausar
+              {t("canal.pausar")}
             </button>
           )}
 
           {!confirmando ? (
             <button type="button" className="ghost-btn" onClick={() => setConfirmando(true)}>
-              Desconectar
+              {t("canal.desconectar")}
             </button>
           ) : (
             <span style={{ display: "inline-flex", gap: 8, alignItems: "center" }}>
-              <small style={{ color: "var(--red)" }}>Se borra el acceso guardado. El historial se conserva.</small>
+              <small style={{ color: "var(--red)" }}>{t("canal.que_pasa")}</small>
               <button
                 type="button"
                 className="ghost-btn"
@@ -120,10 +125,10 @@ export default function AjustesCanalWA({ canal, plantillas, onCambio }: Props) {
                 disabled={trabajando}
                 onClick={() => void patch({ accion: "desconectar" })}
               >
-                Sí, desconectar
+                {t("canal.si_desconectar")}
               </button>
               <button type="button" className="ghost-btn" onClick={() => setConfirmando(false)}>
-                Cancelar
+                {tc("acciones.cancelar")}
               </button>
             </span>
           )}
@@ -136,32 +141,30 @@ export default function AjustesCanalWA({ canal, plantillas, onCambio }: Props) {
       </div>
 
       <form className="card" onSubmit={guardarAjustes}>
-        <div className="card-title">Límites de envío</div>
+        <div className="card-title">{t("canal.limites")}</div>
         <p className="prose" style={{ fontSize: 13 }}>
-          Arrancan bajos a propósito: el tope real lo pone Meta según la calidad de tu número, y subirlo antes de tiempo
-          arriesga que lo limiten. EOS no le escribe a un cliente que pidió la baja, ni fuera de horario si el mensaje lo
-          inicia él.
+          {t("canal.limites_detalle")}
         </p>
         <div className="neg-form">
           <label className="neg-field">
-            <span>Mensajes por día</span>
+            <span>{t("canal.por_dia")}</span>
             <input className="neg-input" inputMode="numeric" value={limiteDiario} onChange={(e) => setLimiteDiario(e.target.value.replace(/\D/g, ""))} />
           </label>
           <label className="neg-field">
-            <span>Por cliente por día</span>
+            <span>{t("canal.por_cliente")}</span>
             <input className="neg-input" inputMode="numeric" value={porCliente} onChange={(e) => setPorCliente(e.target.value.replace(/\D/g, ""))} />
           </label>
           <label className="neg-field">
-            <span>Silencio desde (hora)</span>
+            <span>{t("canal.desde")}</span>
             <input className="neg-input" inputMode="numeric" value={desde} onChange={(e) => setDesde(e.target.value.replace(/\D/g, ""))} />
           </label>
           <label className="neg-field">
-            <span>Silencio hasta (hora)</span>
+            <span>{t("canal.hasta")}</span>
             <input className="neg-input" inputMode="numeric" value={hasta} onChange={(e) => setHasta(e.target.value.replace(/\D/g, ""))} />
           </label>
         </div>
         <button type="submit" className="reco-btn" disabled={trabajando}>
-          {trabajando ? "Guardando…" : guardado ? "✓ Guardado" : "Guardar límites"}
+          {trabajando ? tc("acciones.guardando") : t(guardado ? "canal.guardado" : "canal.guardar")}
         </button>
       </form>
 

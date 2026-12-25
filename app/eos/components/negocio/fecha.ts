@@ -1,5 +1,9 @@
-/** "2026-09-25" → "25/9", como se dice una fecha en el mostrador. */
-export function diaMes(iso: string): string {
+import { diaMesCorto } from "@/lib/eos/fecha-corta";
+import type { Idioma } from "@/lib/regional/idiomas";
+
+/** "25/9", como se dice una fecha en el mostrador; "Sep 25" en inglés, donde 9/10 se leería al revés. */
+export function diaMes(iso: string, idioma: Idioma): string {
+  if (idioma !== "es") return diaMesCorto(iso, idioma);
   const [, mes, dia] = iso.slice(0, 10).split("-");
   return `${Number(dia)}/${Number(mes)}`;
 }

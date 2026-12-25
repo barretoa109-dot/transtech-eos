@@ -2,6 +2,9 @@
 
 import { useState } from "react";
 import { Undo2 } from "lucide-react";
+import { useTranslations } from "use-intl";
+
+import { useErrores } from "../regional/useErrores";
 
 /**
  * Anular una venta o una compra cargada mal.
@@ -31,16 +34,17 @@ type Props = {
 };
 
 export default function Anular({ recurso, id, onAnulado }: Props) {
+  const t = useTranslations("negocio.anular");
+  const tc = useTranslations("common.acciones");
+  const { delServidor } = useErrores();
   const [abierto, setAbierto] = useState(false);
   const [motivo, setMotivo] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState("");
 
-  const esVenta = recurso === "ventas";
-
   async function anular() {
     if (motivo.trim().length < 3) {
-      setError("Escribí brevemente por qué.");
+      setError(t("falta_motivo"));
       return;
     }
 
@@ -64,7 +68,7 @@ export default function Anular({ recurso, id, onAnulado }: Props) {
          * el documento ante la SET. Reemplazarlo por un "no se pudo" dejaría al
          * usuario sin saber qué hacer con una obligación tributaria abierta.
          */
-        setError(datos?.error ?? "No pudimos anular.");
+        setError(delServidor(datos?.error, t("fallo")));
         setEnviando(false);
         return;
       }
@@ -74,7 +78,7 @@ export default function Anular({ recurso, id, onAnulado }: Props) {
       onAnulado();
     } catch (err) {
       console.error("No se pudo anular:", err);
-      setError("No pudimos anular. Probá de nuevo.");
+      setError(t("fallo"));
     } finally {
       setEnviando(false);
     }
@@ -86,10 +90,10 @@ export default function Anular({ recurso, id, onAnulado }: Props) {
         type="button"
         className="chip is-danger"
         onClick={() => setAbierto(true)}
-        title={esVenta ? "Anular esta venta" : "Anular esta compra"}
+        title={t("titulo", { cual: recurso })}
       >
         <Undo2 size={12} style={{ display: "inline", marginRight: 3, verticalAlign: -2 }} />
-        Anular
+        {t("boton")}
       </button>
     );
   }
@@ -97,14 +101,12 @@ export default function Anular({ recurso, id, onAnulado }: Props) {
   return (
     <div className="anular-caja">
       <p className="anular-aviso">
-        {esVenta
-          ? "Se devuelve el stock y se saca ese ingreso del panel."
-          : "Se retira el stock y se devuelve ese gasto al panel."}
+        {t("que_pasa", { cual: recurso })}
       </p>
 
       <input
         className="neg-input"
-        placeholder="¿Por qué la anulás?"
+        placeholder={t("por_que")}
         value={motivo}
         maxLength={300}
         autoFocus
@@ -122,7 +124,7 @@ export default function Anular({ recurso, id, onAnulado }: Props) {
 
       <div className="anular-acciones">
         <button type="button" className="chip is-danger" disabled={enviando} onClick={anular}>
-          {enviando ? "Anulando..." : "Confirmar"}
+          {enviando ? t("anulando") : t("confirmar")}
         </button>
 
         <button
@@ -135,7 +137,7 @@ export default function Anular({ recurso, id, onAnulado }: Props) {
             setError("");
           }}
         >
-          Cancelar
+          {tc("cancelar")}
         </button>
       </div>
     </div>

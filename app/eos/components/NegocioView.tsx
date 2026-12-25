@@ -8,12 +8,13 @@ import {
   Plus,
   Search,
 } from "lucide-react";
-import { useTranslations } from "use-intl";
-import { formatearMonto } from "@/lib/finanzas/formato";
+import { useLocale, useTranslations } from "use-intl";
+import { enumerar } from "@/lib/regional/idiomas";
+import { leerCasilla, MontoIlegible } from "@/lib/regional/formato";
 import { useEscape } from "./useEscape";
 import { calcularVenta, tasaValida, type LineaVenta, type TasaIva } from "@/lib/erp/impuestos";
-import { avisoMonedasMezcladas, monedaDelDocumento } from "@/lib/erp/moneda-documento";
-import { calcularMargen, textoMargen } from "@/lib/erp/margen";
+import { monedaDelDocumento } from "@/lib/erp/moneda-documento";
+import { calcularMargen } from "@/lib/erp/margen";
 import Compras from "./negocio/Compras";
 import Cartera from "./negocio/Cartera";
 import { diaMes, hoyIso } from "./negocio/fecha";
@@ -27,7 +28,12 @@ import FilaProducto from "./negocio/FilaProducto";
 import CorregirCosto from "./negocio/CorregirCosto";
 import ImportarProductos from "./negocio/ImportarProductos";
 import type { Contacto, Producto } from "./negocio/tipos";
-import { useNegocio, type Venta, type VentaItem } from "./negocio/useNegocio";
+import { useMargen } from "./negocio/useMargen";
+import { useItems } from "./negocio/useItems";
+import { useNegocio, type Venta } from "./negocio/useNegocio";
+import { useFormato } from "./regional/ProveedorRegional";
+import TextosDeSeccion from "./regional/TextosDeSeccion";
+import { useErrores } from "./regional/useErrores";
 import SoloEnWeb from "@/components/app-nativa/SoloEnWeb";
 
 /**
@@ -61,34 +67,6 @@ import SoloEnWeb from "@/components/app-nativa/SoloEnWeb";
  */
 
 
-/**
- * Qué se vendió, para el renglón de la lista.
- *
- * Antes el renglón encabezaba con el cliente, y en un comercio que vende al
- * mostrador eso son cuatro filas seguidas que dicen "Consumidor final" y no
- * distinguen una venta de otra. Lo pidió una clienta usando EOS de verdad, y
- * tiene razón: lo que identifica una venta es lo que salió del estante.
- *
- * El cliente no se pierde, baja a la segunda línea — donde importa cuando
- * existe y no estorba cuando no.
- */
-function loVendido(items: VentaItem[] | undefined): string {
-  if (!items || items.length === 0) return "Venta sin detalle";
-
-  const [primero, ...resto] = [...items].sort((a, b) => a.orden - b.orden);
-  const cantidad = Number(primero.cantidad);
-
-  // Diez unidades se dicen "10", no "10,00": el ruido decimal en una lista
-  // que se lee de un vistazo cuesta más de lo que aporta.
-  const veces = Number.isInteger(cantidad)
-    ? String(cantidad)
-    : String(cantidad).replace(".", ",");
-
-  const cabeza = cantidad === 1 ? primero.descripcion : `${veces} × ${primero.descripcion}`;
-
-  return resto.length === 0 ? cabeza : `${cabeza} y ${resto.length} más`;
-}
-
 export type Pestania =
   | "indicadores"
   | "ventas"
@@ -108,7 +86,16 @@ type NegocioViewProps = {
   indicadores?: ReactNode;
 };
 
-export default function NegocioView({ parte, indicadores }: NegocioViewProps) {
+export default function NegocioView(props: NegocioViewProps) {
+  return (
+    <TextosDeSeccion archivo="negocio">
+      <Negocio {...props} />
+    </TextosDeSeccion>
+  );
+}
+
+function Negocio({ parte, indicadores }: NegocioViewProps) {
+  const t = useTranslations("negocio");
   const { contactos, productos, ventas, sinModulo, error, cargando, diasRestantes, cargar, reintentar } = useNegocio();
 
   if (sinModulo) {
@@ -122,13 +109,13 @@ export default function NegocioView({ parte, indicadores }: NegocioViewProps) {
   }
 
   if (error) return <NegocioSinLeer error={error} onReintentar={reintentar} />;
-  if (cargando) return <p className="empty-note">Cargando tu negocio…</p>;
+  if (cargando) return <p className="empty-note">{t("cargando")}</p>;
 
   const alCambiar = () => void cargar();
 
   switch (parte) {
     case "indicadores":
-      return indicadores ?? <p className="empty-note">No hay indicadores para mostrar.</p>;
+      return indicadores ?? <p className="empty-note">{t("sin_indicadores")}</p>;
     case "ventas":
       return <Ventas ventas={ventas} contactos={contactos} productos={productos} onCambio={alCambiar} />;
     case "compras":
@@ -187,7 +174,11 @@ export function NegocioSinLeer({ error, onReintentar }: { error: string; onReint
    VENTAS
    ============================================================ */
 
-type LineaEnEdicion = LineaVenta & { producto_id: string | null };
+type LineaEnEdicion = LineaVenta & {
+  producto_id: string | null;
+  /** El precio como está escrito en la casilla; `precio_unitario` es lo que se entendió. */
+  precio_texto: string;
+};
 
 function Ventas({
   ventas,
@@ -200,6 +191,16 @@ function Ventas({
   productos: Producto[];
   onCambio: () => void;
 }) {
+  const t = useTranslations("negocio");
+  const tc = useTranslations("common.acciones");
+  const idioma = useLocale();
+  const formato = useFormato();
+  const { dinero } = formato;
+  const { deGuardado, delServidor } = useErrores();
+  // La venta se nombra por lo que salió del estante y no por el cliente: en un
+  // mostrador serían cuatro filas seguidas que dicen "Consumidor final".
+  const loVendido = useItems("ventas.sin_detalle");
+  const estadoDeVenta = useEstadoDeVenta();
   const [abierto, setAbierto] = useState(false);
   const [contactoId, setContactoId] = useState("");
   const [condicion, setCondicion] = useState<"contado" | "credito">("contado");
@@ -220,7 +221,6 @@ function Ventas({
   const [editandoId, setEditandoId] = useState<string | null>(null);
   const [motivoEdicion, setMotivoEdicion] = useState("");
 
-  const totales = useMemo(() => calcularVenta(lineas), [lineas]);
 
   /*
    * Lo que ya se vendió de más.
@@ -276,6 +276,10 @@ function Ventas({
 
   const moneda = monedaDocumento.ok ? monedaDocumento.moneda : "PYG";
   const mezclaMonedas = !monedaDocumento.ok;
+  // Con dos monedas mezcladas no hay total: se calcula con centavos para que
+  // cada línea se vea bien en la suya.
+  const monedaDeLaCuenta = mezclaMonedas ? "USD" : moneda;
+  const totales = useMemo(() => calcularVenta(lineas, monedaDeLaCuenta), [lineas, monedaDeLaCuenta]);
 
   /** Cada línea se muestra en la moneda de SU producto, mezcladas o no. */
   function monedaDeLinea(productoId: string | null | undefined) {
@@ -302,6 +306,7 @@ function Ventas({
           descripcion: producto.nombre,
           cantidad: 1,
           precio_unitario: producto.precio_venta,
+          precio_texto: formato.paraEditar(producto.precio_venta, producto.moneda),
           iva: tasaValida(producto.iva),
         },
       ];
@@ -328,6 +333,7 @@ function Ventas({
           descripcion: item.descripcion,
           cantidad: item.cantidad,
           precio_unitario: item.precio_unitario,
+          precio_texto: formato.paraEditar(item.precio_unitario, venta.moneda),
           iva: tasaValida(item.iva),
         })),
     );
@@ -348,12 +354,12 @@ function Ventas({
     // La base lo rechaza igual (trigger v93), pero enterarse acá evita perder
     // la carga entera contra un error que ya se podía ver.
     if (!monedaDocumento.ok) {
-      setError(avisoMonedasMezcladas(monedaDocumento.monedas));
+      setError(t("mezcla", { monedas: enumerar(monedaDocumento.monedas, idioma) }));
       return;
     }
 
     if (editandoId && motivoEdicion.trim().length < 3) {
-      setError("Escribí brevemente qué corregiste.");
+      setError(t("comun.falta_motivo"));
       return;
     }
 
@@ -365,7 +371,8 @@ function Ventas({
         producto_id: l.producto_id,
         descripcion: l.descripcion,
         cantidad: l.cantidad,
-        precio_unitario: l.precio_unitario,
+        // Un precio que no se entiende frena acá: nunca se registra como cero.
+        precio_unitario: leerCasilla(formato, l.precio_texto, monedaDeLinea(l.producto_id)) ?? 0,
         iva: l.iva,
       }));
 
@@ -396,16 +403,15 @@ function Ventas({
 
       const resultado = await respuesta.json().catch(() => null);
       if (!respuesta.ok) {
-        throw new Error(
-          resultado?.error || (editandoId ? "No se pudo editar la venta." : "No se pudo registrar la venta."),
-        );
+        setError(delServidor(resultado?.error, t(editandoId ? "ventas.no_edito" : "ventas.no_registro")));
+        return;
       }
 
       cerrarFormulario();
       onCambio();
     } catch (err) {
       setError(
-        err instanceof Error ? err.message : editandoId ? "No se pudo editar la venta." : "No se pudo registrar la venta.",
+        err instanceof MontoIlegible ? deGuardado(err) : t(editandoId ? "ventas.no_edito" : "ventas.no_registro"),
       );
     } finally {
       setGuardando(false);
@@ -434,7 +440,7 @@ function Ventas({
       <div className="neg-barra">
         {productos.length > 0 && !abierto ? (
           <button type="button" className="btn-pri" onClick={() => setAbierto(true)}>
-            <Plus size={14} /> Nueva venta
+            <Plus size={14} /> {t("ventas.nueva")}
           </button>
         ) : (
           <span />
@@ -450,31 +456,31 @@ function Ventas({
         */}
         {anuladas.length > 0 && (
           <button type="button" className="btn-link" onClick={() => setVerAnuladas((v) => !v)}>
-            {verAnuladas ? "Ocultar anuladas" : `Ver anuladas (${anuladas.length})`}
+            {t("comun.anuladas", { viendo: verAnuladas ? "si" : "no", cantidad: String(anuladas.length) })}
           </button>
         )}
       </div>
 
       {productos.length === 0 && (
         <div className="card">
-          <div className="card-title">Cargar una venta</div>
+          <div className="card-title">{t("ventas.cargar")}</div>
           <p className="empty-note">
-            Primero cargá al menos un producto o servicio en Catálogo › Productos.
+            {t("ventas.falta_producto")}
           </p>
         </div>
       )}
 
       {abierto && (
         <div className="card">
-          <div className="card-title">{editandoId ? "Corregir venta" : "Cargar una venta"}</div>
+          <div className="card-title">{editandoId ? t("ventas.corregir") : t("ventas.cargar")}</div>
             <div className="field-row">
-              <span className="field-label">Cliente</span>
+              <span className="field-label">{t("ventas.cliente")}</span>
               <select
                 className="neg-input"
                 value={contactoId}
                 onChange={(e) => setContactoId(e.target.value)}
               >
-                <option value="">Consumidor final</option>
+                <option value="">{t("comun.consumidor")}</option>
                 {contactos
                   .filter((c) => c.es_cliente)
                   .map((c) => (
@@ -487,9 +493,9 @@ function Ventas({
 
             <div className="field-row">
               <span className="field-label">
-                Condición
+                {t("comun.condicion")}
                 <span className="field-hint">
-                  A crédito la plata no entra al panel hasta que la cobres
+                  {t("ventas.credito_ayuda")}
                 </span>
               </span>
               <select
@@ -497,8 +503,8 @@ function Ventas({
                 value={condicion}
                 onChange={(e) => setCondicion(e.target.value === "credito" ? "credito" : "contado")}
               >
-                <option value="contado">Contado</option>
-                <option value="credito">Crédito</option>
+                <option value="contado">{t("comun.contado")}</option>
+                <option value="credito">{t("comun.credito")}</option>
               </select>
             </div>
 
@@ -510,11 +516,11 @@ function Ventas({
             {condicion === "credito" && (
               <div className="field-row">
                 <span className="field-label">
-                  Vence el
+                  {t("comun.vence_el")}
                   <span className="field-hint">
                     {editandoId
-                      ? "Si lo dejás como está, se conserva. Para quitarlo, anulá la venta y cargala de nuevo"
-                      : "Opcional. Sin fecha, el aviso de cobro demorado usa 30 días desde hoy"}
+                      ? t("ventas.vence_conserva")
+                      : t("ventas.vence_opcional")}
                   </span>
                 </span>
                 <input
@@ -530,7 +536,7 @@ function Ventas({
               {productos.map((p) => (
                 <button key={p.id} type="button" className="neg-chip" onClick={() => agregar(p)}>
                   {p.nombre}
-                  <span>{formatearMonto(p.precio_venta, p.moneda)}</span>
+                  <span>{dinero(p.precio_venta, p.moneda)}</span>
                 </button>
               ))}
             </div>
@@ -539,8 +545,8 @@ function Ventas({
               <div className="neg-lineas">
                 {totales.lineas.map((l, i) => (
                   <div className="neg-linea" key={`${l.descripcion}-${i}`}>
-                    <span className="neg-linea-nombre"><small>Producto</small>{l.descripcion}</span>
-                    <label className="neg-linea-control"><small>Cantidad</small>
+                    <span className="neg-linea-nombre"><small>{t("comun.producto")}</small>{l.descripcion}</span>
+                    <label className="neg-linea-control"><small>{t("comun.cantidad")}</small>
                     <input
                       className="neg-input neg-cantidad"
                       type="number"
@@ -563,19 +569,21 @@ function Ventas({
                       obligaba a editar el producto del catálogo antes de
                       vender y volver a editarlo después.
                     */}
-                    <label className="neg-linea-control"><small>Precio unitario</small>
+                    <label className="neg-linea-control"><small>{t("comun.precio_unitario")}</small>
                     <input
                       className="neg-input neg-cantidad"
-                      inputMode="numeric"
-                      placeholder="Precio"
-                      value={lineas[i].precio_unitario || ""}
+                      inputMode="decimal"
+                      placeholder={t("comun.precio")}
+                      value={lineas[i].precio_texto}
                       onChange={(e) =>
                         setLineas((actual) =>
                           actual.map((linea, j) =>
                             j === i
                               ? {
                                   ...linea,
-                                  precio_unitario: Number(e.target.value.replace(/[^\d]/g, "")) || 0,
+                                  precio_texto: e.target.value,
+                                  precio_unitario:
+                                    formato.leerDinero(e.target.value, monedaDeLinea(linea.producto_id)) ?? 0,
                                 }
                               : linea,
                           ),
@@ -583,13 +591,13 @@ function Ventas({
                       }
                     /></label>
                     <span className="neg-linea-total">
-                      {formatearMonto(l.total, monedaDeLinea(lineas[i]?.producto_id))}
+                      {dinero(l.total, monedaDeLinea(lineas[i]?.producto_id))}
                     </span>
                     <button
                       type="button"
                       className="neg-quitar"
                       onClick={() => setLineas((actual) => actual.filter((_, j) => j !== i))}
-                      aria-label={`Quitar ${l.descripcion}`}
+                      aria-label={t("comun.quitar", { nombre: l.descripcion })}
                     >
                       ×
                     </button>
@@ -603,12 +611,12 @@ function Ventas({
                 */}
                 {mezclaMonedas ? (
                   <p className="neg-error" role="alert">
-                    {avisoMonedasMezcladas(monedaDocumento.monedas)}
+                    {t("mezcla", { monedas: enumerar(monedaDocumento.monedas, idioma) })}
                   </p>
                 ) : (
                   <div className="neg-total">
-                    <span>IVA incluido {formatearMonto(totales.iva_total, moneda)}</span>
-                    <strong>{formatearMonto(totales.total, moneda)}</strong>
+                    <span>{t("comun.iva_incluido", { monto: dinero(totales.iva_total, moneda) })}</span>
+                    <strong>{dinero(totales.total, moneda)}</strong>
                   </div>
                 )}
               </div>
@@ -617,7 +625,7 @@ function Ventas({
             {editandoId && (
               <input
                 className="neg-input"
-                placeholder="¿Qué corregiste? (obligatorio)"
+                placeholder={t("comun.que_corregiste")}
                 value={motivoEdicion}
                 maxLength={500}
                 onChange={(e) => {
@@ -636,10 +644,10 @@ function Ventas({
                 disabled={lineas.length === 0 || guardando || mezclaMonedas}
                 onClick={registrar}
               >
-                {guardando ? "Guardando…" : editandoId ? "Guardar cambios" : "Registrar venta"}
+                {guardando ? tc("guardando") : editandoId ? t("comun.guardar_cambios") : t("ventas.registrar")}
               </button>
               <button type="button" className="chip" onClick={cerrarFormulario}>
-                Cancelar
+                {tc("cancelar")}
               </button>
             </div>
         </div>
@@ -651,12 +659,16 @@ function Ventas({
       */}
       {sobrepedidos.length > 0 && (
         <div className="neg-banner" role="status">
-          <span className="neg-pill is-av">Sobrepedido</span>
+          <span className="neg-pill is-av">{t("ventas.sobrepedido")}</span>
           <span>
             {sobrepedidos.map((p, i) => (
               <span key={p.id}>
                 {i > 0 && " · "}
-                Vendiste {Math.abs(p.stock_actual)} <strong>{p.nombre}</strong> más de lo que tenías en stock
+                {t.rich("ventas.vendiste_de_mas", {
+                  b: (x) => <strong>{x}</strong>,
+                  cantidad: formato.numero(Math.abs(p.stock_actual), 3),
+                  nombre: p.nombre,
+                })}
               </span>
             ))}
             .
@@ -668,20 +680,20 @@ function Ventas({
         <div className="card">
           <p className="empty-note">
             {ventas.length === 0
-              ? "Todavía no cargaste ninguna venta."
-              : "Todas tus ventas de este período están anuladas."}
+              ? t("ventas.ninguna")
+              : t("ventas.todas_anuladas")}
           </p>
         </div>
       ) : (
-        <div className="neg-tabla" role="table" aria-label="Ventas">
+        <div className="neg-tabla" role="table" aria-label={t("ventas.titulo")}>
           <div className="neg-tabla-scroll">
             <div className="neg-tabla-fila neg-tabla-cab es-ventas" role="row">
-              <span>Fecha</span>
-              <span>Cliente</span>
-              <span>Qué</span>
-              <span className="n">Total</span>
-              <span>Estado</span>
-              <span className="n">Acciones</span>
+              <span>{t("comun.fecha")}</span>
+              <span>{t("ventas.cliente")}</span>
+              <span>{t("ventas.que")}</span>
+              <span className="n">{t("comun.total")}</span>
+              <span>{t("comun.estado")}</span>
+              <span className="n">{t("comun.acciones")}</span>
             </div>
 
             {ventasVisibles.map((v) => {
@@ -697,13 +709,13 @@ function Ventas({
 
               return (
                 <div className={`neg-tabla-fila es-ventas${anulada ? " is-anulada" : ""}`} role="row" key={v.id}>
-                  <span className="neg-tabla-fecha">{diaMes(v.fecha)}</span>
+                  <span className="neg-tabla-fecha">{diaMes(v.fecha, idioma)}</span>
                   <span className="neg-tabla-principal">
-                    {v.contacto?.nombre ?? "Consumidor final"}
-                    <small>{v.condicion === "credito" ? "Crédito" : "Contado"}</small>
+                    {v.contacto?.nombre ?? t("comun.consumidor")}
+                    <small>{v.condicion === "credito" ? t("comun.credito") : t("comun.contado")}</small>
                   </span>
                   <span className="neg-tabla-sec">{loVendido(v.items)}</span>
-                  <span className="n neg-tabla-monto">{formatearMonto(v.total, v.moneda)}</span>
+                  <span className="n neg-tabla-monto">{dinero(v.total, v.moneda)}</span>
                   <span>
                     <span className={`neg-pill is-${estado.tono}`}>{estado.texto}</span>
                   </span>
@@ -713,13 +725,10 @@ function Ventas({
                       <>
                         {!v.movimiento_id && (
                           <Confirmar
-                            etiqueta="Cobrar"
+                            etiqueta={t("ventas.cobrar")}
                             clase="chip is-primario"
-                            consecuencia={
-                              `Se registra un ingreso de ${formatearMonto(v.total, v.moneda)} en tu panel, ` +
-                              "con la fecha de hoy. Si te equivocaste de venta, se corrige anulándola."
-                            }
-                            confirmar="Sí, cobrar"
+                            consecuencia={t("ventas.cobrar_que_pasa", { monto: dinero(v.total, v.moneda) })}
+                            confirmar={t("ventas.cobrar_si")}
                             onConfirmar={() => void cobrar(v)}
                           />
                         )}
@@ -730,7 +739,7 @@ function Ventas({
                           type="button"
                           className="chip"
                           aria-expanded={masAbiertoId === v.id}
-                          aria-label="Más acciones"
+                          aria-label={t("comun.cancelar_mas")}
                           onClick={() => setMasAbiertoId((actual) => (actual === v.id ? null : v.id))}
                         >
                           <MoreHorizontal size={13} />
@@ -752,11 +761,11 @@ function Ventas({
                     <div className="neg-tabla-mas">
                       <button type="button" className="chip" onClick={() => editar(v)}>
                         <Pencil size={11} style={{ display: "inline", marginRight: 3, verticalAlign: -1 }} />
-                        Corregir venta
+                        {t("ventas.corregir")}
                       </button>
                       <CorregirCosto
                         modo="venta"
-                        etiqueta="Corregir costo"
+                        etiqueta={t("comun.corregir_costo")}
                         documentoId={v.id}
                         moneda={v.moneda}
                         items={v.items ?? []}
@@ -776,12 +785,19 @@ function Ventas({
 }
 
 /** El estado de una venta en una palabra, con el color de lo que pide. */
-function estadoDeVenta(v: Venta, hoy: string): { texto: string; tono: "ok" | "mal" | "av" | "neutro" } {
-  if (v.estado === "anulada") return { texto: "Anulada", tono: "neutro" };
-  if (v.movimiento_id) return { texto: "Cobrada", tono: "ok" };
-  if (v.vence_el && v.vence_el < hoy) return { texto: `Venció el ${diaMes(v.vence_el)}`, tono: "mal" };
-  if (v.vence_el) return { texto: `Vence el ${diaMes(v.vence_el)}`, tono: "av" };
-  return { texto: "Por cobrar", tono: "av" };
+function useEstadoDeVenta() {
+  const t = useTranslations("negocio");
+  const idioma = useLocale();
+
+  return (v: Venta, hoy: string): { texto: string; tono: "ok" | "mal" | "av" | "neutro" } => {
+    if (v.estado === "anulada") return { texto: t("comun.anulada"), tono: "neutro" };
+    if (v.movimiento_id) return { texto: t("ventas.cobrada"), tono: "ok" };
+    if (!v.vence_el) return { texto: t("ventas.por_cobrar"), tono: "av" };
+    const fecha = diaMes(v.vence_el, idioma);
+    return v.vence_el < hoy
+      ? { texto: t("comun.vencio", { fecha }), tono: "mal" }
+      : { texto: t("comun.vence", { fecha }), tono: "av" };
+  };
 }
 
 /**
@@ -793,6 +809,8 @@ function estadoDeVenta(v: Venta, hoy: string): { texto: string; tono: "ok" | "ma
  * el sistema no le mienta sobre eso.
  */
 function Facturar({ ventaId }: { ventaId: string }) {
+  const t = useTranslations("negocio.comprobante");
+  const { delServidor } = useErrores();
   const [estado, setEstado] = useState<"listo" | "emitiendo" | "hecho" | "sin-modulo" | "error">(
     "listo",
   );
@@ -817,7 +835,7 @@ function Facturar({ ventaId }: { ventaId: string }) {
       const resultado = await respuesta.json().catch(() => null);
 
       if (!respuesta.ok) {
-        setMensaje(resultado?.error || "No se pudo emitir el comprobante.");
+        setMensaje(delServidor(resultado?.error, t("no_emitio")));
         setEstado("error");
         return;
       }
@@ -827,16 +845,17 @@ function Facturar({ ventaId }: { ventaId: string }) {
       setEstado("hecho");
     } catch (err) {
       console.error("No se pudo emitir el comprobante:", err);
+      setMensaje(t("no_emitio"));
       setEstado("error");
     }
   }
 
-  if (estado === "sin-modulo") return <span className="neg-estado">sin facturación</span>;
+  if (estado === "sin-modulo") return <span className="neg-estado">{t("sin_facturacion")}</span>;
 
   if (estado === "hecho") {
     return url ? (
       <a className="chip" href={url} rel="noopener noreferrer">
-        {mensaje || "Comprobante"}
+        {mensaje || t("nombre")}
       </a>
     ) : (
       <span className="neg-estado is-ok">{mensaje}</span>
@@ -852,16 +871,12 @@ function Facturar({ ventaId }: { ventaId: string }) {
   */
   return (
     <Confirmar
-      etiqueta="Comprobante"
-      consecuencia={
-        "Se emite el comprobante de esta venta y se usa el próximo número de tu " +
-        "numeración, que no se puede devolver. Sale rotulado como borrador: todavía " +
-        "no está firmado ni aprobado por la SET."
-      }
-      confirmar="Sí, emitir"
+      etiqueta={t("nombre")}
+      consecuencia={t("que_pasa")}
+      confirmar={t("si")}
       onConfirmar={() => void emitir()}
       ocupado={estado === "emitiendo"}
-      ocupadoTexto="Emitiendo…"
+      ocupadoTexto={t("emitiendo")}
     />
   );
 }
@@ -880,6 +895,11 @@ function Productos({
   diasRestantes: Map<string, number>;
   onCambio: () => void;
 }) {
+  const t = useTranslations("negocio");
+  const tc = useTranslations("common.acciones");
+  const formato = useFormato();
+  const { deGuardado, delServidor } = useErrores();
+  const textoDeMargen = useMargen();
   /** `null`: lo decide si hay catálogo o no. Con catálogo, cerrados hasta que se pidan. */
   const [formularioAbierto, setFormularioAbierto] = useState<boolean | null>(null);
   const [importarAbierto, setImportarAbierto] = useState<boolean | null>(null);
@@ -962,9 +982,11 @@ function Productos({
    * enterarse de que se estuvo vendiendo a pérdida.
    */
   const margen = calcularMargen({
-    costo: costo.trim() === "" ? null : Number(costo),
-    precio_venta: Number(precio) || 0,
+    // Los productos nuevos se crean en guaraníes.
+    costo: formato.leerDinero(costo, "PYG"),
+    precio_venta: formato.leerDinero(precio, "PYG"),
     iva,
+    moneda: "PYG",
   });
 
   /** Qué nombres van a salir, para que se vea antes de guardar y no después. */
@@ -994,13 +1016,13 @@ function Productos({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           nombre,
-          precio_venta: Number(precio) || 0,
+          precio_venta: leerCasilla(formato, precio, "PYG") ?? 0,
           // Vacío es null, no cero: un mayorista en cero se mostraría como
           // "gratis al por mayor" en el catálogo, que es falso.
-          precio_mayorista: mayorista.trim() === "" ? null : Number(mayorista),
+          precio_mayorista: leerCasilla(formato, mayorista, "PYG"),
           // Vacío es null, no cero: un costo en cero mostraría 100% de
           // margen en todo producto nuevo, que es un número precioso y falso.
-          costo: costo.trim() === "" ? null : Number(costo),
+          costo: leerCasilla(formato, costo, "PYG"),
           iva,
           categoria: categoriaNueva.trim(),
           marca: marcaNueva.trim(),
@@ -1011,7 +1033,10 @@ function Productos({
       });
 
       const resultado = await respuesta.json().catch(() => null);
-      if (!respuesta.ok) throw new Error(resultado?.error || "No se pudo guardar.");
+      if (!respuesta.ok) {
+        setError(delServidor(resultado?.error, deGuardado(null)));
+        return;
+      }
 
       setNombre("");
       setPrecio("");
@@ -1024,7 +1049,7 @@ function Productos({
       setFormularioAbierto(null);
       onCambio();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo guardar.");
+      setError(deGuardado(err));
     } finally {
       setGuardando(false);
     }
@@ -1045,10 +1070,10 @@ function Productos({
       <div className="neg-barra">
         <div className="neg-barra-izq">
           <button type="button" className="btn-pri" onClick={() => setFormularioAbierto(!verFormulario)}>
-            <Plus size={14} /> Nuevo producto o servicio
+            <Plus size={14} /> {t("catalogo.nuevo")}
           </button>
           <button type="button" className="btn-sec" onClick={() => setImportarAbierto(!verImportar)}>
-            Traer desde una planilla
+            {t("catalogo.planilla")}
           </button>
         </div>
       </div>
@@ -1057,52 +1082,52 @@ function Productos({
 
       {verFormulario && (
       <div className="card">
-        <div className="card-title">Nuevo producto o servicio</div>
-        <div className="card-sub">El precio va como se lo decís al cliente: con IVA adentro. Si cargás el costo, EOS te dice el margen antes de guardar.</div>
+        <div className="card-title">{t("catalogo.nuevo")}</div>
+        <div className="card-sub">{t("catalogo.ayuda")}</div>
 
         <div className="neg-form">
           <input
             className="neg-input"
-            placeholder="Nombre"
+            placeholder={t("catalogo.nombre")}
             value={nombre}
             maxLength={200}
             onChange={(e) => setNombre(e.target.value)}
           />
           <input
             className="neg-input"
-            placeholder="Talles o variantes (opcional)"
-            title='Separados por coma: "S, M, L". Crea un producto por cada uno, con este nombre más la variante'
-            aria-label="Talles o variantes"
+            placeholder={t("catalogo.variantes_opcional")}
+            title={t("catalogo.variantes_ayuda")}
+            aria-label={t("catalogo.variantes")}
             value={variantes}
             maxLength={200}
             onChange={(e) => setVariantes(e.target.value)}
           />
           <input
             className="neg-input"
-            placeholder="Precio final"
-            inputMode="numeric"
+            placeholder={t("catalogo.precio_final")}
+            inputMode="decimal"
             value={precio}
-            onChange={(e) => setPrecio(e.target.value.replace(/[^\d]/g, ""))}
+            onChange={(e) => setPrecio(e.target.value)}
           />
           <input
             className="neg-input"
-            placeholder="Mayorista (opcional)"
-            title="Precio al por mayor, con IVA incluido. Solo para mostrarlo en el catálogo"
-            inputMode="numeric"
+            placeholder={t("catalogo.mayorista_opcional")}
+            title={t("catalogo.mayorista_ayuda")}
+            inputMode="decimal"
             value={mayorista}
-            onChange={(e) => setMayorista(e.target.value.replace(/[^\d]/g, ""))}
+            onChange={(e) => setMayorista(e.target.value)}
           />
           <input
             className="neg-input"
-            placeholder="Costo (opcional)"
-            inputMode="numeric"
+            placeholder={t("catalogo.costo_opcional")}
+            inputMode="decimal"
             value={costo}
-            onChange={(e) => setCosto(e.target.value.replace(/[^\d]/g, ""))}
+            onChange={(e) => setCosto(e.target.value)}
           />
           <input
             className="neg-input"
-            placeholder="Categoría (opcional)"
-            aria-label="Categoría"
+            placeholder={t("catalogo.categoria_opcional")}
+            aria-label={t("catalogo.categoria")}
             list="categorias-catalogo"
             value={categoriaNueva}
             maxLength={60}
@@ -1110,8 +1135,8 @@ function Productos({
           />
           <input
             className="neg-input"
-            placeholder="Marca (opcional)"
-            aria-label="Marca"
+            placeholder={t("catalogo.marca_opcional")}
+            aria-label={t("catalogo.marca")}
             list="marcas-catalogo"
             value={marcaNueva}
             maxLength={60}
@@ -1122,9 +1147,9 @@ function Productos({
             value={iva}
             onChange={(e) => setIva(tasaValida(Number(e.target.value)))}
           >
-            <option value={10}>IVA 10%</option>
-            <option value={5}>IVA 5%</option>
-            <option value={0}>Exenta</option>
+            <option value={10}>{t("comun.iva", { tasa: "10" })}</option>
+            <option value={5}>{t("comun.iva", { tasa: "5" })}</option>
+            <option value={0}>{t("comun.iva", { tasa: "0" })}</option>
           </select>
           <label className="neg-check">
             <input
@@ -1132,12 +1157,12 @@ function Productos({
               checked={controlaStock}
               onChange={(e) => setControlaStock(e.target.checked)}
             />
-            Llevar stock
+            {t("catalogo.llevar_stock")}
           </label>
           {controlaStock && (
             <input
               className="neg-input"
-              placeholder="Stock inicial"
+              placeholder={t("catalogo.stock_inicial")}
               inputMode="numeric"
               value={stock}
               onChange={(e) => setStock(e.target.value.replace(/[^\d]/g, ""))}
@@ -1147,19 +1172,20 @@ function Productos({
 
         {variantesLista.length > 0 && nombre.trim() && (
           <p className="card-sub" style={{ marginTop: 6 }}>
-            Se van a crear {variantesLista.length} productos:{" "}
-            {variantesLista.map((v) => `${nombre.trim()} ${v}`).join(", ")}
+            {t("catalogo.se_crean", {
+              cantidad: variantesLista.length,
+              nombres: variantesLista.map((v) => `${nombre.trim()} ${v}`).join(", "),
+            })}
           </p>
         )}
 
-        {Number(precio) > 0 && (
+        {(formato.leerDinero(precio, "PYG") ?? 0) > 0 && (
           <p className={`fila-margen${margen.conocido && margen.pierde ? " is-perdida" : ""}`}>
-            {textoMargen(margen)}
+            {textoDeMargen.texto(margen)}
             {margen.conocido && (
               <span className="fila-margen-detalle">
                 {" · "}
-                {margen.pierde ? "perdés" : "ganás"}{" "}
-                {formatearMonto(Math.abs(margen.ganancia), "PYG")} por unidad
+                {textoDeMargen.porUnidad(margen, "PYG")}
               </span>
             )}
           </p>
@@ -1169,11 +1195,11 @@ function Productos({
 
         <div className="chip-row" style={{ marginTop: 12, marginBottom: 0 }}>
           <button type="button" className="btn-pri" disabled={guardando} onClick={guardar}>
-            {guardando ? "Guardando…" : "Guardar"}
+            {guardando ? tc("guardando") : tc("guardar")}
           </button>
           {!vacio && (
             <button type="button" className="chip" onClick={() => setFormularioAbierto(false)}>
-              Cancelar
+              {tc("cancelar")}
             </button>
           )}
         </div>
@@ -1198,8 +1224,8 @@ function Productos({
             <Search size={15} aria-hidden="true" />
             <input
               type="search"
-              placeholder="Buscar por nombre, categoría o código"
-              aria-label="Buscar productos"
+              placeholder={t("catalogo.buscar")}
+              aria-label={t("catalogo.buscar_productos")}
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
             />
@@ -1207,11 +1233,11 @@ function Productos({
           {categorias.length > 0 && (
             <select
               className="neg-input cat-select"
-              aria-label="Filtrar por categoría"
+              aria-label={t("catalogo.filtrar")}
               value={categoria}
               onChange={(e) => setCategoria(e.target.value)}
             >
-              <option value="">Todas las categorías</option>
+              <option value="">{t("catalogo.todas")}</option>
               {categorias.map((c) => (
                 <option key={c} value={c}>
                   {c}
@@ -1221,26 +1247,28 @@ function Productos({
           )}
           <select
             className="neg-input cat-select"
-            aria-label="Ordenar"
+            aria-label={t("catalogo.ordenar")}
             value={orden}
             onChange={(e) => setOrden(e.target.value as typeof orden)}
           >
-            <option value="az">Nombre, A → Z</option>
-            <option value="za">Nombre, Z → A</option>
-            <option value="precio">Precio, menor primero</option>
-            <option value="stock">Menos stock primero</option>
+            <option value="az">{t("catalogo.orden.az")}</option>
+            <option value="za">{t("catalogo.orden.za")}</option>
+            <option value="precio">{t("catalogo.orden.precio")}</option>
+            <option value="stock">{t("catalogo.orden.stock")}</option>
           </select>
         </div>
       )}
 
       {vacio ? (
         <div className="card">
-          <p className="empty-note">Todavía no cargaste productos.</p>
+          <p className="empty-note">{t("catalogo.vacio")}</p>
         </div>
       ) : visibles.length === 0 ? (
         <div className="card">
           <p className="empty-note">
-            Ningún producto coincide con {busqueda.trim() ? `«${busqueda.trim()}»` : "ese filtro"}.
+            {busqueda.trim()
+              ? t("catalogo.sin_coincidencia", { texto: busqueda.trim() })
+              : t("catalogo.sin_coincidencia_filtro")}
           </p>
           <button
             type="button"
@@ -1250,19 +1278,19 @@ function Productos({
               setCategoria("");
             }}
           >
-            Ver todos
+            {tc("ver_todos")}
           </button>
         </div>
       ) : (
-        <div className="neg-tabla" role="table" aria-label="Tu catálogo">
+        <div className="neg-tabla" role="table" aria-label={t("catalogo.titulo")}>
           <div className="neg-tabla-scroll">
             <div className="neg-tabla-fila neg-tabla-cab es-productos" role="row">
-              <span>Producto</span>
-              <span className="n">Precio</span>
-              <span className="n">Margen</span>
-              <span className="n">Stock</span>
-              <span>Te alcanza</span>
-              <span className="n">Acciones</span>
+              <span>{t("comun.producto")}</span>
+              <span className="n">{t("comun.precio")}</span>
+              <span className="n">{t("catalogo.margen")}</span>
+              <span className="n">{t("catalogo.stock")}</span>
+              <span>{t("catalogo.te_alcanza")}</span>
+              <span className="n">{t("comun.acciones")}</span>
             </div>
             {visibles.map((p) => (
               <FilaProducto key={p.id} producto={p} diasRestantes={diasRestantes.get(p.id)} onCambio={onCambio} />

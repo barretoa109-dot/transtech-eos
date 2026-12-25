@@ -1,0 +1,127 @@
+{
+  "espacio": "Todos tus espacios",
+  "titulo": "Tu agenda",
+  "sub": "Citas, recordatorios, seguimientos, cobros, pagos y trabajos realizados, todo en un solo lugar.",
+  "nuevo": "Nuevo evento",
+  "preguntar": "Preguntale a EOS",
+  "sesion_vencida": "Tu sesión venció. Volvé a iniciar sesión para ver tu calendario.",
+  "no_cargo": "No pudimos cargar tu calendario. No lo mostramos vacío porque podría tener cosas: reintentá la carga.",
+  "no_vacio": "No mostramos vacío si no pudimos verificar los datos",
+  "accion_fallo": "No se pudo completar la acción.",
+  "falta": {
+    "titulo": "Falta información en tu calendario",
+    "explica": "No pudimos leer: {fuentes}. Lo que ves puede estar incompleto; no significa que no haya nada.",
+    "fuentes": {
+      "agenda": "tu agenda",
+      "tareas": "tus tareas",
+      "tareas_sin_fecha": "tus tareas sin fecha",
+      "crm_actividades": "las actividades del CRM",
+      "crm_oportunidades": "las oportunidades del CRM",
+      "crm_ganadas": "las oportunidades ganadas",
+      "pagos_registrados": "los cobros y pagos registrados",
+      "cobros": "los cobros por vencer",
+      "pagos": "los pagos por vencer",
+      "ventas": "las ventas realizadas",
+      "metas": "las metas",
+      "metas_cumplidas": "las metas cumplidas",
+      "decisiones": "las decisiones a revisar",
+      "otra": "una fuente",
+      "crm_erp": "tu CRM y tu ERP"
+    }
+  },
+  "resumen": {
+    "titulo": "Resumen de tu agenda",
+    "atrasado": "Atrasado",
+    "vencidos": "{cantidad, plural, one {pendiente vencido} other {pendientes vencidos}}",
+    "hoy": "Hoy",
+    "proximos": "Próximos 7 días",
+    "por_hacer": "{cantidad, plural, one {cosa por hacer} other {cosas por hacer}}"
+  },
+  "mes": {
+    "anterior": "Mes anterior",
+    "siguiente": "Mes siguiente",
+    "nombre": "{mes} de {anio}",
+    "calendario": "Calendario del mes"
+  },
+  "mostrar": "Qué mostrar",
+  "cargando": "Cargando tu calendario…",
+  "eventos": "{cantidad, plural, one {# evento} other {# eventos}}",
+  "dia_con_eventos": "{dia}: {eventos}",
+  "mes_vacio": "No hay nada agendado en este mes. Podés sumar un evento con “Nuevo evento”, o pedírselo a EOS en el chat.",
+  "dia_vacio": "Sin eventos este día.",
+  "atrasados_sub": "Quedó pendiente y su día ya pasó.",
+  "y_mas": "Y {cantidad} más.",
+  "viene": {
+    "titulo": "Lo que viene",
+    "sub": "Hoy y los próximos 7 días.",
+    "nada": "No tenés nada pendiente para esta semana."
+  },
+  "evento": {
+    "todo_el_dia": "Todo el día",
+    "hecho": "Hecho",
+    "cancelado": "Cancelado",
+    "reabrir": "Reabrir",
+    "borra": "Se borra “{titulo}” del calendario. No se puede deshacer.",
+    "borra_serie": "Se borra “{titulo}” y TODAS sus repeticiones, también las de otros meses. No se puede deshacer.",
+    "borrar": "Borrar evento"
+  },
+  "categorias": {
+    "agenda": "Agenda",
+    "recordatorio": "Recordatorio",
+    "actividad": "Actividad",
+    "seguimiento": "Seguimiento",
+    "trabajo": "Trabajo realizado",
+    "cobro": "Cobro",
+    "pago": "Pago",
+    "meta": "Meta"
+  },
+  "ayuda": {
+    "agenda": "Una cita o reunión con hora",
+    "recordatorio": "Algo que no querés olvidar",
+    "actividad": "Algo que hacés o hiciste",
+    "seguimiento": "Volver a hablar con alguien",
+    "trabajo": "Un trabajo que ya realizaste"
+  },
+  "repite": {
+    "diaria": "Todos los días",
+    "semanal": "Todas las semanas",
+    "mensual": "Todos los meses",
+    "anual": "Todos los años"
+  },
+  "formulario": {
+    "editar": "Editar evento",
+    "titulo": "Título",
+    "titulo_ejemplo": "Ej.: Reunión con el contador",
+    "tipo": "Tipo",
+    "primera_vez": "Primera vez",
+    "fecha": "Fecha",
+    "desde": "Desde",
+    "sin_hora": "Sin hora = todo el día",
+    "hasta": "Hasta",
+    "se_repite": "Se repite",
+    "no_se_repite": "No se repite",
+    "mensual_ayuda": "El mismo día de cada mes; en los meses cortos, el último.",
+    "hasta_opcional": "Hasta (opcional)",
+    "sin_fin": "Sin fecha, no termina.",
+    "con_quien": "Con quién (opcional)",
+    "con_quien_ejemplo": "Nombre del cliente o proveedor",
+    "notas": "Notas (opcional)",
+    "guardar_cambios": "Guardar cambios",
+    "agregar": "Agregar al calendario"
+  },
+  "sin_fecha": {
+    "titulo": "Sin fecha",
+    "explica": "{cantidad, plural, one {Una tarea que anotaste} other {# tareas que anotaste}} sin decir para cuándo. Ponele un día y aparece en el calendario.",
+    "poner": "Ponerle fecha",
+    "borra": "Se borra “{titulo}”. No se puede deshacer.",
+    "borrar": "Borrar tarea"
+  },
+  "avisos": {
+    "titulo": "Avisos de agenda",
+    "activo": "Cada mañana te avisamos lo que tenés anotado ese día y el siguiente, y lo que quedó atrás: por notificación si la tenés activada y, si no, por correo. Es un aviso por día; no te avisamos minutos antes de cada cosa.",
+    "apagado": "Están apagados. Seguís viendo todo acá, pero no te llega ningún aviso.",
+    "activados": "Activados",
+    "activar": "Activar",
+    "no_guardo": "No pudimos guardar el cambio. Probá de nuevo."
+  }
+}

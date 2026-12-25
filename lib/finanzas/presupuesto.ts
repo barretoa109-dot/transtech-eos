@@ -1,3 +1,5 @@
+import { conMotivos, frase, type Frase, type Motivos, type Nombrado } from "../regional/frases.ts";
+
 /**
  * El presupuesto del mes, armado por EOS.
  *
@@ -40,7 +42,7 @@
  * viene entra.
  */
 
-export type Obligacion = { descripcion: string; monto: number };
+export type Obligacion = Nombrado & { monto: number };
 
 export type Presupuesto = {
   ingreso_esperado: number;
@@ -66,7 +68,7 @@ export type Presupuesto = {
   /** Si la proyección entra en lo que hay. */
   alcanza: boolean;
   /** Qué tan confiable es todo esto, y por qué. */
-  confianza: { nivel: number; motivos: string[] };
+  confianza: Motivos;
 };
 
 export function armarPresupuesto(opciones: {
@@ -148,36 +150,36 @@ function confianzaDe(datos: {
   obligaciones: Obligacion[];
   totalesPorMes: number[];
   transcurridos: number;
-}): { nivel: number; motivos: string[] } {
-  const motivos: string[] = [];
+}): Motivos {
+  const motivos: Frase[] = [];
   let nivel = 1;
 
   if (datos.ingresoEsperado <= 0) {
     nivel -= 0.5;
-    motivos.push("todavía no sé cuánto cobrás por mes");
+    motivos.push(frase("motivos.sin_ingreso"));
   }
 
   if (datos.obligaciones.length === 0) {
     nivel -= 0.2;
-    motivos.push("no tengo cargado ningún gasto fijo ni cuota");
+    motivos.push(frase("motivos.sin_fijos"));
   }
 
   if (datos.totalesPorMes.length === 0) {
     nivel -= 0.2;
-    motivos.push("todavía no tengo un mes completo para saber cuánto gastás normalmente");
+    motivos.push(frase("motivos.sin_mes_completo"));
   } else if (datos.totalesPorMes.length === 1) {
     nivel -= 0.1;
-    motivos.push("tengo un solo mes de historial, así que el hábito es provisorio");
+    motivos.push(frase("motivos.un_mes"));
   }
 
   // Los primeros días del mes el ritmo diario salta con cualquier compra: un
   // gasto de 300.000 el día 2 proyecta un cierre de 4.500.000 que no va a pasar.
   if (datos.transcurridos > 0 && datos.transcurridos < 5) {
     nivel -= 0.15;
-    motivos.push("el mes recién empieza y la proyección se mueve mucho todavía");
+    motivos.push(frase("motivos.mes_empieza"));
   }
 
-  return { nivel: Math.max(0, redondear(nivel)), motivos };
+  return conMotivos(Math.max(0, redondear(nivel)), motivos);
 }
 
 /** Días ya transcurridos del mes y los que quedan, contando hoy como vivido. */

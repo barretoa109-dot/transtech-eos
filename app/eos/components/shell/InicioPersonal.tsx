@@ -25,6 +25,8 @@ import { useFormato } from "../regional/ProveedorRegional";
 import Traza from "../Traza";
 import Hoja from "./Hoja";
 import { BarraLibre, PuedoComprarlo, ResumenEscudo } from "./InicioAncho";
+import type { Nombrado } from "@/lib/regional/frases";
+import { useNombre } from "../regional/useFrases";
 import { Grupo, LineaDeTiempo, NumeroGrande, VerTodos, plata, soloNumero, type EventoLinea } from "./piezas";
 import { useShell } from "./ShellContext";
 import { useAncho } from "./useAncho";
@@ -42,7 +44,7 @@ type Estado = {
   monedas?: { moneda: string; principal: boolean; sin_datos: boolean; disponible_real: number }[];
 };
 
-type EventoCalendario = { fecha: string; descripcion: string; monto: number; direccion: "entra" | "sale" };
+type EventoCalendario = Nombrado & { fecha: string; monto: number; direccion: "entra" | "sale" };
 
 type Movimiento = {
   id: string;
@@ -93,6 +95,7 @@ export default function InicioPersonal({
   const tc = useTranslations("common");
   const idioma = useLocale();
   const f = useFormato();
+  const nombrar = useNombre();
   const { irA, capturar, sacarFoto, subirArchivo } = useShell();
   const ancho = useAncho();
   const cobros = escudo?.hallazgos.length ?? 0;
@@ -147,7 +150,7 @@ export default function InicioPersonal({
   const linea: EventoLinea[] = (eventos.length > 0 ? eventos : deLaTraza).slice(0, 4).map((e, i) => ({
     clave: `${e.fecha}-${e.descripcion}-${i}`,
     fecha: e.fecha,
-    titulo: e.direccion === "entra" ? t("cobras", { descripcion: e.descripcion }) : e.descripcion,
+    titulo: e.direccion === "entra" ? t("cobras", { descripcion: nombrar(e) }) : nombrar(e),
     monto: Math.abs(e.monto),
     moneda,
     entra: e.direccion === "entra",

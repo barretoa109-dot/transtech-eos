@@ -3,8 +3,13 @@
 import { useEffect, useMemo, useState } from "react";
 import FallaDeCarga from "./FallaDeCarga";
 import { ArrowDown, ArrowUp, Minus } from "lucide-react";
-import { formatearMonto, nombreDelMes } from "@/lib/finanzas/formato";
-import { nombreDeMoneda } from "@/lib/finanzas/monedas";
+import { useLocale, useTranslations } from "use-intl";
+
+import { nombreDelMes } from "@/lib/finanzas/formato";
+import { nombreDeMonedaEn } from "@/lib/finanzas/monedas";
+
+import { useFormato } from "./regional/ProveedorRegional";
+import { useCategoria } from "./regional/useCategoria";
 
 /**
  * A dónde se fue la plata, y de dónde vino.
@@ -86,6 +91,12 @@ export default function FinanzasDestino({
   /** Al tocar un destino, la pantalla de movimientos se filtra por él. */
   onVerDestino?: (clave: string, etiqueta: string) => void;
 } = {}) {
+  const t = useTranslations("finanzas.destino");
+  const idioma = useLocale();
+  const formato = useFormato();
+  const { dinero } = formato;
+  const categoria = useCategoria();
+  const tp = useTranslations("finanzas.personal.clasificar");
   const [data, setData] = useState<Respuesta | null>(null);
   const [error, setError] = useState(false);
   const [monedaVista, setMonedaVista] = useState<string | null>(null);
@@ -105,7 +116,7 @@ export default function FinanzasDestino({
   // Sin política configurada no se dice nada: el panel de estado de arriba ya
   // está invitando a configurarla, y pedirlo dos veces en la misma pantalla
   // parece un reclamo.
-  if (error) return <FallaDeCarga que="a dónde se te fue la plata" />;
+  if (error) return <FallaDeCarga que={t("que")} />;
 
   if (data === null || !data.configurado) return null;
   if (bloques.length === 0) return null;
@@ -118,7 +129,7 @@ export default function FinanzasDestino({
   const porClasificar = desglose.destinos.find((d) => d.clave === "otros");
   const mes = data.mes;
   const mesPrevio = data.mes_previo;
-  const fmt = (valor: number) => formatearMonto(valor, bloque.moneda);
+  const fmt = (valor: number) => dinero(valor, bloque.moneda);
 
   // Con movimientos en más de una moneda hace falta elegir cuál se mira. Con
   // una sola, el selector sería un control que nunca hace nada.
@@ -132,7 +143,7 @@ export default function FinanzasDestino({
             className={`chip ${b.moneda === bloque.moneda ? "active" : ""}`}
             onClick={() => setMonedaVista(b.moneda)}
           >
-            {nombreDeMoneda(b.moneda)}
+            {nombreDeMonedaEn(b.moneda, idioma)}
           </button>
         ))}
       </div>
@@ -141,11 +152,10 @@ export default function FinanzasDestino({
   if (desglose.cantidad === 0 && ingresos.cantidad === 0) {
     return (
       <div className="card">
-        <div className="card-title">A dónde va tu plata</div>
+        <div className="card-title">{t("titulo")}</div>
         {selector}
         <p className="empty-note">
-          Todavía no hay movimientos registrados en {nombreDelMes(mes, true)}. En cuanto EOS lea el
-          primero, acá vas a ver el reparto sin tener que anotar nada.
+          {t("nada", { mes: nombreDelMes(mes, true, idioma) })}
         </p>
       </div>
     );
@@ -153,9 +163,13 @@ export default function FinanzasDestino({
 
   return (
     <div className="card">
-      <div className="card-title">A dónde va tu plata</div>
+      <div className="card-title">{t("titulo")}</div>
       <div className="card-sub">
-        {nombreDelMes(mes, true)} · entró {fmt(ingresos.total)} · salió {fmt(desglose.total)}
+        {t("resumen", {
+          mes: nombreDelMes(mes, true, idioma),
+          entro: fmt(ingresos.total),
+          salio: fmt(desglose.total),
+        })}
       </div>
 
       {selector}
@@ -164,19 +178,19 @@ export default function FinanzasDestino({
 
       {desglose.cantidad > 0 && (
         <>
-          <div className="dest-seccion">En qué se fue</div>
+          <div className="dest-seccion">{t("en_que")}</div>
 
           <div
             className="dest-barra"
             role="img"
-            aria-label="Reparto de los gastos del mes por destino"
+            aria-label={t("reparto")}
           >
             {rubros.map((d) => (
               <span
                 key={d.clave}
                 className={`dest-tramo dest-${d.clave}`}
                 style={{ width: `${d.porcentaje}%` }}
-                title={`${d.etiqueta}: ${d.porcentaje}%`}
+                title={`${categoria(d.clave, d.etiqueta)}: ${formato.porcentaje(d.porcentaje, 1)}`}
               />
             ))}
           </div>
@@ -191,16 +205,16 @@ export default function FinanzasDestino({
                       type="button"
                       className="dest-enlace"
                       onClick={() => onVerDestino(d.clave, d.etiqueta)}
-                      aria-label={`Ver los movimientos de ${d.etiqueta}`}
+                      aria-label={t("ver", { categoria: categoria(d.clave, d.etiqueta) })}
                     >
-                      {d.etiqueta}
+                      {categoria(d.clave, d.etiqueta)}
                     </button>
                   ) : (
-                    d.etiqueta
+                    categoria(d.clave, d.etiqueta)
                   )}
                 </span>
                 <span className="dest-monto">{fmt(d.total)}</span>
-                <span className="dest-peso">{d.porcentaje}%</span>
+                <span className="dest-peso">{formato.porcentaje(d.porcentaje, 1)}</span>
                 <Cambio antes={d.antes} total={d.total} mesPrevio={mesPrevio} fmt={fmt} />
               </div>
             ))}
@@ -214,13 +228,11 @@ export default function FinanzasDestino({
           {porClasificar && porClasificar.cantidad > 0 && (
             <div className="dest-pendiente" role="status">
               <span>
-                Hay {porClasificar.cantidad}{" "}
-                {porClasificar.cantidad === 1 ? "movimiento que necesito clasificar" : "movimientos que necesito clasificar"}
-                {" "}· {fmt(porClasificar.total)}
+                {tp("titulo", { cantidad: porClasificar.cantidad })} · {fmt(porClasificar.total)}
               </span>
               {onRevisarPorClasificar && (
                 <button type="button" className="chip" onClick={onRevisarPorClasificar}>
-                  Revisar movimientos
+                  {t("revisar")}
                 </button>
               )}
             </div>
@@ -230,7 +242,7 @@ export default function FinanzasDestino({
 
       {ingresos.cantidad > 0 && (
         <>
-          <div className="dest-seccion">De dónde vino</div>
+          <div className="dest-seccion">{t("de_donde")}</div>
 
           <div className="dest-lista">
             {ingresos.origenes.map((o) => (
@@ -238,7 +250,7 @@ export default function FinanzasDestino({
                 <span className="dest-punto dest-ingreso" />
                 <span className="dest-nombre">{o.etiqueta}</span>
                 <span className="dest-monto">{fmt(o.total)}</span>
-                <span className="dest-peso">{o.porcentaje}%</span>
+                <span className="dest-peso">{formato.porcentaje(o.porcentaje, 1)}</span>
                 <Cambio antes={o.antes} total={o.total} mesPrevio={mesPrevio} fmt={fmt} />
               </div>
             ))}
@@ -268,6 +280,8 @@ function Interanual({
   mes: string;
   fmt: (valor: number) => string;
 }) {
+  const t = useTranslations("finanzas.destino");
+  const idioma = useLocale();
   const previo = bloque.mismo_mes_anio_pasado;
   if (!previo) return null;
 
@@ -277,18 +291,18 @@ function Interanual({
   if (!relevante) {
     return (
       <p className="dest-interanual">
-        Gastaste casi lo mismo que en {nombreDelMes(previo.mes, true)} del año pasado.
+        {t("casi_igual", { mes: nombreDelMes(previo.mes, true, idioma) })}
       </p>
     );
   }
 
   return (
     <p className="dest-interanual">
-      {diferencia > 0 ? "Gastaste " : "Gastaste "}
-      <strong className={diferencia > 0 ? "is-up" : "is-down"}>
-        {fmt(Math.abs(diferencia))} {diferencia > 0 ? "más" : "menos"}
-      </strong>{" "}
-      que en {nombreDelMes(mes, true)} del año pasado.
+      {t.rich(diferencia > 0 ? "mas" : "menos", {
+        monto: fmt(Math.abs(diferencia)),
+        mes: nombreDelMes(mes, true, idioma),
+        x: (texto) => <strong className={diferencia > 0 ? "is-up" : "is-down"}>{texto}</strong>,
+      })}
     </p>
   );
 }
@@ -304,6 +318,9 @@ function Cambio({
   mesPrevio: string | null;
   fmt: (valor: number) => string;
 }) {
+  const t = useTranslations("finanzas.destino");
+  const idioma = useLocale();
+
   // Sin mes anterior con datos no hay comparación posible, y un "0%" ahí se
   // lee como "no cambió" cuando en realidad es "no sé".
   if (antes === null || mesPrevio === null) return <span className="dest-cambio" />;
@@ -314,7 +331,7 @@ function Cambio({
 
   if (proporcion < CAMBIO_RELEVANTE) {
     return (
-      <span className="dest-cambio is-igual" title={`Igual que en ${nombreDelMes(mesPrevio)}`}>
+      <span className="dest-cambio is-igual" title={t("igual_que", { mes: nombreDelMes(mesPrevio, false, idioma) })}>
         <Minus size={11} />
       </span>
     );
@@ -325,7 +342,10 @@ function Cambio({
   return (
     <span
       className={`dest-cambio ${subio ? "is-up" : "is-down"}`}
-      title={`${subio ? "Más" : "Menos"} que en ${nombreDelMes(mesPrevio)}: ${fmt(Math.abs(diferencia))}`}
+      title={t(subio ? "mas_que" : "menos_que", {
+        mes: nombreDelMes(mesPrevio, false, idioma),
+        monto: fmt(Math.abs(diferencia)),
+      })}
     >
       {subio ? <ArrowUp size={11} /> : <ArrowDown size={11} />}
       {fmt(Math.abs(diferencia))}
@@ -348,6 +368,8 @@ function Cambio({
  *     que se convierta en un problema.
  */
 function Historia({ historia, fmt }: { historia: Mes[]; fmt: (valor: number) => string }) {
+  const t = useTranslations("finanzas.destino");
+  const idioma = useLocale();
   const W = 640;
   const H = 190;
   const padT = 14;
@@ -378,11 +400,11 @@ function Historia({ historia, fmt }: { historia: Mes[]; fmt: (valor: number) => 
   return (
     <div className="dest-historia">
       <div className="dest-historia-head">
-        <span className="dest-historia-titulo">Cómo viene el año</span>
+        <span className="dest-historia-titulo">{t("anio")}</span>
         <span className="dest-historia-leyenda">
-          <span className="dest-sw is-in" /> entró
-          <span className="dest-sw is-out" /> salió
-          <span className="dest-sw is-neto" /> resultado
+          <span className="dest-sw is-in" /> {t("entro")}
+          <span className="dest-sw is-out" /> {t("salio")}
+          <span className="dest-sw is-neto" /> {t("resultado")}
         </span>
       </div>
 
@@ -390,7 +412,7 @@ function Historia({ historia, fmt }: { historia: Mes[]; fmt: (valor: number) => 
         className="dest-svg"
         viewBox={`0 0 ${W} ${H}`}
         role="img"
-        aria-label="Entradas, salidas y resultado de los últimos meses"
+        aria-label={t("grafico")}
       >
         {piso < 0 && (
           <line
@@ -411,7 +433,7 @@ function Historia({ historia, fmt }: { historia: Mes[]; fmt: (valor: number) => 
               width={anchoBarra}
               height={Math.max(1, padT + alto - y(h.ingresos))}
             >
-              <title>{`${nombreDelMes(h.mes)}: entró ${fmt(h.ingresos)}`}</title>
+              <title>{`${nombreDelMes(h.mes, false, idioma)}: ${t("entro")} ${fmt(h.ingresos)}`}</title>
             </rect>
             <rect
               className="dest-bar is-out"
@@ -420,7 +442,7 @@ function Historia({ historia, fmt }: { historia: Mes[]; fmt: (valor: number) => 
               width={anchoBarra}
               height={Math.max(1, padT + alto - y(h.gastos))}
             >
-              <title>{`${nombreDelMes(h.mes)}: salió ${fmt(h.gastos)}`}</title>
+              <title>{`${nombreDelMes(h.mes, false, idioma)}: ${t("salio")} ${fmt(h.gastos)}`}</title>
             </rect>
           </g>
         ))}
@@ -435,7 +457,7 @@ function Historia({ historia, fmt }: { historia: Mes[]; fmt: (valor: number) => 
             cy={yNeto(h.neto)}
             r={2.6}
           >
-            <title>{`${nombreDelMes(h.mes)}: resultado ${fmt(h.neto)}`}</title>
+            <title>{`${nombreDelMes(h.mes, false, idioma)}: ${t("resultado")} ${fmt(h.neto)}`}</title>
           </circle>
         ))}
 
@@ -444,7 +466,7 @@ function Historia({ historia, fmt }: { historia: Mes[]; fmt: (valor: number) => 
           // y siempre la última, que es el mes en curso.
           (historia.length <= 7 || i % 2 === 1 || i === historia.length - 1) && (
             <text key={`l-${h.mes}`} className="dest-eje" x={centro(i)} y={H - 8} textAnchor="middle">
-              {nombreDelMes(h.mes)}
+              {nombreDelMes(h.mes, false, idioma)}
             </text>
           )
         ))}

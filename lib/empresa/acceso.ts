@@ -217,7 +217,7 @@ export async function leerMovimientosDeCaja(
       : leerTodo((a, b) =>
           admin
             .from("eos_movimientos_financieros")
-            .select("fecha,monto,moneda,tipo,descripcion")
+            .select("fecha,monto,moneda,tipo,descripcion,categoria")
             .in("usuario_id", usuarios)
             .eq("ambito", "negocio")
             .neq("origen", "erp")
@@ -232,15 +232,20 @@ export async function leerMovimientosDeCaja(
     fecha: String(m.fecha),
     moneda: monedaConocida(m.moneda as string | null),
     monto: (entra ? 1 : -1) * Number(m.monto ?? 0),
+    clase: entra ? "ingreso" : "gasto",
   });
 
   return movimientosDeCaja({
-    cuentaCorriente: cuenta.map((m) => conSigno(m, Boolean(m.venta_id))),
+    cuentaCorriente: cuenta.map((m) => ({
+      ...conSigno(m, Boolean(m.venta_id)),
+      categoria: m.venta_id ? "ventas" : "compras",
+    })),
     ventas: ventas.map(comoDocumento),
     compras: compras.map(comoDocumento),
     directos: directos.map((m) => ({
       ...conSigno(m, m.tipo === "ingreso"),
       descripcion: (m.descripcion as string | null) ?? null,
+      categoria: (m.categoria as string | null) ?? null,
     })),
   });
 }

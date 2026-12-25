@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { ArrowUp, Camera, CalendarClock, Mic, Plus, Play, Receipt, Tag, Users, Wallet, X, type LucideIcon } from "lucide-react";
+import { useTranslations } from "use-intl";
 
 import { ZONA_PARAGUAY } from "@/lib/fecha";
 import { formatoDuracion } from "@/lib/eos/videos";
@@ -33,22 +34,10 @@ type Tarjeta = {
 };
 
 /** Preguntas que se mandan tal cual al tocarlas. Solo preguntas: ninguna anota nada. */
-const IDEAS: Record<Espacio, string[]> = {
-  personal: [
-    "¿Me alcanza hasta fin de mes?",
-    "¿En qué se fue mi plata este mes?",
-    "¿Qué tengo pendiente hoy?",
-    "Dame un resumen de mis objetivos",
-    "Buscá en mis documentos",
-  ],
-  negocio: [
-    "Analizá el flujo de caja del mes",
-    "¿Quién me debe?",
-    "¿Qué tengo pendiente hoy?",
-    "Dame un resumen de mis objetivos",
-    "Buscá en mis documentos",
-  ],
-};
+const IDEAS = {
+  personal: ["alcanza", "en_que_se_fue", "pendiente", "objetivos", "documentos"],
+  negocio: ["flujo", "quien_me_debe", "pendiente", "objetivos", "documentos"],
+} as const satisfies Record<Espacio, readonly string[]>;
 
 /*
  * Las tarjetas de una cuenta que nunca escribió.
@@ -58,69 +47,60 @@ const IDEAS: Record<Espacio, string[]> = {
  * flujo de caja del mes", EOS le dijo que no había métricas, y no volvió a
  * escribir. Estas invitan a cargar el primer dato. No mandan nada: dejan el
  * comienzo de la frase en la caja para que la persona la termine con lo suyo.
+ *
+ * La foto del cuaderno (`foto_lista`, punto 2 del plan de aceptación,
+ * 21/11/2026): cargar el catálogo a mano es lo que más frena a una cuenta
+ * nueva, y EOS ya carga una lista de 20 productos desde una foto con su precio
+ * (20/20 en `evals/bateria/foto-catalogo.mts`). Lo que faltaba era decirlo.
  */
-const TARJETAS_NEGOCIO: Tarjeta[] = [
-  { clave: "venta", Icono: Tag, titulo: "Ventas", detalle: "Anotá tu primera venta", relleno: "Vendí " },
-  { clave: "gasto", Icono: Receipt, titulo: "Gastos", detalle: "Anotá un gasto de hoy", relleno: "Pagué " },
-  { clave: "cliente", Icono: Users, titulo: "Clientes", detalle: "Agregá un cliente", relleno: "Agregá a mi cliente " },
-  /*
-   * La foto del cuaderno (punto 2 del plan de aceptación, 21/11/2026).
-   * Cargar el catálogo a mano es lo que más frena a una cuenta nueva, y EOS ya
-   * carga una lista de 20 productos desde una foto con su precio (20/20 en
-   * `evals/bateria/foto-catalogo.mts`). Lo que faltaba era decirlo.
-   */
-  {
-    clave: "foto-lista",
-    Icono: Camera,
-    titulo: "Tu lista de productos",
-    detalle: "Mandá una foto del cuaderno y la cargo",
-    relleno: "Cargá los productos de esta foto, con su precio y stock",
-    adjuntar: true,
-  },
-];
-
-const TARJETAS_PERSONAL: Tarjeta[] = [
-  { clave: "gasto", Icono: Receipt, titulo: "Gastos", detalle: "Anotá un gasto de hoy", relleno: "Gasté " },
-  { clave: "ingreso", Icono: Wallet, titulo: "Ingresos", detalle: "Anotá lo que cobraste", relleno: "Cobré " },
-  {
-    clave: "fijo",
-    Icono: CalendarClock,
-    titulo: "Pagos de todos los meses",
-    detalle: "Contame uno y lo descuento de tu saldo",
-    relleno: "Todos los meses pago ",
-  },
-  {
-    clave: "extracto",
-    Icono: Camera,
-    titulo: "Tu extracto del banco",
-    detalle: "Mandalo en foto o archivo y anoto los movimientos",
-    relleno: "Anotá los movimientos de este extracto",
-    adjuntar: true,
-  },
-];
+const TARJETAS = {
+  negocio: [
+    { clave: "venta", Icono: Tag },
+    { clave: "gasto_negocio", Icono: Receipt },
+    { clave: "cliente", Icono: Users },
+    { clave: "foto_lista", Icono: Camera, adjuntar: true },
+  ],
+  personal: [
+    { clave: "gasto", Icono: Receipt },
+    { clave: "ingreso", Icono: Wallet },
+    { clave: "fijo", Icono: CalendarClock },
+    { clave: "extracto", Icono: Camera, adjuntar: true },
+  ],
+} as const satisfies Record<Espacio, readonly { clave: string; Icono: LucideIcon; adjuntar?: boolean }[]>;
 
 /*
- * Las tarjetas del negocio, con ejemplos del rubro que la persona eligió al
+ * Las tarjetas del negocio van con ejemplos del rubro que la persona eligió al
  * empezar (`lib/eos/rubros.ts`). "Vendí 3 lechones a 450 mil" le dice a un
  * criador de cerdos que esto es para él; "Vendí 2 remeras", no. Tampoco mandan
  * nada: el ejemplo se muestra y en la caja queda el comienzo.
  */
-function tarjetasDeCuentaNueva(espacio: Espacio, rubro: string | null | undefined): Tarjeta[] {
-  if (espacio === "personal") return TARJETAS_PERSONAL;
-  const r = rubroDe(rubro);
-  if (!r) return TARJETAS_NEGOCIO;
+function useTarjetasDeCuentaNueva(espacio: Espacio, rubro: string | null | undefined): Tarjeta[] {
+  const t = useTranslations("chat");
+  const tarjetas: Tarjeta[] = TARJETAS[espacio].map((tarjeta) => ({
+    ...tarjeta,
+    titulo: t(`tarjetas.${tarjeta.clave}.titulo`),
+    detalle: t(`tarjetas.${tarjeta.clave}.detalle`),
+    // El espacio del final es parte del comienzo de la frase.
+    relleno: t(`tarjetas.${tarjeta.clave}.relleno`),
+  }));
+
+  const r = espacio === "negocio" ? rubroDe(rubro)?.clave : undefined;
+  if (!r) return tarjetas;
+
+  const ejemplo = (texto: string) => t("tarjetas.ejemplo", { ejemplo: texto });
+  const venta = t(`rubros.${r}.venta`);
+  const compra = t(`rubros.${r}.compra`);
 
   return [
-    { ...TARJETAS_NEGOCIO[0], detalle: `Ej.: «${r.venta}»`, relleno: comienzo(r.venta) },
-    { ...TARJETAS_NEGOCIO[1], titulo: "Compras", detalle: `Ej.: «${r.compra}»`, relleno: comienzo(r.compra) },
+    { ...tarjetas[0], detalle: ejemplo(venta), relleno: comienzo(venta) },
+    { ...tarjetas[1], titulo: t("tarjetas.compras"), detalle: ejemplo(compra), relleno: comienzo(compra) },
     {
-      ...TARJETAS_NEGOCIO[2],
-      clave: "tercero",
-      titulo: r.tercero.titulo,
-      detalle: r.tercero.subtitulo,
-      relleno: r.tercero.relleno,
+      ...tarjetas[2],
+      titulo: t(`rubros.${r}.tercero`),
+      detalle: ejemplo(t(`rubros.${r}.tercero_ejemplo`)),
+      relleno: t(`rubros.${r}.tercero_relleno`),
     },
-    TARJETAS_NEGOCIO[3],
+    tarjetas[3],
   ];
 }
 
@@ -128,13 +108,13 @@ function tarjetasDeCuentaNueva(espacio: Espacio, rubro: string | null | undefine
  * El saludo según la hora del día (franjas usuales en Paraguay), como abre
  * cualquier asistente: "Hola, Marta" no dice nada que la persona no sepa ya.
  */
-function saludoDeLaHora(): string {
+function momentoDelDia(): "manana" | "tarde" | "noche" {
   // La hora de Paraguay, no la del aparato: el servidor y el teléfono tienen que decir lo mismo.
   const hora = Number(new Intl.DateTimeFormat("en-US", { hour: "numeric", hourCycle: "h23", timeZone: ZONA_PARAGUAY }).format(new Date()));
-  if (hora < 6) return "Buenas noches";
-  if (hora < 12) return "Buen día";
-  if (hora < 19) return "Buenas tardes";
-  return "Buenas noches";
+  if (hora < 6) return "noche";
+  if (hora < 12) return "manana";
+  if (hora < 19) return "tarde";
+  return "noche";
 }
 
 /*
@@ -142,13 +122,7 @@ function saludoDeLaHora(): string {
  * repetir siempre "¿En qué te ayudo hoy?": así se siente una conversación
  * con alguien, no una pantalla fija.
  */
-const PREGUNTAS_INICIO = [
-  "¿Qué resolvemos hoy?",
-  "¿Qué hacemos hoy?",
-  "¿Por dónde arrancamos?",
-  "¿En qué andamos hoy?",
-  "¿Qué anotamos primero?",
-];
+const PREGUNTAS_INICIO = ["resolvemos", "hacemos", "arrancamos", "andamos", "anotamos"] as const;
 
 type ChatViewProps = {
   espacio: Espacio;
@@ -206,6 +180,9 @@ export default function ChatView({
   usuarioCargado = true,
   onCompartido,
 }: ChatViewProps) {
+  const t = useTranslations("chat");
+  const tc = useTranslations("common");
+  const tarjetas = useTarjetasDeCuentaNueva(espacio, rubro);
   const started = historial.length > 0;
   const [esMovil, setEsMovil] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -335,7 +312,7 @@ export default function ChatView({
            * cambiaba a la vista. Mejor esperar: el bloque entra una sola vez.
            */
           <div className="neg-loading" role="status">
-            <span /> Cargando…
+            <span /> {tc("estados.cargando")}
           </div>
         )}
 
@@ -345,20 +322,20 @@ export default function ChatView({
               <Image src="/transtech-logo.png" alt="" width={62} height={62} unoptimized />
             </span>
             <h1 suppressHydrationWarning>
-              {saludoDeLaHora()}, {primerNombre}
+              {t("saludo", { momento: momentoDelDia(), nombre: primerNombre })}
             </h1>
-            <p suppressHydrationWarning>{preguntaInicio}</p>
+            <p suppressHydrationWarning>{t(`inicio.${preguntaInicio}`)}</p>
 
             {cuentaNueva ? (
               <div className="eo-tarjeta">
-                {tarjetasDeCuentaNueva(espacio, rubro).map((t) => (
-                  <button key={t.clave} type="button" className="eo-fila" onClick={() => tocarTarjeta(t)}>
+                {tarjetas.map((tarjeta) => (
+                  <button key={tarjeta.clave} type="button" className="eo-fila" onClick={() => tocarTarjeta(tarjeta)}>
                     <span className="eo-icono">
-                      <t.Icono size={22} />
+                      <tarjeta.Icono size={22} />
                     </span>
                     <span className="eo-fila-texto">
-                      <b>{t.titulo}</b>
-                      <small>{t.detalle}</small>
+                      <b>{tarjeta.titulo}</b>
+                      <small>{tarjeta.detalle}</small>
                     </span>
                   </button>
                 ))}
@@ -366,8 +343,8 @@ export default function ChatView({
             ) : (
               <div className="eo-ideas">
                 {IDEAS[espacio].map((idea) => (
-                  <button key={idea} type="button" onClick={() => enviar(idea)}>
-                    {idea}
+                  <button key={idea} type="button" onClick={() => enviar(t(`ideas.${idea}`))}>
+                    {t(`ideas.${idea}`)}
                   </button>
                 ))}
               </div>
@@ -425,14 +402,14 @@ export default function ChatView({
               )}
               {fase === "buscando_web" && (
                 <p className="estado-busqueda" role="status" aria-live="polite">
-                  Estoy buscando información actual…
+                  {t("buscando_web")}
                 </p>
               )}
             </div>
           </div>
         )}
 
-        <p className="eo-ia">EOS es una IA y puede equivocarse.</p>
+        <p className="eo-ia">{t("ia")}</p>
       </div>
 
       <div className="eo-chat-caja">
@@ -490,6 +467,8 @@ function Composer({
   cita,
   onQuitarCita,
 }: ComposerProps) {
+  const t = useTranslations("chat");
+  const tc = useTranslations("common");
   const listo = mensaje.trim().length > 0 || archivosAdjuntos.length > 0;
 
   // Con el índice original: "Quitar" borra por posición en la lista completa.
@@ -531,7 +510,7 @@ function Composer({
       {cita?.texto && (
         <div className="cita-preview">
           <span className="cita-preview-texto">{cita.texto}</span>
-          <button type="button" onClick={onQuitarCita} aria-label="Quitar la cita">
+          <button type="button" onClick={onQuitarCita} aria-label={t("caja.quitar_cita")}>
             ×
           </button>
         </div>
@@ -560,7 +539,7 @@ function Composer({
               <button
                 type="button"
                 onClick={() => onQuitarArchivo(indice)}
-                aria-label={`Quitar ${archivo.nombre}`}
+                aria-label={t("caja.quitar", { nombre: archivo.nombre })}
               >
                 <X size={12} strokeWidth={3} />
               </button>
@@ -577,7 +556,7 @@ function Composer({
                 <span className="file-preview-ic">{obtenerEtiquetaArchivo(archivo)}</span>
                 <span className="file-preview-text">
                   <small>
-                    {obtenerEtiquetaArchivo(archivo)} ADJUNTO
+                    {t("caja.adjunto", { tipo: obtenerEtiquetaArchivo(archivo) })}
                     {archivo.tamanio ? ` · ${formatearTamanio(archivo.tamanio)}` : ""}
                   </small>
                   <strong>{archivo.nombre}</strong>
@@ -586,9 +565,9 @@ function Composer({
               <button
                 type="button"
                 onClick={() => onQuitarArchivo(indice)}
-                aria-label={`Quitar ${archivo.nombre}`}
+                aria-label={t("caja.quitar", { nombre: archivo.nombre })}
               >
-                Quitar
+                {tc("acciones.quitar")}
               </button>
             </div>
           ))}
@@ -599,15 +578,15 @@ function Composer({
         <textarea
           ref={textareaRef}
           rows={1}
-          aria-label="Escribile a EOS"
-          placeholder="Mensaje"
+          aria-label={t("caja.escribile")}
+          placeholder={t("caja.mensaje")}
           value={mensaje}
           onChange={(e) => onMensajeChange(e.target.value)}
           onKeyDown={onKeyDown}
         />
         <div className="composer-row2">
           <div className="composer-row2-left">
-            <button type="button" className="icon-btn" onClick={onArchivoClick} aria-label="Adjuntar archivo">
+            <button type="button" className="icon-btn" onClick={onArchivoClick} aria-label={t("caja.adjuntar")}>
               <Plus size={22} />
             </button>
           </div>
@@ -631,11 +610,9 @@ function Composer({
                   dictado.estado === "pidiendo_permiso" ? "pidiendo" : ""
                 }`}
                 onClick={dictado.alternar}
-                aria-label={
-                  dictado.estado === "inactivo" ? "Dictar el mensaje" : "Dejar de dictar"
-                }
+                aria-label={t(dictado.estado === "inactivo" ? "voz.dictar" : "voz.dejar")}
                 aria-pressed={dictado.estado !== "inactivo"}
-                title={dictado.estado === "inactivo" ? "Dictar el mensaje" : "Dejar de dictar"}
+                title={t(dictado.estado === "inactivo" ? "voz.dictar" : "voz.dejar")}
               >
                 <Mic size={20} />
               </button>
@@ -645,7 +622,7 @@ function Composer({
               className={`send-btn ${listo ? "ready" : ""}`}
               onClick={onEnviar}
               disabled={!listo || cargando}
-              aria-label="Enviar"
+              aria-label={tc("acciones.enviar")}
             >
               <ArrowUp size={20} />
             </button>
@@ -663,11 +640,11 @@ function Composer({
       */}
       <div className="composer-dictado" aria-live="polite">
         {dictado.estado === "pidiendo_permiso" && (
-          <span className="dictado-estado">Pidiendo permiso al navegador…</span>
+          <span className="dictado-estado">{t("voz.permiso")}</span>
         )}
         {dictado.escuchando && (
           <span className="dictado-estado">
-            {dictado.provisorio ? dictado.provisorio : "Escuchando…"}
+            {dictado.provisorio ? dictado.provisorio : t("voz.escuchando")}
           </span>
         )}
         {dictado.error && (
@@ -678,7 +655,7 @@ function Composer({
               micrófono", fue "se me trabó el chat". Con el botón en rojo, la
               persona no volvía a tocar el campo.
             */}
-            {dictado.error} Podés seguir escribiendo normalmente.
+            {t("voz.segui", { motivo: dictado.error })}
           </span>
         )}
       </div>

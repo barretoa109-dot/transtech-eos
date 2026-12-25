@@ -11,7 +11,6 @@ import { leerPreferencias } from "../push/preferencias.ts";
 import type { Deuda } from "./deudas.ts";
 import type { Fijo } from "./fijos.ts";
 import { hoyEnParaguay } from "../fecha.ts";
-import { formatearMonto } from "./formato.ts";
 import { leerPorPaginas } from "../avisos-paginas.ts";
 import { detectarGastosAnormales, redactarGastoAnormal, type GastoHistorico } from "../erp/gasto-anormal.ts";
 
@@ -351,7 +350,7 @@ export async function avisarRiesgos(
         } else if (claveVigente && claveVigente !== claveAnotada) {
           resumen.con_riesgo += 1;
 
-          const texto = anormales.map((g) => redactarGastoAnormal(g, formatearMonto)).join("\n\n");
+          const texto = anormales.map((g) => redactarGastoAnormal(g)).join("\n\n");
           const entregado = await entregarAviso(admin, uid, texto, opciones.enviarCorreo, {
             familia: "finanzas",
             tipo: "gasto_anormal",

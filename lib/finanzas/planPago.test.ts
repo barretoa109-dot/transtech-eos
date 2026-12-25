@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { enEspanol } from "../regional/frases.ts";
 import { test } from "node:test";
 
 import {
@@ -119,7 +120,7 @@ test("cada paso del plan explica por qué está ahí", () => {
     capacidadMensual: 1_000_000,
   });
 
-  assert.match(plan.orden[0].motivo, /multa/);
+  assert.match(enEspanol(plan.orden[0].motivo), /multa/);
 });
 
 /* ==================== EL EXCEDENTE ==================== */
@@ -133,7 +134,7 @@ test("el excedente va a la deuda que el usuario dijo que le preocupa", () => {
   ]);
 
   assert.equal(destino?.acreedor, "Tío Ramón");
-  assert.match(destino?.motivo ?? "", /preocupa/);
+  assert.match(enEspanol(destino!.motivo), /preocupa/);
 });
 
 test("sin nada marcado, el excedente va a la tasa más alta", () => {
@@ -143,7 +144,7 @@ test("sin nada marcado, el excedente va a la tasa más alta", () => {
   ]);
 
   assert.equal(destino?.acreedor, "Financiera");
-  assert.match(destino?.motivo ?? "", /60% anual/);
+  assert.match(enEspanol(destino!.motivo), /60% anual/);
 });
 
 test("sin tasas declaradas, a la que se puede terminar antes", () => {

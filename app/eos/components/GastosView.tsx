@@ -12,9 +12,11 @@ import {
   Wallet,
 } from "lucide-react";
 
-import { formatearMonto } from "@/lib/finanzas/formato";
+import { useLocale, useTranslations } from "use-intl";
+
+import { diaMesCorto } from "@/lib/eos/fecha-corta";
 import { DESTINOS } from "@/lib/finanzas/destinos";
-import { numeroEscrito } from "@/lib/finanzas/gastoRapido";
+import { simboloDe } from "@/lib/finanzas/monedas";
 
 /*
   El bloque financiero personal vivía en Dashboard y esta pantalla era una
@@ -41,6 +43,10 @@ import FinanzasPatrimonio from "./FinanzasPatrimonio";
 import FinanzasInforme from "./FinanzasInforme";
 import FinanzasImpacto from "./FinanzasImpacto";
 import FinanzasProgreso from "./FinanzasProgreso";
+import { useFormato } from "./regional/ProveedorRegional";
+import TextosDeSeccion from "./regional/TextosDeSeccion";
+import { useCategoria } from "./regional/useCategoria";
+import { useErrores } from "./regional/useErrores";
 
 /**
  * Personal: las finanzas de la persona, completas y en un solo lugar.
@@ -105,11 +111,7 @@ type Movimiento = {
 
 type Total = { moneda: string; entro: number; salio: number; balance: number };
 
-const VENTANAS = [
-  ["semana", "7 días"],
-  ["mes", "30 días"],
-  ["trimestre", "90 días"],
-] as const;
+const VENTANAS = ["semana", "mes", "trimestre"] as const;
 
 /** Cada parte de las secciones de Personal. Los nombres y las explicaciones viven en `espacios.ts`. */
 export type Subarea =
@@ -139,30 +141,26 @@ export type Subarea =
  * propósito: así una cuenta nueva no ve cajas vacías. Pero cuando una
  * subpestaña tiene una sola tarjeta y esa se calla, no queda nada, y una
  * pantalla vacía se lee como algo roto. Esto dice qué va a aparecer ahí y
- * cómo llegar. Las subpestañas que siempre muestran algo no están.
+ * cómo llegar (`personal.vacio` en los textos). Las subpestañas que siempre
+ * muestran algo no están.
  */
-const VACIO: Partial<Record<Subarea, string>> = {
-  estoy: "Acá vas a ver tu puntaje financiero, qué cambió y por qué.",
-  presupuesto: "Acá vas a ver cuánto te queda para el día a día hasta tu próximo cobro.",
-  fue: "Acá vas a ver a dónde va tu plata, agrupada por destino y comparada con el mes anterior.",
-  curva: "Acá vas a ver cómo va a quedar tu saldo en los próximos 45 días.",
-  calendario: "Acá vas a ver lo que vence y lo que cobrás, en orden, con el saldo que va quedando.",
-  cuentas: "Acá vas a ver tus cuentas: bancos, billeteras, cooperativas y efectivo.",
-  patrimonio: "Acá vas a ver lo que tenés menos lo que debés.",
-  deudas: "Acá vas a ver a quién le debés y en qué orden conviene pagar.",
-  tarjetas: "Acá vas a ver tus tarjetas: cuánto usaste, cuándo cierran y cuándo vencen.",
-  fondo: "Acá vas a ver tu fondo de emergencia: cuánto tenés, cuánto te falta y a qué ritmo llegás.",
-  objetivos: "Acá vas a ver lo que querés lograr, dicho en plata por mes.",
-  categorias: "Acá vas a ver tus rubros del mes, lo que falta clasificar y lo que EOS aprendió de tus correcciones.",
-};
+const CON_VACIO = [
+  "estoy",
+  "presupuesto",
+  "fue",
+  "curva",
+  "calendario",
+  "cuentas",
+  "patrimonio",
+  "deudas",
+  "tarjetas",
+  "fondo",
+  "objetivos",
+  "categorias",
+] as const satisfies readonly Subarea[];
 
 // Valor del desplegable de categoría que abre el cuadro para escribir una propia.
 const NUEVA_CATEGORIA = "__nueva__";
-
-function dia(iso: string): string {
-  const [, mes, numero] = iso.split("-");
-  return `${numero}/${mes}`;
-}
 
 /**
  * Lo que "Lo que viene", "Lo que debo" y "Lo que quiero" muestran mientras
@@ -176,14 +174,15 @@ function dia(iso: string): string {
  * "Cuánto me queda") y suma un botón real que lleva directo a Ajustes.
  */
 function AvisoSinConfigurar({ texto, onConfigurar }: { texto: string; onConfigurar?: () => void }) {
+  const t = useTranslations("finanzas.personal.sin_partida");
   return (
     <div className="neg-empty-state">
       <Wallet size={28} />
-      <strong>Para ver esto, EOS necesita un punto de partida</strong>
+      <strong>{t("titulo")}</strong>
       <p>{texto}</p>
       {onConfigurar && (
         <button type="button" className="reco-btn" onClick={onConfigurar}>
-          Configurar mis finanzas
+          {t("configurar")}
         </button>
       )}
     </div>
@@ -199,7 +198,21 @@ type GastosViewProps = {
   onAnotar?: () => void;
 };
 
-export default function GastosView({ parte: subarea, onIrAParte, onAnotar }: GastosViewProps) {
+export default function GastosView(props: GastosViewProps) {
+  return (
+    <TextosDeSeccion archivo="finanzas">
+      <Personal {...props} />
+    </TextosDeSeccion>
+  );
+}
+
+function Personal({ parte: subarea, onIrAParte, onAnotar }: GastosViewProps) {
+  const t = useTranslations("finanzas.personal");
+  const tc = useTranslations("common");
+  const idioma = useLocale();
+  const { dinero } = useFormato();
+  const categoria = useCategoria();
+  const { delServidor } = useErrores();
   const [movimientos, setMovimientos] = useState<Movimiento[]>([]);
   const [totales, setTotales] = useState<Total[]>([]);
   const [ventana, setVentana] = useState<"semana" | "mes" | "trimestre">("mes");
@@ -261,18 +274,18 @@ export default function GastosView({ parte: subarea, onIrAParte, onAnotar }: Gas
     return fetch(`/api/finanzas/diario?ventana=${ventana}`, { cache: "no-store" })
       .then(async (respuesta) => {
         const datos = await respuesta.json().catch(() => null);
-        if (!respuesta.ok) throw new Error(datos?.error || "No pudimos cargar tus movimientos.");
+        if (!respuesta.ok) throw new Error(delServidor(datos?.error, t("no_cargo")));
         setMovimientos(Array.isArray(datos?.movimientos) ? datos.movimientos : []);
         setTotales(Array.isArray(datos?.totales) ? datos.totales : []);
       })
       .catch((err) =>
-        setError(err instanceof Error ? err.message : "No pudimos cargar tus movimientos."),
+        setError(err instanceof Error ? err.message : t("no_cargo")),
       )
       .finally(() => {
         setCargando(false);
         setNuncaCargo(false);
       });
-  }, [ventana]);
+  }, [ventana, delServidor, t]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => void cargar(), 0);
@@ -303,7 +316,7 @@ export default function GastosView({ parte: subarea, onIrAParte, onAnotar }: Gas
 
     if (!respuesta.ok) {
       const datos = await respuesta.json().catch(() => null);
-      setError(datos?.error || "No pudimos cambiar la categoría.");
+      setError(delServidor(datos?.error, t("no_categoria")));
     }
 
     await cargar();
@@ -339,7 +352,7 @@ export default function GastosView({ parte: subarea, onIrAParte, onAnotar }: Gas
 
     if (!respuesta.ok) {
       const datos = await respuesta.json().catch(() => null);
-      setError(datos?.error || "No pudimos guardar el cambio.");
+      setError(delServidor(datos?.error, t("no_cambio")));
       return false;
     }
 
@@ -356,7 +369,7 @@ export default function GastosView({ parte: subarea, onIrAParte, onAnotar }: Gas
 
     if (!respuesta.ok) {
       const datos = await respuesta.json().catch(() => null);
-      setError(datos?.error || "No pudimos borrarlo.");
+      setError(delServidor(datos?.error, t("no_borro")));
       return;
     }
 
@@ -373,10 +386,12 @@ export default function GastosView({ parte: subarea, onIrAParte, onAnotar }: Gas
   */
   const monedaPrincipal = totales[0]?.moneda ?? "PYG";
 
+  const conVacio = CON_VACIO.find((p) => p === subarea);
+
   if (cargando && nuncaCargo) {
     return (
       <div className="neg-loading" role="status">
-        <span /> Cargando tus movimientos…
+        <span /> {t("cargando")}
       </div>
     );
   }
@@ -396,7 +411,7 @@ export default function GastosView({ parte: subarea, onIrAParte, onAnotar }: Gas
       {subarea === "comprar" &&
         (sinPuntoDePartida ? (
           <AvisoSinConfigurar
-            texto="Para decirte si una compra te deja bien parado, EOS necesita saber cuánto tenés hoy y qué gastos fijos ya sabés que llegan."
+            texto={t("sin_partida.comprar")}
             onConfigurar={configurar}
           />
         ) : (
@@ -415,13 +430,13 @@ export default function GastosView({ parte: subarea, onIrAParte, onAnotar }: Gas
           <div className="card">
             <div className="neg-section-heading">
               <div>
-                <div className="card-title">Cómo venís</div>
-                <div className="card-sub">Lo que entró y lo que salió en el período.</div>
+                <div className="card-title">{t("como_venis")}</div>
+                <div className="card-sub">{t("como_venis_sub")}</div>
               </div>
             </div>
 
-        <div className="neg-ventanas" role="group" aria-label="Período">
-          {VENTANAS.map(([clave, etiqueta]) => (
+        <div className="neg-ventanas" role="group" aria-label={t("periodo")}>
+          {VENTANAS.map((clave) => (
             <button
               key={clave}
               type="button"
@@ -429,7 +444,7 @@ export default function GastosView({ parte: subarea, onIrAParte, onAnotar }: Gas
               aria-pressed={ventana === clave}
               onClick={() => setVentana(clave)}
             >
-              {etiqueta}
+              {t(`ventanas.${clave}`)}
             </button>
           ))}
         </div>
@@ -442,27 +457,27 @@ export default function GastosView({ parte: subarea, onIrAParte, onAnotar }: Gas
         {totales.length === 0 ? (
           <div className="neg-empty-state">
             <Wallet size={28} />
-            <strong>Todavía no anotaste nada en este período</strong>
-            <p>Tocá el botón «+» y escribí lo primero que gastaste hoy. Con eso alcanza para empezar.</p>
+            <strong>{t("nada_periodo")}</strong>
+            <p>{t("nada_periodo_sub")}</p>
           </div>
         ) : (
-          totales.map((t) => (
-            <section className="neg-margin-group" key={t.moneda}>
+          totales.map((total) => (
+            <section className="neg-margin-group" key={total.moneda}>
               <header>
-                <strong>{t.moneda}</strong>
+                <strong>{total.moneda}</strong>
               </header>
               <div className="neg-metricas">
                 <div className="neg-metrica is-good">
-                  <span>Entró</span>
-                  <strong>{formatearMonto(t.entro, t.moneda)}</strong>
+                  <span>{t("entro")}</span>
+                  <strong>{dinero(total.entro, total.moneda)}</strong>
                 </div>
                 <div className="neg-metrica is-danger">
-                  <span>Salió</span>
-                  <strong>{formatearMonto(t.salio, t.moneda)}</strong>
+                  <span>{t("salio")}</span>
+                  <strong>{dinero(total.salio, total.moneda)}</strong>
                 </div>
-                <div className={`neg-metrica ${t.balance < 0 ? "is-danger" : "is-good"}`}>
-                  <span>Balance</span>
-                  <strong>{formatearMonto(t.balance, t.moneda)}</strong>
+                <div className={`neg-metrica ${total.balance < 0 ? "is-danger" : "is-good"}`}>
+                  <span>{t("balance")}</span>
+                  <strong>{dinero(total.balance, total.moneda)}</strong>
                 </div>
               </div>
             </section>
@@ -492,7 +507,7 @@ export default function GastosView({ parte: subarea, onIrAParte, onAnotar }: Gas
       */}
       {(subarea === "curva" || subarea === "calendario") && sinPuntoDePartida && (
         <AvisoSinConfigurar
-          texto="Para proyectar lo que se viene, EOS necesita un punto de partida: cuánto tenés hoy y qué gastos fijos ya sabés que llegan."
+          texto={t("sin_partida.proyectar")}
           onConfigurar={configurar}
         />
       )}
@@ -512,7 +527,7 @@ export default function GastosView({ parte: subarea, onIrAParte, onAnotar }: Gas
       {subarea === "cuentas" && <FinanzasCuentas moneda={monedaPrincipal} />}
       {subarea === "patrimonio" && finanzasConfigurada === false && (
         <AvisoSinConfigurar
-          texto="Para ver tu patrimonio, EOS necesita cuánto tenés hoy; sumale lo que quieras declarar —casa, auto, inversiones— y vas a ver lo que tenés menos lo que debés."
+          texto={t("sin_partida.patrimonio")}
           onConfigurar={configurar}
         />
       )}
@@ -526,7 +541,7 @@ export default function GastosView({ parte: subarea, onIrAParte, onAnotar }: Gas
       {((subarea === "deudas" && !hayDeudas) || (subarea === "tarjetas" && !hayTarjetas)) &&
         finanzasConfigurada === false && (
         <AvisoSinConfigurar
-          texto="Contale a EOS tus deudas y tarjetas —a quién le debés, cuánto y desde cuándo— y las vas a ver acá ordenadas, con un plan de pago."
+          texto={t("sin_partida.deudas")}
           onConfigurar={configurar}
         />
       )}
@@ -545,7 +560,7 @@ export default function GastosView({ parte: subarea, onIrAParte, onAnotar }: Gas
       */}
       {(subarea === "fondo" || subarea === "objetivos") && finanzasConfigurada === false && (
         <AvisoSinConfigurar
-          texto="Decile a EOS para qué estás juntando —un fondo, un viaje, lo que sea— y con cuánto contás, y te dice el aporte por mes y si vas al ritmo."
+          texto={t("sin_partida.objetivos")}
           onConfigurar={configurar}
         />
       )}
@@ -568,14 +583,14 @@ export default function GastosView({ parte: subarea, onIrAParte, onAnotar }: Gas
           />
         ) : (
           <div className="card">
-            <div className="card-title">Mis datos base</div>
+            <div className="card-title">{t("base.titulo")}</div>
             <p className="prose">
               {finanzasConfigurada === false
-                ? "Todavía no le contaste a EOS tu punto de partida: cuánto tenés, cuánto querés tener siempre de reserva y cuánto ahorrar. Son unas pocas preguntas, una sola vez."
-                : "Las preguntas que EOS te hizo una sola vez: cuánto tenías, tu reserva mínima y cuánto querés ahorrar. Cambialas solo si algo cambió de verdad; EOS recalcula todo con lo nuevo."}
+                ? t("base.falta")
+                : t("base.esta")}
             </p>
             <button type="button" className="reco-btn" style={{ marginTop: 12 }} onClick={() => setEditandoBase(true)}>
-              {finanzasConfigurada === false ? "Configurar mis finanzas" : "Revisar mis datos base"}
+              {finanzasConfigurada === false ? t("sin_partida.configurar") : t("base.revisar")}
             </button>
           </div>
         ))}
@@ -625,13 +640,13 @@ export default function GastosView({ parte: subarea, onIrAParte, onAnotar }: Gas
           <div className="card">
             <div className="neg-section-heading">
               <div>
-                <div className="card-title">Tus movimientos</div>
+                <div className="card-title">{t("lista.titulo")}</div>
                 <div className="card-sub">
-                  EOS agrupa solo por destino. Si se equivocó, corregilo y manda tu corrección.
+                  {t("lista.sub")}
                 </div>
               </div>
               <button type="button" className="chip" onClick={() => void cargar()}>
-                <RefreshCw size={13} /> Actualizar
+                <RefreshCw size={13} /> {tc("acciones.actualizar")}
               </button>
             </div>
 
@@ -639,8 +654,8 @@ export default function GastosView({ parte: subarea, onIrAParte, onAnotar }: Gas
               El mismo período que "Cómo venís": antes se elegía allá y esta
               lista lo seguía sin decirlo. Acá se ve y se cambia.
             */}
-            <div className="neg-ventanas" role="group" aria-label="Período de los movimientos">
-              {VENTANAS.map(([clave, etiqueta]) => (
+            <div className="neg-ventanas" role="group" aria-label={t("lista.periodo")}>
+              {VENTANAS.map((clave) => (
                 <button
                   key={clave}
                   type="button"
@@ -648,7 +663,7 @@ export default function GastosView({ parte: subarea, onIrAParte, onAnotar }: Gas
                   aria-pressed={ventana === clave}
                   onClick={() => setVentana(clave)}
                 >
-                  {etiqueta}
+                  {t(`ventanas.${clave}`)}
                 </button>
               ))}
             </div>
@@ -662,10 +677,10 @@ export default function GastosView({ parte: subarea, onIrAParte, onAnotar }: Gas
             {filtroDestino && (
               <div className="dest-pendiente" role="status">
                 <span>
-                  Mostrando solo <strong>{filtroDestino.etiqueta}</strong>
+                  {t.rich("lista.solo", { categoria: categoria(filtroDestino.clave, filtroDestino.etiqueta), b: (x) => <strong>{x}</strong> })}
                 </span>
                 <button type="button" className="chip" onClick={() => setFiltroDestino(null)}>
-                  Ver todos
+                  {tc("acciones.ver_todos")}
                 </button>
               </div>
             )}
@@ -680,8 +695,8 @@ export default function GastosView({ parte: subarea, onIrAParte, onAnotar }: Gas
             {movimientos.length === 0 ? (
               <div className="neg-empty-state">
                 <Wallet size={28} />
-                <strong>Sin movimientos en el período</strong>
-                <p>Los que anotes, los que lleguen del correo de tu banco y los de tus ventas aparecen todos acá.</p>
+                <strong>{t("lista.vacia")}</strong>
+                <p>{t("lista.vacia_sub")}</p>
               </div>
             ) : (
               (filtroDestino ? movimientos.filter((m) => m.categoria === filtroDestino.clave) : movimientos).map((m) => (
@@ -691,17 +706,17 @@ export default function GastosView({ parte: subarea, onIrAParte, onAnotar }: Gas
                   </span>
 
                   <div className="neg-fila-texto">
-                    <strong>{m.descripcion || "Sin detalle"}</strong>
+                    <strong>{m.descripcion || tc("estados.sin_detalle")}</strong>
                     <small>
-                      {dia(m.fecha)}
-                      {!m.editable && ` · ${m.etiqueta} · lo generó otra parte de EOS`}
+                      {diaMesCorto(m.fecha, idioma)}
+                      {!m.editable && ` · ${categoria(m.categoria, m.etiqueta)} · ${t("lista.de_otra_parte")}`}
                     </small>
 
                     {m.categoriaEditable && (
                       <select
                         className="neg-input gastos-categoria"
                         value={m.categoria}
-                        aria-label={`Categoría de ${m.descripcion}`}
+                        aria-label={t("lista.categoria_de", { movimiento: m.descripcion })}
                         onChange={(e) => {
                           if (e.target.value !== NUEVA_CATEGORIA) {
                             void recategorizar(m, e.target.value);
@@ -709,19 +724,19 @@ export default function GastosView({ parte: subarea, onIrAParte, onAnotar }: Gas
                           }
                           // Una categoría propia viaja con el texto que escribió la
                           // persona, con sus tildes. La clave normalizada sólo agrupa.
-                          const texto = window.prompt("¿Cómo se llama la categoría? Por ejemplo: Granja, Mascotas.");
+                          const texto = window.prompt(t("categoria.como_se_llama"));
                           if (texto?.trim()) void recategorizar(m, texto.trim());
                         }}
                       >
                         {DESTINOS.map((d) => (
                           <option key={d.clave} value={d.clave}>
-                            {d.etiqueta}
+                            {categoria(d.clave, d.etiqueta)}
                           </option>
                         ))}
                         {!DESTINOS.some((d) => d.clave === m.categoria) && (
-                          <option value={m.categoria}>{m.etiqueta}</option>
+                          <option value={m.categoria}>{categoria(m.categoria, m.etiqueta)}</option>
                         )}
-                        <option value={NUEVA_CATEGORIA}>+ Nueva categoría…</option>
+                        <option value={NUEVA_CATEGORIA}>{t("categoria.nueva")}</option>
                       </select>
                     )}
                   </div>
@@ -735,7 +750,7 @@ export default function GastosView({ parte: subarea, onIrAParte, onAnotar }: Gas
                   */}
                   <span className={`neg-fila-monto ${m.monto < 0 ? "ingreso" : m.tipo}`}>
                     {m.tipo === "ingreso" || m.monto < 0 ? "+" : "−"}{" "}
-                    {formatearMonto(Math.abs(m.monto), m.moneda)}
+                    {dinero(Math.abs(m.monto), m.moneda)}
                   </span>
 
                   {m.editable ? (
@@ -749,7 +764,7 @@ export default function GastosView({ parte: subarea, onIrAParte, onAnotar }: Gas
                       <button
                         type="button"
                         className="chip"
-                        aria-label={`Editar ${m.descripcion}`}
+                        aria-label={t("lista.editar", { movimiento: m.descripcion })}
                         onClick={() => setEditando(editando === m.id ? null : m.id)}
                       >
                         <Pencil size={13} />
@@ -758,7 +773,7 @@ export default function GastosView({ parte: subarea, onIrAParte, onAnotar }: Gas
                       <button
                         type="button"
                         className="chip"
-                        aria-label={`Borrar ${m.descripcion}`}
+                        aria-label={t("lista.borrar", { movimiento: m.descripcion })}
                         onClick={() => void borrar(m)}
                       >
                         <Trash2 size={13} />
@@ -770,8 +785,8 @@ export default function GastosView({ parte: subarea, onIrAParte, onAnotar }: Gas
                       falla al apretarlo enseña que el sistema está roto; uno que no
                       está, con el motivo al lado, enseña dónde se corrige.
                     */
-                    <span className="neg-estado" title="Se corrige donde nació">
-                      <Lock size={12} /> {m.origen === "erp" ? "Negocio" : "Buzón"}
+                    <span className="neg-estado" title={t("lista.donde_nacio")}>
+                      <Lock size={12} /> {m.origen === "erp" ? tc("espacios.negocio") : t("lista.buzon")}
                     </span>
                   )}
 
@@ -795,23 +810,23 @@ export default function GastosView({ parte: subarea, onIrAParte, onAnotar }: Gas
         cuando `.sec-contenido` está vacío (`:empty`) y con un momento de
         demora, para no asomar mientras las tarjetas todavía cargan.
       */}
-      {VACIO[subarea] && (
+      {conVacio && (
         <div className="card sec-vacio" key={`${subarea}-${versionPanel}`}>
-          <div className="card-title">Todavía no hay nada que mostrar acá</div>
-          <p className="prose">{VACIO[subarea]}</p>
+          <div className="card-title">{t("vacio.titulo")}</div>
+          <p className="prose">{t(`vacio.${conVacio}`)}</p>
           <p className="prose" style={{ marginTop: 8 }}>
             {finanzasConfigurada === false
-              ? "Para empezar, contestá tus datos base: son unas pocas preguntas, una sola vez."
-              : "Anotá tus movimientos o contáselos a EOS en el chat, y esto se completa solo."}
+              ? t("vacio.contestar")
+              : t("vacio.anotar")}
           </p>
           {finanzasConfigurada === false ? (
             <button type="button" className="reco-btn" onClick={configurar}>
-              Completar mis datos base
+              {t("vacio.completar")}
             </button>
           ) : (
             onAnotar && (
               <button type="button" className="reco-btn" onClick={onAnotar}>
-                Anotar un movimiento
+                {t("vacio.anotar_uno")}
               </button>
             )
           )}
@@ -866,42 +881,47 @@ function PorClasificar({
   opciones: { clave: string; etiqueta: string }[];
   onElegir: (m: Movimiento, valor: string) => void;
 }) {
+  const t = useTranslations("finanzas.personal");
+  const tc = useTranslations("common");
+  const idioma = useLocale();
+  const { dinero } = useFormato();
+  const categoria = useCategoria();
+
   if (movimientos.length === 0) return null;
 
   const rapidas = opciones.slice(0, 6);
 
   return (
-    <div className="card por-clasificar" role="region" aria-label="Movimientos por clasificar">
+    <div className="card por-clasificar" role="region" aria-label={t("clasificar.region")}>
       <div className="card-title">
-        Hay {movimientos.length}{" "}
-        {movimientos.length === 1 ? "movimiento que necesito clasificar" : "movimientos que necesito clasificar"}
+        {t("clasificar.titulo", { cantidad: movimientos.length })}
       </div>
-      <div className="card-sub">Elegí una vez. EOS recuerda la categoría para los parecidos.</div>
+      <div className="card-sub">{t("clasificar.sub")}</div>
 
       {movimientos.map((m) => (
         <div className="neg-fila" key={m.id}>
           <div className="neg-fila-texto">
-            <strong>{m.descripcion || "Sin detalle"}</strong>
+            <strong>{m.descripcion || tc("estados.sin_detalle")}</strong>
             <small>
-              {dia(m.fecha)} · {formatearMonto(Math.abs(m.monto), m.moneda)}
+              {diaMesCorto(m.fecha, idioma)} · {dinero(Math.abs(m.monto), m.moneda)}
             </small>
           </div>
 
-          <div className="neg-ventanas" role="group" aria-label={`Categoría de ${m.descripcion || "este movimiento"}`}>
+          <div className="neg-ventanas" role="group" aria-label={t("lista.categoria_de", { movimiento: m.descripcion || t("lista.este") })}>
             {rapidas.map((o) => (
               <button key={o.clave} type="button" className="chip" onClick={() => onElegir(m, o.clave)}>
-                {o.etiqueta}
+                {categoria(o.clave, o.etiqueta)}
               </button>
             ))}
             <button
               type="button"
               className="chip"
               onClick={() => {
-                const texto = window.prompt("¿Cómo se llama la categoría? Por ejemplo: Granja, Mascotas.");
+                const texto = window.prompt(t("categoria.como_se_llama"));
                 if (texto?.trim()) onElegir(m, texto.trim());
               }}
             >
-              Otra…
+              {t("categoria.otra")}
             </button>
           </div>
         </div>
@@ -918,6 +938,8 @@ type ReglaAprendida = { id: string; patron: string; categoria: string };
  * que poder deshacerse desde acá.
  */
 function ReglasAprendidas() {
+  const t = useTranslations("finanzas.personal.aprendido");
+  const categoria = useCategoria();
   const [reglas, setReglas] = useState<ReglaAprendida[]>([]);
   const [error, setError] = useState("");
 
@@ -929,19 +951,19 @@ function ReglasAprendidas() {
         if (vigente) setReglas(datos.reglas);
       })
       .catch(() => {
-        if (vigente) setError("No pudimos cargar lo que EOS aprendió.");
+        if (vigente) setError(t("no_cargo"));
       });
     return () => {
       vigente = false;
     };
-  }, []);
+  }, [t]);
 
   async function olvidar(id: string) {
     const respuesta = await fetch(`/api/finanzas/reglas-categoria?id=${encodeURIComponent(id)}`, {
       method: "DELETE",
     });
     if (!respuesta.ok) {
-      setError("No pudimos olvidar esa regla.");
+      setError(t("no_olvido"));
       return;
     }
     setReglas((previas) => previas.filter((r) => r.id !== id));
@@ -951,8 +973,8 @@ function ReglasAprendidas() {
 
   return (
     <div className="card">
-      <div className="card-title">Lo que EOS aprendió de tus correcciones</div>
-      <div className="card-sub">Cuando aparece el mismo concepto, va en esa categoría. Si salió mal, olvidala.</div>
+      <div className="card-title">{t("titulo")}</div>
+      <div className="card-sub">{t("sub")}</div>
 
       {error && (
         <p className="neg-error" role="alert">
@@ -964,10 +986,10 @@ function ReglasAprendidas() {
         <div className="neg-fila" key={r.id}>
           <div className="neg-fila-texto">
             <strong>{r.patron}</strong>
-            <small>→ {r.categoria}</small>
+            <small>→ {categoria(r.categoria, r.categoria)}</small>
           </div>
           <button type="button" className="chip" onClick={() => void olvidar(r.id)}>
-            Olvidar
+            {t("olvidar")}
           </button>
         </div>
       ))}
@@ -984,14 +1006,15 @@ function EditarMovimiento({
   onCancelar: () => void;
   onGuardar: (cambios: Record<string, unknown>) => Promise<boolean>;
 }) {
+  const t = useTranslations("finanzas.personal.editar");
+  const tc = useTranslations("common");
+  const formato = useFormato();
   /*
-   * El monto se muestra y se escribe como en Paraguay: "14.550", con punto de
-   * miles. Antes era un campo numérico del navegador, que en español leía
-   * "14.550" como 14,55 y guardaba catorce guaraníes.
+   * El monto se muestra y se escribe en el formato de la persona: "14.550",
+   * con punto de miles. Antes era un campo numérico del navegador, que en
+   * español leía "14.550" como 14,55 y guardaba catorce guaraníes.
    */
-  const [monto, setMonto] = useState(
-    new Intl.NumberFormat("es-PY", { maximumFractionDigits: 2 }).format(Math.abs(movimiento.monto)),
-  );
+  const [monto, setMonto] = useState(formato.paraEditar(Math.abs(movimiento.monto), movimiento.moneda));
   const [descripcion, setDescripcion] = useState(movimiento.descripcion);
   const [fecha, setFecha] = useState(movimiento.fecha.slice(0, 10));
   const [tipo, setTipo] = useState<"ingreso" | "gasto">(movimiento.tipo);
@@ -1002,10 +1025,10 @@ function EditarMovimiento({
   const esDevolucion = movimiento.monto < 0;
 
   async function guardar() {
-    const valor = numeroEscrito(monto.replace(/[^\d.,]/g, ""));
+    const valor = formato.leerDinero(monto.replace(/[^\d.,]/g, ""), movimiento.moneda);
 
     if (valor === null || valor <= 0) {
-      setAviso("Escribí el monto en números, por ejemplo 14.550.");
+      setAviso(t("numeros", { ejemplo: formato.numero(14550) }));
       return;
     }
 
@@ -1027,31 +1050,31 @@ function EditarMovimiento({
       {/* Cada campo con su nombre: sin eso no se sabía cuál era el monto. */}
       <div className="fila-editor-campos">
         <label className="fila-editor-campo">
-          <span>En qué fue</span>
+          <span>{t("en_que")}</span>
           <input
             className="neg-input"
             value={descripcion}
             maxLength={200}
             autoFocus
-            placeholder="Punto Farma"
+            placeholder={t("ejemplo")}
             onChange={(e) => setDescripcion(e.target.value)}
           />
         </label>
 
         <label className="fila-editor-campo is-corto">
-          <span>Monto ({movimiento.moneda === "USD" ? "US$" : "₲"})</span>
+          <span>{t("monto", { simbolo: simboloDe(movimiento.moneda) })}</span>
           <input
             className="neg-input"
             inputMode="decimal"
             value={monto}
-            placeholder="14.550"
-            title="El monto, sin signo: el signo lo pone el tipo"
+            placeholder={formato.numero(14550)}
+            title={t("sin_signo")}
             onChange={(e) => setMonto(e.target.value)}
           />
         </label>
 
         <label className="fila-editor-campo is-corto">
-          <span>Fecha</span>
+          <span>{t("fecha")}</span>
           <input className="neg-input" type="date" value={fecha} onChange={(e) => setFecha(e.target.value)} />
         </label>
 
@@ -1066,14 +1089,14 @@ function EditarMovimiento({
         */}
         {!esDevolucion && (
           <label className="fila-editor-campo is-corto">
-            <span>Tipo</span>
+            <span>{t("tipo")}</span>
             <select
               className="neg-input"
               value={tipo}
               onChange={(e) => setTipo(e.target.value as "ingreso" | "gasto")}
             >
-              <option value="gasto">Gasto</option>
-              <option value="ingreso">Ingreso</option>
+              <option value="gasto">{tc("movimiento.gasto")}</option>
+              <option value="ingreso">{tc("movimiento.ingreso")}</option>
             </select>
           </label>
         )}
@@ -1084,10 +1107,10 @@ function EditarMovimiento({
       {/* La misma clase que usa el editor de productos: dos botones en fila. */}
       <div className="anular-acciones">
         <button type="button" className="chip active" disabled={guardando} onClick={() => void guardar()}>
-          {guardando ? "Guardando…" : "Guardar"}
+          {guardando ? tc("acciones.guardando") : tc("acciones.guardar")}
         </button>
         <button type="button" className="chip" onClick={onCancelar}>
-          Cancelar
+          {tc("acciones.cancelar")}
         </button>
       </div>
     </div>

@@ -2,6 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { FileSpreadsheet, FileText, FileType } from "lucide-react";
+import { useTranslations } from "use-intl";
+
+import { useErrores } from "./regional/useErrores";
 
 /**
  * "Llevate tu balance."
@@ -28,15 +31,7 @@ import { FileSpreadsheet, FileText, FileType } from "lucide-react";
  * cuál — sin preguntarle nada a quien solo tiene una.
  */
 
-type Periodo = { clave: string; etiqueta: string };
-
-const PERIODOS: Periodo[] = [
-  { clave: "semana", etiqueta: "Esta semana" },
-  { clave: "semana_pasada", etiqueta: "Semana pasada" },
-  { clave: "mes", etiqueta: "Este mes" },
-  { clave: "mes_pasado", etiqueta: "Mes pasado" },
-  { clave: "trimestre", etiqueta: "Trimestre" },
-];
+const PERIODOS = ["semana", "semana_pasada", "mes", "mes_pasado", "trimestre"] as const;
 
 const FORMATOS = [
   { clave: "excel", etiqueta: "Excel", Icono: FileSpreadsheet },
@@ -45,6 +40,8 @@ const FORMATOS = [
 ] as const;
 
 export default function FinanzasInforme() {
+  const t = useTranslations("finanzas.informe");
+  const { delServidor } = useErrores();
   const [periodo, setPeriodo] = useState("mes");
   const [monedas, setMonedas] = useState<string[]>([]);
   const [moneda, setMoneda] = useState<string | null>(null);
@@ -81,7 +78,7 @@ export default function FinanzasInforme() {
 
       if (!res.ok) {
         const detalle = await res.json().catch(() => null);
-        throw new Error(detalle?.error ?? "No pudimos generar el archivo.");
+        throw new Error(delServidor(detalle?.error, t("no_genero")));
       }
 
       // El nombre lo decide el servidor: es el que lleva el período adentro,
@@ -105,7 +102,7 @@ export default function FinanzasInforme() {
       // un balance anual son varios megas por cada clic.
       URL.revokeObjectURL(url);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No pudimos generar el archivo.");
+      setError(e instanceof Error ? e.message : t("no_genero"));
     } finally {
       setBajando(null);
     }
@@ -113,20 +110,20 @@ export default function FinanzasInforme() {
 
   return (
     <div className="card">
-      <div className="card-title">Llevate tu balance</div>
+      <div className="card-title">{t("titulo")}</div>
       <div className="card-sub">
-        Con tus movimientos reales del período, no una planilla en blanco.
+        {t("sub")}
       </div>
 
       <div className="chip-row" style={{ marginTop: 4 }}>
         {PERIODOS.map((p) => (
           <button
-            key={p.clave}
+            key={p}
             type="button"
-            className={`chip ${periodo === p.clave ? "active" : ""}`}
-            onClick={() => setPeriodo(p.clave)}
+            className={`chip ${periodo === p ? "active" : ""}`}
+            onClick={() => setPeriodo(p)}
           >
-            {p.etiqueta}
+            {t(`periodos.${p}`)}
           </button>
         ))}
       </div>
@@ -156,7 +153,7 @@ export default function FinanzasInforme() {
             disabled={bajando !== null}
           >
             <Icono size={15} />
-            {bajando === clave ? "Armando…" : etiqueta}
+            {bajando === clave ? t("armando") : etiqueta}
           </button>
         ))}
       </div>

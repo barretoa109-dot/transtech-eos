@@ -18,9 +18,10 @@
  * Acá está separada para poder probar exactamente eso.
  */
 
-export type EventoCalendario = {
+import type { Nombrado } from "../regional/frases.ts";
+
+export type EventoCalendario = Nombrado & {
   fecha: string;
-  descripcion: string;
   monto: number;
   direccion: "entra" | "sale";
   fuente: "anotado" | "previsible" | "cuota";

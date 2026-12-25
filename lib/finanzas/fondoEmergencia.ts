@@ -1,3 +1,5 @@
+import { conMotivos, frase, type Frase, type Motivos, type Nombrado } from "../regional/frases.ts";
+
 /**
  * El fondo de emergencia, construido con los números de esta persona.
  *
@@ -49,6 +51,8 @@
 
 export type PartidaEsencial = {
   etiqueta: string;
+  /** Si la etiqueta la redactó EOS y no la persona. */
+  frase?: Frase;
   monto: number;
   fuente: "observado" | "declarado";
 };
@@ -102,9 +106,9 @@ export type Fondo = {
 
   opciones: OpcionFondo[];
   /** Una sugerencia solo cuando hay un dato que la sostenga. */
-  sugerencia: { meses: number; porque: string } | null;
+  sugerencia: { meses: number; porque: Frase } | null;
 
-  confianza: { nivel: number; motivos: string[] };
+  confianza: Motivos;
 };
 
 export function armarFondo(datos: {
@@ -118,7 +122,7 @@ export function armarFondo(datos: {
   /** Fijos de gasto declarados, ya mensualizados. */
   fijos: { descripcion: string; monto: number }[];
   /** Cuotas de deuda que salen todos los meses. */
-  cuotas: { descripcion: string; monto: number }[];
+  cuotas: (Nombrado & { monto: number })[];
   /** Lo que ya tiene apartado para esto. */
   fondoActual: number;
   /** Los meses que eligió cubrir, si eligió. */
@@ -143,7 +147,7 @@ export function armarFondo(datos: {
     base === "declarado"
       ? [
           ...fijos.map((f) => ({ etiqueta: f.descripcion, monto: f.monto, fuente: "declarado" as const })),
-          ...cuotas.map((c) => ({ etiqueta: c.descripcion, monto: c.monto, fuente: "declarado" as const })),
+          ...cuotas.map((c) => ({ etiqueta: c.descripcion, frase: c.frase, monto: c.monto, fuente: "declarado" as const })),
         ].sort((a, b) => b.monto - a.monto)
       : observado > 0
         ? [{ etiqueta: "Lo que se te va por mes en lo esencial", monto: observado, fuente: "observado" }]
@@ -208,8 +212,8 @@ function sugerir(ingresoRegular: boolean | null): Fondo["sugerencia"] {
   if (ingresoRegular === null) return null;
 
   return ingresoRegular
-    ? { meses: 3, porque: "tu ingreso llega parejo todos los meses, así que un corte se ve venir con tiempo" }
-    : { meses: 6, porque: "tus ingresos varían bastante de un mes a otro, y eso pide más colchón" };
+    ? { meses: 3, porque: frase("fondo.regular") }
+    : { meses: 6, porque: frase("fondo.variable") };
 }
 
 function confianzaDe(datos: {
@@ -217,23 +221,20 @@ function confianzaDe(datos: {
   mesesDeHistoria: number;
   sinReconocer: number;
   base: Fondo["base"];
-}): { nivel: number; motivos: string[] } {
-  const motivos: string[] = [];
+}): Motivos {
+  const motivos: Frase[] = [];
   let nivel = 1;
 
   if (datos.esencial === 0) {
-    return {
-      nivel: 0,
-      motivos: ["todavía no sé cuánto te cuesta un mes de vida, así que no puedo decirte cuánto fondo te hace falta"],
-    };
+    return conMotivos(0, [frase("motivos.sin_costo_de_vida")]);
   }
 
   if (datos.mesesDeHistoria === 0) {
     nivel -= 0.3;
-    motivos.push("todavía no tengo un mes completo de gastos, así que esto sale solo de lo que declaraste");
+    motivos.push(frase("motivos.solo_declarado"));
   } else if (datos.mesesDeHistoria < 3) {
     nivel -= 0.15;
-    motivos.push(`tengo ${datos.mesesDeHistoria === 1 ? "un mes" : `${datos.mesesDeHistoria} meses`} de historia, y con más se afina`);
+    motivos.push(frase("motivos.poca_historia", { meses: datos.mesesDeHistoria }));
   }
 
   /*
@@ -243,10 +244,10 @@ function confianzaDe(datos: {
    */
   if (datos.sinReconocer > datos.esencial * 0.2) {
     nivel -= 0.2;
-    motivos.push("hay una parte de tus gastos que todavía no supe clasificar, así que puede faltar");
+    motivos.push(frase("motivos.sin_clasificar"));
   }
 
-  return { nivel: Math.max(0, redondear(nivel)), motivos };
+  return conMotivos(Math.max(0, redondear(nivel)), motivos);
 }
 
 function mediana(valores: number[]): number {

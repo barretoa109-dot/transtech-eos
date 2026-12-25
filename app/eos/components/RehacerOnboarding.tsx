@@ -3,6 +3,10 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { RotateCcw } from "lucide-react";
+import { useTranslations } from "use-intl";
+
+import TextosDeSeccion from "./regional/TextosDeSeccion";
+import { esExplicado, useErrores } from "./regional/useErrores";
 
 /**
  * Volver a hacer la conversación de arranque.
@@ -29,6 +33,16 @@ import { RotateCcw } from "lucide-react";
  * hace que la gente no toque este botón.
  */
 export default function RehacerOnboarding() {
+  return (
+    <TextosDeSeccion archivo="cuenta">
+      <Rehacer />
+    </TextosDeSeccion>
+  );
+}
+
+function Rehacer() {
+  const t = useTranslations("cuenta");
+  const { delServidor } = useErrores();
   const router = useRouter();
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState("");
@@ -43,11 +57,11 @@ export default function RehacerOnboarding() {
       const respuesta = await fetch("/api/onboarding", { method: "DELETE" });
       const payload = await respuesta.json().catch(() => null);
 
-      if (!respuesta.ok) throw new Error(payload?.error || "No pudimos reiniciar tu configuración.");
+      if (!respuesta.ok) throw new Error(delServidor(payload?.error, t("inicial.no_reinicio")));
 
       router.push("/eos/onboarding");
     } catch (fallo) {
-      setError(fallo instanceof Error ? fallo.message : "No pudimos reiniciar tu configuración.");
+      setError(esExplicado(fallo) ? fallo.message : t("sin_red"));
       setOcupado(false);
     }
   }
@@ -55,9 +69,9 @@ export default function RehacerOnboarding() {
   return (
     <div className="field-row">
       <span className="field-label">
-        Configuración inicial
+        {t("inicial.titulo")}
         <span className="field-hint">
-          Lo que le contaste a EOS cuando empezaste. Si ya no te representa, rehacela.
+          {t("inicial.detalle")}
         </span>
       </span>
 
@@ -70,7 +84,7 @@ export default function RehacerOnboarding() {
           style={{ display: "inline-flex", alignItems: "center", gap: 6 }}
         >
           <RotateCcw size={13} />
-          {ocupado ? "Abriendo…" : "Rehacerla"}
+          {t(ocupado ? "inicial.abriendo" : "inicial.rehacer")}
         </button>
 
         {error && (

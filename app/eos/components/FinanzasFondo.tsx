@@ -3,14 +3,18 @@
 import { useCallback, useEffect, useState } from "react";
 import { LifeBuoy } from "lucide-react";
 
-import { formatearMonto } from "@/lib/finanzas/formato";
+import { useTranslations } from "use-intl";
+
+import type { Frase, Motivos } from "@/lib/regional/frases";
+import { useFormato } from "./regional/ProveedorRegional";
+import { useFrases } from "./regional/useFrases";
 
 type Opcion = { meses: number; meta: number; falta: number; aporte_mensual: number };
 
 type Fondo = {
   gasto_esencial: number;
   base: "observado" | "declarado";
-  detalle: { etiqueta: string; monto: number }[];
+  detalle: { etiqueta: string; frase?: Frase; monto: number }[];
   sin_reconocer: number;
   fondo_actual: number;
   meses_cubiertos: number | null;
@@ -19,8 +23,8 @@ type Fondo = {
   falta: number | null;
   aporte_mensual: number | null;
   opciones: Opcion[];
-  sugerencia: { meses: number; porque: string } | null;
-  confianza: { nivel: number; motivos: string[] };
+  sugerencia: { meses: number; porque: Frase } | null;
+  confianza: Motivos;
 };
 
 type Respuesta = {
@@ -53,6 +57,10 @@ type Respuesta = {
  * pregunta que trae quien abre esto. La meta y el aporte vienen después.
  */
 export default function FinanzasFondo({ moneda = "PYG" }: { moneda?: string }) {
+  const t = useTranslations("finanzas.fondo");
+  const tc = useTranslations("common");
+  const formato = useFormato();
+  const escribir = useFrases();
   const [datos, setDatos] = useState<Respuesta | null>(null);
   const [guardando, setGuardando] = useState(false);
 
@@ -74,8 +82,21 @@ export default function FinanzasFondo({ moneda = "PYG" }: { moneda?: string }) {
   // tarjeta que dice "no sé nada" no vale el espacio que ocupa.
   if (fondo.gasto_esencial <= 0) return null;
 
-  const fmt = (n: number) => formatearMonto(n, moneda);
+  const fmt = (n: number) => formato.dinero(n, moneda);
   const cubiertos = fondo.meses_cubiertos ?? 0;
+  const primeros = fondo.detalle
+    .slice(0, 3)
+    .map((d) => (d.frase ? escribir(d.frase) : d.etiqueta))
+    .join(", ");
+
+  /** "1,2 meses" se lee peor que "poco más de un mes" cuando el número es chico. */
+  function enPalabras(meses: number): string {
+    if (meses < 1) {
+      const dias = Math.round(meses * 30);
+      return dias <= 1 ? t("tiempo.menos_de_un_dia") : t("tiempo.dias", { dias: String(dias) });
+    }
+    return meses < 2 ? t("tiempo.poco_mas") : t("tiempo.meses", { meses: formato.numero(meses, 1) });
+  }
 
   /** Adoptar una cobertura crea el objetivo si no existía, o lo actualiza. */
   async function elegir(meses: number) {
@@ -90,7 +111,7 @@ export default function FinanzasFondo({ moneda = "PYG" }: { moneda?: string }) {
           existente
             ? { id: existente.id, meses_cobertura: meses }
             : {
-                titulo: "Fondo de emergencia",
+                titulo: t("nombre"),
                 clase: "fondo_emergencia",
                 valor_objetivo: (fondo?.gasto_esencial ?? 0) * meses,
                 valor_actual: fondo?.fondo_actual ?? 0,
@@ -116,24 +137,20 @@ export default function FinanzasFondo({ moneda = "PYG" }: { moneda?: string }) {
           className={`fin-badge ${cubiertos >= 3 ? "fin-badge-seguro" : cubiertos >= 1 ? "fin-badge-atencion" : "fin-badge-accion"}`}
         >
           <LifeBuoy size={14} />
-          SI SE CORTA TU INGRESO
+          {t("titulo")}
         </span>
       </div>
 
       {/* La conclusión primero. */}
       <p className="prose" style={{ marginTop: 8, marginBottom: 12, fontSize: 14 }}>
-        {fondo.fondo_actual > 0 ? (
-          <>
-            Con <strong>{fmt(fondo.fondo_actual)}</strong> apartados aguantás{" "}
-            <strong>{redondearMeses(cubiertos)}</strong>, porque un mes tuyo cuesta{" "}
-            {fmt(fondo.gasto_esencial)}.
-          </>
-        ) : (
-          <>
-            Un mes tuyo cuesta <strong>{fmt(fondo.gasto_esencial)}</strong> en lo que se paga sí o
-            sí. Hoy no tenés nada apartado para cubrirlo.
-          </>
-        )}
+        {fondo.fondo_actual > 0
+          ? t.rich("aguantas", {
+              fondo: fmt(fondo.fondo_actual),
+              tiempo: enPalabras(cubiertos),
+              mes: fmt(fondo.gasto_esencial),
+              b: (x) => <strong>{x}</strong>,
+            })
+          : t.rich("nada_apartado", { mes: fmt(fondo.gasto_esencial), b: (x) => <strong>{x}</strong> })}
       </p>
 
       {/* Cuando ya eligió, la meta y el aporte. */}
@@ -141,18 +158,18 @@ export default function FinanzasFondo({ moneda = "PYG" }: { moneda?: string }) {
         <div className="fin-rows">
           <div className="fin-row">
             <span className="fin-row-label">
-              Elegiste cubrir {fondo.meses_elegidos} {fondo.meses_elegidos === 1 ? "mes" : "meses"}
+              {t("elegiste", { meses: fondo.meses_elegidos })}
             </span>
             <span className="fin-row-value">{fmt(fondo.meta)}</span>
           </div>
           <div className="fin-row">
-            <span className="fin-row-label">Te falta</span>
+            <span className="fin-row-label">{t("falta")}</span>
             <span className="fin-row-value">{fmt(fondo.falta ?? 0)}</span>
           </div>
           {(fondo.aporte_mensual ?? 0) > 0 && (
             <div className="fin-row">
               <span className="fin-row-label">
-                <strong>Apartando por mes lo tenés en un año</strong>
+                <strong>{t("apartando_anio")}</strong>
               </span>
               <span className="fin-row-value">
                 <strong>{fmt(fondo.aporte_mensual ?? 0)}</strong>
@@ -163,8 +180,7 @@ export default function FinanzasFondo({ moneda = "PYG" }: { moneda?: string }) {
       ) : (
         <>
           <p className="prose" style={{ fontSize: 13, marginBottom: 8 }}>
-            ¿Cuántos meses querés poder cubrir? No hay un número correcto: depende de cuánto
-            tardarías en reemplazar tu ingreso.
+            {t("cuantos")}
           </p>
 
           <div style={{ display: "grid", gap: 6 }}>
@@ -177,8 +193,9 @@ export default function FinanzasFondo({ moneda = "PYG" }: { moneda?: string }) {
                 disabled={guardando}
                 style={{ cursor: guardando ? "wait" : "pointer", textAlign: "left" }}
               >
-                <strong>{o.meses} meses</strong> · {fmt(o.meta)}
-                {o.falta > 0 ? <> · apartando {fmt(o.aporte_mensual)} por mes llegás en un año</> : <> · ya lo tenés</>}
+                <strong>{t("opcion", { meses: o.meses })}</strong> · {fmt(o.meta)}
+                {" · "}
+                {o.falta > 0 ? t("opcion_aporte", { monto: fmt(o.aporte_mensual) }) : t("ya_lo_tenes")}
               </button>
             ))}
           </div>
@@ -188,39 +205,30 @@ export default function FinanzasFondo({ moneda = "PYG" }: { moneda?: string }) {
       {/* La sugerencia, siempre con su motivo. */}
       {fondo.sugerencia && fondo.meses_elegidos === null && (
         <p className="prose" style={{ marginTop: 10, fontSize: 13 }}>
-          Yo miraría los {fondo.sugerencia.meses} meses: {fondo.sugerencia.porque}.
+          {t("sugerencia", { meses: String(fondo.sugerencia.meses), porque: escribir(fondo.sugerencia.porque) })}
         </p>
       )}
 
       {/* De dónde salió el gasto esencial. */}
       <p className="prose" style={{ marginTop: 10, fontSize: 12, opacity: 0.65 }}>
         {fondo.base === "declarado"
-          ? `Ese mes sale de lo que declaraste como fijo y de tus cuotas: ${fondo.detalle
-              .slice(0, 3)
-              .map((d) => d.etiqueta)
-              .join(", ")}${fondo.detalle.length > 3 ? ` y ${fondo.detalle.length - 3} más` : ""}.`
-          : "Ese mes sale de lo que te veo gastar en vivienda, servicios, mercado, salud, transporte, colegio, cuotas e impuestos. La comida fuera y las suscripciones quedan afuera porque son lo primero que se recorta."}
+          ? t("base_declarado", {
+              lista:
+                fondo.detalle.length > 3
+                  ? tc("enumerar.y_mas", { lista: primeros, cantidad: String(fondo.detalle.length - 3) })
+                  : primeros,
+            })
+          : t("base_observado")}
         {fondo.sin_reconocer > 0 && (
-          <> Hay {fmt(fondo.sin_reconocer)} por mes que todavía no supe clasificar y no conté.</>
+          <> {t("sin_clasificar", { monto: fmt(fondo.sin_reconocer) })}</>
         )}
       </p>
 
-      {fondo.confianza.motivos.length > 0 && (
+      {fondo.confianza.frases.length > 0 && (
         <p className="prose" style={{ marginTop: 6, fontSize: 12, opacity: 0.6 }}>
-          {fondo.confianza.motivos.join("; ")}.
+          {fondo.confianza.frases.map(escribir).join("; ")}.
         </p>
       )}
     </div>
   );
-}
-
-/** "1,2 meses" se lee peor que "poco más de un mes" cuando el número es chico. */
-function redondearMeses(meses: number): string {
-  if (meses < 1) {
-    const dias = Math.round(meses * 30);
-    return dias <= 1 ? "menos de un día" : `unos ${dias} días`;
-  }
-  if (meses < 2) return "poco más de un mes";
-
-  return `${meses.toFixed(1).replace(".", ",").replace(",0", "")} meses`;
 }

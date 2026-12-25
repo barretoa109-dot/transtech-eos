@@ -1,0 +1,35 @@
+{
+  "finanzas_personales": {
+    "nombre": "Finanças Pessoais",
+    "para": "Para organizar seu dinheiro pessoal."
+  },
+  "inicial": {
+    "nombre": "Empreendedor Inicial",
+    "para": "Para o seu negócio, se você toca sozinha ou sozinho."
+  },
+  "emprendedor": {
+    "nombre": "Empreendedor / Empresas",
+    "para": "Para levar seu negócio conversando, sem planilhas."
+  },
+  "full": {
+    "nombre": "Full",
+    "para": "Seu negócio e seu dinheiro pessoal, cada um no seu lugar."
+  },
+  "incluye": {
+    "hablar": "Conversar com o EOS todos os dias",
+    "panel": "Painel do seu dinheiro, em cada moeda",
+    "lectura": "Leitura automática dos avisos do banco",
+    "avisos": "Avisos antes que falte dinheiro",
+    "ventas": "Vendas, compras e estoque por conversa ou áudio",
+    "clientes": "Seus clientes e quem deve a você",
+    "contador": "Seu contador pode ver seus números",
+    "resumen": "Resumo diário no seu e-mail",
+    "documentos": "Documentos sob pedido: Excel, PDF ou Word",
+    "todo_inicial": "Tudo do Empreendedor Inicial",
+    "equipo": "Usuários para sua equipe, com papéis",
+    "oportunidades": "Oportunidades e acompanhamento de clientes",
+    "comprobantes": "Comprovantes de venda (beta)",
+    "todo_personales": "Tudo do Finanças Pessoais",
+    "todo_emprendedor": "Tudo do Empreendedor / Empresas"
+  }
+}

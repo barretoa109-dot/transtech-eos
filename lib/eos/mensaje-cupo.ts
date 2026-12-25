@@ -6,6 +6,9 @@
  * una app invite a comprar por fuera de su sistema (guía 3.1.3) y Google Play
  * tampoco. Ahí solo se explica qué pasó y cuándo se renueva.
  */
+
+import { MENSAJES_GRATIS_POR_DIA } from "../modulos/planes.ts";
+
 export type SituacionCupo = "limite" | "en_proceso" | "ya_procesado" | "suscripcion";
 
 export function mensajeDeCupo(
@@ -18,8 +21,8 @@ export function mensajeDeCupo(
     case "limite":
       if (planGratis) {
         return appNativa
-          ? "Llegaste a tus 5 mensajes gratuitos de hoy. Tu cupo se renueva mañana según la hora de Paraguay."
-          : "Llegaste a tus 5 mensajes gratuitos de hoy. Tu cupo se renueva mañana según la hora de Paraguay. Si querés seguir ahora, podés elegir un plan en Planes.";
+          ? `Llegaste a tus ${MENSAJES_GRATIS_POR_DIA} mensajes gratuitos de hoy. Tu cupo se renueva mañana según la hora de Paraguay.`
+          : `Llegaste a tus ${MENSAJES_GRATIS_POR_DIA} mensajes gratuitos de hoy. Tu cupo se renueva mañana según la hora de Paraguay. Si querés seguir ahora, podés elegir un plan en Planes.`;
       }
       return appNativa
         ? "Llegaste al límite de mensajes de tu plan actual."

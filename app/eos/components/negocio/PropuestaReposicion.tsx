@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { PackagePlus } from "lucide-react";
+import { useTranslations } from "use-intl";
 
 type Producto = {
   id: string;
@@ -20,6 +21,7 @@ type Producto = {
  * El pedido real lo carga el dueño donde ya carga sus compras.
  */
 export default function PropuestaReposicion() {
+  const t = useTranslations("negocio.reponer");
   const [propuesta, setPropuesta] = useState<Producto[] | null>(null);
 
   useEffect(() => {
@@ -36,14 +38,12 @@ export default function PropuestaReposicion() {
       <div className="fin-head">
         <span className="fin-badge fin-badge-atencion">
           <PackagePlus size={14} />
-          {propuesta.length === 1 ? "EOS PROPONE REPONER 1 PRODUCTO" : `EOS PROPONE REPONER ${propuesta.length} PRODUCTOS`}
+          {t("titulo", { cantidad: propuesta.length })}
         </span>
       </div>
 
       <p className="prose" style={{ marginTop: 10 }}>
-        Según cómo vienen saliendo, se acaban antes de dos semanas. La cantidad es la que
-        alcanza para cubrir ese plazo al ritmo actual — vos sabés si conviene pedir más o
-        menos.
+        {t("ayuda")}
       </p>
 
       <div style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 10 }}>
@@ -52,7 +52,7 @@ export default function PropuestaReposicion() {
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontWeight: 600 }}>{p.nombre}</div>
               <div className="fin-sub">
-                Quedan {p.stock} · alcanza {p.dias_restantes === 1 ? "1 día" : `${p.dias_restantes} días`}
+                {t("quedan", { stock: String(p.stock), dias: p.dias_restantes })}
               </div>
             </div>
             <div style={{ fontWeight: 700, whiteSpace: "nowrap" }}>+{p.cantidad_sugerida}</div>

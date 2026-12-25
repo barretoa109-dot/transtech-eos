@@ -2,7 +2,9 @@
 
 import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { ArrowUpRight, Globe, Search } from "lucide-react";
+import { useLocale, useTranslations } from "use-intl";
 
+import { diaConAnio } from "@/lib/eos/fecha-corta";
 import { partirCitas, type FuenteWeb, type RespuestaConFuentes } from "@/lib/eos/fuentes-web";
 
 /*
@@ -20,6 +22,7 @@ type Vista = { titulo: string | null; descripcion: string | null; imagen: string
 const VISIBLES = 3;
 
 function Cita({ fuente }: { fuente: FuenteWeb }) {
+  const t = useTranslations("chat");
   return (
     <a
       className="cita-web"
@@ -27,7 +30,7 @@ function Cita({ fuente }: { fuente: FuenteWeb }) {
       target="_blank"
       rel="noopener noreferrer"
       title={`${fuente.titulo} · ${fuente.sitio}`}
-      aria-label={`Fuente ${fuente.n}: ${fuente.titulo}`}
+      aria-label={t("web.fuente", { numero: fuente.n, titulo: fuente.titulo })}
     >
       {fuente.n}
     </a>
@@ -100,6 +103,10 @@ export default function RespuestaWeb({
   datos: RespuestaConFuentes;
   renderizarTexto: (texto: string) => ReactNode;
 }) {
+  const t = useTranslations("chat");
+  const idioma = useLocale();
+  // El encabezado la trae como "01/10/2026".
+  const fecha = datos.fecha ? diaConAnio(datos.fecha.split("/").reverse().join("-"), idioma) : "";
   const [todas, setTodas] = useState(false);
   const porNumero = new Map(datos.fuentes.map((f) => [f.n, f]));
   const validas = new Set(porNumero.keys());
@@ -121,7 +128,7 @@ export default function RespuestaWeb({
           <Search size={13} aria-hidden="true" />
           <span>
             {/* Sin el país: la búsqueda es en toda la web y solo prioriza uno. */}
-            Búsqueda web · {datos.fecha}
+            {t("web.busqueda", { fecha })}
           </span>
         </p>
       ) : null}
@@ -145,7 +152,7 @@ export default function RespuestaWeb({
       })}
 
       <div className="fuentes-web">
-        <p className="fuentes-web-titulo">{datos.soloConsultadas ? "Fuentes consultadas" : "Fuentes"}</p>
+        <p className="fuentes-web-titulo">{t(datos.soloConsultadas ? "web.consultadas" : "web.fuentes")}</p>
         <div className="fuentes-web-lista">
           {visibles.map((f) => (
             <TarjetaFuente key={f.url} fuente={f} />
@@ -153,7 +160,7 @@ export default function RespuestaWeb({
         </div>
         {datos.fuentes.length > VISIBLES ? (
           <button type="button" className="fuentes-web-mas" onClick={() => setTodas((v) => !v)}>
-            {todas ? "Ver menos" : `Ver las ${datos.fuentes.length} fuentes`}
+            {todas ? t("web.menos") : t("web.todas", { cantidad: datos.fuentes.length })}
           </button>
         ) : null}
       </div>

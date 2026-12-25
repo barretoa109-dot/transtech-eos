@@ -2,7 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useTranslations } from "use-intl";
 import { CheckCircle2, Clock3, Loader2, ShieldCheck, XCircle } from "lucide-react";
+
+import { useFormato } from "@/app/eos/components/regional/ProveedorRegional";
+import { dichoDe, useErrores, type Dicho } from "@/app/eos/components/regional/useErrores";
+import type { Textos } from "@/lib/regional/textos";
 
 type Estado = "cargando" | "revision" | "pagado" | "rechazado" | "error";
 
@@ -14,9 +19,15 @@ type Solicitud = {
   referencia_interna?: string;
 };
 
+type Clave = keyof Textos["pago"]["resultado"];
+
 const INTERVALO_REVISION_MS = 15_000;
 
 export default function ResultadoPago() {
+  const t = useTranslations("pago.resultado");
+  const tListo = useTranslations("pago.listo");
+  const formato = useFormato();
+  const errores = useErrores();
   const router = useRouter();
   const params = useSearchParams();
   const solicitudId = params.get("solicitud") || "";
@@ -57,7 +68,7 @@ export default function ResultadoPago() {
   }, []);
 
   const [estado, setEstado] = useState<Estado>("cargando");
-  const [mensaje, setMensaje] = useState("Estamos consultando tu solicitud.");
+  const [mensaje, setMensaje] = useState<Dicho<Clave>>({ clave: "consultando_texto" });
   const [solicitud, setSolicitud] = useState<Solicitud | null>(null);
 
   useEffect(() => {
@@ -72,7 +83,7 @@ export default function ResultadoPago() {
     async function consultar() {
       if (!solicitudId && !refBancard) {
         setEstado("error");
-        setMensaje("No recibimos el identificador de la solicitud.");
+        setMensaje({ clave: "sin_id" });
         return;
       }
 
@@ -92,7 +103,7 @@ export default function ResultadoPago() {
         const resultado = await respuesta.json().catch(() => null);
 
         if (!respuesta.ok) {
-          throw new Error(resultado?.error || "No pudimos consultar el pedido.");
+          throw new Error(resultado?.error ?? "");
         }
 
         if (!activo) return;
@@ -111,33 +122,23 @@ export default function ResultadoPago() {
 
         if (valor === "pagado") {
           setEstado("pagado");
-          setMensaje("El pago fue aprobado y lo que pediste ya está activo en tu cuenta de EOS.");
+          setMensaje({ clave: "pagado_texto" });
           return;
         }
 
         if (valor === "rechazado" || valor === "cancelado") {
           setEstado("rechazado");
-          setMensaje(
-            refBancard
-              ? "El banco no aprobó el pago. Podés intentar con otra tarjeta."
-              : "No pudimos aprobar tu comprobante. Te enviamos un correo con el detalle de lo que encontramos y cómo seguir. Si la transferencia llegó a nuestra cuenta, te devolvemos la totalidad en un plazo máximo de 24 horas.",
-          );
+          setMensaje({ clave: refBancard ? "rechazo_banco" : "rechazo_comprobante" });
           return;
         }
 
         setEstado("revision");
-        setMensaje(
-          refBancard
-            ? "Estamos esperando la confirmación del banco. Esta pantalla se actualizará automáticamente."
-            : "Recibimos tu comprobante y tu pago está en verificación. Revisamos los pagos las 24 horas, todos los días. Apenas confirmemos el ingreso activamos lo que pediste y te avisamos por correo; no hace falta que te quedes en esta pantalla.",
-        );
+        setMensaje({ clave: refBancard ? "esperando_texto" : "gracias_texto" });
         programarNuevaConsulta();
       } catch (error) {
         if (!activo) return;
         setEstado("error");
-        setMensaje(
-          error instanceof Error ? error.message : "No pudimos consultar el pedido.",
-        );
+        setMensaje(dichoDe("no_consulto", error));
       }
     }
 
@@ -151,9 +152,7 @@ export default function ResultadoPago() {
 
   const monto =
     solicitud?.monto !== undefined
-      ? new Intl.NumberFormat("es-PY", { maximumFractionDigits: 0 }).format(
-          solicitud.monto,
-        )
+      ? `Gs. ${formato.numero(solicitud.monto, 0)}`
       : null;
 
   const icono =
@@ -169,14 +168,14 @@ export default function ResultadoPago() {
 
   const titulo =
     estado === "cargando"
-      ? "Consultando solicitud"
+      ? t("consultando")
       : estado === "pagado"
-        ? "¡Listo, ya está activo!"
+        ? t("pagado")
         : estado === "revision"
           ? refBancard
-            ? "Esperando al banco"
-            : "¡Gracias por tu pago!"
-          : "No pudimos confirmar la solicitud";
+            ? t("esperando")
+            : t("gracias")
+          : t("no_confirmo");
 
   return (
     <main className="page">
@@ -184,23 +183,23 @@ export default function ResultadoPago() {
         <div className="icon">{icono}</div>
         <span className="brand">TRANSTECH EOS</span>
         <h1>{titulo}</h1>
-        <p>{mensaje}</p>
+        <p>{errores.delServidor(mensaje.delServidor, t(mensaje.clave))}</p>
 
         {solicitud && (
           <div className="detail">
             {solicitud.plan_codigo && (
               <div>
-                <span>{solicitud.plan_codigo === "free" ? "Compra" : "Plan"}</span>
+                <span>{solicitud.plan_codigo === "free" ? t("compra") : t("plan")}</span>
                 {/* Un EOS armado a medida viaja con el código interno "free": no es un plan gratis. */}
-                <strong>{solicitud.plan_codigo === "free" ? "Tus funciones de EOS" : `EOS ${solicitud.plan_codigo}`}</strong>
+                <strong>{solicitud.plan_codigo === "free" ? t("tus_funciones") : `EOS ${solicitud.plan_codigo}`}</strong>
               </div>
             )}
             {solicitud.periodicidad && (
-              <div><span>Facturación</span><strong>{solicitud.periodicidad}</strong></div>
+              <div><span>{t("facturacion")}</span><strong>{t("periodo", { periodo: solicitud.periodicidad })}</strong></div>
             )}
-            {monto && <div><span>Monto</span><strong>Gs. {monto}</strong></div>}
+            {monto && <div><span>{t("monto")}</span><strong>{monto}</strong></div>}
             {solicitud.referencia_interna && (
-              <div><span>Referencia</span><strong>{solicitud.referencia_interna}</strong></div>
+              <div><span>{t("referencia")}</span><strong>{solicitud.referencia_interna}</strong></div>
             )}
           </div>
         )}
@@ -208,14 +207,13 @@ export default function ResultadoPago() {
         <div className="security">
           <ShieldCheck size={18} />
           <span>
-            La activación se realiza solamente después de verificar el ingreso bancario. Si no activamos tu
-            plan, te devolvemos la totalidad en un plazo máximo de 24 horas.
+            {t("seguridad")}
           </span>
         </div>
 
         <div className="actions">
-          <button onClick={() => router.push("/eos/chat")}>Ir a EOS</button>
-          <button className="secondary" onClick={() => router.push("/planes")}>Ver planes</button>
+          <button onClick={() => router.push("/eos/chat")}>{tListo("ir")}</button>
+          <button className="secondary" onClick={() => router.push("/planes")}>{t("ver_planes")}</button>
         </div>
       </section>
 

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { enEspanol } from "../regional/frases.ts";
 import {
   calcularSeguimientos,
   titularDeSeguimientos,
@@ -310,7 +311,7 @@ test("cobro_atrasado: gana contra un seguimiento comercial de menor prioridad de
 });
 
 test("el titular cuenta y marca lo urgente", () => {
-  assert.equal(titularDeSeguimientos([]), "Nada para retomar hoy.");
+  assert.equal(enEspanol(titularDeSeguimientos([])), "Nada para retomar hoy.");
   const r = calcularSeguimientos(entrada({ oportunidades: [propuesta()], mensajes: [saliente("2026-09-14T14:00:00Z")] }));
-  assert.equal(titularDeSeguimientos(r), "1 seguimiento, 1 urgente.");
+  assert.equal(enEspanol(titularDeSeguimientos(r)), "1 seguimiento, 1 urgente.");
 });

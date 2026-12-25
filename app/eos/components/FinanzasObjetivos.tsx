@@ -3,10 +3,16 @@
 import { useCallback, useEffect, useState } from "react";
 import { Plus, Target, X } from "lucide-react";
 
-import { formatearMonto } from "@/lib/finanzas/formato";
-import { leerCasilla, MontoIlegible } from "@/lib/regional/formato";
+import { useLocale, useTranslations } from "use-intl";
 
+import { nombreDelMes } from "@/lib/finanzas/formato";
+import { leerCasilla } from "@/lib/regional/formato";
+import { enumerar } from "@/lib/regional/idiomas";
+
+import type { Motivos } from "@/lib/regional/frases";
 import { useFormato } from "./regional/ProveedorRegional";
+import { useFrases } from "./regional/useFrases";
+import { useErrores } from "./regional/useErrores";
 
 type Objetivo = {
   id: string;
@@ -25,7 +31,7 @@ type Objetivo = {
   aporte_real: number | null;
   llegada_estimada: string | null;
   estado: "cumplido" | "vencido" | "en_ritmo" | "atrasado" | "sin_fecha";
-  confianza: { nivel: number; motivos: string[] };
+  confianza: Motivos;
 };
 
 type Contraste = {
@@ -68,6 +74,9 @@ type Respuesta = {
  * — el mismo error que este proyecto ya cometió con una cuota pagada.
  */
 export default function FinanzasObjetivos({ moneda = "PYG" }: { moneda?: string }) {
+  const t = useTranslations("finanzas.objetivos");
+  const formato = useFormato();
+  const idioma = useLocale();
   const [datos, setDatos] = useState<Respuesta | null>(null);
   const [creando, setCreando] = useState(false);
   const [error, setError] = useState("");
@@ -87,7 +96,7 @@ export default function FinanzasObjetivos({ moneda = "PYG" }: { moneda?: string 
 
   const objetivos = datos.objetivos ?? [];
   const contraste = datos.contraste;
-  const fmt = (n: number) => formatearMonto(n, moneda);
+  const fmt = (n: number) => formato.dinero(n, moneda);
 
   return (
     <div className="card fin-card">
@@ -100,54 +109,42 @@ export default function FinanzasObjetivos({ moneda = "PYG" }: { moneda?: string 
           }`}
         >
           <Target size={14} />
-          LO QUE QUERÉS LOGRAR
+          {t("titulo")}
         </span>
       </div>
 
       {objetivos.length === 0 ? (
         <p className="prose" style={{ marginTop: 10 }}>
-          Decile a EOS qué querés juntar y para cuándo —&ldquo;30 millones para diciembre&rdquo;— y
-          te dice cuánto tenés que apartar por mes, si tu ahorro alcanza y cuándo vas a llegar al
-          ritmo que llevás.
+          {t("nada")}
         </p>
       ) : (
         <>
           {/* La conclusión primero: si todos juntos no entran, eso es lo que hay que saber. */}
           {contraste && !contraste.alcanza && (
             <p className="prose" style={{ marginTop: 8, marginBottom: 12, fontSize: 14 }}>
-              Tus objetivos piden <strong>{fmt(contraste.aporte_necesario_total)}</strong> por mes y{" "}
+              {t.rich("piden", { monto: fmt(contraste.aporte_necesario_total), b: (x) => <strong>{x}</strong> })}{" "}
               {/*
                 Cero ahorro no es lo mismo que ahorro insuficiente. Decir "estás
                 apartando ₲ 0" suena a reproche cuando la causa es que la
                 Constitución tiene 0% y nadie se lo dijo: es una casilla que se
                 completa en diez segundos y cambia todo lo de abajo.
               */}
-              {contraste.ahorro_mensual === 0 ? (
-                <>
-                  en tu Constitución no tenés definido ningún porcentaje de ahorro. Poné uno y te
-                  digo si alcanza.
-                </>
-              ) : (
-                <>
-                  estás apartando <strong>{fmt(contraste.ahorro_mensual)}</strong>. Faltan{" "}
-                  <strong>{fmt(contraste.faltante)}</strong> por mes
-                  {contraste.no_entran.length > 0 && (
-                    <>
-                      , así que{" "}
-                      {contraste.no_entran.length === 1 ? "no entra " : "no entran "}
-                      {contraste.no_entran.map((o) => o.titulo).join(", ")}
-                    </>
-                  )}
-                  .
-                </>
-              )}
+              {contraste.ahorro_mensual === 0
+                ? t("sin_ahorro")
+                : t.rich("apartando", {
+                    monto: fmt(contraste.ahorro_mensual),
+                    falta: fmt(contraste.faltante),
+                    cantidad: contraste.no_entran.length,
+                    titulos: enumerar(contraste.no_entran.map((o) => o.titulo), idioma),
+                    b: (x) => <strong>{x}</strong>,
+                  })}
             </p>
           )}
 
           {contraste && contraste.alcanza && contraste.aporte_necesario_total > 0 && (
             <p className="prose" style={{ marginTop: 8, marginBottom: 12, fontSize: 14 }}>
-              Tus objetivos piden <strong>{fmt(contraste.aporte_necesario_total)}</strong> por mes y
-              apartás <strong>{fmt(contraste.ahorro_mensual)}</strong>: entran.
+              {t.rich("piden", { monto: fmt(contraste.aporte_necesario_total), b: (x) => <strong>{x}</strong> })}{" "}
+              {t.rich("entran", { monto: fmt(contraste.ahorro_mensual), b: (x) => <strong>{x}</strong> })}
             </p>
           )}
 
@@ -166,7 +163,7 @@ export default function FinanzasObjetivos({ moneda = "PYG" }: { moneda?: string 
       */}
       {(datos.no_financieros ?? []).length > 0 && (
         <p className="prose" style={{ marginTop: 12, fontSize: 12, opacity: 0.65 }}>
-          También seguís: {(datos.no_financieros ?? []).map((o) => o.titulo).join(", ")}.
+          {t("tambien", { titulos: enumerar((datos.no_financieros ?? []).map((o) => o.titulo), idioma) })}
         </p>
       )}
 
@@ -196,7 +193,7 @@ export default function FinanzasObjetivos({ moneda = "PYG" }: { moneda?: string 
             setCreando(true);
           }}
         >
-          <Plus size={12} /> {objetivos.length === 0 ? "Poner un objetivo" : "Otro objetivo"}
+          <Plus size={12} /> {objetivos.length === 0 ? t("poner") : t("otro")}
         </button>
       )}
     </div>
@@ -213,13 +210,18 @@ function Fila({
   moneda: string;
   alRefrescar: () => Promise<void>;
 }) {
+  const escribir = useFrases();
+  const t = useTranslations("finanzas.objetivos");
+  const tc = useTranslations("common");
   const formato = useFormato();
+  const { deGuardado } = useErrores();
+  const idioma = useLocale();
   const [editando, setEditando] = useState(false);
   const [error, setError] = useState("");
   const [monto, setMonto] = useState(o.actual ? formato.paraEditar(o.actual, moneda) : "");
   const [guardando, setGuardando] = useState(false);
 
-  const fmt = (n: number) => formatearMonto(n, moneda);
+  const fmt = (n: number) => formato.dinero(n, moneda);
   const pct = Math.max(0, Math.min(100, o.progreso));
 
   async function guardar() {
@@ -227,7 +229,7 @@ function Fila({
     try {
       llevas = leerCasilla(formato, monto, moneda) ?? 0;
     } catch (e) {
-      setError((e as Error).message);
+      setError(deGuardado(e));
       return;
     }
 
@@ -267,7 +269,7 @@ function Fila({
           marginTop: 6,
         }}
         role="img"
-        aria-label={`Llevás el ${Math.round(pct)}% de ${o.titulo}`}
+        aria-label={t("barra", { porcentaje: formato.porcentaje(Math.round(pct)), titulo: o.titulo })}
       >
         <div
           style={{
@@ -286,27 +288,20 @@ function Fila({
       {/* La frase que la persona vino a leer. */}
       <p className="prose" style={{ marginTop: 7, fontSize: 13 }}>
         {o.estado === "cumplido" ? (
-          <>Ya lo lograste.</>
+          t("cumplido")
         ) : o.estado === "vencido" ? (
-          <>
-            La fecha pasó y faltaban {fmt(o.falta)}. Si sigue en pie, poné una nueva.
-          </>
+          t("vencido", { monto: fmt(o.falta) })
         ) : o.estado === "sin_fecha" ? (
-          <>
-            Te faltan {fmt(o.falta)}. Poné una fecha y te digo cuánto apartar por mes.
-          </>
+          t("sin_fecha", { monto: fmt(o.falta) })
         ) : (
           <>
-            Para llegar tenés que apartar <strong>{fmt(o.aporte_necesario ?? 0)}</strong> por mes
-            {o.aportes_restantes !== null && (
-              <>
-                {" "}
-                durante {o.aportes_restantes === 1 ? "el mes que queda" : `los ${o.aportes_restantes} meses que quedan`}
-              </>
-            )}
-            .
+            {t.rich("para_llegar", {
+              monto: fmt(o.aporte_necesario ?? 0),
+              meses: o.aportes_restantes ?? 0,
+              b: (x) => <strong>{x}</strong>,
+            })}
             {o.estado === "atrasado" && o.aporte_original !== null && (
-              <> Cuando lo definiste alcanzaba con {fmt(o.aporte_original)}.</>
+              <> {t("alcanzaba", { monto: fmt(o.aporte_original) })}</>
             )}
           </>
         )}
@@ -315,14 +310,14 @@ function Fila({
       {/* El ritmo real, solo cuando hay con qué medirlo. */}
       {o.aporte_real !== null && o.estado !== "cumplido" && (
         <p className="prose" style={{ marginTop: 3, fontSize: 12, opacity: 0.7 }}>
-          Venís apartando {fmt(o.aporte_real)} por mes
-          {o.llegada_estimada && <> · a ese ritmo llegás en {o.llegada_estimada}</>}
+          {t("ritmo", { monto: fmt(o.aporte_real) })}
+          {o.llegada_estimada && <> · {t("llegas", { fecha: `${nombreDelMes(o.llegada_estimada, true, idioma)} ${o.llegada_estimada.slice(0, 4)}` })}</>}
         </p>
       )}
 
-      {o.confianza.motivos.length > 0 && (
+      {o.confianza.frases.length > 0 && (
         <p className="prose" style={{ marginTop: 3, fontSize: 12, opacity: 0.6 }}>
-          {o.confianza.motivos.join("; ")}.
+          {o.confianza.frases.map(escribir).join("; ")}.
         </p>
       )}
 
@@ -340,8 +335,8 @@ function Fila({
                 inputMode="numeric"
                 value={monto}
                 onChange={(e) => setMonto(e.target.value)}
-                placeholder="cuánto llevás"
-                aria-label={`Cuánto llevás juntado para ${o.titulo}`}
+                placeholder={t("cuanto_llevas")}
+                aria-label={t("cuanto_llevas_para", { titulo: o.titulo })}
                 style={campo(130)}
               />
               <button
@@ -351,12 +346,12 @@ function Fila({
                 disabled={guardando}
                 style={{ cursor: guardando ? "wait" : "pointer" }}
               >
-                {guardando ? "…" : "Guardar"}
+                {guardando ? "…" : tc("acciones.guardar")}
               </button>
               <button
                 type="button"
                 onClick={() => setEditando(false)}
-                aria-label="Cancelar"
+                aria-label={tc("acciones.cancelar")}
                 style={{ background: "none", border: "none", cursor: "pointer", opacity: 0.5 }}
               >
                 <X size={15} />
@@ -369,7 +364,7 @@ function Fila({
               style={{ cursor: "pointer" }}
               onClick={() => setEditando(true)}
             >
-              Actualizar cuánto llevás
+              {t("actualizar")}
             </button>
           )}
           {error && (
@@ -395,6 +390,9 @@ function Nuevo({
   alGuardar: () => Promise<void>;
   alFallar: (mensaje: string) => void;
 }) {
+  const t = useTranslations("finanzas.objetivos");
+  const tc = useTranslations("common");
+  const { deGuardado, delServidor } = useErrores();
   const [titulo, setTitulo] = useState("");
   const [monto, setMonto] = useState("");
   const [fecha, setFecha] = useState("");
@@ -421,13 +419,13 @@ function Nuevo({
 
       if (!res.ok) {
         const cuerpo = (await res.json().catch(() => ({}))) as { error?: string };
-        alFallar(cuerpo.error ?? "No pudimos guardarlo. Probá de nuevo.");
+        alFallar(delServidor(cuerpo.error, tc("errores.no_guardo")));
         return;
       }
 
       await alGuardar();
     } catch (e) {
-      alFallar(e instanceof MontoIlegible ? e.message : "No pudimos guardarlo. Probá de nuevo.");
+      alFallar(deGuardado(e));
     } finally {
       setGuardando(false);
     }
@@ -439,8 +437,8 @@ function Nuevo({
         type="text"
         value={titulo}
         onChange={(e) => setTitulo(e.target.value)}
-        placeholder="Juntar para el terreno"
-        aria-label="Qué querés lograr"
+        placeholder={t("ej_titulo")}
+        aria-label={t("que_queres")}
         style={campo(0)}
       />
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
@@ -449,8 +447,8 @@ function Nuevo({
           inputMode="numeric"
           value={monto}
           onChange={(e) => setMonto(e.target.value)}
-          placeholder="cuánto"
-          aria-label="Cuánto querés llegar a tener"
+          placeholder={t("cuanto")}
+          aria-label={t("cuanto_queres")}
           style={{ ...campo(0), flex: 1, minWidth: 110 }}
         />
         <input
@@ -458,26 +456,26 @@ function Nuevo({
           inputMode="numeric"
           value={actual}
           onChange={(e) => setActual(e.target.value)}
-          placeholder="ya tengo"
-          aria-label="Cuánto tenés ya"
+          placeholder={t("ya_tengo")}
+          aria-label={t("cuanto_tenes")}
           style={{ ...campo(0), flex: 1, minWidth: 100 }}
         />
         <input
           type="date"
           value={fecha}
           onChange={(e) => setFecha(e.target.value)}
-          aria-label="Para cuándo"
+          aria-label={t("para_cuando")}
           style={{ ...campo(0), flex: 1, minWidth: 140 }}
         />
       </div>
 
       <p className="prose" style={{ fontSize: 12, opacity: 0.65 }}>
-        Sin fecha lo guardo igual, pero no voy a poder decirte cuánto apartar por mes.
+        {t("sin_fecha_igual")}
       </p>
 
       <div style={{ display: "flex", gap: 8 }}>
         <button type="button" className="reco-btn" onClick={alCerrar} disabled={guardando}>
-          Cancelar
+          {tc("acciones.cancelar")}
         </button>
         <button
           type="button"
@@ -486,7 +484,7 @@ function Nuevo({
           disabled={guardando}
           style={{ cursor: guardando ? "wait" : "pointer" }}
         >
-          {guardando ? "Guardando…" : "Guardar"}
+          {guardando ? tc("acciones.guardando") : tc("acciones.guardar")}
         </button>
       </div>
     </div>

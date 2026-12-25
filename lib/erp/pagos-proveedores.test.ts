@@ -1,8 +1,8 @@
+import { enEspanol } from "../regional/frases.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { pagosAProveedores, redactarPagos, saldoDeCompra, type CompraAPagar } from "./pagos-proveedores.ts";
-import { formatearMonto } from "../finanzas/formato.ts";
+import { pagosAProveedores, frasesDePagos, saldoDeCompra, type CompraAPagar } from "./pagos-proveedores.ts";
 
 const HOY = "2026-09-19";
 
@@ -79,17 +79,17 @@ test("datos raros no rompen: fechas mal formadas, totales no numéricos", () => 
 
 test("el texto dice cuánto, a quién le importa y cuándo", () => {
   const solo = pagosAProveedores(HOY, [compra({ id: "a", vence_el: "2026-09-14", total: 300_000 })])[0];
-  assert.match(redactarPagos(solo, formatearMonto), /Tenés 1 pago a un proveedor vencido, por .*300\.000.*el más viejo lleva 5 días de atraso\./);
+  assert.match(frasesDePagos(solo).map(enEspanol).join(" "), /Tenés 1 pago a un proveedor vencido, por .*300\.000.*el más viejo lleva 5 días de atraso\./);
 
   const proximo = pagosAProveedores(HOY, [compra({ id: "b", vence_el: "2026-09-22", total: 200_000 })])[0];
-  assert.match(redactarPagos(proximo, formatearMonto), /^1 pago vence en los próximos 7 días, por .*200\.000.*el primero, el 22\/09\.$/);
+  assert.match(frasesDePagos(proximo).map(enEspanol).join(" "), /^1 pago vence en los próximos 7 días, por .*200\.000.*el primero, el 22\/09\.$/);
 
   const ambos = pagosAProveedores(HOY, [
     compra({ id: "a", vence_el: "2026-09-18", total: 100_000 }),
     compra({ id: "b", vence_el: "2026-09-19", total: 50_000 }),
     compra({ id: "c", vence_el: "2026-09-21", total: 70_000 }),
   ])[0];
-  const t = redactarPagos(ambos, formatearMonto);
+  const t = frasesDePagos(ambos).map(enEspanol).join(" ");
   assert.match(t, /Tenés 1 pago a un proveedor vencido/);
   assert.match(t, /Además, 2 pagos vencen en los próximos 7 días/);
   assert.match(t, /el primero, hoy\./);

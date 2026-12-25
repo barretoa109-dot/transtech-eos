@@ -2,10 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { AlertTriangle, Clock, MessageCircle } from "lucide-react";
+import { useLocale, useTranslations } from "use-intl";
+import { diaYMes } from "@/lib/eos/fecha-corta";
 import { formatearMonto } from "@/lib/finanzas/formato";
 import type { Tramo } from "@/lib/erp/cartera";
 import { enlaceDeCobro } from "@/lib/erp/cobro-whatsapp";
 import { useEscape } from "../useEscape";
+import { useFormato } from "../regional/ProveedorRegional";
+import { useErrores } from "../regional/useErrores";
 
 /**
  * El estado de cuenta: quién te debe, desde cuándo, y cobrar una parte.
@@ -54,14 +58,7 @@ type Respuesta = {
   vencidos: Vencido[];
 };
 
-const ETIQUETA_TRAMO: Record<Tramo, string> = {
-  corriente: "Al día",
-  "1-30": "1 a 30 días",
-  "31-60": "31 a 60 días",
-  "61-90": "61 a 90 días",
-  "mas-90": "Más de 90 días",
-  "sin-vencimiento": "Sin plazo pactado",
-};
+type Fallo = "sin_modulo" | "no_leyo";
 
 /**
  * El selector vive afuera y la lista adentro, con `key={tipo}`.
@@ -82,6 +79,7 @@ export default function Cartera({
   tipo?: "cobrar" | "pagar";
   onCambio?: () => void;
 }) {
+  const t = useTranslations("negocio.cartera");
   const [tipo, setTipo] = useState<"cobrar" | "pagar">("cobrar");
 
   if (fijo) {
@@ -100,14 +98,14 @@ export default function Cartera({
           className={`chip ${tipo === "cobrar" ? "active" : ""}`}
           onClick={() => setTipo("cobrar")}
         >
-          Me deben
+          {t("me_deben")}
         </button>
         <button
           type="button"
           className={`chip ${tipo === "pagar" ? "active" : ""}`}
           onClick={() => setTipo("pagar")}
         >
-          Debo
+          {t("debo")}
         </button>
       </div>
 
@@ -117,9 +115,16 @@ export default function Cartera({
 }
 
 function Lista({ tipo, onCambio }: { tipo: "cobrar" | "pagar"; onCambio?: () => void }) {
+  const t = useTranslations("negocio.cartera");
+  const tn = useTranslations("negocio");
+  const tc = useTranslations("common.acciones");
+  const idioma = useLocale();
+  const formato = useFormato();
+  const { dinero } = formato;
+  const { delServidor } = useErrores();
   const [datos, setDatos] = useState<Respuesta | null>(null);
   const [cargando, setCargando] = useState(true);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<Fallo | null>(null);
 
   // El documento sobre el que se está cargando un cobro, y su monto.
   const [cobrando, setCobrando] = useState<string | null>(null);
@@ -163,16 +168,16 @@ function Lista({ tipo, onCambio }: { tipo: "cobrar" | "pagar"; onCambio?: () => 
   }
 
   async function registrar(documento: Vencido) {
-    const valor = Number(monto.replace(/\./g, "").replace(",", "."));
+    const valor = formato.leerDinero(monto, documento.moneda);
 
-    if (!Number.isFinite(valor) || valor <= 0) {
-      setAvisoCobro("Poné un monto mayor a cero.");
+    if (valor === null || valor <= 0) {
+      setAvisoCobro(t("falta_monto"));
       return;
     }
     if (valor > documento.saldo) {
       // Se avisa acá además de en la base: llegar hasta el servidor para que
       // rebote un monto que ya se sabe imposible es hacerle perder tiempo.
-      setAvisoCobro(`El saldo es ${formatearMonto(documento.saldo, documento.moneda)}. No podés cobrar más que eso.`);
+      setAvisoCobro(t("supera_saldo", { monto: dinero(documento.saldo, documento.moneda) }));
       return;
     }
 
@@ -190,7 +195,7 @@ function Lista({ tipo, onCambio }: { tipo: "cobrar" | "pagar"; onCambio?: () => 
 
       const cuerpo = await r.json();
       if (!r.ok) {
-        setAvisoCobro(cuerpo?.error ?? "No pudimos registrar el cobro.");
+        setAvisoCobro(delServidor(cuerpo?.error, t("no_registro")));
         return;
       }
 
@@ -201,14 +206,14 @@ function Lista({ tipo, onCambio }: { tipo: "cobrar" | "pagar"; onCambio?: () => 
       // pantalla (ventas, saldos) cambió y hay que recargarlo.
       onCambio?.();
     } catch {
-      setAvisoCobro("No pudimos registrar el cobro.");
+      setAvisoCobro(t("no_registro"));
     } finally {
       setGuardando(false);
     }
   }
 
-  if (cargando && !datos) return <p className="neg-loading" role="status">Cargando tu estado de cuenta…</p>;
-  if (error) return <p className="neg-load-error" role="alert">{error}</p>;
+  if (cargando && !datos) return <p className="neg-loading" role="status">{t("cargando")}</p>;
+  if (error) return <p className="neg-load-error" role="alert">{t(error)}</p>;
   if (!datos) return null;
 
   const sinNada = datos.monedas.length === 0;
@@ -217,34 +222,32 @@ function Lista({ tipo, onCambio }: { tipo: "cobrar" | "pagar"; onCambio?: () => 
     <>
       {sinNada ? (
         <p className="neg-empty-state">
-          {tipo === "cobrar"
-            ? "No tenés nada por cobrar: todas tus ventas están saldadas."
-            : "No tenés nada por pagar: todas tus compras están saldadas."}
+          {t("nada", { tipo })}
         </p>
       ) : (
         datos.monedas.map((m) => (
           <div key={m.moneda} className="card" style={{ marginBottom: 16 }}>
             <div className="card-title">
-              {tipo === "cobrar" ? "Por cobrar" : "Por pagar"} en {m.moneda}
+              {t("en_moneda", { tipo, moneda: m.moneda })}
             </div>
 
             <div className="neg-metricas">
               <div className="neg-metrica">
-                <span>Total pendiente</span>
-                <strong>{formatearMonto(m.total, m.moneda)}</strong>
+                <span>{t("total")}</span>
+                <strong>{dinero(m.total, m.moneda)}</strong>
               </div>
               <div className={`neg-metrica${m.vencido > 0 ? " is-danger" : ""}`}>
-                <span>Vencido</span>
-                <strong>{formatearMonto(m.vencido, m.moneda)}</strong>
+                <span>{t("vencido")}</span>
+                <strong>{dinero(m.vencido, m.moneda)}</strong>
               </div>
               <div className="neg-metrica">
-                <span>{tipo === "cobrar" ? "Días promedio de cobro" : "Días promedio de pago"}</span>
+                <span>{t("promedio", { tipo })}</span>
                 <strong>
-                  {m.dias_promedio === null ? "—" : `${m.dias_promedio} días`}
+                  {m.dias_promedio === null ? "—" : tn("comun.dias", { dias: m.dias_promedio })}
                 </strong>
                 {m.dias_promedio === null && (
                   <small className="neg-metrica-nota">
-                    Todavía no se {tipo === "cobrar" ? "cobró" : "pagó"} nada a crédito
+                    {t("sin_promedio", { tipo })}
                   </small>
                 )}
               </div>
@@ -258,10 +261,10 @@ function Lista({ tipo, onCambio }: { tipo: "cobrar" | "pagar"; onCambio?: () => 
                     l.tramo !== "corriente" && l.tramo !== "sin-vencimiento" ? " is-vencido" : ""
                   }`}
                 >
-                  <span className="cartera-tramo-nombre">{ETIQUETA_TRAMO[l.tramo]}</span>
-                  <span className="cartera-tramo-monto">{formatearMonto(l.total, m.moneda)}</span>
+                  <span className="cartera-tramo-nombre">{t(`tramos.${l.tramo}`)}</span>
+                  <span className="cartera-tramo-monto">{dinero(l.total, m.moneda)}</span>
                   <span className="cartera-tramo-cuenta">
-                    {l.documentos} {l.documentos === 1 ? "documento" : "documentos"}
+                    {tn("comun.documentos", { cantidad: l.documentos })}
                   </span>
                 </div>
               ))}
@@ -273,33 +276,33 @@ function Lista({ tipo, onCambio }: { tipo: "cobrar" | "pagar"; onCambio?: () => 
       {datos.vencidos.length > 0 && (
         <div className="card">
           <div className="card-title">
-            <AlertTriangle size={15} /> {tipo === "cobrar" ? "A quién reclamar" : "Qué pagar"} primero
+            <AlertTriangle size={15} /> {t("primero", { tipo })}
           </div>
-          <div className="card-sub">Del atraso más viejo al más nuevo.</div>
+          <div className="card-sub">{t("orden")}</div>
 
           <div className="neg-lista">
             {datos.vencidos.map((d) => (
               <div key={d.id} className="neg-fila">
                 <div className="neg-fila-texto">
-                  <strong>{d.contacto_nombre ?? "Consumidor final"}</strong>
+                  <strong>{d.contacto_nombre ?? tn("comun.consumidor")}</strong>
                   <small>
-                    <Clock size={11} /> venció el {formatearDia(d.vence_el as string)} · del{" "}
-                    {formatearDia(d.fecha)}
+                    <Clock size={11} /> {" "}
+                    {t("vencio_del", { vence: diaYMes(d.vence_el as string, idioma), fecha: diaYMes(d.fecha, idioma) })}
                   </small>
                 </div>
 
-                <div className="neg-fila-monto">{formatearMonto(d.saldo, d.moneda)}</div>
+                <div className="neg-fila-monto">{dinero(d.saldo, d.moneda)}</div>
 
                 {cobrando === d.id ? (
                   <div className="cartera-cobro">
                     <input
                       className="neg-input neg-cantidad"
-                      inputMode="numeric"
+                      inputMode="decimal"
                       autoFocus
-                      placeholder={String(d.saldo)}
+                      placeholder={formato.paraEditar(d.saldo, d.moneda)}
                       value={monto}
                       onChange={(e) => setMonto(e.target.value)}
-                      aria-label="Monto a registrar"
+                      aria-label={t("monto")}
                     />
                     <button
                       type="button"
@@ -307,7 +310,7 @@ function Lista({ tipo, onCambio }: { tipo: "cobrar" | "pagar"; onCambio?: () => 
                       disabled={guardando}
                       onClick={() => void registrar(d)}
                     >
-                      {guardando ? "Registrando…" : "Registrar"}
+                      {guardando ? tn("comun.registrando") : t("registrar")}
                     </button>
                     {/* `chip` y no `ghost-btn`: es la convención que ya usan
                         Compras y Confirmar para cancelar. Con ghost-btn el
@@ -322,7 +325,7 @@ function Lista({ tipo, onCambio }: { tipo: "cobrar" | "pagar"; onCambio?: () => 
                         setAvisoCobro("");
                       }}
                     >
-                      Cancelar
+                      {tc("cancelar")}
                     </button>
                     {avisoCobro && <small className="neg-error" role="alert">{avisoCobro}</small>}
                   </div>
@@ -338,11 +341,12 @@ function Lista({ tipo, onCambio }: { tipo: "cobrar" | "pagar"; onCambio?: () => 
                       const enlace = enlaceDeCobro(
                         { nombre: d.contacto_nombre ?? "", monto: d.saldo, dias: 0, telefono: d.contacto_telefono ?? null },
                         d.moneda,
+                        // El mensaje le llega al cliente, no a quien usa la app: va siempre en español.
                         formatearMonto,
                       );
                       return enlace && d.contacto_nombre ? (
                         <a className="chip" href={enlace} target="_blank" rel="noopener noreferrer">
-                          <MessageCircle size={12} /> Cobrar por WhatsApp
+                          <MessageCircle size={12} /> {t("whatsapp")}
                         </a>
                       ) : null;
                     })()}
@@ -354,11 +358,11 @@ function Lista({ tipo, onCambio }: { tipo: "cobrar" | "pagar"; onCambio?: () => 
                       // Se propone el saldo completo, que es el caso normal.
                       // Quien cobra una parte lo cambia; quien cobra todo no
                       // tiene que tipear un número que el sistema ya sabe.
-                      setMonto(String(d.saldo));
+                      setMonto(formato.paraEditar(d.saldo, d.moneda));
                       setAvisoCobro("");
                     }}
                   >
-                    {tipo === "cobrar" ? "Registrar cobro" : "Registrar pago"}
+                    {t("registrar_tipo", { tipo })}
                   </button>
                   </>
                 )}
@@ -371,30 +375,20 @@ function Lista({ tipo, onCambio }: { tipo: "cobrar" | "pagar"; onCambio?: () => 
   );
 }
 
-/** "15 de agosto", sin `new Date` sobre un ISO pelado (correría el día por zona horaria). */
-function formatearDia(iso: string): string {
-  const [, mes, dia] = iso.split("-");
-  const MESES = [
-    "enero", "febrero", "marzo", "abril", "mayo", "junio",
-    "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
-  ];
-  return `${Number(dia)} de ${MESES[Number(mes) - 1]}`;
-}
-
 /**
  * La búsqueda, fuera del componente y sin tocar estado.
  *
- * Devuelve los datos o un motivo legible; quien llama decide qué hacer con
+ * Devuelve los datos o qué falló; quien llama decide qué hacer con
  * eso. Separarlo es lo que permite que el efecto no llame a `setState` antes
  * de su primer `await`.
  */
-async function traer(tipo: "cobrar" | "pagar"): Promise<Respuesta | { error: string }> {
+async function traer(tipo: "cobrar" | "pagar"): Promise<Respuesta | { error: Fallo }> {
   try {
     const r = await fetch(`/api/erp/cartera?tipo=${tipo}`, { cache: "no-store" });
-    if (r.status === 403) return { error: "Tu plan no incluye el módulo de negocio." };
-    if (!r.ok) return { error: "No pudimos leer tu estado de cuenta." };
+    if (r.status === 403) return { error: "sin_modulo" };
+    if (!r.ok) return { error: "no_leyo" };
     return (await r.json()) as Respuesta;
   } catch {
-    return { error: "No pudimos leer tu estado de cuenta." };
+    return { error: "no_leyo" };
   }
 }

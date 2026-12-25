@@ -3,10 +3,14 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { AlertTriangle, Check } from "lucide-react";
+import { useLocale, useTranslations } from "use-intl";
 import { DIAS_AVISO_VENCIMIENTO } from "@/lib/modulos/catalogo";
+import { MENSAJES_GRATIS_POR_DIA } from "@/lib/modulos/planes";
 import SoloEnWeb from "@/components/app-nativa/SoloEnWeb";
 import { useEsAppNativa } from "@/lib/app-nativa/cliente";
 import { usePuedeComprarEnLaTienda } from "@/lib/app-nativa/compras";
+import TextosDeSeccion from "./regional/TextosDeSeccion";
+import { esExplicado, useErrores } from "./regional/useErrores";
 
 /**
  * Qué funciones tiene contratadas el usuario, y hasta cuándo.
@@ -41,6 +45,17 @@ type Modulo = {
 };
 
 export default function MisModulos() {
+  return (
+    <TextosDeSeccion archivo="cuenta">
+      <Modulos />
+    </TextosDeSeccion>
+  );
+}
+
+function Modulos() {
+  const t = useTranslations("cuenta");
+  const idioma = useLocale();
+  const { delServidor } = useErrores();
   const [modulos, setModulos] = useState<Modulo[] | null>(null);
   const enApp = useEsAppNativa();
   // Dentro de la app de iPhone con la compra de Apple disponible (ver lib/app-nativa/compras.ts).
@@ -58,10 +73,10 @@ export default function MisModulos() {
     try {
       const r = await fetch("/api/suscripciones/polar/portal", { method: "POST" });
       const datos = await r.json().catch(() => null);
-      if (!r.ok || !datos?.url) throw new Error(datos?.error || "No pudimos abrir el portal.");
+      if (!r.ok || !datos?.url) throw new Error(delServidor(datos?.error, t("modulos.error_portal")));
       window.location.href = datos.url;
     } catch (err) {
-      setErrorPortal(err instanceof Error ? err.message : "No pudimos abrir el portal.");
+      setErrorPortal(esExplicado(err) ? err.message : t("modulos.error_portal"));
       setAbriendoPortal(false);
     }
   }
@@ -101,6 +116,12 @@ export default function MisModulos() {
 
   if (modulos === null) return null;
 
+  // En español manda el nombre de la base, que el dueño puede cambiar sin publicar.
+  const nombreDe = (m: Modulo) => {
+    const clave = `modulos.nombres.${m.codigo}` as "modulos.nombres.erp";
+    return idioma !== "es" && t.has(clave) ? t(clave) : m.nombre;
+  };
+
   const activos = modulos.filter((m) => m.contratado);
   // La prueba de un mes (v264) avisa sola, con su propio texto: no es una
   // función que "vence" y hay que renovar, es un mes gratis que se termina.
@@ -113,17 +134,14 @@ export default function MisModulos() {
 
   return (
     <div className="card">
-      <div className="card-title">Tu EOS</div>
+      <div className="card-title">{t("modulos.titulo")}</div>
       <div className="card-sub">
-        {activos.length === 0
-          ? "Todavía no tenés funciones activas."
-          : `${activos.length} ${activos.length === 1 ? "función activa" : "funciones activas"}`}
+        {activos.length === 0 ? t("modulos.ninguna") : t("modulos.activas", { cantidad: activos.length })}
       </div>
 
       {activos.length === 0 ? (
         <p className="prose">
-          Estás en el plan Gratis: 10 mensajes por día y el panel de tu plata. Cuando quieras más,
-          elegí el plan para tu plata, para tu negocio o los dos.
+          {t("modulos.gratis", { mensajes: MENSAJES_GRATIS_POR_DIA })}
         </p>
       ) : (
         <div className="mod-lista">
@@ -137,7 +155,7 @@ export default function MisModulos() {
                   {avisa ? <AlertTriangle size={12} /> : <Check size={12} />}
                 </span>
 
-                <span className="mod-nombre">{m.nombre}</span>
+                <span className="mod-nombre">{nombreDe(m)}</span>
 
                 <span className="mod-vence">
                   {/*
@@ -153,16 +171,14 @@ export default function MisModulos() {
                     pierde el día que cambia de empresa o lo sacan del equipo.
                   */}
                   {m.origen === "empresa"
-                    ? "de tu empresa"
+                    ? t("modulos.de_empresa")
                     : m.origen === "prueba" && dias !== null && dias > 0
-                      ? `prueba, ${dias} ${dias === 1 ? "día" : "días"}`
+                      ? t("modulos.prueba", { dias })
                     : dias === null
-                      ? m.origen === "cortesia"
-                        ? "de cortesía"
-                        : "sin vencimiento"
+                      ? t(m.origen === "cortesia" ? "modulos.cortesia" : "modulos.sin_vencimiento")
                       : dias <= 0
-                        ? "vencida"
-                        : `vence en ${dias} ${dias === 1 ? "día" : "días"}`}
+                        ? t("modulos.vencida")
+                        : t("modulos.vence", { dias })}
                 </span>
               </div>
             );
@@ -172,26 +188,24 @@ export default function MisModulos() {
 
       {diasDePrueba !== null && diasDePrueba > 0 && (
         <p className="prose" style={{ marginTop: 10, fontSize: 13 }}>
-          Estás probando EOS Full gratis. Te {diasDePrueba === 1 ? "queda 1 día" : `quedan ${diasDePrueba} días`};
-          después seguís en el plan Gratis, sin cobros.
-          <SoloEnWeb> Si te está sirviendo, elegí tu plan antes de que termine.</SoloEnWeb>
+          {t("modulos.probando", { dias: diasDePrueba })}
+          <SoloEnWeb> {t("modulos.probando_elegi")}</SoloEnWeb>
         </p>
       )}
 
       {porVencerPronto.length > 0 && (
         <p className="prose" style={{ marginTop: 10, color: "var(--amber)", fontSize: 13 }}>
           {porVencerPronto.length === 1
-            ? `${porVencerPronto[0].nombre} vence pronto.`
-            : `${porVencerPronto.length} funciones vencen dentro de ${DIAS_AVISO_VENCIMIENTO} días.`}
-          <SoloEnWeb> Renovalas antes de que dejen de andar.</SoloEnWeb>
+            ? t("modulos.vence_una", { nombre: nombreDe(porVencerPronto[0]) })
+            : t("modulos.vencen", { cantidad: porVencerPronto.length, dias: DIAS_AVISO_VENCIMIENTO })}
+          <SoloEnWeb> {t("modulos.renovalas")}</SoloEnWeb>
         </p>
       )}
 
       {deLaTienda ? (
         !enApp && (
           <p className="prose" style={{ marginTop: 10, fontSize: 13, opacity: 0.8 }}>
-            Tu suscripción se paga con la App Store. Para cambiarla o cancelarla, entrá desde tu iPhone a Ajustes →
-            tu nombre → Suscripciones.
+            {t("modulos.por_tienda")}
           </p>
         )
       ) : deLaWeb ? (
@@ -204,7 +218,7 @@ export default function MisModulos() {
             disabled={abriendoPortal}
             style={{ display: "inline-flex", marginTop: 12 }}
           >
-            {abriendoPortal ? "Abriendo..." : "Administrar suscripción"}
+            {t(abriendoPortal ? "modulos.abriendo" : "modulos.administrar")}
           </button>
           {errorPortal && (
             <p className="prose" role="alert" style={{ marginTop: 8, fontSize: 13, color: "var(--amber)" }}>
@@ -215,7 +229,7 @@ export default function MisModulos() {
       ) : (
         <SoloEnWeb>
           <Link className="reco-btn" href="/planes" style={{ display: "inline-flex", marginTop: 12 }}>
-            {activos.length === 0 || diasDePrueba !== null ? "Ver planes" : "Cambiar de plan"}
+            {t(activos.length === 0 || diasDePrueba !== null ? "modulos.ver_planes" : "modulos.cambiar")}
           </Link>
         </SoloEnWeb>
       )}
@@ -226,7 +240,7 @@ export default function MisModulos() {
       */}
       {tiendaEnApp && (
         <Link className="reco-btn" href="/eos/suscripcion" style={{ display: "inline-flex", marginTop: 12 }}>
-          {deLaTienda ? "Tu suscripción" : "Ver planes"}
+          {t(deLaTienda ? "modulos.tu_suscripcion" : "modulos.ver_planes")}
         </Link>
       )}
 
@@ -241,7 +255,7 @@ export default function MisModulos() {
       */}
       {enApp && !tiendaEnApp && (
         <p className="prose" style={{ marginTop: 10, fontSize: 13, opacity: 0.8 }}>
-          Desde la app no se pueden contratar ni cambiar funciones.
+          {t("modulos.no_desde_app")}
         </p>
       )}
     </div>

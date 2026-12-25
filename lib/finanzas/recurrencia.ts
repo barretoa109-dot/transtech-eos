@@ -1,3 +1,5 @@
+import type { Nombrado } from "../regional/frases.ts";
+
 /**
  * Detección de recurrencia y proyección financiera.
  *
@@ -44,9 +46,8 @@ export type SerieRecurrente = {
   confianza: number;
 };
 
-export type MovimientoProyectado = {
+export type MovimientoProyectado = Nombrado & {
   tipo: MovimientoBase["tipo"];
-  descripcion: string;
   monto: number;
   fecha: string;
   periodicidad: Periodicidad;

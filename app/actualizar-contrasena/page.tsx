@@ -1,12 +1,15 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import { useTranslations } from "use-intl";
+import { motivoDeEntrada } from "@/lib/auth/errores";
 import { createClient } from "@/lib/supabase/client";
 import { isPasswordPwned } from "@/lib/pwnedPassword";
 import CampoContrasena from "@/components/auth/CampoContrasena";
 import { useRouter } from "next/navigation";
 
 export default function ActualizarContrasenaPage() {
+  const t = useTranslations("entrada");
   const supabase = createClient();
   const router = useRouter();
 
@@ -17,6 +20,11 @@ export default function ActualizarContrasenaPage() {
   const [mensaje, setMensaje] = useState("");
   const [error, setError] = useState("");
 
+  function explicar(fallo: unknown): string {
+    const motivo = motivoDeEntrada(fallo);
+    return motivo ? t(`errores.${motivo}`) : t("nueva.no_se_pudo");
+  }
+
   async function actualizar(e: FormEvent) {
     e.preventDefault();
 
@@ -24,12 +32,12 @@ export default function ActualizarContrasenaPage() {
     setError("");
 
     if (password.length < 8) {
-      setError("La contraseña debe tener al menos 8 caracteres.");
+      setError(t("errores.contrasena_corta"));
       return;
     }
 
     if (password !== confirmar) {
-      setError("Las contraseñas no coinciden.");
+      setError(t("nueva.no_coinciden"));
       return;
     }
 
@@ -37,9 +45,7 @@ export default function ActualizarContrasenaPage() {
 
     if (await isPasswordPwned(password)) {
       setLoading(false);
-      setError(
-        "Esta contraseña apareció en filtraciones de datos conocidas. Elegí otra para proteger tu cuenta."
-      );
+      setError(t("errores.contrasena_filtrada"));
       return;
     }
 
@@ -68,7 +74,7 @@ export default function ActualizarContrasenaPage() {
 
       if (errorVerificacion) {
         setLoading(false);
-        setError(errorVerificacion.message);
+        setError(explicar(errorVerificacion));
         return;
       }
     }
@@ -80,11 +86,11 @@ export default function ActualizarContrasenaPage() {
     setLoading(false);
 
     if (error) {
-      setError(error.message);
+      setError(explicar(error));
       return;
     }
 
-    setMensaje("Contraseña actualizada correctamente.");
+    setMensaje(t("nueva.lista"));
 
     setTimeout(() => {
       router.replace("/login");
@@ -97,19 +103,19 @@ export default function ActualizarContrasenaPage() {
       <div className="w-full max-w-md rounded-3xl bg-slate-900 border border-slate-700 p-10">
 
         <h1 className="text-4xl font-black text-white">
-          Nueva contraseña
+          {t("nueva.titulo")}
         </h1>
 
         <p className="mt-3 text-slate-400">
-          Ingresa una nueva contraseña para tu cuenta.
+          {t("nueva.texto")}
         </p>
 
         <form onSubmit={actualizar}>
 
           <CampoContrasena
             autoComplete="new-password"
-            aria-label="Nueva contraseña"
-            placeholder="Nueva contraseña"
+            aria-label={t("nueva.nueva")}
+            placeholder={t("nueva.nueva")}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             className="mt-8 w-full rounded-xl bg-slate-800 p-4 text-white"
@@ -117,8 +123,8 @@ export default function ActualizarContrasenaPage() {
 
           <CampoContrasena
             autoComplete="new-password"
-            aria-label="Confirmar contraseña"
-            placeholder="Confirmar contraseña"
+            aria-label={t("nueva.confirmar")}
+            placeholder={t("nueva.confirmar")}
             value={confirmar}
             onChange={(e) => setConfirmar(e.target.value)}
             className="mt-4 w-full rounded-xl bg-slate-800 p-4 text-white"
@@ -141,8 +147,8 @@ export default function ActualizarContrasenaPage() {
             className="mt-8 w-full rounded-xl bg-blue-600 p-4 font-bold text-white"
           >
             {loading
-              ? "Actualizando..."
-              : "Actualizar contraseña"}
+              ? t("nueva.actualizando")
+              : t("nueva.actualizar")}
           </button>
 
         </form>

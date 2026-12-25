@@ -2,10 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { RefreshCw, Target } from "lucide-react";
+import { useLocale, useTranslations } from "use-intl";
+import { diaCompleto } from "@/lib/eos/fecha-corta";
+import { enumerar } from "@/lib/regional/idiomas";
 import type { Briefing } from "../types/briefing";
 import BriefingCorreoToggle from "./BriefingCorreoToggle";
 import AvisosRiesgoCorreoToggle from "./AvisosRiesgoCorreoToggle";
 import { useEtiquetaEspacio } from "./EspacioContext";
+import TextosDeSeccion from "./regional/TextosDeSeccion";
 
 type DecisionSummary = {
   id: string;
@@ -25,7 +29,15 @@ type BriefingViewProps = {
   onGoToDecisions?: () => void;
 };
 
-export default function BriefingView({
+export default function BriefingView(props: BriefingViewProps) {
+  return (
+    <TextosDeSeccion archivo="aprendizaje">
+      <Resumen {...props} />
+    </TextosDeSeccion>
+  );
+}
+
+function Resumen({
   briefing,
   loading = false,
   refreshing = false,
@@ -35,8 +47,10 @@ export default function BriefingView({
   onRefresh,
   onGoToDecisions,
 }: BriefingViewProps) {
+  const t = useTranslations("aprendizaje");
+  const idioma = useLocale();
   const etiquetaEspacio = useEtiquetaEspacio();
-  const briefingDate = formatBriefingDate(briefing.briefing_date);
+  const briefingDate = briefing.briefing_date ? diaCompleto(briefing.briefing_date, idioma) : "";
 
   const [decisiones, setDecisiones] = useState<DecisionSummary[] | null>(null);
 
@@ -65,12 +79,16 @@ export default function BriefingView({
     <div className="view" id="view-briefing">
       <div className="page page-in">
         <div className="page-header">
-          <div className="page-eyebrow">{etiquetaEspacio} · Briefing</div>
-          <div className="page-title">{briefing.saludo || "Resumen ejecutivo"}</div>
+          <div className="page-eyebrow">{t("briefing.eyebrow", { espacio: etiquetaEspacio })}</div>
+          <div className="page-title">{briefing.saludo || t("briefing.resumen_ejecutivo")}</div>
           <div className="page-sub">
-            {briefingDate || (loading ? "Preparando tu briefing..." : "Sin briefing de hoy")}
-            {isStale ? " · desactualizado" : ""}
-            {historyCount > 1 ? ` · ${historyCount} briefings recientes` : ""}
+            {[
+              briefingDate || t(loading ? "briefing.preparando" : "briefing.sin_hoy"),
+              isStale && t("briefing.desactualizado"),
+              historyCount > 1 && t("briefing.recientes", { cantidad: historyCount }),
+            ]
+              .filter(Boolean)
+              .join(" · ")}
           </div>
         </div>
 
@@ -84,7 +102,7 @@ export default function BriefingView({
               style={{ display: "inline-flex", alignItems: "center", gap: 6, cursor: refreshing ? "wait" : "pointer" }}
             >
               <RefreshCw size={12} className={refreshing ? "spin" : ""} />
-              {refreshing ? "Actualizando..." : "Actualizar briefing"}
+              {t(refreshing ? "briefing.actualizando" : "briefing.actualizar")}
             </button>
           </div>
         )}
@@ -96,12 +114,12 @@ export default function BriefingView({
         )}
 
         <div className="card">
-          <div className="card-title">Resumen del día</div>
+          <div className="card-title">{t("briefing.del_dia")}</div>
           <div className="prose">{briefing.resumen}</div>
           {briefing.enfoque_dia && (
             <div className="prose" style={{ marginTop: 10, fontWeight: 600 }}>
               <Target size={14} style={{ display: "inline", marginRight: 6, verticalAlign: -2 }} />
-              Foco del día: {briefing.enfoque_dia}
+              {t("briefing.foco", { foco: briefing.enfoque_dia })}
             </div>
           )}
         </div>
@@ -110,31 +128,37 @@ export default function BriefingView({
         <AvisosRiesgoCorreoToggle />
 
         <div className="card">
-          <div className="card-title">Decisiones pendientes</div>
+          <div className="card-title">{t("briefing.pendientes")}</div>
           {decisiones === null ? (
-            <p className="empty-note">Cargando decisiones…</p>
+            <p className="empty-note">{t("briefing.cargando")}</p>
           ) : pendientes.length === 0 ? (
-            <p className="prose">No tenés decisiones pendientes de resultado en este momento.</p>
+            <p className="prose">{t("briefing.sin_pendientes")}</p>
           ) : (
             <p className="prose">
-              {pendientes.length === 1
-                ? "1 decisión espera su resultado: "
-                : `${pendientes.length} decisiones esperan su resultado: `}
-              {pendientes
-                .slice(0, 3)
-                .map((d) => `"${d.titulo}"`)
-                .join(", ")}
-              {pendientes.length > 3 ? ` y ${pendientes.length - 3} más` : ""}.{" "}
+              {t("briefing.esperan", {
+                cantidad: pendientes.length,
+                titulos:
+                  pendientes.length > 3
+                    ? pendientes
+                        .slice(0, 3)
+                        .map((d) => `"${d.titulo}"`)
+                        .join(", ")
+                    : enumerar(
+                        pendientes.map((d) => `"${d.titulo}"`),
+                        idioma,
+                      ),
+                mas: Math.max(0, pendientes.length - 3),
+              })}{" "}
               {onGoToDecisions ? (
                 <button
                   type="button"
                   onClick={onGoToDecisions}
                   style={{ color: "var(--blue)", fontWeight: 700, background: "none", border: "none", cursor: "pointer", padding: 0 }}
                 >
-                  Revisalas en la sección Decisiones.
+                  {t("briefing.revisalas")}
                 </button>
               ) : (
-                "Revisalas en la sección Decisiones."
+                t("briefing.revisalas")
               )}
             </p>
           )}
@@ -142,18 +166,4 @@ export default function BriefingView({
       </div>
     </div>
   );
-}
-
-function formatBriefingDate(value?: string | null) {
-  if (!value) return "";
-
-  const date = new Date(`${value}T12:00:00-03:00`);
-  if (Number.isNaN(date.getTime())) return "";
-
-  return new Intl.DateTimeFormat("es-PY", {
-    weekday: "long",
-    day: "2-digit",
-    month: "long",
-    timeZone: "America/Asuncion",
-  }).format(date);
 }
