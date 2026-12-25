@@ -13,6 +13,7 @@ export type Textos = {
   marco: typeof import("../../mensajes/es/marco.json");
   secciones: typeof import("../../mensajes/es/secciones.json");
   inicio: typeof import("../../mensajes/es/inicio.json");
+  finanzas: typeof import("../../mensajes/es/finanzas.json");
 };
 
 declare module "use-intl" {

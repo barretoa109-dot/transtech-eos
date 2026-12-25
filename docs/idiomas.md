@@ -33,6 +33,9 @@ const f = useFormato();
 - Una casilla de plata lee con `f.leerDinero(texto, moneda)`. Devuelve `null` si
   no se entiende: ahí se muestra `common.monto.ilegible`, no se guarda cero. Se
   precarga con `f.paraEditar(valor, moneda)`.
+- El nombre de una categoría sale de `useCategoria()`, y un error de la API, de
+  `useErrores()`: el servidor todavía contesta en español, así que en otro idioma
+  se muestra el mensaje de la pantalla.
 - Una clave que no está en `mensajes/es` no compila. Si falta en otro idioma, se
   ve en español.
 
@@ -62,9 +65,7 @@ La API responde `{ preferencias, version }`, y `PATCH` exige la `version` leída
 3. Envolver la sección, así sus textos se bajan recién al abrirla:
 
 ```tsx
-<Suspense fallback={<Cargando />}>
-  <TextosDe archivo="loans"><Prestamos /></TextosDe>
-</Suspense>
+<TextosDeSeccion archivo="loans"><Prestamos /></TextosDeSeccion>
 ```
 
 Si es un botón o un título con poco lugar, declarar su largo máximo en
@@ -76,6 +77,9 @@ Si es un botón o un título con poco lugar, declarar su largo máximo en
 `inicio.json` (Inicio de Personal, Escudo, por vencer, de dónde sale un número) y
 `secciones.json` (nombres y explicaciones de las secciones). Los tres se cargan
 siempre, junto con `common` y `ajustes` (`ARCHIVOS_BASE`).
+
+`finanzas.json` (Personal: movimientos, fijos, deudas, tarjetas, objetivos,
+presupuesto, informes) se baja al abrir la sección.
 
 Una sección o parte nueva en `espacios.ts` va también en `secciones.json`: una
 prueba compara los dos. En pantalla se lee con `useSecciones()`.

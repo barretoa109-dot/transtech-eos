@@ -2,6 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { AlertTriangle, Check, X } from "lucide-react";
+import { useTranslations } from "use-intl";
+
+import { useFormato } from "./regional/ProveedorRegional";
+import TextosDeSeccion from "./regional/TextosDeSeccion";
 
 type Aviso = {
   email_id: string;
@@ -13,11 +17,6 @@ type Aviso = {
   confianza: number;
   recibido_en: string;
 };
-
-function formatearMonto(monto: number, moneda: "PYG" | "USD"): string {
-  const simbolo = moneda === "PYG" ? "₲" : "US$";
-  return `${simbolo} ${new Intl.NumberFormat("es-PY").format(monto)}`;
-}
 
 /**
  * Lo que el parser de correo vio pero no se animó a guardar solo.
@@ -33,6 +32,16 @@ function formatearMonto(monto: number, moneda: "PYG" | "USD"): string {
  * resto del panel, silencio es la norma.
  */
 export default function AvisosDescartados() {
+  return (
+    <TextosDeSeccion archivo="finanzas">
+      <Avisos />
+    </TextosDeSeccion>
+  );
+}
+
+function Avisos() {
+  const t = useTranslations("finanzas.avisos");
+  const { dinero } = useFormato();
   const [avisos, setAvisos] = useState<Aviso[] | null>(null);
   const [resolviendo, setResolviendo] = useState<string | null>(null);
 
@@ -66,13 +75,12 @@ export default function AvisosDescartados() {
       <div className="fin-head">
         <span className="fin-badge fin-badge-atencion">
           <AlertTriangle size={14} />
-          {avisos.length === 1 ? "1 AVISO DEL BANCO SIN CONFIRMAR" : `${avisos.length} AVISOS DEL BANCO SIN CONFIRMAR`}
+          {t("titulo", { cantidad: avisos.length })}
         </span>
       </div>
 
       <p className="prose" style={{ marginTop: 10 }}>
-        Llegaron pero EOS no estuvo seguro de haberlos leído bien. Confirmalos si son correctos, o
-        decí que no era nada.
+        {t("explica")}
       </p>
 
       <div style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 10 }}>
@@ -80,18 +88,18 @@ export default function AvisosDescartados() {
           <div key={aviso.email_id} className="field-row" style={{ gap: 10, alignItems: "center" }}>
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontWeight: 600 }}>
-                {aviso.tipo === "ingreso" ? "Ingreso" : "Gasto"} de {formatearMonto(aviso.monto, aviso.moneda)}
+                {t("que_es", { tipo: aviso.tipo, monto: dinero(aviso.monto, aviso.moneda) })}
               </div>
               <div className="fin-sub">
-                {aviso.descripcion || "Sin descripción"}
+                {aviso.descripcion || t("sin_descripcion")}
                 {aviso.remitente ? ` · ${aviso.remitente.split("@")[1] ?? aviso.remitente}` : ""}
               </div>
             </div>
             <button
               type="button"
               className="fin-editar"
-              aria-label="Confirmar este movimiento"
-              title="Sí, agregalo"
+              aria-label={t("confirmar")}
+              title={t("si")}
               disabled={resolviendo === aviso.email_id}
               onClick={() => void resolver(aviso, "confirmar")}
             >
@@ -100,8 +108,8 @@ export default function AvisosDescartados() {
             <button
               type="button"
               className="fin-editar"
-              aria-label="No era un movimiento real"
-              title="No era nada"
+              aria-label={t("descartar")}
+              title={t("no")}
               disabled={resolviendo === aviso.email_id}
               onClick={() => void resolver(aviso, "descartar")}
             >

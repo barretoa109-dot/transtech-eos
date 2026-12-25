@@ -2,7 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { TrendingUp } from "lucide-react";
-import { formatearMonto, nombreDelMes } from "@/lib/finanzas/formato";
+import { useLocale, useTranslations } from "use-intl";
+
+import { nombreDelMes } from "@/lib/finanzas/formato";
+
+import { useFormato } from "./regional/ProveedorRegional";
 
 type Historia = { mes: string; ingresos: number; gastos: number; neto: number };
 type DestinosResp =
@@ -31,6 +35,9 @@ const MESES_RESULTADO = 6;
  *    días para atrás.
  */
 export default function FinanzasProgreso() {
+  const t = useTranslations("finanzas.progreso");
+  const idioma = useLocale();
+  const { dinero } = useFormato();
   const [destinos, setDestinos] = useState<DestinosResp | null>(null);
   const [progreso, setProgreso] = useState<ProgresoResp | null>(null);
   const [error, setError] = useState(false);
@@ -58,7 +65,7 @@ export default function FinanzasProgreso() {
     return (
       <div className="card">
         <p className="neg-load-error" role="alert">
-          No pudimos leer tu progreso en este momento. Volvé a entrar en un rato.
+          {t("no_cargo")}
         </p>
       </div>
     );
@@ -68,7 +75,7 @@ export default function FinanzasProgreso() {
     return (
       <div className="card">
         <p className="neg-loading" role="status">
-          Juntando cómo viene tu plata…
+          {t("cargando")}
         </p>
       </div>
     );
@@ -78,7 +85,7 @@ export default function FinanzasProgreso() {
     return null;
   }
 
-  const fmt = (v: number) => formatearMonto(v, destinos.moneda);
+  const fmt = (v: number) => dinero(v, destinos.moneda);
   const resultado = destinos.historia.slice(-MESES_RESULTADO);
   const maxResultado = Math.max(1, ...resultado.map((h) => Math.abs(h.neto)));
   const mesesEnVerde = resultado.filter((h) => h.neto >= 0).length;
@@ -94,26 +101,26 @@ export default function FinanzasProgreso() {
     <div className="card">
       <span className="fin-badge fin-badge-neutral">
         <TrendingUp size={14} />
-        CÓMO VA TU PLATA
+        {t("titulo")}
       </span>
 
       {/* Patrimonio neto */}
       <div style={{ marginTop: 14 }}>
-        <div className="fin-main-label">Patrimonio neto</div>
+        <div className="fin-main-label">{t("patrimonio")}</div>
         {ultimoPatrimonio && ultimoPatrimonio.patrimonio_neto !== null ? (
           <>
             <div className="fin-main-value" style={{ fontSize: 28 }}>
-              {formatearMonto(ultimoPatrimonio.patrimonio_neto, ultimoPatrimonio.moneda)}
+              {dinero(ultimoPatrimonio.patrimonio_neto, ultimoPatrimonio.moneda)}
             </div>
             <div className="fin-main-hint">
-              Foto de {nombreDelMes(ultimoPatrimonio.periodo, true)} — se actualiza una vez por mes, el día 1.
+              {t("foto", { mes: nombreDelMes(ultimoPatrimonio.periodo, true, idioma) })}
             </div>
           </>
         ) : (
           <p className="prose" style={{ marginTop: 6 }}>
             {ultimoPatrimonio
-              ? "El mes pasado todavía faltaba declarar lo que tenés o lo que debés para poder calcularlo."
-              : "Todavía no hay una foto guardada — la primera se toma el día 1 del próximo mes, si ya declaraste tus cuentas y tus deudas."}
+              ? t("faltaba")
+              : t("sin_foto")}
           </p>
         )}
       </div>
@@ -121,7 +128,7 @@ export default function FinanzasProgreso() {
       {/* Resultado mensual */}
       {resultado.length >= 2 && (
         <div style={{ marginTop: 18, paddingTop: 16, borderTop: "1px solid var(--line)" }}>
-          <div className="fin-main-label">Tu resultado, mes a mes</div>
+          <div className="fin-main-label">{t("resultado")}</div>
           <div style={{ display: "flex", alignItems: "flex-end", gap: 10, height: 70, marginTop: 10 }}>
             {resultado.map((h) => (
               <div
@@ -137,7 +144,7 @@ export default function FinanzasProgreso() {
                     borderRadius: 4,
                     alignSelf: h.neto >= 0 ? "flex-end" : "flex-start",
                   }}
-                  title={`${nombreDelMes(h.mes)}: ${fmt(h.neto)}`}
+                  title={`${nombreDelMes(h.mes, false, idioma)}: ${fmt(h.neto)}`}
                 />
               </div>
             ))}
@@ -145,13 +152,12 @@ export default function FinanzasProgreso() {
           <div style={{ display: "flex", gap: 10, marginTop: 4 }}>
             {resultado.map((h) => (
               <div key={h.mes} style={{ flex: 1, textAlign: "center", fontSize: 10, color: "var(--muted)" }}>
-                {nombreDelMes(h.mes)}
+                {nombreDelMes(h.mes, false, idioma)}
               </div>
             ))}
           </div>
           <p className="fin-main-hint" style={{ marginTop: 8 }}>
-            {mesesEnVerde} de los últimos {resultado.length} meses cerraron en verde: te quedó más de lo que
-            gastaste.
+            {t("en_verde", { verdes: String(mesesEnVerde), total: String(resultado.length) })}
           </p>
         </div>
       )}
@@ -159,13 +165,13 @@ export default function FinanzasProgreso() {
       {/* Curva de disponible real */}
       {puntos.length >= 5 && (
         <div style={{ marginTop: 18, paddingTop: 16, borderTop: "1px solid var(--line)" }}>
-          <div className="fin-main-label">Disponible real, día a día</div>
+          <div className="fin-main-label">{t("disponible")}</div>
           <svg
             viewBox="0 0 400 56"
             preserveAspectRatio="none"
             style={{ width: "100%", height: 56, marginTop: 8, display: "block" }}
             role="img"
-            aria-label="Disponible real en los últimos meses"
+            aria-label={t("disponible_grafico")}
           >
             <polyline
               fill="none"
@@ -180,13 +186,12 @@ export default function FinanzasProgreso() {
                 .join(" ")}
             />
           </svg>
-          <p className="fin-main-hint">Últimos {puntos.length} días con foto guardada.</p>
+          <p className="fin-main-hint">{t("dias", { dias: String(puntos.length) })}</p>
         </div>
       )}
 
       <p className="prose" style={{ marginTop: 16, fontSize: 12.5, opacity: 0.75 }}>
-        El resultado mensual y la curva diaria salen de lo que ya anotaste. El patrimonio es lo último que
-        declaraste de tus cuentas, bienes y deudas — no es una lectura automática del banco.
+        {t("de_donde")}
       </p>
     </div>
   );

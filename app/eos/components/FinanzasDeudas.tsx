@@ -4,8 +4,14 @@ import { useEffect, useState } from "react";
 import FallaDeCarga from "./FallaDeCarga";
 import Confirmar from "./negocio/Confirmar";
 import { CalendarClock, Heart, Pencil } from "lucide-react";
-import { formatearMonto } from "@/lib/finanzas/formato";
-import { nombreDeMoneda } from "@/lib/finanzas/monedas";
+import { useLocale, useTranslations } from "use-intl";
+
+import { diaYMes } from "@/lib/eos/fecha-corta";
+import { nombreDeMonedaEn } from "@/lib/finanzas/monedas";
+import { leerCasilla, MontoIlegible } from "@/lib/regional/formato";
+
+import { useFormato } from "./regional/ProveedorRegional";
+import { useErrores } from "./regional/useErrores";
 
 /**
  * A quién le debés y cuánto falta.
@@ -68,21 +74,14 @@ type Respuesta = {
   proxima_cuota: { fecha: string; monto: number; descripcion: string } | null;
 };
 
-const TIPO: Record<Deuda["tipo"], string> = {
-  prestamo: "Préstamo",
-  tarjeta: "Tarjeta",
-  proveedor: "Proveedor",
-  familiar: "Familiar",
-  impuesto: "Impuesto",
-  otro: "Otro",
+const CLASE_DE_ESTADO: Record<Deuda["estado"], string> = {
+  al_dia: "is-ok",
+  atrasada: "is-mal",
+  en_negociacion: "is-medio",
+  saldada: "is-ok",
 };
 
-const ESTADO: Record<Deuda["estado"], { texto: string; clase: string }> = {
-  al_dia: { texto: "Al día", clase: "is-ok" },
-  atrasada: { texto: "Atrasada", clase: "is-mal" },
-  en_negociacion: { texto: "En negociación", clase: "is-medio" },
-  saldada: { texto: "Saldada", clase: "is-ok" },
-};
+const ESTADOS = Object.keys(CLASE_DE_ESTADO) as Deuda["estado"][];
 
 export default function FinanzasDeudas({
   onHayDatos,
@@ -90,6 +89,11 @@ export default function FinanzasDeudas({
   /** Avisa si hay alguna deuda viva, para que la pantalla no diga "no hay nada" arriba de ellas. */
   onHayDatos?: (hay: boolean) => void;
 } = {}) {
+  const t = useTranslations("finanzas.deudas");
+  const tc = useTranslations("common");
+  const idioma = useLocale();
+  const { dinero } = useFormato();
+  const { delServidor } = useErrores();
   const [data, setData] = useState<Respuesta | null>(null);
   const [error, setError] = useState(false);
 
@@ -123,14 +127,14 @@ export default function FinanzasDeudas({
 
     if (!res.ok) {
       const datos = await res.json().catch(() => null);
-      setFallo(datos?.error || "No pudimos borrarla.");
+      setFallo(delServidor(datos?.error, t("no_borro")));
       return;
     }
 
     recargar();
   }
 
-  if (error) return <FallaDeCarga que="tus deudas" />;
+  if (error) return <FallaDeCarga que={t("que")} />;
 
   if (data === null) return null;
 
@@ -158,21 +162,21 @@ export default function FinanzasDeudas({
 
   return (
     <div className="card">
-      <div className="card-title">A quién le debés</div>
+      <div className="card-title">{t("titulo")}</div>
       <div className="card-sub">
-        {vivas.length} {vivas.length === 1 ? "deuda activa" : "deudas activas"}
+        {t("activas", { cantidad: vivas.length })}
       </div>
 
       <div className="deuda-resumen">
-        {totales.map((t) => (
-          <div className="deuda-kpi" key={t.moneda}>
+        {totales.map((total) => (
+          <div className="deuda-kpi" key={total.moneda}>
             <div className="deuda-kpi-l">
-              {totales.length > 1 ? `Total en ${nombreDeMoneda(t.moneda).toLowerCase()}` : "Total declarado"}
+              {totales.length > 1 ? t("total_en", { moneda: enMedio(nombreDeMonedaEn(total.moneda, idioma), idioma) }) : t("total")}
             </div>
-            <div className="deuda-kpi-v">{formatearMonto(t.total, t.moneda)}</div>
-            {t.cuota_mensual > 0 && (
+            <div className="deuda-kpi-v">{dinero(total.total, total.moneda)}</div>
+            {total.cuota_mensual > 0 && (
               <div className="deuda-kpi-extra">
-                {formatearMonto(t.cuota_mensual, t.moneda)} por mes en cuotas
+                {t("por_mes", { monto: dinero(total.cuota_mensual, total.moneda) })}
               </div>
             )}
           </div>
@@ -181,10 +185,10 @@ export default function FinanzasDeudas({
           <div className="deuda-kpi">
             <div className="deuda-kpi-l">
               <CalendarClock size={12} style={{ display: "inline", marginRight: 4, verticalAlign: -2 }} />
-              Próxima cuota
+              {t("proxima")}
             </div>
-            <div className="deuda-kpi-v">{formatearMonto(data.proxima_cuota.monto, monedaPrincipal)}</div>
-            <div className="deuda-kpi-extra">{formatearFecha(data.proxima_cuota.fecha)}</div>
+            <div className="deuda-kpi-v">{dinero(data.proxima_cuota.monto, monedaPrincipal)}</div>
+            <div className="deuda-kpi-extra">{diaYMes(data.proxima_cuota.fecha, idioma)}</div>
           </div>
         )}
       </div>
@@ -194,7 +198,6 @@ export default function FinanzasDeudas({
       <div className="deuda-lista">
         {vivas.map((d) => {
           const quedan = restantes(d);
-          const estado = ESTADO[d.estado];
 
           return (
             <div className="deuda-item" key={d.id}>
@@ -202,22 +205,23 @@ export default function FinanzasDeudas({
                 <span className="deuda-acreedor">
                   {d.acreedor}
                   {d.preocupa && (
-                    <span className="deuda-preocupa" title="Marcaste que esta deuda te preocupa">
+                    <span className="deuda-preocupa" title={t("preocupa")}>
                       <Heart size={11} />
                     </span>
                   )}
                 </span>
-                <span className={`deuda-estado ${estado.clase}`}>{estado.texto}</span>
+                <span className={`deuda-estado ${CLASE_DE_ESTADO[d.estado]}`}>{t(`estados.${d.estado}`)}</span>
               </div>
 
               <div className="deuda-cifras">
-                <span className="deuda-saldo">{formatearMonto(d.saldo_declarado, d.moneda)}</span>
-                <span className="deuda-tipo">{TIPO[d.tipo]}</span>
+                <span className="deuda-saldo">{dinero(d.saldo_declarado, d.moneda)}</span>
+                <span className="deuda-tipo">{t(`tipos.${d.tipo}`)}</span>
                 {d.cuota_monto !== null && (
                   <span className="deuda-cuota">
-                    {formatearMonto(d.cuota_monto, d.moneda)}
-                    {d.cuota_dia !== null ? ` el ${d.cuota_dia}` : ""}
-                    {quedan !== null ? ` · quedan ${quedan}` : ""}
+                    {d.cuota_dia !== null
+                      ? t("el_dia", { monto: dinero(d.cuota_monto, d.moneda), dia: String(d.cuota_dia) })
+                      : dinero(d.cuota_monto, d.moneda)}
+                    {quedan !== null ? ` · ${t("quedan", { cantidad: quedan })}` : ""}
                   </span>
                 )}
               </div>
@@ -228,8 +232,8 @@ export default function FinanzasDeudas({
                 Sin ella, un saldo viejo se lee como un saldo actual.
               */}
               <div className="deuda-fuente">
-                Según lo que declaraste el {formatearFecha(d.saldo_declarado_el)}
-                {d.vence_el ? ` · vence el ${formatearFecha(d.vence_el)}` : ""}
+                {t("segun", { fecha: diaYMes(d.saldo_declarado_el, idioma) })}
+                {d.vence_el ? ` · ${t("vence", { fecha: diaYMes(d.vence_el, idioma) })}` : ""}
               </div>
 
               {editando === d.id ? (
@@ -245,7 +249,7 @@ export default function FinanzasDeudas({
                 <div className="chip-row" style={{ marginTop: 8 }}>
                   <button type="button" className="chip" onClick={() => setEditando(d.id)}>
                     <Pencil size={11} style={{ display: "inline", marginRight: 3, verticalAlign: -1 }} />
-                    Corregir
+                    {t("corregir")}
                   </button>
 
                   {/*
@@ -255,13 +259,10 @@ export default function FinanzasDeudas({
                     borrarla, porque así queda el historial.
                   */}
                   <Confirmar
-                    etiqueta="Borrar"
+                    etiqueta={tc("acciones.borrar")}
                     peligro
-                    consecuencia={
-                      `La deuda con ${d.acreedor} desaparece del todo: deja de restar de tu disponible ` +
-                      "y sale del plan de pagos. Si ya la pagaste, mejor corregila y marcala como saldada."
-                    }
-                    confirmar="Sí, borrarla"
+                    consecuencia={t("borrar_explica", { acreedor: d.acreedor })}
+                    confirmar={t("si_borrar")}
                     onConfirmar={() => void borrar(d)}
                   />
                 </div>
@@ -274,32 +275,15 @@ export default function FinanzasDeudas({
   );
 }
 
+/** "guaraníes" en medio de una frase; en inglés el nombre conserva la mayúscula. */
+function enMedio(nombre: string, idioma: string): string {
+  return idioma === "en" ? nombre : nombre.toLowerCase();
+}
+
 /** Cuántas cuotas quedan. `null` = sin plazo conocido. */
 function restantes(d: Deuda): number | null {
   if (d.cuotas_totales === null) return null;
   return Math.max(0, d.cuotas_totales - d.cuotas_pagadas);
-}
-
-const MESES = [
-  "enero",
-  "febrero",
-  "marzo",
-  "abril",
-  "mayo",
-  "junio",
-  "julio",
-  "agosto",
-  "septiembre",
-  "octubre",
-  "noviembre",
-  "diciembre",
-];
-
-/** Sin `new Date`: en UTC-3 una fecha ISO se corre un día para atrás. */
-function formatearFecha(iso: string): string {
-  const [anio, mes, dia] = iso.slice(0, 10).split("-").map(Number);
-  if (!anio || !mes || !dia || mes < 1 || mes > 12) return iso;
-  return `${dia} de ${MESES[mes - 1]}`;
 }
 
 /* ------------------------------------------------------------------ */
@@ -321,8 +305,12 @@ function EditarDeuda({
   onCerrar: () => void;
   onListo: () => void;
 }) {
-  const [saldo, setSaldo] = useState(String(deuda.saldo_declarado));
-  const [cuotaMonto, setCuotaMonto] = useState(deuda.cuota_monto === null ? "" : String(deuda.cuota_monto));
+  const t = useTranslations("finanzas.deudas");
+  const tc = useTranslations("common");
+  const formato = useFormato();
+  const { deGuardado, delServidor } = useErrores();
+  const [saldo, setSaldo] = useState(formato.paraEditar(deuda.saldo_declarado, deuda.moneda));
+  const [cuotaMonto, setCuotaMonto] = useState(formato.paraEditar(deuda.cuota_monto, deuda.moneda));
   const [cuotaDia, setCuotaDia] = useState(deuda.cuota_dia === null ? "" : String(deuda.cuota_dia));
   const [cuotasTotales, setCuotasTotales] = useState(
     deuda.cuotas_totales === null ? "" : String(deuda.cuotas_totales),
@@ -341,10 +329,10 @@ function EditarDeuda({
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          saldo_declarado: Number(saldo),
+          saldo_declarado: leerCasilla(formato, saldo, deuda.moneda) ?? 0,
           // Vacío es "no tiene cuota", que es distinto de cero. La ruta exige
           // monto y día juntos o ninguno de los dos, y lo dice si falta uno.
-          cuota_monto: cuotaMonto.trim() === "" ? null : Number(cuotaMonto),
+          cuota_monto: leerCasilla(formato, cuotaMonto, deuda.moneda),
           cuota_dia: cuotaDia.trim() === "" ? null : Number(cuotaDia),
           cuotas_totales: cuotasTotales.trim() === "" ? null : Number(cuotasTotales),
           cuotas_pagadas: Number(cuotasPagadas) || 0,
@@ -353,11 +341,11 @@ function EditarDeuda({
       });
 
       const datos = await res.json().catch(() => null);
-      if (!res.ok) throw new Error(datos?.error || "No se pudo guardar.");
+      if (!res.ok) throw new Error(delServidor(datos?.error, t("no_guardo")));
 
       onListo();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo guardar.");
+      setError(err instanceof MontoIlegible ? deGuardado(err) : err instanceof Error ? err.message : t("no_guardo"));
     } finally {
       setGuardando(false);
     }
@@ -368,21 +356,19 @@ function EditarDeuda({
       <div className="fila-editor-campos">
         <input
           className="neg-input neg-cantidad"
-          type="number"
-          min={0}
+          inputMode="decimal"
           value={saldo}
           autoFocus
-          placeholder="Saldo"
-          title="Cuánto debés hoy"
+          placeholder={t("editar.saldo")}
+          title={t("editar.saldo_ayuda")}
           onChange={(e) => setSaldo(e.target.value)}
         />
         <input
           className="neg-input neg-cantidad"
-          type="number"
-          min={0}
+          inputMode="decimal"
           value={cuotaMonto}
-          placeholder="Cuota"
-          title="De cuánto es la cuota. Vacío si no tiene."
+          placeholder={t("editar.cuota")}
+          title={t("editar.cuota_ayuda")}
           onChange={(e) => setCuotaMonto(e.target.value)}
         />
         <input
@@ -391,8 +377,8 @@ function EditarDeuda({
           min={1}
           max={31}
           value={cuotaDia}
-          placeholder="Día"
-          title="Qué día del mes se paga"
+          placeholder={t("editar.dia")}
+          title={t("editar.dia_ayuda")}
           onChange={(e) => setCuotaDia(e.target.value)}
         />
         <input
@@ -400,8 +386,8 @@ function EditarDeuda({
           type="number"
           min={0}
           value={cuotasPagadas}
-          placeholder="Pagadas"
-          title="Cuántas cuotas ya pagaste"
+          placeholder={t("editar.pagadas")}
+          title={t("editar.pagadas_ayuda")}
           onChange={(e) => setCuotasPagadas(e.target.value)}
         />
         <input
@@ -409,20 +395,21 @@ function EditarDeuda({
           type="number"
           min={0}
           value={cuotasTotales}
-          placeholder="De cuántas"
-          title="Cuántas cuotas son en total. Vacío si no sabés."
+          placeholder={t("editar.de_cuantas")}
+          title={t("editar.de_cuantas_ayuda")}
           onChange={(e) => setCuotasTotales(e.target.value)}
         />
         <select
           className="neg-input neg-cantidad"
           value={estado}
-          aria-label="Estado de la deuda"
+          aria-label={t("estado")}
           onChange={(e) => setEstado(e.target.value as Deuda["estado"])}
         >
-          <option value="al_dia">Al día</option>
-          <option value="atrasada">Atrasada</option>
-          <option value="en_negociacion">En negociación</option>
-          <option value="saldada">Saldada</option>
+          {ESTADOS.map((e) => (
+            <option key={e} value={e}>
+              {t(`estados.${e}`)}
+            </option>
+          ))}
         </select>
       </div>
 
@@ -430,10 +417,10 @@ function EditarDeuda({
 
       <div className="anular-acciones">
         <button type="button" className="chip active" disabled={guardando} onClick={() => void guardar()}>
-          {guardando ? "Guardando…" : "Guardar"}
+          {guardando ? tc("acciones.guardando") : tc("acciones.guardar")}
         </button>
         <button type="button" className="chip" disabled={guardando} onClick={onCerrar}>
-          Cancelar
+          {tc("acciones.cancelar")}
         </button>
       </div>
     </div>

@@ -2,8 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { TrendingDown, TrendingUp } from "lucide-react";
-import { formatearMonto } from "@/lib/finanzas/formato";
+import { useTranslations } from "use-intl";
+
 import { DESTINOS } from "@/lib/finanzas/destinos";
+
+import { useFormato } from "./regional/ProveedorRegional";
+import { useCategoria } from "./regional/useCategoria";
 
 type LineaDestino = {
   clave: string;
@@ -38,6 +42,9 @@ const CLAVES_SISTEMA = new Set(DESTINOS.map((d) => d.clave));
  * rápida (`PorClasificar`, reusado de "Movimientos").
  */
 export default function FinanzasCategoriasResumen() {
+  const t = useTranslations("finanzas.rubros");
+  const formato = useFormato();
+  const categoria = useCategoria();
   const [data, setData] = useState<Respuesta | null>(null);
   const [error, setError] = useState(false);
 
@@ -59,14 +66,14 @@ export default function FinanzasCategoriasResumen() {
   if (error || data === null) return null;
   if (!data.configurado) return null;
 
-  const fmt = (v: number) => formatearMonto(v, data.moneda);
+  const fmt = (v: number) => formato.dinero(v, data.moneda);
   const destinos = data.desglose.destinos.filter((d) => d.clave !== "otros");
   if (destinos.length === 0) return null;
 
   return (
     <div className="card">
-      <div className="card-title">Tus categorías</div>
-      <div className="card-sub">Este mes, comparado con el anterior</div>
+      <div className="card-title">{t("titulo")}</div>
+      <div className="card-sub">{t("sub")}</div>
 
       <div className="cat-resumen-grid">
         {destinos.map((d) => {
@@ -77,20 +84,20 @@ export default function FinanzasCategoriasResumen() {
             <div className="cat-resumen-card" key={d.clave}>
               <div className="cat-resumen-top">
                 <span className={`dest-punto dest-${d.clave}`} />
-                <span className="cat-resumen-nombre">{d.etiqueta}</span>
-                {propia && <span className="cat-resumen-tag">propia</span>}
+                <span className="cat-resumen-nombre">{categoria(d.clave, d.etiqueta)}</span>
+                {propia && <span className="cat-resumen-tag">{t("propia")}</span>}
               </div>
               <div className="cat-resumen-monto-fila">
                 <strong>{fmt(d.total)}</strong>
                 {cambio !== null && (
                   <span className={`cat-resumen-trend ${cambio > 0 ? "is-up" : cambio < 0 ? "is-down" : ""}`}>
                     {cambio > 0 ? <TrendingUp size={12} /> : cambio < 0 ? <TrendingDown size={12} /> : null}
-                    {cambio === 0 ? "=" : `${cambio > 0 ? "+" : ""}${Math.round(cambio)}%`}
+                    {cambio === 0 ? "=" : `${cambio > 0 ? "+" : ""}${formato.porcentaje(Math.round(cambio))}`}
                   </span>
                 )}
               </div>
               <div className="cat-resumen-meta">
-                {d.cantidad} {d.cantidad === 1 ? "movimiento" : "movimientos"} · {d.porcentaje}% del mes
+                {t("movimientos", { cantidad: d.cantidad, porcentaje: formato.porcentaje(d.porcentaje, 1) })}
               </div>
             </div>
           );

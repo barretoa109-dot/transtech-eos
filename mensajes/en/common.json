@@ -11,17 +11,26 @@
     "enviar": "Send",
     "deshacer": "Undo",
     "anotar": "Add",
-    "anotar_o_subir": "Add or upload"
+    "anotar_o_subir": "Add or upload",
+    "editar": "Edit",
+    "quitar": "Remove",
+    "agregar": "Add",
+    "borrar": "Delete",
+    "actualizar": "Refresh",
+    "otro_intento": "Try again"
   },
   "monto": {
     "ilegible": "We couldn't read that amount. Write it like this: {ejemplo}.",
-    "entendido": "Read as {monto}"
+    "entendido": "Read as {monto}",
+    "ilegible_texto": "I couldn't read the amount “{texto}”. Write it like this: {ejemplo}."
   },
   "errores": {
     "sin_sesion": "Your session ended. Please sign in again.",
     "cuerpo_invalido": "Some information is missing.",
     "no_disponible": "We couldn't connect. Try again in a while.",
-    "version_vieja": "You changed this on another device. Here is the latest version."
+    "version_vieja": "You changed this on another device. Here is the latest version.",
+    "no_guardo": "We couldn't save it. Try again.",
+    "no_cargo": "We couldn't load {que}. Come back in a while."
   },
   "estados": {
     "cargando": "Loading…",
@@ -35,7 +44,9 @@
     "negocio": "Business"
   },
   "fecha": {
-    "relativa": "{cuando, select, hoy {Today} ayer {Yesterday} other {{fecha}}}"
+    "relativa": "{cuando, select, hoy {Today} ayer {Yesterday} other {{fecha}}}",
+    "dentro_de": "{dias, plural, =0 {today} =1 {tomorrow} other {in # days}}",
+    "hace": "{dias, plural, =1 {yesterday} other {# days ago}}"
   },
   "categorias": {
     "vivienda": "Housing",
@@ -51,5 +62,12 @@
     "otros": "To be sorted",
     "ventas": "Sales",
     "compras": "Purchases and stock"
+  },
+  "movimiento": {
+    "gasto": "Expense",
+    "ingreso": "Income"
+  },
+  "enumerar": {
+    "y_mas": "{lista} and {cantidad} more"
   }
 }

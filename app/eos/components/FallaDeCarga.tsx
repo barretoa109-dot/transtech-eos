@@ -1,3 +1,5 @@
+import { useTranslations } from "use-intl";
+
 /**
  * Lo que se muestra cuando una tarjeta del panel no pudo leer sus datos.
  *
@@ -34,9 +36,10 @@
  * panel falta, que es lo que no se podía saber antes.
  */
 export default function FallaDeCarga({ que }: { que: string }) {
+  const t = useTranslations("common.errores");
   return (
     <p className="fin-falla" role="alert">
-      No pudimos cargar {que}. Volvé a entrar en un rato.
+      {t("no_cargo", { que })}
     </p>
   );
 }

@@ -33,6 +33,14 @@ export function diaYMes(iso: string, idioma: Idioma = "es"): string {
   return nombrar(dia, idioma, { day: "numeric", month: "long" });
 }
 
+/** "25/12", "Dec 25", "25/12": para una fila donde no entra el mes entero. */
+export function diaMesCorto(iso: string, idioma: Idioma = "es"): string {
+  const dia = iso.slice(0, 10);
+  if (!esFechaISOValida(dia)) return iso;
+  if (idioma === "es") return `${dia.slice(8, 10)}/${dia.slice(5, 7)}`;
+  return nombrar(dia, idioma, idioma === "en" ? { day: "numeric", month: "short" } : { day: "2-digit", month: "2-digit" });
+}
+
 /** "31" si es de este mes; "5 de enero" si no: el número solo se entendería mal. En los otros idiomas, siempre con el mes. */
 export function diaDelMes(iso: string, hoy: string = hoyEnParaguay(), idioma: Idioma = "es"): string {
   return idioma === "es" && iso.slice(0, 7) === hoy.slice(0, 7) ? String(Number(iso.slice(8, 10))) : diaYMes(iso, idioma);

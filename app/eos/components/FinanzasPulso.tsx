@@ -3,8 +3,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { Activity, Sparkles } from "lucide-react";
 
+import { useLocale, useTranslations } from "use-intl";
+
+import { diaYMes } from "@/lib/eos/fecha-corta";
 import { leerMonto } from "@/lib/finanzas/gastoRapido";
-import { formatearMonto } from "@/lib/finanzas/formato";
+
+import { useFormato } from "./regional/ProveedorRegional";
+import { useErrores } from "./regional/useErrores";
 
 type Indicador = {
   id: string;
@@ -97,6 +102,8 @@ export default function FinanzasPulso({
    */
   conEscenario?: boolean;
 }) {
+  const t = useTranslations("finanzas.pulso");
+  const formato = useFormato();
   const [datos, setDatos] = useState<Respuesta | null>(null);
 
   const cargar = useCallback(() => {
@@ -111,6 +118,22 @@ export default function FinanzasPulso({
   }, [cargar]);
 
   if (!datos || datos.configurado === false) return null;
+
+  /** Cada indicador en su unidad. Un porcentaje escrito como plata no se entiende. */
+  function escribir(i: Indicador): string {
+    if (i.valor === null) return "—";
+
+    switch (i.unidad) {
+      case "moneda":
+        return formato.dinero(i.valor, moneda);
+      case "porcentaje":
+        return formato.porcentaje(i.valor, 1);
+      case "dias":
+        return t("dias", { dias: i.valor });
+      default:
+        return formato.numero(i.valor, 2);
+    }
+  }
 
   const salud = datos.salud;
   const hallazgos = datos.hallazgos ?? [];
@@ -129,7 +152,7 @@ export default function FinanzasPulso({
           }`}
         >
           <Activity size={14} />
-          CÓMO ESTÁS
+          {t("titulo")}
         </span>
       </div>
 
@@ -142,7 +165,7 @@ export default function FinanzasPulso({
               <span style={{ fontSize: 15, opacity: 0.5 }}> / 100</span>
               {salud.antes !== null && salud.antes !== salud.puntaje && (
                 <span style={{ fontSize: 14, opacity: 0.7, marginLeft: 8 }}>
-                  {(salud.puntaje ?? 0) > salud.antes ? "▲" : "▼"} desde {salud.antes} hace un mes
+                  {(salud.puntaje ?? 0) > salud.antes ? "▲" : "▼"} {t("desde", { antes: String(salud.antes) })}
                 </span>
               )}
             </div>
@@ -151,15 +174,20 @@ export default function FinanzasPulso({
           {/* Qué cambió, dimensión por dimensión. Lo que más pesó, primero. */}
           {salud.cambio.length > 0 && (
             <p className="prose" style={{ fontSize: 13, marginBottom: 10 }}>
-              Cambió sobre todo porque{" "}
-              {salud.cambio.slice(0, 2).map((c, i) => (
-                <span key={c.dimension}>
-                  {i > 0 && " y "}
-                  <strong>{c.dimension.toLowerCase()}</strong>{" "}
-                  {c.cambio > 0 ? "mejoró" : "empeoró"} de {c.antes} a {c.ahora}
-                </span>
-              ))}
-              .
+              {t.rich("cambio", {
+                c: () =>
+                  salud.cambio.slice(0, 2).map((c, i) => (
+                    <span key={c.dimension}>
+                      {i > 0 && ` ${t("y")} `}
+                      {t.rich(c.cambio > 0 ? "mejoro" : "empeoro", {
+                        dimension: c.dimension.toLowerCase(),
+                        antes: String(c.antes),
+                        ahora: String(c.ahora),
+                        b: (x) => <strong>{x}</strong>,
+                      })}
+                    </span>
+                  )),
+              })}
             </p>
           )}
 
@@ -192,14 +220,20 @@ export default function FinanzasPulso({
                 }`}
                 style={{ flexShrink: 0 }}
               >
-                {h.severidad === "critico" ? "URGENTE" : h.severidad === "atencion" ? "MIRAR" : "DATO"}
+                {t(
+                  h.severidad === "critico"
+                    ? "severidad.critico"
+                    : h.severidad === "atencion"
+                      ? "severidad.atencion"
+                      : "severidad.dato",
+                )}
               </span>
             </div>
           ))}
         </div>
       ) : (
         <p className="prose" style={{ fontSize: 14 }}>
-          No hay nada que necesite tu atención hoy.
+          {t("nada")}
         </p>
       )}
 
@@ -221,7 +255,7 @@ export default function FinanzasPulso({
                 {i.nombre}
               </div>
               <div style={{ fontSize: 15, fontWeight: 600 }}>
-                {escribir(i, moneda)}
+                {escribir(i)}
                 {i.variacion !== null && i.variacion !== 0 && (
                   <span style={{ fontSize: 11, opacity: 0.6, marginLeft: 4 }}>
                     {i.variacion > 0 ? "▲" : "▼"}
@@ -240,12 +274,13 @@ export default function FinanzasPulso({
 
 /** "¿Puedo comprar esto?" en su propia tarjeta. Es el mismo cálculo y no toca ningún dato. */
 export function FinanzasPuedoComprar({ moneda = "PYG" }: { moneda?: string }) {
+  const t = useTranslations("finanzas.comprar");
   return (
     <div className="card fin-card">
       <div className="fin-head">
         <span className="fin-badge fin-badge-neutral">
           <Sparkles size={14} />
-          ¿PUEDO COMPRARLO?
+          {t("titulo")}
         </span>
       </div>
       <Escenario moneda={moneda} />
@@ -253,22 +288,28 @@ export function FinanzasPuedoComprar({ moneda = "PYG" }: { moneda?: string }) {
   );
 }
 
+const CUOTAS = [1, 3, 6, 12, 18];
+
 /** "¿Puedo comprar esto?" — el cálculo completo, sin tocar ningún dato. */
 function Escenario({ moneda }: { moneda: string }) {
+  const t = useTranslations("finanzas.comprar");
+  const idioma = useLocale();
+  const formato = useFormato();
+  const { delServidor } = useErrores();
   const [monto, setMonto] = useState("");
   const [cuotas, setCuotas] = useState("1");
   const [resultado, setResultado] = useState<Escenario | null>(null);
   const [calculando, setCalculando] = useState(false);
   const [error, setError] = useState("");
 
-  const fmt = (n: number) => formatearMonto(n, moneda);
+  const fmt = (n: number) => formato.dinero(n, moneda);
 
   async function preguntar() {
     // "1.500.000" y "300 mil" se leen igual que en el alta rápida de gastos.
     const leido = leerMonto(monto);
     if (!leido) {
       setResultado(null);
-      setError("No entendí el monto. Escribilo con números, por ejemplo 1.500.000.");
+      setError(t("ilegible", { ejemplo: formato.numero(1500000) }));
       return;
     }
 
@@ -288,13 +329,13 @@ function Escenario({ moneda }: { moneda: string }) {
       const cuerpo = (await res.json()) as { escenario?: Escenario; error?: string };
 
       if (!res.ok || !cuerpo.escenario) {
-        setError(cuerpo.error ?? "No pudimos calcularlo.");
+        setError(delServidor(cuerpo.error, t("no_calculo")));
         return;
       }
 
       setResultado(cuerpo.escenario);
     } catch {
-      setError("No pudimos calcularlo.");
+      setError(t("no_calculo"));
     } finally {
       setCalculando(false);
     }
@@ -304,7 +345,7 @@ function Escenario({ moneda }: { moneda: string }) {
     <div style={{ marginTop: 14, paddingTop: 12, borderTop: "1px solid var(--line-soft)" }}>
       <p className="prose" style={{ fontSize: 13, marginBottom: 8 }}>
         <Sparkles size={13} style={{ display: "inline", marginRight: 5, verticalAlign: -1 }} />
-        ¿Puedo comprar algo? Poné cuánto y te digo qué se rompe si lo hacés.
+        {t("explica")}
       </p>
 
       <div style={{ display: "flex", gap: 6, flexWrap: "wrap" }}>
@@ -313,21 +354,21 @@ function Escenario({ moneda }: { moneda: string }) {
           inputMode="numeric"
           value={monto}
           onChange={(e) => setMonto(e.target.value)}
-          placeholder="cuánto"
-          aria-label="Cuánto querés gastar"
+          placeholder={t("cuanto")}
+          aria-label={t("cuanto_gastar")}
           style={{ ...campo(0), flex: 1, minWidth: 110 }}
         />
         <select
           value={cuotas}
           onChange={(e) => setCuotas(e.target.value)}
           style={campo(120)}
-          aria-label="En cuántas cuotas"
+          aria-label={t("en_cuantas")}
         >
-          <option value="1">al contado</option>
-          <option value="3">3 cuotas</option>
-          <option value="6">6 cuotas</option>
-          <option value="12">12 cuotas</option>
-          <option value="18">18 cuotas</option>
+          {CUOTAS.map((c) => (
+            <option key={c} value={c}>
+              {t("cuotas", { cuotas: c })}
+            </option>
+          ))}
         </select>
         <button
           type="button"
@@ -336,7 +377,7 @@ function Escenario({ moneda }: { moneda: string }) {
           disabled={calculando || monto.trim() === ""}
           style={{ cursor: calculando ? "wait" : "pointer" }}
         >
-          {calculando ? "…" : "Preguntar"}
+          {calculando ? "…" : t("preguntar")}
         </button>
       </div>
 
@@ -350,22 +391,17 @@ function Escenario({ moneda }: { moneda: string }) {
         <div style={{ marginTop: 10 }}>
           <p className="prose" style={{ fontSize: 14 }}>
             <strong>
-              {resultado.veredicto === "entra"
-                ? "Sí, entra."
-                : resultado.veredicto === "entra_justo"
-                  ? "Entra, pero justo."
-                  : "Hoy no entra."}
+              {t(`veredicto.${resultado.veredicto}`)}
             </strong>{" "}
-            {resultado.cuotas > 1 && <>Salen {fmt(resultado.sale_ahora)} este mes. </>}
-            {resultado.veredicto === "no_entra" && (
-              <>
-                Sin romper nada podrías gastar hasta {fmt(resultado.hasta_cuanto)}
-                {resultado.cuando_si && <> · a tu ritmo, lo tendrías el {resultado.cuando_si}</>}.
-              </>
-            )}
-            {resultado.veredicto !== "no_entra" && (
-              <>Te quedarían {fmt(resultado.disponible_despues)} libres.</>
-            )}
+            {resultado.cuotas > 1 && <>{t("salen", { monto: fmt(resultado.sale_ahora) })} </>}
+            {resultado.veredicto !== "no_entra"
+              ? t("quedarian", { monto: fmt(resultado.disponible_despues) })
+              : resultado.cuando_si
+                ? t("hasta_y_cuando", {
+                    monto: fmt(resultado.hasta_cuanto),
+                    fecha: diaYMes(resultado.cuando_si, idioma),
+                  })
+                : t("hasta", { monto: fmt(resultado.hasta_cuanto) })}
           </p>
 
           <div className="fin-rows" style={{ marginTop: 8 }}>
@@ -402,22 +438,6 @@ function Escenario({ moneda }: { moneda: string }) {
       )}
     </div>
   );
-}
-
-/** Cada indicador en su unidad. Un porcentaje escrito como plata no se entiende. */
-function escribir(i: Indicador, moneda: string): string {
-  if (i.valor === null) return "—";
-
-  switch (i.unidad) {
-    case "moneda":
-      return formatearMonto(i.valor, moneda);
-    case "porcentaje":
-      return `${i.valor}%`;
-    case "dias":
-      return `${i.valor} días`;
-    default:
-      return String(i.valor);
-  }
 }
 
 function campo(ancho: number) {

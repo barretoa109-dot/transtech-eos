@@ -2,11 +2,14 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Check, Plus, Repeat, X } from "lucide-react";
-import { formatearMonto } from "@/lib/finanzas/formato";
+import { useTranslations } from "use-intl";
+
 import { simboloDe } from "@/lib/finanzas/monedas";
-import { leerCasilla, MontoIlegible } from "@/lib/regional/formato";
+import { leerCasilla } from "@/lib/regional/formato";
 
 import { useFormato } from "./regional/ProveedorRegional";
+import TextosDeSeccion from "./regional/TextosDeSeccion";
+import { useErrores } from "./regional/useErrores";
 
 type Fijo = {
   tipo: "ingreso" | "gasto";
@@ -27,12 +30,7 @@ const VACIO: Fijo = { tipo: "gasto", descripcion: "", monto: "", dia_del_mes: ""
  * sola, porque de otro modo se leería como "cargá todos tus gastos" — que es
  * exactamente lo que EOS promete no pedir.
  */
-export default function FinanzasFijos({
-  moneda,
-  confirmados,
-  onGuardado,
-  ambito = "personal",
-}: {
+type Props = {
   moneda: string;
   confirmados: number;
   onGuardado: () => void;
@@ -40,10 +38,34 @@ export default function FinanzasFijos({
    * De quién son estos fijos. Desde la v136 la tabla guarda los dos y el
    * mismo componente sirve a las dos pantallas: el alquiler de la casa en
    * Personal y el sueldo de un empleado en Negocio.
+   *
+   * Los mismos controles, otro vocabulario (`declarar.negocio` y
+   * `declarar.personal`). "Colegio" en la pantalla del negocio hace dudar de
+   * si uno está donde cree que está, y esa duda es exactamente la que la
+   * separación por ámbito vino a sacar.
    */
   ambito?: "negocio" | "personal";
-}) {
+};
+
+export default function FinanzasFijos(props: Props) {
+  return (
+    <TextosDeSeccion archivo="finanzas">
+      <Declaracion {...props} />
+    </TextosDeSeccion>
+  );
+}
+
+function Declaracion({
+  moneda,
+  confirmados,
+  onGuardado,
+  ambito = "personal",
+}: Props) {
+  const t = useTranslations("finanzas.declarar");
+  const tc = useTranslations("common");
+  const tcu = useTranslations("finanzas.cuentas");
   const formato = useFormato();
+  const { deGuardado } = useErrores();
   const [fijos, setFijos] = useState<Fijo[] | null>(null);
   const [editando, setEditando] = useState(false);
   const [guardando, setGuardando] = useState(false);
@@ -74,31 +96,6 @@ export default function FinanzasFijos({
 
   const simbolo = simboloDe(moneda);
 
-  /*
-   * Los mismos controles, otro vocabulario. "Colegio" en la pantalla del
-   * negocio hace dudar de si uno está donde cree que está, y esa duda es
-   * exactamente la que la separación por ámbito vino a sacar.
-   */
-  const esNegocio = ambito === "negocio";
-
-  const copia = esNegocio
-    ? {
-        titulo: "COSTOS FIJOS DEL NEGOCIO",
-        vacio:
-          "Alquiler del local, sueldos, seguros, servicios. Decíselos una vez y entran en el resultado y en el pronóstico desde hoy, sin esperar a que se repitan dos meses.",
-        ayuda:
-          "Solo lo que se repite todos los meses: alquiler, sueldos, seguros, servicios. Las compras del día a día van en Compras.",
-        ejemplo: "Alquiler del local",
-      }
-    : {
-        titulo: "INGRESOS Y GASTOS FIJOS",
-        vacio:
-          "EOS aprende tus gastos fijos viéndolos repetirse, pero eso tarda un par de meses. Decíselos una vez y el panel te sirve desde hoy. Después, cuando lleguen por correo, EOS corrige solo los importes.",
-        ayuda:
-          "Solo lo que se repite todos los meses: sueldo, alquiler, cuotas, colegio. Los gastos del día a día no van acá — esos EOS los ve solo.",
-        ejemplo: "Alquiler",
-      };
-
   async function guardar() {
     setGuardando(true);
     setError("");
@@ -124,7 +121,7 @@ export default function FinanzasFijos({
       await cargar();
       onGuardado();
     } catch (e) {
-      setError(e instanceof MontoIlegible ? e.message : "No pudimos guardarlo. Probá de nuevo.");
+      setError(deGuardado(e));
     } finally {
       setGuardando(false);
     }
@@ -140,13 +137,13 @@ export default function FinanzasFijos({
         <div className="fin-head">
           <span className="fin-badge fin-badge-neutral">
             <Repeat size={14} />
-            {copia.titulo}
+            {t(`${ambito}.titulo`)}
           </span>
         </div>
 
         {fijos.length === 0 ? (
           <p className="prose" style={{ marginTop: 10 }}>
-            {copia.vacio}
+            {t(`${ambito}.vacio`)}
           </p>
         ) : (
           <>
@@ -154,10 +151,10 @@ export default function FinanzasFijos({
               {fijos.map((f, i) => (
                 <div className="fin-row" key={`${f.descripcion}-${i}`}>
                   <span className="fin-row-label">
-                    {f.descripcion} · día {f.dia_del_mes}
+                    {f.descripcion} · {t("dia", { dia: f.dia_del_mes })}
                   </span>
                   <span className={`fin-row-value ${f.tipo === "ingreso" ? "is-ok" : ""}`}>
-                    {f.tipo === "ingreso" ? "+" : "−"} {formatearMonto(Number(f.monto) || 0, moneda)}
+                    {f.tipo === "ingreso" ? "+" : "−"} {formato.dinero(formato.leerDinero(f.monto, moneda) ?? 0, moneda)}
                   </span>
                 </div>
               ))}
@@ -165,9 +162,7 @@ export default function FinanzasFijos({
             {confirmados > 0 && (
               <p className="prose" style={{ marginTop: 10, fontSize: 13, opacity: 0.75 }}>
                 <Check size={12} style={{ display: "inline", marginRight: 4, verticalAlign: -1 }} />
-                {confirmados === 1
-                  ? "EOS ya está viendo uno de estos llegar por correo y usa el importe real."
-                  : `EOS ya está viendo ${confirmados} de estos llegar por correo y usa los importes reales.`}
+                {t("confirmados", { cantidad: confirmados })}
               </p>
             )}
           </>
@@ -182,7 +177,7 @@ export default function FinanzasFijos({
             if (fijos.length === 0) setFijos([{ ...VACIO }]);
           }}
         >
-          {fijos.length === 0 ? "Decirle a EOS" : "Editar"}
+          {fijos.length === 0 ? tcu("decirle") : tc("acciones.editar")}
         </button>
       </div>
     );
@@ -194,12 +189,12 @@ export default function FinanzasFijos({
       <div className="fin-head">
         <span className="fin-badge fin-badge-neutral">
           <Repeat size={14} />
-          {copia.titulo}
+          {t(`${ambito}.titulo`)}
         </span>
       </div>
 
       <p className="prose" style={{ marginTop: 10, fontSize: 13, opacity: 0.8 }}>
-        {copia.ayuda}
+        {t(`${ambito}.ayuda`)}
       </p>
 
       <div style={{ display: "grid", gap: 8, marginTop: 12 }}>
@@ -210,14 +205,14 @@ export default function FinanzasFijos({
               onChange={(e) => actualizar(i, "tipo", e.target.value)}
               style={campo(80)}
             >
-              <option value="gasto">Gasto</option>
-              <option value="ingreso">Ingreso</option>
+              <option value="gasto">{tc("movimiento.gasto")}</option>
+              <option value="ingreso">{tc("movimiento.ingreso")}</option>
             </select>
             <input
               type="text"
               value={f.descripcion}
               onChange={(e) => actualizar(i, "descripcion", e.target.value)}
-              placeholder={copia.ejemplo}
+              placeholder={t(`${ambito}.ejemplo`)}
               style={{ ...campo(0), flex: 2, minWidth: 110 }}
             />
             <input
@@ -233,13 +228,13 @@ export default function FinanzasFijos({
               inputMode="numeric"
               value={f.dia_del_mes}
               onChange={(e) => actualizar(i, "dia_del_mes", e.target.value)}
-              placeholder="día"
+              placeholder={t("dia_corto")}
               style={campo(58)}
             />
             <button
               type="button"
               onClick={() => setFijos((prev) => (prev ?? []).filter((_, j) => j !== i))}
-              aria-label="Quitar"
+              aria-label={tc("acciones.quitar")}
               style={{ background: "none", border: "none", cursor: "pointer", opacity: 0.5 }}
             >
               <X size={15} />
@@ -254,7 +249,7 @@ export default function FinanzasFijos({
         style={{ marginTop: 10, cursor: "pointer" }}
         onClick={() => setFijos((prev) => [...(prev ?? []), { ...VACIO }])}
       >
-        <Plus size={12} /> Agregar
+        <Plus size={12} /> {tc("acciones.agregar")}
       </button>
 
       {error && (
@@ -273,7 +268,7 @@ export default function FinanzasFijos({
           }}
           disabled={guardando}
         >
-          Cancelar
+          {tc("acciones.cancelar")}
         </button>
         <button
           type="button"
@@ -282,7 +277,7 @@ export default function FinanzasFijos({
           disabled={guardando}
           style={{ cursor: guardando ? "wait" : "pointer" }}
         >
-          {guardando ? "Guardando…" : "Guardar"}
+          {guardando ? tc("acciones.guardando") : tc("acciones.guardar")}
         </button>
       </div>
     </div>
