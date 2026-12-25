@@ -58,6 +58,16 @@ export function diaDeSemana(iso: string, idioma: Idioma, largo: "short" | "long"
   return nombrar(iso.slice(0, 10), idioma, { weekday: largo }).replace(/\.$/, "");
 }
 
+/** "jueves, 24 de diciembre", "Thursday, December 24". */
+export function diaCompleto(iso: string, idioma: Idioma): string {
+  return nombrar(iso.slice(0, 10), idioma, { weekday: "long", day: "numeric", month: "long" });
+}
+
+/** "24 dic", "Dec 24", "24 de dez.". */
+export function diaYMesCorto(iso: string, idioma: Idioma): string {
+  return nombrar(iso.slice(0, 10), idioma, { day: "numeric", month: "short" });
+}
+
 function nombrar(dia: string, idioma: Idioma, opciones: Intl.DateTimeFormatOptions): string {
   return new Intl.DateTimeFormat(REGION[idioma], { ...opciones, timeZone: "UTC" }).format(new Date(`${dia}T00:00:00Z`));
 }

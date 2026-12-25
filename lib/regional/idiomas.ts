@@ -42,7 +42,7 @@ export const NOMBRE_DE_IDIOMA: Record<Idioma, string> = {
 };
 
 /** Los archivos de `mensajes/<idioma>/`. Cada pantalla carga solo el suyo. */
-export const ARCHIVOS = ["common", "ajustes", "loans", "marco", "secciones", "inicio", "finanzas"] as const;
+export const ARCHIVOS = ["common", "ajustes", "loans", "marco", "secciones", "inicio", "finanzas", "agenda"] as const;
 export type Archivo = (typeof ARCHIVOS)[number];
 
 /** Los que se cargan siempre: lo que se ve sin abrir ninguna sección. */

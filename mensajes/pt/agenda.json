@@ -1,0 +1,111 @@
+{
+  "espacio": "Todos os seus espaços",
+  "titulo": "Sua agenda",
+  "sub": "Compromissos, lembretes, acompanhamentos, cobranças, pagamentos e trabalhos realizados, tudo em um só lugar.",
+  "nuevo": "Novo evento",
+  "preguntar": "Pergunte ao EOS",
+  "sesion_vencida": "Sua sessão expirou. Entre de novo para ver sua agenda.",
+  "no_cargo": "Não conseguimos carregar sua agenda. Não a mostramos vazia porque pode haver coisas nela: tente de novo.",
+  "no_vacio": "Não mostramos vazio se não conseguimos verificar os dados",
+  "accion_fallo": "Não foi possível concluir a ação.",
+  "falta": {
+    "titulo": "Faltam informações na sua agenda",
+    "explica": "Não conseguimos ler: {fuentes}. O que você vê pode estar incompleto; não significa que não haja nada.",
+    "sin_nombre": "algumas seções"
+  },
+  "resumen": {
+    "titulo": "Resumo da sua agenda",
+    "atrasado": "Atrasado",
+    "vencidos": "{cantidad, plural, one {pendência vencida} other {pendências vencidas}}",
+    "hoy": "Hoje",
+    "proximos": "Próximos 7 dias",
+    "por_hacer": "{cantidad, plural, one {coisa a fazer} other {coisas a fazer}}"
+  },
+  "mes": {
+    "anterior": "Mês anterior",
+    "siguiente": "Próximo mês",
+    "nombre": "{mes} de {anio}",
+    "calendario": "Calendário do mês"
+  },
+  "mostrar": "O que mostrar",
+  "cargando": "Carregando sua agenda…",
+  "eventos": "{cantidad, plural, one {# evento} other {# eventos}}",
+  "dia_con_eventos": "{dia}: {eventos}",
+  "mes_vacio": "Não há nada agendado neste mês. Você pode adicionar um evento com “Novo evento” ou pedir ao EOS no chat.",
+  "dia_vacio": "Sem eventos neste dia.",
+  "atrasados_sub": "Ficou pendente e o dia já passou.",
+  "y_mas": "E mais {cantidad}.",
+  "viene": {
+    "titulo": "O que vem",
+    "sub": "Hoje e os próximos 7 dias.",
+    "nada": "Você não tem nada pendente para esta semana."
+  },
+  "evento": {
+    "todo_el_dia": "O dia todo",
+    "hecho": "Feito",
+    "cancelado": "Cancelado",
+    "reabrir": "Reabrir",
+    "borra": "“{titulo}” será excluído da agenda. Não dá para desfazer.",
+    "borra_serie": "“{titulo}” e TODAS as suas repetições serão excluídas, também as de outros meses. Não dá para desfazer.",
+    "borrar": "Excluir evento"
+  },
+  "categorias": {
+    "agenda": "Compromisso",
+    "recordatorio": "Lembrete",
+    "actividad": "Atividade",
+    "seguimiento": "Acompanhamento",
+    "trabajo": "Trabalho realizado",
+    "cobro": "Cobrança",
+    "pago": "Pagamento",
+    "meta": "Meta"
+  },
+  "ayuda": {
+    "agenda": "Um compromisso ou reunião com hora",
+    "recordatorio": "Algo que você não quer esquecer",
+    "actividad": "Algo que você faz ou fez",
+    "seguimiento": "Voltar a falar com alguém",
+    "trabajo": "Um trabalho que você já realizou"
+  },
+  "repite": {
+    "diaria": "Todos os dias",
+    "semanal": "Todas as semanas",
+    "mensual": "Todos os meses",
+    "anual": "Todos os anos"
+  },
+  "formulario": {
+    "editar": "Editar evento",
+    "titulo": "Título",
+    "titulo_ejemplo": "Ex.: Reunião com o contador",
+    "tipo": "Tipo",
+    "primera_vez": "Primeira vez",
+    "fecha": "Data",
+    "desde": "De",
+    "sin_hora": "Sem hora = o dia todo",
+    "hasta": "Até",
+    "se_repite": "Repete",
+    "no_se_repite": "Não se repete",
+    "mensual_ayuda": "O mesmo dia de cada mês; nos meses curtos, o último.",
+    "hasta_opcional": "Até (opcional)",
+    "sin_fin": "Sem data, não termina.",
+    "con_quien": "Com quem (opcional)",
+    "con_quien_ejemplo": "Nome do cliente ou fornecedor",
+    "notas": "Notas (opcional)",
+    "guardar_cambios": "Salvar alterações",
+    "agregar": "Adicionar à agenda"
+  },
+  "sin_fecha": {
+    "titulo": "Sem data",
+    "explica": "{cantidad, plural, one {Uma tarefa que você anotou} other {# tarefas que você anotou}} sem dizer para quando. Coloque um dia e ela aparece na agenda.",
+    "poner": "Colocar data",
+    "borra": "“{titulo}” será excluída. Não dá para desfazer.",
+    "borrar": "Excluir tarefa"
+  },
+  "avisos": {
+    "titulo": "Avisos da agenda",
+    "activo": "Toda manhã avisamos o que você tem anotado para o dia e o seguinte, e o que ficou para trás: por notificação, se estiver ativada, ou por e-mail. É um aviso por dia; não avisamos minutos antes de cada coisa.",
+    "apagado": "Estão desativados. Você continua vendo tudo aqui, mas não recebe nenhum aviso.",
+    "activados": "Ativados",
+    "activar": "Ativar",
+    "no_guardo": "Não conseguimos salvar a alteração. Tente de novo."
+  }
+}
