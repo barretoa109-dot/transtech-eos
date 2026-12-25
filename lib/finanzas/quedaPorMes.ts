@@ -136,7 +136,7 @@ function gastosAparte(gastos: MovimientoDelMes[], compromisos: Compromiso[]): nu
  * Quien empezó a usar EOS el 25 no tiene ese mes completo. Un mes sin nada
  * anotado tampoco cuenta: no es que no gastó, es que no lo cargó.
  */
-function mesesCompletos(historia: MovimientoDelMes[], desde: string, hasta: string): string[] {
+export function mesesCompletos(historia: Pick<MovimientoDelMes, "tipo" | "fecha">[], desde: string, hasta: string): string[] {
   const primero = historia.reduce((min, m) => (m.fecha < min ? m.fecha : min), hasta);
   const meses: string[] = [];
 
@@ -158,7 +158,7 @@ function sumar(valores: number[]): number {
   return valores.reduce((total, v) => total + v, 0);
 }
 
-function mediana(valores: number[]): number {
+export function mediana(valores: number[]): number {
   const orden = [...valores].sort((a, b) => a - b);
   const medio = Math.floor(orden.length / 2);
   return orden.length % 2 === 1 ? orden[medio] : (orden[medio - 1] + orden[medio]) / 2;
