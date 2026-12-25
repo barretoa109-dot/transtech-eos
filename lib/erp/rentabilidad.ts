@@ -54,10 +54,10 @@ export function calcularRentabilidad(lineas: LineaRentabilidad[]): ResumenRentab
     const conCosto = deMoneda.filter((l) => l.costo_unitario !== null);
 
     /** Lo cobrado, sin el IVA que le pertenece a la SET. */
-    const ventaNeta = (l: LineaRentabilidad) => sinIva(numero(l.venta), l.iva);
+    const ventaNeta = (l: LineaRentabilidad) => sinIva(numero(l.venta), l.iva, moneda);
     /** Lo pagado por esas unidades, con el mismo criterio del lado del costo. */
     const costoNeto = (l: LineaRentabilidad) =>
-      sinIva(numero(l.costo_unitario) * numero(l.cantidad), l.iva);
+      sinIva(numero(l.costo_unitario) * numero(l.cantidad), l.iva, moneda);
 
     const ventas = conCosto.reduce((s, l) => s + ventaNeta(l), 0);
     const costo = conCosto.reduce((s, l) => s + costoNeto(l), 0);

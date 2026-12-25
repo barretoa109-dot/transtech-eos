@@ -85,7 +85,7 @@ export const CAPITAL_INMOVILIZADO: DefinicionKPI = {
       }
 
       const total = costeados.reduce(
-        (s, p) => s + sinIva(Number(p.costo) * p.stock_actual, p.iva),
+        (s, p) => s + sinIva(Number(p.costo) * p.stock_actual, p.iva, moneda),
         0,
       );
 

@@ -23,11 +23,14 @@
  * REDONDEO
  * ============================================================
  *
- * Los guaraníes no tienen decimales. Cada línea se redondea a la unidad y el
+ * Los guaraníes no tienen decimales: cada línea se redondea a la unidad. En
+ * dólares se redondea al centavo (US$ 13,75 no es US$ 14). En los dos casos el
  * total del documento es la SUMA DE LAS LÍNEAS REDONDEADAS, no el redondeo de
  * la suma. Es lo que hace que la factura impresa cierre cuando alguien la suma
  * a mano — y alguien siempre la suma a mano.
  */
+
+import { redondearMonto } from "../finanzas/monedas.ts";
 
 export type TasaIva = 0 | 5 | 10;
 
@@ -68,22 +71,20 @@ function divisor(tasa: TasaIva): number {
   return 0;
 }
 
-function aGuaranies(valor: number): number {
-  return Math.round(valor);
-}
-
 /** El impuesto contenido en un precio final. */
-export function ivaIncluido(total: number, tasa: TasaIva): number {
+export function ivaIncluido(total: number, tasa: TasaIva, moneda = "PYG"): number {
   const d = divisor(tasa);
-  return d === 0 ? 0 : aGuaranies(total / d);
+  return d === 0 ? 0 : redondearMonto(total / d, moneda);
 }
 
-export function calcularVenta(lineas: LineaVenta[]): TotalesVenta {
-  const calculadas: LineaCalculada[] = lineas.map((linea) => {
-    const total = aGuaranies(linea.cantidad * linea.precio_unitario);
-    const iva_monto = ivaIncluido(total, linea.iva);
+export function calcularVenta(lineas: LineaVenta[], moneda = "PYG"): TotalesVenta {
+  const r = (valor: number) => redondearMonto(valor, moneda);
 
-    return { ...linea, total, iva_monto, gravado: total - iva_monto };
+  const calculadas: LineaCalculada[] = lineas.map((linea) => {
+    const total = r(linea.cantidad * linea.precio_unitario);
+    const iva_monto = ivaIncluido(total, linea.iva, moneda);
+
+    return { ...linea, total, iva_monto, gravado: r(total - iva_monto) };
   });
 
   const tasas: TasaIva[] = [10, 5, 0];
@@ -94,21 +95,21 @@ export function calcularVenta(lineas: LineaVenta[]): TotalesVenta {
 
       return {
         tasa,
-        gravado: suyas.reduce((t, l) => t + l.gravado, 0),
-        iva: suyas.reduce((t, l) => t + l.iva_monto, 0),
-        total: suyas.reduce((t, l) => t + l.total, 0),
+        gravado: r(suyas.reduce((t, l) => t + l.gravado, 0)),
+        iva: r(suyas.reduce((t, l) => t + l.iva_monto, 0)),
+        total: r(suyas.reduce((t, l) => t + l.total, 0)),
       };
     })
     .filter((linea) => linea.total !== 0);
 
   return {
     lineas: calculadas,
-    subtotal: calculadas.reduce((t, l) => t + l.gravado, 0),
-    iva_total: calculadas.reduce((t, l) => t + l.iva_monto, 0),
+    subtotal: r(calculadas.reduce((t, l) => t + l.gravado, 0)),
+    iva_total: r(calculadas.reduce((t, l) => t + l.iva_monto, 0)),
     // La suma de las líneas ya redondeadas. Ver el comentario de cabecera.
-    total: calculadas.reduce((t, l) => t + l.total, 0),
+    total: r(calculadas.reduce((t, l) => t + l.total, 0)),
     por_tasa,
-    exentas: calculadas.filter((l) => l.iva === 0).reduce((t, l) => t + l.total, 0),
+    exentas: r(calculadas.filter((l) => l.iva === 0).reduce((t, l) => t + l.total, 0)),
   };
 }
 

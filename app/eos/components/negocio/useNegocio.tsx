@@ -76,7 +76,7 @@ export function useNegocio() {
      * lo tiene, la tarjeta lo dice en vez de mostrar un cero.
      */
     const margenes = productos
-      .map((p) => calcularMargen({ costo: p.costo, precio_venta: p.precio_venta, iva: tasaValida(p.iva) }))
+      .map((p) => calcularMargen({ costo: p.costo, precio_venta: p.precio_venta, iva: tasaValida(p.iva), moneda: p.moneda }))
       .filter((m): m is Extract<typeof m, { conocido: true }> => m.conocido);
     const margenCatalogo =
       margenes.length === 0 ? null : margenes.reduce((suma, m) => suma + m.margen, 0) / margenes.length;

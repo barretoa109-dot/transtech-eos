@@ -30,6 +30,7 @@ type Vista = {
   cuantos: number;
   muestra: Array<{
     nombre: string;
+    moneda: string;
     precio_venta: number;
     costo: number | null;
     stock_actual: number;
@@ -47,6 +48,7 @@ const ETIQUETAS: Record<string, string> = {
   stock: "Stock",
   iva: "IVA",
   unidad: "Unidad",
+  moneda: "Moneda",
 };
 
 export default function ImportarProductos({ onImportado }: { onImportado: () => void }) {
@@ -181,13 +183,12 @@ export default function ImportarProductos({ onImportado }: { onImportado: () => 
                       <div className="neg-fila-texto">
                         <strong>{p.nombre}</strong>
                         <small>
-                          IVA {p.iva}%{p.costo !== null ? ` · costo ${formatearMonto(p.costo, "PYG")}` : ""}
+                          IVA {p.iva}%{p.costo !== null ? ` · costo ${formatearMonto(p.costo, p.moneda)}` : ""}
                           {` · stock ${p.stock_actual}`}
                         </small>
                       </div>
-                      {/* El importador todavía no lee moneda de la planilla: crea en PYG. */}
                       <span className="neg-fila-monto">
-                        {formatearMonto(p.precio_venta, "PYG")}
+                        {formatearMonto(p.precio_venta, p.moneda)}
                       </span>
                     </div>
                   ))}

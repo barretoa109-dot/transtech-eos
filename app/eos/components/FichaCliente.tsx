@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, CalendarClock, MessageCircle, Phone, StickyNote } from "lucide-react";
 import ResponderWA from "./ResponderWA";
 import type { PlantillaWA } from "./PlantillasWA";
+import { decimalesDe } from "@/lib/finanzas/monedas";
 import type { Contacto } from "./negocio/tipos";
 import type { EntradaHistorial, ResumenFicha } from "@/lib/crm/ficha";
 
@@ -57,7 +58,7 @@ const ETAPAS: Record<string, string> = {
 };
 
 const plata = (n: number, moneda: string) => {
-  const f = new Intl.NumberFormat("es-PY", { maximumFractionDigits: 0 }).format(n);
+  const f = new Intl.NumberFormat("es-PY", { maximumFractionDigits: decimalesDe(moneda) }).format(n);
   return moneda === "PYG" ? `₲ ${f}` : `${moneda} ${f}`;
 };
 

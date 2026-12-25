@@ -75,3 +75,17 @@ test("el impuesto de un precio suelto se puede pedir sin armar una venta", () =>
   assert.equal(ivaIncluido(1_100, 10), 100);
   assert.equal(ivaIncluido(1_000, 0), 0);
 });
+
+test("en dólares se conservan los centavos, en la línea y en el IVA", () => {
+  const venta = calcularVenta([linea(13.75)], "USD");
+
+  assert.equal(venta.total, 13.75);
+  assert.equal(venta.iva_total, 1.25);
+  assert.equal(venta.subtotal, 12.5);
+});
+
+test("sumar centavos no arrastra basura de punto flotante", () => {
+  assert.equal(calcularVenta([linea(0.1, 1, 0), linea(0.2, 1, 0)], "USD").total, 0.3);
+  // 1,005 va para arriba, igual que en la base.
+  assert.equal(calcularVenta([linea(0.67, 1.5, 0)], "USD").total, 1.01);
+});
