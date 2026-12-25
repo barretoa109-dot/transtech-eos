@@ -11,17 +11,26 @@
     "enviar": "Enviar",
     "deshacer": "Deshacer",
     "anotar": "Anotar",
-    "anotar_o_subir": "Anotar o subir"
+    "anotar_o_subir": "Anotar o subir",
+    "editar": "Editar",
+    "quitar": "Quitar",
+    "agregar": "Agregar",
+    "borrar": "Borrar",
+    "actualizar": "Actualizar",
+    "otro_intento": "Reintentar"
   },
   "monto": {
     "ilegible": "No entendí ese monto. Escribilo así: {ejemplo}.",
-    "entendido": "Leído como {monto}"
+    "entendido": "Leído como {monto}",
+    "ilegible_texto": "No entendí el monto “{texto}”. Escribilo así: {ejemplo}."
   },
   "errores": {
     "sin_sesion": "Tu sesión se cerró. Volvé a entrar.",
     "cuerpo_invalido": "Faltan datos.",
     "no_disponible": "No pudimos conectarnos. Probá de nuevo en un rato.",
-    "version_vieja": "Cambiaste esto en otro dispositivo. Te mostramos lo último."
+    "version_vieja": "Cambiaste esto en otro dispositivo. Te mostramos lo último.",
+    "no_guardo": "No pudimos guardarlo. Probá de nuevo.",
+    "no_cargo": "No pudimos cargar {que}. Volvé a entrar en un rato."
   },
   "estados": {
     "cargando": "Cargando…",
@@ -35,7 +44,9 @@
     "negocio": "Negocio"
   },
   "fecha": {
-    "relativa": "{cuando, select, hoy {Hoy} ayer {Ayer} other {{fecha}}}"
+    "relativa": "{cuando, select, hoy {Hoy} ayer {Ayer} other {{fecha}}}",
+    "dentro_de": "{dias, plural, =0 {hoy} =1 {mañana} other {en # días}}",
+    "hace": "{dias, plural, =1 {ayer} other {hace # días}}"
   },
   "categorias": {
     "vivienda": "Vivienda",
@@ -51,5 +62,12 @@
     "otros": "Por clasificar",
     "ventas": "Ventas",
     "compras": "Compras y mercadería"
+  },
+  "movimiento": {
+    "gasto": "Gasto",
+    "ingreso": "Ingreso"
+  },
+  "enumerar": {
+    "y_mas": "{lista} y {cantidad} más"
   }
 }

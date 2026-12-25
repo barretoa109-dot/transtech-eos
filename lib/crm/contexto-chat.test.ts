@@ -14,6 +14,7 @@ const seg = (extra: Partial<Seguimiento> = {}): Seguimiento => ({
   oportunidad_id: null,
   texto: "x",
   recomendacion: "y",
+  frases: { texto: { clave: "seguimientos.vence_hoy" }, recomendacion: { clave: "seguimientos.lead_consejo" } },
   accion: "escribir",
   puede_escribir: true,
   borrador: "Hola Marcos, ¿pudiste ver la propuesta?",

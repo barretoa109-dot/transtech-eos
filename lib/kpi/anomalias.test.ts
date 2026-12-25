@@ -29,6 +29,11 @@ function p(fecha: string, valor: number | null): PuntoHistoria {
   return { fecha, valor, confianza: 1, motivo: null };
 }
 
+const SIN_TEXTO: Anomalia["frases"] = {
+  titulo: { clave: "hallazgos.sin_valor" },
+  evidencia: { clave: "hallazgos.sin_valor" },
+};
+
 test("un indicador en alerta es una anomalía crítica, sin necesitar historia", () => {
   const a = detectarAnomalias([{ resultado: r({ estado: "alerta", valor: 71 }) }]);
   assert.equal(a.length, 1);
@@ -116,17 +121,17 @@ test("la confianza baja empuja el hallazgo hacia abajo, no lo dispara igual", ()
 
 test("lo crítico va antes que lo de atención, y eso antes que una oportunidad", () => {
   const hechas: Anomalia[] = [
-    { clave: "c", indicador: "x", moneda: "PYG", severidad: "oportunidad", clase: "hecho", titulo: "", evidencia: "", prioridad: 0.4 },
-    { clave: "a", indicador: "x", moneda: "PYG", severidad: "critico", clase: "hecho", titulo: "", evidencia: "", prioridad: 1 },
-    { clave: "b", indicador: "x", moneda: "PYG", severidad: "atencion", clase: "hecho", titulo: "", evidencia: "", prioridad: 0.65 },
+    { clave: "c", indicador: "x", moneda: "PYG", severidad: "oportunidad", clase: "hecho", titulo: "", evidencia: "", frases: SIN_TEXTO, prioridad: 0.4 },
+    { clave: "a", indicador: "x", moneda: "PYG", severidad: "critico", clase: "hecho", titulo: "", evidencia: "", frases: SIN_TEXTO, prioridad: 1 },
+    { clave: "b", indicador: "x", moneda: "PYG", severidad: "atencion", clase: "hecho", titulo: "", evidencia: "", frases: SIN_TEXTO, prioridad: 0.65 },
   ];
   assert.deepEqual(ordenar(hechas).map((x) => x.clave), ["a", "b", "c"]);
 });
 
 test("lo ya avisado no se repite, pero un problema nuevo sí pasa", () => {
   const a: Anomalia[] = [
-    { clave: "umbral:x", indicador: "x", moneda: "PYG", severidad: "critico", clase: "hecho", titulo: "", evidencia: "", prioridad: 1 },
-    { clave: "umbral:y", indicador: "y", moneda: "PYG", severidad: "critico", clase: "hecho", titulo: "", evidencia: "", prioridad: 1 },
+    { clave: "umbral:x", indicador: "x", moneda: "PYG", severidad: "critico", clase: "hecho", titulo: "", evidencia: "", frases: SIN_TEXTO, prioridad: 1 },
+    { clave: "umbral:y", indicador: "y", moneda: "PYG", severidad: "critico", clase: "hecho", titulo: "", evidencia: "", frases: SIN_TEXTO, prioridad: 1 },
   ];
   assert.deepEqual(novedosas(a, ["umbral:x"]).map((x) => x.clave), ["umbral:y"]);
 });

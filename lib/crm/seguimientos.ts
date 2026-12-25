@@ -49,6 +49,7 @@
  * Todo es puro: no lee la base ni el reloj. Quien lo llama trae los datos.
  */
 
+import { enEspanol, frase, type Frase } from "../regional/frases.ts";
 import { esFechaISOValida, sumarDias } from "../fecha.ts";
 import { formatearMonto } from "../finanzas/formato.ts";
 
@@ -142,6 +143,8 @@ export type Seguimiento = {
   texto: string;
   /** Qué conviene hacer, en una frase. */
   recomendacion: string;
+  /** Las dos anteriores, para escribirlas en el idioma de la persona. */
+  frases: { texto: Frase; recomendacion: Frase };
   accion: "escribir" | "llamar" | "revisar";
   /** ¿Se le puede mandar un WhatsApp ahora mismo desde EOS? */
   puede_escribir: boolean;
@@ -172,14 +175,6 @@ function dias(desde: string, hasta: string): number {
   const a = Date.parse(`${desde.slice(0, 10)}T00:00:00Z`);
   const b = Date.parse(`${hasta.slice(0, 10)}T00:00:00Z`);
   return Number.isFinite(a) && Number.isFinite(b) ? Math.round((b - a) / 86_400_000) : 0;
-}
-
-const plural = (n: number, uno: string, varios: string) => (n === 1 ? `1 ${uno}` : `${n} ${varios}`);
-const cuantosDias = (n: number) => (n === 1 ? "1 día" : `${n} días`);
-
-function diaMes(iso: string): string {
-  const [, m, d] = iso.slice(0, 10).split("-");
-  return `${d}/${m}`;
 }
 
 const fechaOk = (v: string | null | undefined): v is string => typeof v === "string" && esFechaISOValida(v.slice(0, 10));
@@ -227,11 +222,15 @@ export function calcularSeguimientos(e: EntradaSeguimientos): Seguimiento[] {
 
   const candidatos: Seguimiento[] = [];
 
-  const agregar = (s: Omit<Seguimiento, "puede_escribir" | "borrador"> & { op: OportunidadEntrada | null }) => {
+  const agregar = (
+    s: Omit<Seguimiento, "puede_escribir" | "borrador" | "texto" | "recomendacion"> & { op: OportunidadEntrada | null },
+  ) => {
     const { op, ...resto } = s;
     const puede = s.contacto_id !== null && e.puedenRecibir.has(s.contacto_id);
     candidatos.push({
       ...resto,
+      texto: enEspanol(s.frases.texto),
+      recomendacion: enEspanol(s.frases.recomendacion),
       puede_escribir: puede,
       borrador: s.accion === "escribir" ? borradorPara(s.tipo, s.contacto_nombre, op, s.monto) : null,
     });
@@ -266,11 +265,12 @@ export function calcularSeguimientos(e: EntradaSeguimientos): Seguimiento[] {
       contacto_id: contacto.id,
       contacto_nombre: contacto.nombre,
       oportunidad_id: op?.id ?? c.opId,
-      texto:
-        atraso === 0
-          ? `Hoy tenías que retomar con ${contacto.nombre}.`
-          : `Hace ${cuantosDias(atraso)} tenías que retomar con ${contacto.nombre}.`,
-      recomendacion: "Escribile o llamalo hoy, o poné una nueva fecha si todavía no toca.",
+      frases: {
+        texto: atraso === 0
+            ? frase("seguimientos.vence_hoy", { nombre: contacto.nombre })
+            : frase("seguimientos.vencido", { nombre: contacto.nombre, dias: atraso }),
+        recomendacion: frase("seguimientos.vencido_consejo"),
+      },
       accion: "escribir",
       dias: atraso,
       monto: op ? { valor: op.monto, moneda: op.moneda } : null,
@@ -305,12 +305,19 @@ export function calcularSeguimientos(e: EntradaSeguimientos): Seguimiento[] {
       contacto_id: c.id,
       contacto_nombre: c.nombre,
       oportunidad_id: op?.id ?? null,
-      texto: propuesta && op.monto > 0
-        ? `Hace ${cuantosDias(espera)} que ${c.nombre} no responde a la propuesta de ${formatearMonto(op.monto, op.moneda)}.`
-        : propuesta
-          ? `Hace ${cuantosDias(espera)} que ${c.nombre} no responde a la propuesta.`
-          : `Hace ${cuantosDias(espera)} que le escribiste a ${c.nombre} y no respondió.`,
-      recomendacion: "Recomiendo hacer seguimiento hoy.",
+      frases: {
+        texto: propuesta && op.monto > 0
+          ? frase("seguimientos.sin_respuesta_propuesta_monto", {
+              nombre: c.nombre,
+              dias: espera,
+              monto: { monto: op.monto, moneda: op.moneda },
+            })
+          : frase(propuesta ? "seguimientos.sin_respuesta_propuesta" : "seguimientos.sin_respuesta", {
+              nombre: c.nombre,
+              dias: espera,
+            }),
+        recomendacion: frase("seguimientos.sin_respuesta_consejo"),
+      },
       accion: "escribir",
       dias: espera,
       monto: op ? { valor: op.monto, moneda: op.moneda } : null,
@@ -343,11 +350,16 @@ export function calcularSeguimientos(e: EntradaSeguimientos): Seguimiento[] {
       contacto_id: c.id,
       contacto_nombre: c.nombre,
       oportunidad_id: o.id,
-      texto:
-        o.monto > 0
-          ? `«${o.titulo}» (${formatearMonto(o.monto, o.moneda)}) lleva ${cuantosDias(quieta)} sin novedades.`
-          : `«${o.titulo}» lleva ${cuantosDias(quieta)} sin novedades.`,
-      recomendacion: "O se retoma esta semana o conviene darla por perdida para que el embudo no mienta.",
+      frases: {
+        texto: o.monto > 0
+            ? frase("seguimientos.estancada_monto", {
+                titulo: o.titulo,
+                monto: { monto: o.monto, moneda: o.moneda },
+                dias: quieta,
+              })
+            : frase("seguimientos.estancada", { titulo: o.titulo, dias: quieta }),
+        recomendacion: frase("seguimientos.estancada_consejo"),
+      },
       accion: "escribir",
       dias: quieta,
       monto: { valor: o.monto, moneda: o.moneda },
@@ -386,10 +398,10 @@ export function calcularSeguimientos(e: EntradaSeguimientos): Seguimiento[] {
       contacto_id: c.id,
       contacto_nombre: c.nombre,
       oportunidad_id: op?.id ?? null,
-      texto: ultimoEntrante
-        ? `${c.nombre} te escribió hace ${cuantosDias(espera)} y todavía nadie le contestó.`
-        : `${c.nombre} entró como prospecto hace ${cuantosDias(espera)} y todavía no lo contactaste.`,
-      recomendacion: "Un cliente potencial que espera se enfría rápido: contestale hoy.",
+      frases: {
+        texto: frase(ultimoEntrante ? "seguimientos.escribio" : "seguimientos.prospecto", { nombre: c.nombre, dias: espera }),
+        recomendacion: frase("seguimientos.lead_consejo"),
+      },
       accion: "escribir",
       dias: espera,
       monto: op ? { valor: op.monto, moneda: op.moneda } : null,
@@ -414,14 +426,17 @@ export function calcularSeguimientos(e: EntradaSeguimientos): Seguimiento[] {
       contacto_id: c?.id ?? null,
       contacto_nombre: c?.nombre ?? "",
       oportunidad_id: o.id,
-      texto:
-        (o.monto > 0 ? `«${o.titulo}» (${formatearMonto(o.monto, o.moneda)}) ` : `«${o.titulo}» `) +
-        (faltan < 0
-          ? `tenía cierre estimado el ${diaMes(o.cierre_estimado)}, hace ${cuantosDias(-faltan)}, y sigue abierta.`
-          : faltan === 0
-            ? "tiene cierre estimado para hoy."
-            : `tiene cierre estimado el ${diaMes(o.cierre_estimado)} (en ${cuantosDias(faltan)}).`),
-      recomendacion: faltan < 0 ? "Ganala, perdela o poné una fecha nueva: así el pronóstico no cuenta plata vencida." : "Confirmá cómo viene para no llegar a la fecha sin saberlo.",
+      frases: {
+        texto: frase("seguimientos.cierre", {
+          titulo: o.titulo,
+          con_monto: o.monto > 0 ? "si" : "no",
+          monto: { monto: o.monto, moneda: o.moneda },
+          cuando: faltan < 0 ? "paso" : faltan === 0 ? "hoy" : "falta",
+          fecha: { dia: o.cierre_estimado },
+          dias: Math.abs(faltan),
+        }),
+        recomendacion: frase(faltan < 0 ? "seguimientos.cierre_pasado_consejo" : "seguimientos.cierre_consejo"),
+      },
       accion: c ? "escribir" : "revisar",
       dias: Math.abs(faltan),
       monto: { valor: o.monto, moneda: o.moneda },
@@ -468,11 +483,15 @@ export function calcularSeguimientos(e: EntradaSeguimientos): Seguimiento[] {
       contacto_id: g.contactoId,
       contacto_nombre: g.contactoNombre,
       oportunidad_id: op?.id ?? null,
-      texto:
-        g.cantidad === 1
-          ? `${g.contactoNombre} te debe ${formatearMonto(g.total, g.moneda)}, vencido hace ${cuantosDias(g.diasMax)}.`
-          : `${g.contactoNombre} te debe ${formatearMonto(g.total, g.moneda)} en ${plural(g.cantidad, "venta", "ventas")} a crédito, la más vieja vencida hace ${cuantosDias(g.diasMax)}.`,
-      recomendacion: "Recomiendo escribirle para coordinar el pago.",
+      frases: {
+        texto: frase(g.cantidad === 1 ? "seguimientos.cobro" : "seguimientos.cobros", {
+          nombre: g.contactoNombre,
+          monto: { monto: g.total, moneda: g.moneda },
+          cantidad: String(g.cantidad),
+          dias: g.diasMax,
+        }),
+        recomendacion: frase("seguimientos.cobro_consejo"),
+      },
       accion: "escribir",
       dias: g.diasMax,
       monto: { valor: g.total, moneda: g.moneda },
@@ -512,10 +531,9 @@ export function calcularSeguimientos(e: EntradaSeguimientos): Seguimiento[] {
 }
 
 /** El titular de la lista: una línea, para la pantalla y para el chat. */
-export function titularDeSeguimientos(s: Seguimiento[]): string {
-  if (s.length === 0) return "Nada para retomar hoy.";
-  const urgentes = s.filter((x) => x.prioridad === 1).length;
-  return urgentes > 0
-    ? `${plural(s.length, "seguimiento", "seguimientos")}, ${urgentes === 1 ? "1 urgente" : `${urgentes} urgentes`}.`
-    : `${plural(s.length, "seguimiento", "seguimientos")}.`;
+export function titularDeSeguimientos(s: Seguimiento[]): Frase {
+  return frase("seguimientos.titular", {
+    total: s.length,
+    urgentes: s.filter((x) => x.prioridad === 1).length,
+  });
 }

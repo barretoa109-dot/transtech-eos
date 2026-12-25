@@ -2,6 +2,8 @@
 
 import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "use-intl";
+import { motivoDeEntrada } from "@/lib/auth/errores";
 import { createClient } from "@/lib/supabase/client";
 import { destinoPedido, destinoTrasLogin } from "@/lib/auth/destino";
 import CampoContrasena from "./CampoContrasena";
@@ -22,6 +24,7 @@ export default function LoginForm({
   onRegister,
   onForgot,
 }: Props) {
+  const t = useTranslations("entrada");
   const router = useRouter();
   const supabase = createClient();
 
@@ -57,7 +60,7 @@ export default function LoginForm({
     setErrorMessage("");
 
     if (!cleanEmail || !password) {
-      setErrorMessage("Completa el correo y la contraseña.");
+      setErrorMessage(t("login.faltan"));
       return;
     }
 
@@ -71,19 +74,8 @@ export default function LoginForm({
     if (error) {
       setLoading(false);
 
-      if (error.message.toLowerCase().includes("invalid login")) {
-        setErrorMessage("Correo o contraseña incorrectos.");
-        return;
-      }
-
-      if (error.message.toLowerCase().includes("email not confirmed")) {
-        setErrorMessage(
-          "Debes confirmar tu correo electrónico antes de ingresar."
-        );
-        return;
-      }
-
-      setErrorMessage(error.message);
+      const motivo = motivoDeEntrada(error);
+      setErrorMessage(t(`errores.${motivo ?? "general"}`));
       return;
     }
 
@@ -132,10 +124,11 @@ export default function LoginForm({
     });
 
     if (error) {
+      const motivo = motivoDeEntrada(error);
       setErrorMessage(
         error.message.includes("not enabled")
-          ? `Entrar con ${NOMBRE_PROVEEDOR[proveedor]} todavía no está disponible.`
-          : error.message,
+          ? t("login.proveedor_no_disponible", { proveedor: NOMBRE_PROVEEDOR[proveedor] })
+          : t(`errores.${motivo ?? "general"}`),
       );
       return;
     }
@@ -144,17 +137,17 @@ export default function LoginForm({
       try {
         await navegadorDelSistema().open({ url: data.url });
       } catch {
-        setErrorMessage(`No se pudo abrir el inicio con ${NOMBRE_PROVEEDOR[proveedor]}. Probá de nuevo.`);
+        setErrorMessage(t("login.proveedor_no_abrio", { proveedor: NOMBRE_PROVEEDOR[proveedor] }));
       }
     }
   }
 
   return (
     <div className="rounded-3xl border border-white/10 bg-[#060c1c]/90 p-8 shadow-2xl backdrop-blur-xl sm:p-10">
-      <h2 className="text-4xl font-black">Iniciar sesión</h2>
+      <h2 className="text-4xl font-black">{t("login.titulo")}</h2>
 
       <p className="mt-3 text-slate-400">
-        Accede a tu cuenta TransTech EOS.
+        {t("login.texto")}
       </p>
 
       <form onSubmit={login}>
@@ -162,7 +155,7 @@ export default function LoginForm({
           htmlFor="login-email"
           className="mt-8 block text-sm font-semibold text-slate-200"
         >
-          Correo electrónico
+          {t("campos.correo")}
         </label>
 
         <input
@@ -171,7 +164,7 @@ export default function LoginForm({
           autoComplete="email"
           required
           className="mt-2 w-full rounded-xl border border-white/10 bg-white/[0.03] p-4 text-white outline-none transition placeholder:text-slate-400 focus:border-[#2f72d6] focus:bg-white/[0.05]"
-          placeholder="nombre@empresa.com"
+          placeholder={t("campos.correo_ejemplo")}
           value={email}
           onChange={(event) => setEmail(event.target.value)}
         />
@@ -180,7 +173,7 @@ export default function LoginForm({
           htmlFor="login-password"
           className="mt-5 block text-sm font-semibold text-slate-200"
         >
-          Contraseña
+          {t("campos.contrasena")}
         </label>
 
         <CampoContrasena
@@ -188,7 +181,7 @@ export default function LoginForm({
           autoComplete="current-password"
           required
           className="mt-2 w-full rounded-xl border border-white/10 bg-white/[0.03] p-4 text-white outline-none transition placeholder:text-slate-400 focus:border-[#2f72d6] focus:bg-white/[0.05]"
-          placeholder="Tu contraseña"
+          placeholder={t("campos.tu_contrasena")}
           value={password}
           onChange={(event) => setPassword(event.target.value)}
         />
@@ -199,7 +192,7 @@ export default function LoginForm({
             onClick={onForgot}
             className="text-sm font-semibold text-[#6fa3e8] transition hover:text-[#a9c6ee]"
           >
-            ¿Olvidaste tu contraseña?
+            {t("login.olvidaste")}
           </button>
         </div>
 
@@ -217,7 +210,7 @@ export default function LoginForm({
           disabled={loading}
           className="mt-8 w-full rounded-xl bg-gradient-to-br from-[#2f72d6] to-[#113f8c] p-4 font-bold text-white shadow-[0_8px_22px_rgba(22,86,189,.35)] transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
         >
-          {loading ? "Ingresando..." : "Iniciar sesión"}
+          {loading ? t("login.entrando") : t("login.entrar")}
         </button>
       </form>
 
@@ -231,7 +224,7 @@ export default function LoginForm({
         <>
           <div className="my-8 flex items-center gap-4">
             <div className="h-px flex-1 bg-slate-700" />
-            <span className="text-sm text-slate-400">o continuar con</span>
+            <span className="text-sm text-slate-400">{t("login.o_con")}</span>
             <div className="h-px flex-1 bg-slate-700" />
           </div>
 
@@ -242,21 +235,21 @@ export default function LoginForm({
               onClick={() => entrarCon(proveedor)}
               className={`${i > 0 ? "mt-3 " : ""}w-full rounded-xl border border-white/10 bg-white/[0.03] p-4 font-semibold text-white transition hover:border-[#2f72d6] hover:bg-white/[0.06]`}
             >
-              Continuar con {NOMBRE_PROVEEDOR[proveedor]}
+              {t("login.con", { proveedor: NOMBRE_PROVEEDOR[proveedor] })}
             </button>
           ))}
         </>
       )}
 
       <div className="mt-8 text-center">
-        <span className="text-slate-400">¿No tienes cuenta?</span>
+        <span className="text-slate-400">{t("login.sin_cuenta")}</span>
 
         <button
           type="button"
           onClick={onRegister}
           className="ml-2 font-bold text-[#6fa3e8] transition hover:text-[#a9c6ee]"
         >
-          Crear cuenta
+          {t("login.crear")}
         </button>
       </div>
     </div>

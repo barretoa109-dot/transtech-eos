@@ -1,0 +1,236 @@
+{
+  "avisos": {
+    "archivos_demasiados": "Podés mandar hasta {maximo} archivos por mensaje y elegiste {cantidad}. Sacá {sobran} y mandá el resto en otro mensaje.",
+    "archivos_video_ocupa": "Un video ocupa {lugares} de los {maximo} lugares de un mensaje (sus cuadros y el audio), y así no entra todo. Mandá el video solo, o con menos fotos.",
+    "archivo_incompleto": "Uno de los archivos llegó incompleto. Probá adjuntarlo de nuevo.",
+    "archivo_pesado": "\"{nombre}\" pesa más de 15 MB, que es el máximo por archivo.",
+    "archivos_pesados": "Todo junto pesa demasiado para un solo mensaje. Mandá menos archivos por vez, o menos pesados.",
+    "archivo_formato": "Formato no soportado. EOS acepta imágenes, videos, PDF, Word, Excel, CSV y TXT.",
+    "archivo_ilegible": "No pudimos leer el archivo. Probá de nuevo o elegí otro.",
+    "video_pesado": "\"{nombre}\" pesa más de 150 MB. Recortalo o mandá uno más corto.",
+    "video_no_abre": "No pude abrir \"{nombre}\". Probá con otro video o grabalo de nuevo.",
+    "video_largo": "\"{nombre}\" dura {duracion} y el máximo es {maximo}. Recortalo y mandalo de nuevo.",
+    "video_sin_cuadros": "No pude leer las imágenes de \"{nombre}\". Probá con otro video.",
+    "video_tardo": "El video tardó demasiado en abrirse. Probá con uno más corto.",
+    "video_formato": "No pude abrir el video. Probá con otro formato (MP4 o MOV).",
+    "envio_no_llego": "No me llegó tu mensaje: la conexión se cortó varias veces. Tocá Regenerar y lo mando de nuevo.",
+    "envio_tardo": "EOS tardó más de lo esperado en responder. Probá de nuevo en unos segundos.",
+    "envio_fallo": "EOS no pudo responder este mensaje. Probá de nuevo en unos segundos."
+  },
+  "sin_conexion": "Ahora mismo no pude conectarme correctamente. Probá nuevamente en unos segundos.",
+  "limite": {
+    "EOS_MESSAGE_BURST_LIMIT": "Llegaron muchos mensajes seguidos. Esperá un momento y seguimos.",
+    "EOS_MESSAGE_LIMIT_REACHED": "Usaste los mensajes incluidos en tu plan por ahora.",
+    "EOS_MESSAGE_REQUEST_IN_PROGRESS": "Ya estoy trabajando en este mensaje.",
+    "EOS_MESSAGE_REQUEST_ALREADY_CONSUMED": "Este mensaje ya fue procesado.",
+    "suscripcion": "Tu suscripción no permite enviar mensajes en este momento."
+  },
+  "archivo_listo": "Tu archivo ya está listo para descargar.",
+  "listo": "Listo.",
+  "no_inicio": "No se pudo iniciar una nueva conversación.",
+  "nada_que_regenerar": "No encontré un mensaje anterior para regenerar.",
+  "pedido": {
+    "imagen": "{cantidad, plural, one {Analizá esta imagen: {nombre}} other {Analizá estas # imágenes}}",
+    "video": "{cantidad, plural, one {Analizá este video: {nombre}} other {Analizá estos # videos}}",
+    "audio": "{cantidad, plural, one {Analizá este audio: {nombre}} other {Analizá estos # audios}}",
+    "archivo": "{cantidad, plural, one {Analizá este archivo: {nombre}} other {Analizá estos # archivos}}"
+  },
+  "saludo": "{momento, select, manana {Buen día} tarde {Buenas tardes} other {Buenas noches}}, {nombre}",
+  "inicio": {
+    "resolvemos": "¿Qué resolvemos hoy?",
+    "hacemos": "¿Qué hacemos hoy?",
+    "arrancamos": "¿Por dónde arrancamos?",
+    "andamos": "¿En qué andamos hoy?",
+    "anotamos": "¿Qué anotamos primero?"
+  },
+  "ideas": {
+    "alcanza": "¿Me alcanza hasta fin de mes?",
+    "en_que_se_fue": "¿En qué se fue mi plata este mes?",
+    "pendiente": "¿Qué tengo pendiente hoy?",
+    "objetivos": "Dame un resumen de mis objetivos",
+    "documentos": "Buscá en mis documentos",
+    "flujo": "Analizá el flujo de caja del mes",
+    "quien_me_debe": "¿Quién me debe?"
+  },
+  "ia": "EOS es una IA y puede equivocarse.",
+  "buscando_web": "Estoy buscando información actual…",
+  "pensando": "Pensando…",
+  "penso": "Pensó {segundos} s",
+  "caja": {
+    "quitar_cita": "Quitar la cita",
+    "quitar": "Quitar {nombre}",
+    "adjunto": "{tipo} ADJUNTO",
+    "imagen": "IMAGEN",
+    "archivo": "ARCHIVO",
+    "escribile": "Escribile a EOS",
+    "mensaje": "Mensaje",
+    "adjuntar": "Adjuntar archivo"
+  },
+  "voz": {
+    "dictar": "Dictar el mensaje",
+    "dejar": "Dejar de dictar",
+    "permiso": "Pidiendo permiso al navegador…",
+    "escuchando": "Escuchando…",
+    "segui": "{motivo} Podés seguir escribiendo normalmente.",
+    "error": {
+      "sin_permiso": "No nos diste permiso para usar el micrófono. Habilitalo en el candado de la barra de direcciones.",
+      "silencio": "No te escuchamos. Probá de nuevo, más cerca del micrófono.",
+      "sin_microfono": "No encontramos un micrófono conectado.",
+      "sin_conexion": "El dictado necesita conexión y no la hay. Escribilo y listo.",
+      "otro": "No pudimos usar el micrófono. Escribilo y seguimos igual.",
+      "colgado": "No pudimos abrir el micrófono. Escribilo y seguimos igual."
+    }
+  },
+  "burbuja": {
+    "ver_foto": "Ver {nombre}",
+    "la_imagen": "la imagen",
+    "cerrar_foto": "Cerrar la imagen",
+    "adjunto": {
+      "imagen": "Imagen adjunta",
+      "imagenes": "Imágenes adjuntas",
+      "video": "Video adjunto",
+      "videos": "Videos adjuntos",
+      "fotos_y_videos": "Fotos y videos adjuntos",
+      "archivo": "Archivo adjunto",
+      "archivos": "Archivos adjuntos"
+    },
+    "sobre_esto": "Preguntar sobre esto",
+    "operacion": "Operación lista para registrar",
+    "operacion_detalle": "Revisá los datos y confirmá para que EOS la guarde.",
+    "revisar": "Revisar y aprobar",
+    "documento": "Documento listo",
+    "documento_detalle": "Bajalo en el formato que prefieras",
+    "descargar": "Descargar archivo",
+    "generado": "Documento generado por EOS",
+    "abrir": "Abrir enlace",
+    "copiar": "Copiar",
+    "copiado": "Copiado",
+    "copiar_respuesta": "Copiar respuesta de EOS",
+    "mensaje_copiado": "Mensaje copiado",
+    "preguntar": "Preguntar",
+    "preguntar_respuesta": "Preguntar sobre esta respuesta",
+    "regenerar": "Regenerar",
+    "regenerando": "Regenerando",
+    "regenerar_respuesta": "Regenerar respuesta de EOS"
+  },
+  "reportar": {
+    "boton": "Reportar",
+    "esta_de_eos": "Reportar esta respuesta de EOS",
+    "esta": "Reportar esta respuesta",
+    "gracias": "Gracias, lo vamos a revisar",
+    "titulo": "¿Qué tiene de malo esta respuesta?",
+    "motivo": {
+      "ofensivo": "Ofensiva o inapropiada",
+      "peligroso": "Peligrosa o dañina",
+      "incorrecto": "Información equivocada",
+      "otro": "Otro motivo"
+    },
+    "contanos": "Contanos más (opcional)",
+    "error": "No se pudo enviar. Probá de nuevo.",
+    "enviando": "Enviando…",
+    "enviar": "Enviar reporte"
+  },
+  "web": {
+    "fuente": "Fuente {numero}: {titulo}",
+    "busqueda": "Búsqueda web · {fecha}",
+    "fuentes": "Fuentes",
+    "consultadas": "Fuentes consultadas",
+    "menos": "Ver menos",
+    "todas": "Ver las {cantidad} fuentes"
+  },
+  "tarjetas": {
+    "venta": {
+      "titulo": "Ventas",
+      "detalle": "Anotá tu primera venta",
+      "relleno": "Vendí "
+    },
+    "gasto_negocio": {
+      "titulo": "Gastos",
+      "detalle": "Anotá un gasto de hoy",
+      "relleno": "Pagué "
+    },
+    "cliente": {
+      "titulo": "Clientes",
+      "detalle": "Agregá un cliente",
+      "relleno": "Agregá a mi cliente "
+    },
+    "foto_lista": {
+      "titulo": "Tu lista de productos",
+      "detalle": "Mandá una foto del cuaderno y la cargo",
+      "relleno": "Cargá los productos de esta foto, con su precio y stock"
+    },
+    "gasto": {
+      "titulo": "Gastos",
+      "detalle": "Anotá un gasto de hoy",
+      "relleno": "Gasté "
+    },
+    "ingreso": {
+      "titulo": "Ingresos",
+      "detalle": "Anotá lo que cobraste",
+      "relleno": "Cobré "
+    },
+    "fijo": {
+      "titulo": "Pagos de todos los meses",
+      "detalle": "Contame uno y lo descuento de tu saldo",
+      "relleno": "Todos los meses pago "
+    },
+    "extracto": {
+      "titulo": "Tu extracto del banco",
+      "detalle": "Mandalo en foto o archivo y anoto los movimientos",
+      "relleno": "Anotá los movimientos de este extracto"
+    },
+    "compras": "Compras",
+    "ejemplo": "Ej.: «{ejemplo}»"
+  },
+  "rubros": {
+    "almacen": {
+      "venta": "Vendí 3 paquetes de yerba a 18 mil",
+      "compra": "Compré 10 cajas de gaseosa a 120 mil",
+      "tercero": "Productos",
+      "tercero_ejemplo": "Agregá arroz 1 kg a 9.500",
+      "tercero_relleno": "Agregá el producto "
+    },
+    "ropa": {
+      "venta": "Vendí 2 remeras a 85 mil a María",
+      "compra": "Compré 20 jeans a 95 mil cada uno",
+      "tercero": "Costos",
+      "tercero_ejemplo": "La remera básica me cuesta 50 mil",
+      "tercero_relleno": "Me cuesta "
+    },
+    "ferreteria": {
+      "venta": "Vendí 5 bolsas de cemento a 65 mil",
+      "compra": "Compré 100 kilos de clavos a 18 mil el kilo",
+      "tercero": "Productos",
+      "tercero_ejemplo": "Agregá el taladro a 450 mil",
+      "tercero_relleno": "Agregá el producto "
+    },
+    "comida": {
+      "venta": "Vendí 12 empanadas a 5 mil",
+      "compra": "Compré 20 kilos de harina a 6 mil el kilo",
+      "tercero": "Productos",
+      "tercero_ejemplo": "Agregá la hamburguesa completa a 25 mil",
+      "tercero_relleno": "Agregá el producto "
+    },
+    "campo": {
+      "venta": "Vendí 3 lechones a 450 mil",
+      "compra": "Compré 10 bolsas de balanceado a 140 mil",
+      "tercero": "Gastos fijos",
+      "tercero_ejemplo": "Le pago al capataz 1.500.000 por quincena",
+      "tercero_relleno": "Le pago "
+    },
+    "servicios": {
+      "venta": "Cobré 350 mil por un service a Juan",
+      "compra": "Pagué 200 mil de combustible",
+      "tercero": "Clientes",
+      "tercero_ejemplo": "Agregá a mi cliente Pedro Gómez",
+      "tercero_relleno": "Agregá a mi cliente "
+    },
+    "otro": {
+      "venta": "Vendí 2 unidades a 80 mil cada una",
+      "compra": "Compré mercadería por 500 mil",
+      "tercero": "Clientes",
+      "tercero_ejemplo": "Agregá a mi cliente Pedro Gómez",
+      "tercero_relleno": "Agregá a mi cliente "
+    }
+  }
+}

@@ -5,10 +5,13 @@ import { useSearchParams } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowDownLeft, ArrowUpRight, Mic, Square } from "lucide-react";
+import { useTranslations } from "use-intl";
 
 import "../chat/eosApp.css";
 
 import { useAnotarRapido } from "../hooks/useAnotarRapido";
+import { useFormato } from "../components/regional/ProveedorRegional";
+import TextosDeSeccion from "../components/regional/TextosDeSeccion";
 import { useDictado } from "../components/useDictado";
 
 /**
@@ -32,12 +35,17 @@ import { useDictado } from "../components/useDictado";
 export default function RapidoPage() {
   return (
     <Suspense fallback={null}>
-      <RapidoContenido />
+      <TextosDeSeccion archivo="cuenta">
+        <RapidoContenido />
+      </TextosDeSeccion>
     </Suspense>
   );
 }
 
 function RapidoContenido() {
+  const t = useTranslations("cuenta");
+  const tc = useTranslations("common");
+  const { numero } = useFormato();
   const parametros = useSearchParams();
   const [tipo, setTipo] = useState<"gasto" | "ingreso">("gasto");
   const autoDisparado = useRef(false);
@@ -74,10 +82,10 @@ function RapidoContenido() {
         <div className="alta-ficha" style={{ maxWidth: 420, width: "100%", margin: "0 auto" }}>
           <div className="alta-ficha-head">
             <span className="alta-ficha-ico" aria-hidden="true">EOS</span>
-            <strong>Anotar rápido</strong>
+            <strong>{t("rapido.titulo")}</strong>
           </div>
 
-          <div className="alta-ficha-tabs" role="tablist" aria-label="Qué tipo de movimiento es">
+          <div className="alta-ficha-tabs" role="tablist" aria-label={t("rapido.tipo")}>
             <button
               type="button"
               role="tab"
@@ -85,7 +93,7 @@ function RapidoContenido() {
               className={`alta-ficha-tab tab-gasto ${tipo === "gasto" ? "activa" : ""}`}
               onClick={() => setTipo("gasto")}
             >
-              <ArrowDownLeft size={14} /> Gasto
+              <ArrowDownLeft size={14} /> {tc("movimiento.gasto")}
             </button>
             <button
               type="button"
@@ -94,15 +102,19 @@ function RapidoContenido() {
               className={`alta-ficha-tab tab-ingreso ${tipo === "ingreso" ? "activa" : ""}`}
               onClick={() => setTipo("ingreso")}
             >
-              <ArrowUpRight size={14} /> Ingreso
+              <ArrowUpRight size={14} /> {tc("movimiento.ingreso")}
             </button>
           </div>
 
           <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
             <input
               className="alta-ficha-input"
-              aria-label={tipo === "ingreso" ? "Anotar un ingreso" : "Anotar un gasto"}
-              placeholder={tipo === "ingreso" ? "«cobré el sueldo 3.500.000»" : "«gasté 35 mil en el almuerzo»"}
+              aria-label={t(tipo === "ingreso" ? "rapido.anotar_ingreso" : "rapido.anotar_gasto")}
+              placeholder={
+                tipo === "ingreso"
+                  ? t("rapido.ejemplo_ingreso", { monto: numero(3_500_000) })
+                  : t("rapido.ejemplo_gasto", { monto: numero(35_000) })
+              }
               value={texto}
               maxLength={200}
               autoFocus
@@ -115,7 +127,7 @@ function RapidoContenido() {
               <button
                 type="button"
                 className="ghost-btn"
-                aria-label={dictado.escuchando ? "Dejar de dictar" : "Dictar"}
+                aria-label={t(dictado.escuchando ? "rapido.dejar" : "rapido.dictar")}
                 aria-pressed={dictado.escuchando}
                 onClick={dictado.alternar}
               >
@@ -130,7 +142,7 @@ function RapidoContenido() {
             disabled={guardando || !texto.trim()}
             onClick={() => void anotar(tipo)}
           >
-            {guardando ? "Anotando…" : tipo === "ingreso" ? "Guardar ingreso" : "Guardar gasto"}
+            {t(guardando ? "rapido.anotando" : tipo === "ingreso" ? "rapido.guardar_ingreso" : "rapido.guardar_gasto")}
           </button>
 
           {entendido && <p className="gastos-entendido">{entendido}</p>}
@@ -146,7 +158,7 @@ function RapidoContenido() {
           )}
 
           <Link href="/eos/chat" className="ghost-btn" style={{ marginTop: 16, display: "inline-block" }}>
-            Ir al chat
+            {t("rapido.ir_al_chat")}
           </Link>
         </div>
       </main>

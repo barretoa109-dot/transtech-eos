@@ -1,4 +1,4 @@
-import { formatearMonto } from "./formato.ts";
+import { conMotivos, enEspanol, frase, type Frase, type Motivos } from "../regional/frases.ts";
 
 /**
  * "¿Puedo comprar esto?"
@@ -62,6 +62,8 @@ export type Consecuencia = {
   titulo: string;
   /** El número que lo sostiene. */
   detalle: string;
+  /** Los dos anteriores, para escribirlos en el idioma de la persona. */
+  frases: { titulo: Frase; detalle: Frase };
   gravedad: "impide" | "advierte" | "informa";
 };
 
@@ -91,7 +93,7 @@ export type Escenario = {
    * hay con qué estimarlo o cuando ya puede.
    */
   cuando_si: string | null;
-  confianza: { nivel: number; motivos: string[] };
+  confianza: Motivos;
 };
 
 /**
@@ -113,7 +115,7 @@ export function simularCompra(datos: {
   margenMensual?: number | null;
 }): Escenario {
   const { antes, hoy } = datos;
-  const moneda = (valor: number) => formatearMonto(valor, antes.moneda);
+  const plata = (monto: number) => ({ monto, moneda: antes.moneda });
   const cuotas = Math.max(1, Math.round(datos.cuotas ?? 1));
   const monto = Math.max(0, datos.monto);
   const saleAhora = redondear(monto / cuotas);
@@ -122,41 +124,51 @@ export function simularCompra(datos: {
   const saldoDespues = redondear(antes.saldo - saleAhora);
 
   const consecuencias: Consecuencia[] = [];
+  const agregar = (gravedad: Consecuencia["gravedad"], titulo: Frase, detalle: Frase) =>
+    consecuencias.push({
+      titulo: enEspanol(titulo),
+      detalle: enEspanol(detalle),
+      frases: { titulo, detalle },
+      gravedad,
+    });
 
   /*
    * El orden importa: lo que IMPIDE va antes que lo que advierte. Quien lee la
    * primera línea tiene que encontrar ahí lo más grave, no lo más llamativo.
    */
   if (saldoDespues < antes.reserva) {
-    consecuencias.push({
-      titulo: "Te comería la reserva que pediste no tocar",
-      detalle: `Quedarías con ${moneda(saldoDespues)} y tu reserva es ${moneda(antes.reserva)}.`,
-      gravedad: "impide",
-    });
+    agregar(
+      "impide",
+      frase("compra.reserva.titulo"),
+      frase("compra.reserva.detalle", { queda: plata(saldoDespues), reserva: plata(antes.reserva) }),
+    );
   }
 
   if (saldoDespues < antes.comprometido + antes.reserva && antes.comprometido > 0) {
-    consecuencias.push({
-      titulo: "No te alcanzaría para lo que ya está comprometido",
-      detalle: `Antes del próximo cobro salen ${moneda(antes.comprometido)} y te quedarían ${moneda(saldoDespues)}.`,
-      gravedad: "impide",
-    });
+    agregar(
+      "impide",
+      frase("compra.comprometido.titulo"),
+      frase("compra.comprometido.detalle", { sale: plata(antes.comprometido), queda: plata(saldoDespues) }),
+    );
   }
 
   if (disponibleDespues < 0 && saldoDespues >= antes.reserva) {
-    consecuencias.push({
-      titulo: "Saldría del ahorro que apartaste",
-      detalle: `Te pasarías ${moneda(Math.abs(disponibleDespues))} de lo que tenías libre este mes.`,
-      gravedad: "advierte",
-    });
+    agregar(
+      "advierte",
+      frase("compra.ahorro.titulo"),
+      frase("compra.ahorro.detalle", { pasa: plata(Math.abs(disponibleDespues)) }),
+    );
   }
 
   if (antes.aporte_objetivos > 0 && disponibleDespues < antes.aporte_objetivos) {
-    consecuencias.push({
-      titulo: "Este mes tus objetivos no avanzarían",
-      detalle: `Necesitan ${moneda(antes.aporte_objetivos)} por mes y te quedarían ${moneda(Math.max(0, disponibleDespues))}.`,
-      gravedad: "advierte",
-    });
+    agregar(
+      "advierte",
+      frase("compra.objetivos.titulo"),
+      frase("compra.objetivos.detalle", {
+        necesitan: plata(antes.aporte_objetivos),
+        queda: plata(Math.max(0, disponibleDespues)),
+      }),
+    );
   }
 
   if (
@@ -164,27 +176,32 @@ export function simularCompra(datos: {
     antes.disponible_real > 0 &&
     disponibleDespues < antes.disponible_real * MARGEN_QUE_INCOMODA
   ) {
-    consecuencias.push({
-      titulo: "Te quedarías sin margen para un imprevisto",
-      detalle: `Te sobrarían ${moneda(disponibleDespues)} hasta ${antes.proximo_ingreso?.fecha ?? "tu próximo cobro"}.`,
-      gravedad: "advierte",
-    });
+    agregar(
+      "advierte",
+      frase("compra.imprevisto.titulo"),
+      antes.proximo_ingreso
+        ? frase("compra.imprevisto.detalle", {
+            queda: plata(disponibleDespues),
+            fecha: { dia: antes.proximo_ingreso.fecha },
+          })
+        : frase("compra.imprevisto.detalle_sin_fecha", { queda: plata(disponibleDespues) }),
+    );
   }
 
   if (antes.proximo_ingreso !== null) {
-    consecuencias.push({
-      titulo: `Volvés a cobrar el ${antes.proximo_ingreso.fecha}`,
-      detalle: `Entran ${moneda(antes.proximo_ingreso.monto)}.`,
-      gravedad: "informa",
-    });
+    agregar(
+      "informa",
+      frase("compra.cobro.titulo", { fecha: { dia: antes.proximo_ingreso.fecha } }),
+      frase("compra.cobro.detalle", { monto: plata(antes.proximo_ingreso.monto) }),
+    );
   }
 
   if (cuotas > 1) {
-    consecuencias.push({
-      titulo: `Quedarías comprometido ${cuotas} meses`,
-      detalle: `${moneda(saleAhora)} por mes. No sé si tu financiación tiene interés: eso lo dice tu contrato.`,
-      gravedad: "informa",
-    });
+    agregar(
+      "informa",
+      frase("compra.cuotas.titulo", { meses: cuotas }),
+      frase("compra.cuotas.detalle", { monto: plata(saleAhora) }),
+    );
   }
 
   const impide = consecuencias.some((c) => c.gravedad === "impide");
@@ -219,21 +236,21 @@ export function simularCompra(datos: {
   };
 }
 
-function confianzaDe(antes: Antes): { nivel: number; motivos: string[] } {
-  const motivos: string[] = [];
+function confianzaDe(antes: Antes): Motivos {
+  const motivos: Frase[] = [];
   let nivel = 1;
 
   if (antes.proximo_ingreso === null) {
     nivel -= 0.3;
-    motivos.push("no sé cuándo volvés a cobrar, así que estoy mirando solo lo que tenés hoy");
+    motivos.push(frase("motivos.sin_cobro"));
   }
 
   if (antes.comprometido === 0) {
     nivel -= 0.2;
-    motivos.push("no tengo cargado ningún gasto fijo ni cuota, así que puede haber salidas que no veo");
+    motivos.push(frase("motivos.sin_salidas"));
   }
 
-  return { nivel: Math.max(0, Number(nivel.toFixed(2))), motivos };
+  return conMotivos(Math.max(0, Number(nivel.toFixed(2))), motivos);
 }
 
 

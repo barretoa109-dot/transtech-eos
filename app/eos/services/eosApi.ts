@@ -3,6 +3,7 @@ import type { Cita } from "@/lib/eos/cita";
 import type { EspacioDelChat } from "@/lib/eos/espacio";
 import { enviarHastaQueLlegue, type ConsultaBuzon } from "@/lib/eos/envio-confiable";
 import { HISTORIAL_MAXIMO } from "@/lib/eos/historial";
+import { ErrorConAviso } from "@/lib/regional/aviso";
 import { crearLectorDeEventos, type EventoVivo } from "@/lib/eos/stream-eventos";
 
 type EnviarEOSParams = {
@@ -34,7 +35,21 @@ type EnviarEOSParams = {
   alEventoVivo?: (evento: EventoVivo) => void;
 };
 
+/** El servidor contestó que no: su explicación, en español, y el código que la identifica. */
+export class ErrorDeEOS extends Error {
+  constructor(
+    mensaje: string,
+    readonly estado: number,
+    readonly codigo: string,
+  ) {
+    super(mensaje);
+    this.name = "ErrorDeEOS";
+  }
+}
+
 export type RespuestaEOS = {
+  /** El código de un rechazo del servidor (`EOS_MESSAGE_LIMIT_REACHED`). */
+  codigo?: string;
   respuesta?: string;
   archivo_url?: string;
   archivo_tipo?: string;
@@ -77,10 +92,9 @@ function normalizarRespuesta(valor: unknown): RespuestaEOS {
   ).trim();
 
   return {
-    respuesta: limpiarTexto(
-      original.replace(/Descargar archivo:\s*https?:\/\/[^\s]+/i,"").trim() ||
-      (url ? "Tu archivo ya está listo para descargar." : "Listo.")
-    ),
+    // Vacía si no vino texto: lo que se dice en ese caso lo escribe `useChat`.
+    respuesta: limpiarTexto(original.replace(/Descargar archivo:\s*https?:\/\/[^\s]+/i,"")),
+    codigo: typeof data?.code==="string" ? data.code : "",
     tipo: url ? "archivo" : String(data?.tipo||"texto"),
     accion: url ? String(data?.accion||"GENERAR_ARCHIVO") : String(data?.accion||"RESPONDER"),
     archivo_url: url,
@@ -230,15 +244,13 @@ async function enviarYLeer(params: EnviarEOSParams, requestId: string): Promise<
   });
 
   if (!llegada) {
-    throw new Error(
-      "No me llegó tu mensaje: la conexión del teléfono se cortó varias veces. Tocá Regenerar y lo mando de nuevo.",
-    );
+    throw new ErrorConAviso("envio_no_llego");
   }
 
   if (llegada.origen === "directo") return leerRespuesta(llegada.estado, llegada.texto);
 
   const resultado = normalizarRespuesta(llegada.cuerpo);
-  if (llegada.estado < 200 || llegada.estado >= 300) throw new Error(resultado.respuesta || "Error en EOS");
+  if (llegada.estado < 200 || llegada.estado >= 300) throw rechazoDe(llegada.estado, resultado);
   return resultado;
 }
 
@@ -319,9 +331,13 @@ function enviarAlServidor(params: EnviarEOSParams, requestId: string): Promise<R
   });
 }
 
+function rechazoDe(estado: number, r: RespuestaEOS): Error {
+  return r.respuesta ? new ErrorDeEOS(r.respuesta, estado, r.codigo ?? "") : new ErrorConAviso("envio_fallo");
+}
+
 function leerRespuesta(estado: number, raw: string): RespuestaEOS{
   const response={ ok: estado>=200 && estado<300 };
-  if(!raw.trim()) throw new Error("EOS respondió vacío");
+  if(!raw.trim()) throw new ErrorConAviso("envio_fallo");
 
   let parsed:unknown=raw;
   let esJson=false;
@@ -333,13 +349,13 @@ function leerRespuesta(estado: number, raw: string): RespuestaEOS{
    * HTML o un código interno en medio del chat.
    */
   if(!response.ok && !esJson){
-    throw new Error("EOS tardó más de lo esperado en responder. Probá de nuevo en unos segundos.");
+    throw new ErrorConAviso("envio_tardo");
   }
 
   const resultado=normalizarRespuesta(parsed);
 
   if(!response.ok){
-    throw new Error(resultado.respuesta||"Error en EOS");
+    throw rechazoDe(estado, resultado);
   }
 
   return resultado;

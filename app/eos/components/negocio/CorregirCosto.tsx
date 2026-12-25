@@ -2,10 +2,15 @@
 
 import { useState } from "react";
 import { Check, Pencil, X } from "lucide-react";
+import { useTranslations } from "use-intl";
 
-import { formatearMonto } from "@/lib/finanzas/formato";
-import { calcularMargen, textoMargen } from "@/lib/erp/margen";
+import { leerCasilla } from "@/lib/regional/formato";
+import { calcularMargen } from "@/lib/erp/margen";
 import { tasaValida } from "@/lib/erp/impuestos";
+
+import { useFormato } from "../regional/ProveedorRegional";
+import { useErrores } from "../regional/useErrores";
+import { useMargen } from "./useMargen";
 
 /**
  * Corregir lo que se cargó mal, en una venta o en una compra.
@@ -41,36 +46,18 @@ import { tasaValida } from "@/lib/erp/impuestos";
 
 const MODOS = {
   venta: {
-    boton: "Costo",
-    titulo: "Corregir el costo de lo vendido",
     campo: "costo_unitario" as const,
     lista: "costos" as const,
     ruta: (id: string) => `/api/erp/ventas/${id}/costos`,
-    marcador: "Costo por unidad",
     // En una venta, vacío es "no sé cuánto costó" — legítimo y distinto de
     // cero, que mostraría 100% de margen.
-    permiteVacio: true,
-    referencia: (monto: string) => `se vendió a ${monto} por unidad`,
-    casilla: "Corregir también el costo en el catálogo",
-    nota:
-      "Dejalo marcado si te equivocaste al cargarlo. Desmarcalo si el costo cambió después " +
-      "—subió el proveedor— y el de la ficha ya está bien.",
-  },
+    permiteVacio: true,  },
   compra: {
-    boton: "Editar",
-    titulo: "Corregir lo que pagaste",
     campo: "precio_unitario" as const,
     lista: "precios" as const,
     ruta: (id: string) => `/api/erp/compras/${id}/precios`,
-    marcador: "Precio por unidad",
     // Una compra sin precio no existe: algo se pagó.
-    permiteVacio: false,
-    referencia: (monto: string) => `figura a ${monto} por unidad`,
-    casilla: "Actualizar también el costo en el catálogo",
-    nota:
-      "El total de la compra y su gasto se recalculan solos. Las cantidades no se editan acá: " +
-      "el stock ya se sumó, y para cambiarlo hay que anular y volver a cargar.",
-  },
+    permiteVacio: false,  },
 };
 
 type Item = {
@@ -98,6 +85,11 @@ export default function CorregirCosto({
   /** El texto del botón, cuando el lugar pide uno más explícito que el de siempre. */
   etiqueta?: string;
 }) {
+  const t = useTranslations("negocio.costo");
+  const tc = useTranslations("common.acciones");
+  const formato = useFormato();
+  const { deGuardado, delServidor } = useErrores();
+  const textoDeMargen = useMargen();
   const config = MODOS[modo];
 
   const [abierto, setAbierto] = useState(false);
@@ -108,7 +100,7 @@ export default function CorregirCosto({
 
   function valorInicial(item: Item): string {
     const actual = modo === "venta" ? item.costo_unitario : item.precio_unitario;
-    return actual === null || actual === undefined ? "" : String(actual);
+    return formato.paraEditar(actual, moneda);
   }
 
   function abrir() {
@@ -121,7 +113,7 @@ export default function CorregirCosto({
     if (guardando) return;
 
     if (!config.permiteVacio && items.some((i) => (valores[i.id] ?? "").trim() === "")) {
-      setError("Todas las líneas necesitan un precio.");
+      setError(t("faltan"));
       return;
     }
 
@@ -135,19 +127,22 @@ export default function CorregirCosto({
         body: JSON.stringify({
           [config.lista]: items.map((i) => ({
             item_id: i.id,
-            [config.campo]: valores[i.id]?.trim() === "" ? null : valores[i.id],
+            [config.campo]: leerCasilla(formato, valores[i.id] ?? "", moneda),
           })),
           actualizar_producto: tambienProducto,
         }),
       });
 
       const datos = await respuesta.json().catch(() => null);
-      if (!respuesta.ok) throw new Error(datos?.error || "No pudimos guardar la corrección.");
+      if (!respuesta.ok) {
+        setError(delServidor(datos?.error, t("fallo")));
+        return;
+      }
 
       setAbierto(false);
       onCorregido();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No pudimos guardar la corrección.");
+      setError(deGuardado(err));
     } finally {
       setGuardando(false);
     }
@@ -156,7 +151,7 @@ export default function CorregirCosto({
   if (!abierto) {
     return (
       <button type="button" className="chip" onClick={abrir}>
-        <Pencil size={13} /> {etiqueta ?? config.boton}
+        <Pencil size={13} /> {etiqueta ?? (modo === "venta" ? t("boton_venta") : tc("editar"))}
       </button>
     );
   }
@@ -164,8 +159,8 @@ export default function CorregirCosto({
   return (
     <div className="neg-costos">
       <div className="neg-costos-titulo">
-        {config.titulo}
-        <button type="button" className="chip" onClick={() => setAbierto(false)} aria-label="Cerrar">
+        {t(`titulo_${modo}`)}
+        <button type="button" className="chip" onClick={() => setAbierto(false)} aria-label={tc("cerrar")}>
           <X size={13} />
         </button>
       </div>
@@ -180,7 +175,7 @@ export default function CorregirCosto({
          * que mostrar: se muestra el total de la línea, que es lo que cambia.
          */
         const escrito = valores[item.id]?.trim() ?? "";
-        const numero = escrito === "" ? null : Number(escrito);
+        const numero = formato.leerDinero(escrito, moneda);
 
         const margen =
           modo === "venta"
@@ -197,21 +192,21 @@ export default function CorregirCosto({
             <span className="neg-costos-nombre">
               {item.descripcion}
               <small>
-                {config.referencia(formatearMonto(item.precio_unitario, moneda))}
+                {t(`referencia_${modo}`, { monto: formato.dinero(item.precio_unitario, moneda) })}
                 {" · "}
-                {item.cantidad} {item.cantidad === 1 ? "unidad" : "unidades"}
+                {t("unidades", { cantidad: formato.numero(item.cantidad, 3), una: item.cantidad === 1 ? "si" : "no" })}
               </small>
             </span>
 
             <input
               className="neg-input"
-              inputMode="numeric"
-              placeholder={config.marcador}
+              inputMode="decimal"
+              placeholder={t(`marcador_${modo}`)}
               value={valores[item.id] ?? ""}
               onChange={(e) =>
                 setValores((previo) => ({
                   ...previo,
-                  [item.id]: e.target.value.replace(/[^\d]/g, ""),
+                  [item.id]: e.target.value,
                 }))
               }
             />
@@ -220,10 +215,10 @@ export default function CorregirCosto({
               className={`fila-margen${margen?.conocido && margen.pierde ? " is-perdida" : ""}`}
             >
               {margen
-                ? textoMargen(margen)
+                ? textoDeMargen.texto(margen)
                 : numero === null
-                  ? "Falta el precio"
-                  : `Esta línea pasa a ${formatearMonto(numero * item.cantidad, moneda)}`}
+                  ? t("falta_precio")
+                  : t("linea_pasa", { monto: formato.dinero(numero * item.cantidad, moneda) })}
             </small>
           </label>
         );
@@ -235,14 +230,14 @@ export default function CorregirCosto({
           checked={tambienProducto}
           onChange={(e) => setTambienProducto(e.target.checked)}
         />
-        {config.casilla}
+        {t(`casilla_${modo}`)}
       </label>
-      <p className="neg-costos-nota">{config.nota}</p>
+      <p className="neg-costos-nota">{t(`nota_${modo}`)}</p>
 
       {error && <p className="neg-error" role="alert">{error}</p>}
 
       <button type="button" className="reco-btn" disabled={guardando} onClick={guardar}>
-        <Check size={14} /> {guardando ? "Guardando…" : "Guardar"}
+        <Check size={14} /> {guardando ? tc("guardando") : tc("guardar")}
       </button>
     </div>
   );

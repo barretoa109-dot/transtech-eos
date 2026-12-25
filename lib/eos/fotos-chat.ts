@@ -162,9 +162,45 @@ export function textoSinReferenciaDeFotos(texto: string, fotosVisibles: number):
   return esPedidoPorDefectoDeFotos(resto) ? "" : resto;
 }
 
-/** El texto que arma `textoPorDefecto` para fotos y videos, y nada más que eso. */
+/**
+ * El texto que completa `useChat` (`chat.pedido`) para fotos y videos, y nada
+ * más que eso. En todos los idiomas: la conversación guarda el que se mandó.
+ */
+const PEDIDOS_POR_DEFECTO = [
+  /^Analizá (esta imagen: [^\n]+|este video: [^\n]+|estas \d+ imágenes|estos \d+ (videos|archivos))$/,
+  /^Analyze (this (image|video): [^\n]+|these \d+ (images|videos|files))$/,
+  /^Analise (esta imagem: [^\n]+|este vídeo: [^\n]+|estas \d+ imagens|estes \d+ (vídeos|arquivos))$/,
+];
+
 function esPedidoPorDefectoDeFotos(texto: string): boolean {
-  return /^Analizá (esta imagen: [^\n]+|este video: [^\n]+|estas \d+ imágenes|estos \d+ (videos|archivos))$/.test(
-    texto.trim(),
-  );
+  return PEDIDOS_POR_DEFECTO.some((patron) => patron.test(texto.trim()));
+}
+
+const ETIQUETAS = {
+  "imagen adjunta": "imagen",
+  "imágenes adjuntas": "imagenes",
+  "video adjunto": "video",
+  "videos adjuntos": "videos",
+  "fotos y videos adjuntos": "fotos_y_videos",
+  "archivo adjunto": "archivo",
+  "archivos adjuntos": "archivos",
+} as const;
+
+/**
+ * La línea "[Archivo adjunto: …]" que quedó a la vista, aparte del texto, para
+ * decirla en el idioma de la persona. Guardada va siempre en español: es lo que
+ * leen el modelo y las funciones de arriba.
+ */
+export function separarReferencia(
+  texto: string,
+): { texto: string; etiqueta: (typeof ETIQUETAS)[keyof typeof ETIQUETAS]; nombres: string } | null {
+  const linea = /\n*\[([^:\]]+): ([^\]]*)\]\s*$/.exec(texto);
+  const clave = linea?.[1].toLowerCase();
+  if (!linea || !clave || !(clave in ETIQUETAS)) return null;
+
+  return {
+    texto: texto.slice(0, linea.index).trimEnd(),
+    etiqueta: ETIQUETAS[clave as keyof typeof ETIQUETAS],
+    nombres: linea[2],
+  };
 }

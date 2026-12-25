@@ -1,3 +1,4 @@
+import { ErrorConAviso } from "@/lib/regional/aviso";
 import {
   CUADROS_POR_VIDEO,
   LADO_CUADRO_VIDEO,
@@ -40,7 +41,7 @@ export async function procesarVideo(file: File): Promise<ArchivoAdjunto> {
 
     const duracion = await duracionDe(video);
     const rechazo = revisarVideo(file.name, file.size, duracion);
-    if (rechazo) throw new Error(rechazo);
+    if (rechazo) throw new ErrorConAviso(rechazo.clave, rechazo.datos);
 
     // Los cuadros y el audio en paralelo: el audio lee el archivo entero y
     // los cuadros esperan al decodificador de video, no se estorban.
@@ -51,7 +52,7 @@ export async function procesarVideo(file: File): Promise<ArchivoAdjunto> {
     ]);
 
     if (cuadros.length === 0) {
-      throw new Error(`No pude leer las imágenes de "${file.name}". Probá con otro video.`);
+      throw new ErrorConAviso("video_sin_cuadros", { nombre: file.name });
     }
 
     const partes = [...cuadros, ...(audio ? [audio] : [])].map((base64) => ({ base64 }));
@@ -169,7 +170,7 @@ function esperar(video: HTMLVideoElement, evento: "loadedmetadata" | "seeked"): 
   return new Promise((resolve, reject) => {
     const reloj = window.setTimeout(() => {
       limpiar();
-      reject(new Error("El video tardó demasiado en abrirse. Probá con uno más corto."));
+      reject(new ErrorConAviso("video_tardo"));
     }, ESPERA_MS);
 
     const listo = () => {
@@ -179,7 +180,7 @@ function esperar(video: HTMLVideoElement, evento: "loadedmetadata" | "seeked"): 
 
     const fallo = () => {
       limpiar();
-      reject(new Error("No pude abrir el video. Probá con otro formato (MP4 o MOV)."));
+      reject(new ErrorConAviso("video_formato"));
     };
 
     function limpiar() {
@@ -197,7 +198,7 @@ function blobABase64(blob: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const lector = new FileReader();
     lector.onload = () => resolve(String(lector.result ?? "").split(",")[1] ?? "");
-    lector.onerror = () => reject(new Error("No se pudo leer un cuadro del video."));
+    lector.onerror = () => reject(new ErrorConAviso("video_formato"));
     lector.readAsDataURL(blob);
   });
 }

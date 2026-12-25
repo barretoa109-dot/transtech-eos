@@ -159,7 +159,7 @@ export async function GET(request: Request) {
   const porHacer = pendientes.eventos.filter((e) => e.estado === "pendiente");
 
   const fuentesCaidas = new Set([...rango.fuentes_caidas, ...pendientes.fuentes_caidas]);
-  if (sinEmpresa) fuentesCaidas.add("tu CRM y tu ERP");
+  if (sinEmpresa) fuentesCaidas.add("crm_erp");
 
   // Las tareas sin día no tienen lugar en la grilla, pero no se callan: van en su
   // propia lista. Si no se pueden leer, se dice, igual que con cualquier fuente.
@@ -167,7 +167,7 @@ export async function GET(request: Request) {
   try {
     sinFecha = await tareasSinFecha({ supabase, usuarioId });
   } catch {
-    fuentesCaidas.add("tus tareas sin fecha");
+    fuentesCaidas.add("tareas_sin_fecha");
   }
 
   return responder({

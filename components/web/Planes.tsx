@@ -2,6 +2,7 @@ import Link from "next/link";
 
 import SoloEnWeb from "@/components/app-nativa/SoloEnWeb";
 import { MENSAJES_GRATIS_POR_DIA, PLANES } from "@/lib/modulos/planes";
+import textos from "@/mensajes/es/planes.json";
 import { conPuntos } from "./numeros";
 
 /** Los precios salen de `lib/modulos/planes.ts`, igual que en /planes. */
@@ -25,8 +26,8 @@ export default function Planes() {
             {PLANES.map((p) => (
               <li key={p.codigo} data-destacado={p.destacado || undefined} data-revelar>
                 <span>
-                  <b>{p.nombre}</b>
-                  {p.para}
+                  <b>{textos[p.codigo].nombre}</b>
+                  {textos[p.codigo].para}
                   {p.destacado ? <small>Recomendado para negocios</small> : null}
                 </span>
                 <strong>

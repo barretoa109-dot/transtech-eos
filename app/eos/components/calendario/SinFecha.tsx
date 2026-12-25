@@ -1,6 +1,7 @@
 "use client";
 
 import { CalendarPlus, Check } from "lucide-react";
+import { useTranslations } from "use-intl";
 
 import type { TareaSinFecha } from "@/lib/calendario/fuentes";
 import Confirmar from "../negocio/Confirmar";
@@ -26,37 +27,39 @@ export default function SinFecha({
   onHecho: (t: TareaSinFecha) => void;
   onBorrar: (t: TareaSinFecha) => void;
 }) {
+  const t = useTranslations("agenda");
+  const tc = useTranslations("common.acciones");
+
   if (tareas.length === 0) return null;
 
   return (
     <div className="card">
-      <div className="card-title">Sin fecha</div>
+      <div className="card-title">{t("sin_fecha.titulo")}</div>
       <div className="card-sub">
-        {tareas.length === 1 ? "Una tarea que anotaste" : `${tareas.length} tareas que anotaste`} sin decir para cuándo.
-        Ponele un día y aparece en el calendario.
+        {t("sin_fecha.explica", { cantidad: tareas.length })}
       </div>
 
       <ul className="cal-lista compacta">
-        {tareas.map((t) => (
-          <li key={t.id} className="cal-sinfecha">
+        {tareas.map((tarea) => (
+          <li key={tarea.id} className="cal-sinfecha">
             <div className="cal-sinfecha-texto">
-              <span className="cal-salto-titulo">{t.titulo}</span>
-              {t.detalle && <small>{t.detalle}</small>}
+              <span className="cal-salto-titulo">{tarea.titulo}</span>
+              {tarea.detalle && <small>{tarea.detalle}</small>}
             </div>
             <div className="cal-item-acciones">
-              <button type="button" className="chip" disabled={ocupado === t.id} onClick={() => onPonerFecha(t)}>
-                <CalendarPlus size={12} /> Ponerle fecha
+              <button type="button" className="chip" disabled={ocupado === tarea.id} onClick={() => onPonerFecha(tarea)}>
+                <CalendarPlus size={12} /> {t("sin_fecha.poner")}
               </button>
-              <button type="button" className="chip" disabled={ocupado === t.id} onClick={() => onHecho(t)}>
-                <Check size={12} /> Hecho
+              <button type="button" className="chip" disabled={ocupado === tarea.id} onClick={() => onHecho(tarea)}>
+                <Check size={12} /> {t("evento.hecho")}
               </button>
               <Confirmar
-                etiqueta="Borrar"
-                consecuencia={`Se borra “${t.titulo}”. No se puede deshacer.`}
-                confirmar="Borrar tarea"
+                etiqueta={tc("borrar")}
+                consecuencia={t("sin_fecha.borra", { titulo: tarea.titulo })}
+                confirmar={t("sin_fecha.borrar")}
                 peligro
-                ocupado={ocupado === t.id}
-                onConfirmar={() => onBorrar(t)}
+                ocupado={ocupado === tarea.id}
+                onConfirmar={() => onBorrar(tarea)}
               />
             </div>
           </li>

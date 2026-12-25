@@ -35,6 +35,7 @@ function anomalia(p: Partial<Anomalia> & { clave: string }): Anomalia {
     clase: "hecho",
     titulo: p.titulo ?? "Algo pasó",
     evidencia: p.evidencia ?? "Con estos números",
+    frases: { titulo: { clave: "hallazgos.sin_valor" }, evidencia: { clave: "hallazgos.sin_valor" } },
     prioridad: p.prioridad ?? 0.5,
   };
 }

@@ -91,6 +91,16 @@ export function nombreDeMoneda(moneda: string): string {
   return MONEDAS[moneda]?.nombre ?? moneda;
 }
 
+/** Cómo se llama una moneda en otro idioma. En español, el nombre de siempre. */
+export function nombreDeMonedaEn(moneda: string, idioma: string): string {
+  if (idioma === "es") return nombreDeMoneda(moneda);
+  try {
+    return new Intl.DisplayNames(idioma, { type: "currency" }).of(moneda) ?? nombreDeMoneda(moneda);
+  } catch {
+    return nombreDeMoneda(moneda);
+  }
+}
+
 /** Las filas repartidas por moneda, con la del usuario como refugio. */
 export function agruparPorMoneda<T extends ConMoneda>(
   filas: T[],

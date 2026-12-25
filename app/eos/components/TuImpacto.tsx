@@ -2,6 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { ChevronDown } from "lucide-react";
+import { useLocale, useTranslations } from "use-intl";
+
+import { nombreDelMes } from "@/lib/finanzas/formato";
+import { hoyEnParaguay } from "@/lib/fecha";
 
 /**
  * "Tu mes con EOS": las mismas cuatro cifras que ya calcula
@@ -25,18 +29,9 @@ type Datos = {
   lineas?: string[];
 };
 
-/**
- * Formato corto para la tarjeta, no el de `lib/impacto/informe.ts`
- * (`tiempoEnPalabras`, "unas 2 horas"): ese texto es para una oración de
- * correo, y acá tiene que entrar en el ancho de una sola cifra.
- */
-function tiempoCorto(minutos: number): string {
-  if (minutos < 60) return `${minutos} min`;
-  const horas = Math.floor(minutos / 60);
-  return `${horas} ${horas === 1 ? "hora" : "horas"}`;
-}
-
 export default function TuImpacto() {
+  const t = useTranslations("finanzas.impacto");
+  const idioma = useLocale();
   const [datos, setDatos] = useState<Datos | null>(null);
   const [abierto, setAbierto] = useState(false);
 
@@ -57,32 +52,34 @@ export default function TuImpacto() {
 
   if (!datos || !datos.hayImpacto) return null;
 
+  const minutos = datos.minutosAhorrados ?? 0;
+
   return (
     <div className="card fin-card">
       <div className="fin-head">
-        <span className="card-title">Tu {datos.nombreMes} con EOS</span>
+        <span className="card-title">{t("tu_mes", { mes: nombreDelMes(hoyEnParaguay(), true, idioma) })}</span>
         <button type="button" className="tu-impacto-ver" onClick={() => setAbierto((v) => !v)} aria-expanded={abierto}>
-          {abierto ? "Ocultar el informe" : "Ver el informe completo"}
+          {abierto ? t("ocultar") : t("ver")}
           <ChevronDown size={13} className={abierto ? "fin-chevron-open" : ""} />
         </button>
       </div>
 
       <div className="tu-impacto-grid">
         <div className="tu-impacto-dato">
-          <span className="tu-impacto-numero">{tiempoCorto(datos.minutosAhorrados ?? 0)}</span>
-          <span className="tu-impacto-etiqueta">que no pasaste anotando</span>
+          <span className="tu-impacto-numero">{minutos < 60 ? t("minutos", { minutos: String(minutos) }) : t("horas", { horas: Math.floor(minutos / 60) })}</span>
+          <span className="tu-impacto-etiqueta">{t("que_no_pasaste")}</span>
         </div>
         <div className="tu-impacto-dato">
           <span className="tu-impacto-numero">{datos.anotadas}</span>
-          <span className="tu-impacto-etiqueta">cosas anotadas</span>
+          <span className="tu-impacto-etiqueta">{t("anotadas", { cantidad: datos.anotadas ?? 0 })}</span>
         </div>
         <div className="tu-impacto-dato">
           <span className="tu-impacto-numero">{datos.avisos}</span>
-          <span className="tu-impacto-etiqueta">{datos.avisos === 1 ? "aviso a tiempo" : "avisos a tiempo"}</span>
+          <span className="tu-impacto-etiqueta">{t("avisos", { cantidad: datos.avisos ?? 0 })}</span>
         </div>
         <div className="tu-impacto-dato">
           <span className="tu-impacto-numero">{datos.documentos}</span>
-          <span className="tu-impacto-etiqueta">{datos.documentos === 1 ? "documento armado" : "documentos armados"}</span>
+          <span className="tu-impacto-etiqueta">{t("documentos", { cantidad: datos.documentos ?? 0 })}</span>
         </div>
       </div>
 

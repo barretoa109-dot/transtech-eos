@@ -2,6 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { Check, FileText, X } from "lucide-react";
+import { useTranslations } from "use-intl";
+
+import { useFormato } from "../regional/ProveedorRegional";
 
 type Factura = {
   id: string;
@@ -15,11 +18,6 @@ type Factura = {
   empresa_id: string | null;
 };
 
-function formatearMonto(monto: number, moneda: "PYG" | "USD"): string {
-  const simbolo = moneda === "PYG" ? "₲" : "US$";
-  return `${simbolo} ${new Intl.NumberFormat("es-PY").format(monto)}`;
-}
-
 /**
  * Facturas de proveedores que EOS leyó de un correo (Pilar 3 del documento
  * de visión del 04/11) y que esperan que el dueño las confirme como compra.
@@ -29,6 +27,8 @@ function formatearMonto(monto: number, moneda: "PYG" | "USD"): string {
  * `AvisosDescartados.tsx` para los avisos bancarios de baja confianza.
  */
 export default function FacturasProveedorPendientes({ onCambio }: { onCambio?: () => void }) {
+  const t = useTranslations("negocio.facturas");
+  const { dinero } = useFormato();
   const [facturas, setFacturas] = useState<Factura[] | null>(null);
   const [resolviendo, setResolviendo] = useState<string | null>(null);
 
@@ -63,33 +63,30 @@ export default function FacturasProveedorPendientes({ onCambio }: { onCambio?: (
       <div className="fin-head">
         <span className="fin-badge fin-badge-atencion">
           <FileText size={14} />
-          {facturas.length === 1
-            ? "1 FACTURA DE PROVEEDOR POR CONFIRMAR"
-            : `${facturas.length} FACTURAS DE PROVEEDOR POR CONFIRMAR`}
+          {t("titulo", { cantidad: facturas.length })}
         </span>
       </div>
 
       <p className="prose" style={{ marginTop: 10 }}>
-        Las leyó EOS de un correo de un proveedor. Confirmalas para registrarlas como compra, o
-        decí que no correspondían.
+        {t("ayuda")}
       </p>
 
       <div style={{ marginTop: 12, display: "flex", flexDirection: "column", gap: 10 }}>
         {facturas.map((factura) => (
           <div key={factura.id} className="field-row" style={{ gap: 10, alignItems: "center" }}>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ fontWeight: 600 }}>{formatearMonto(factura.total, factura.moneda)}</div>
+              <div style={{ fontWeight: 600 }}>{dinero(factura.total, factura.moneda)}</div>
               <div className="fin-sub">
-                {factura.proveedor_nombre || "Proveedor sin identificar"}
+                {factura.proveedor_nombre || t("sin_identificar")}
                 {factura.numero_documento ? ` · ${factura.numero_documento}` : ""}
-                {!factura.empresa_id ? " · sin empresa resuelta, no se puede confirmar" : ""}
+                {!factura.empresa_id ? ` · ${t("sin_empresa")}` : ""}
               </div>
             </div>
             <button
               type="button"
               className="fin-editar"
-              aria-label="Confirmar como compra"
-              title={factura.empresa_id ? "Sí, registrala como compra" : "Falta resolver la empresa"}
+              aria-label={t("confirmar")}
+              title={factura.empresa_id ? t("si") : t("falta_empresa")}
               disabled={resolviendo === factura.id || !factura.empresa_id}
               onClick={() => void resolver(factura, "confirmar")}
             >
@@ -98,8 +95,8 @@ export default function FacturasProveedorPendientes({ onCambio }: { onCambio?: (
             <button
               type="button"
               className="fin-editar"
-              aria-label="No correspondía"
-              title="No era una factura"
+              aria-label={t("no_correspondia")}
+              title={t("no")}
               disabled={resolviendo === factura.id}
               onClick={() => void resolver(factura, "descartar")}
             >

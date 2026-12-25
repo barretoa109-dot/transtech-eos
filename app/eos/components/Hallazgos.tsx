@@ -2,8 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { AlertTriangle, Info, Lightbulb, TrendingUp } from "lucide-react";
+import { useTranslations } from "use-intl";
 import type { Anomalia, Severidad } from "@/lib/kpi/anomalias";
 import type { BusinessScore } from "@/lib/kpi/score";
+import type { Frase } from "@/lib/regional/frases";
+import { useFrases } from "./regional/useFrases";
+import { useErrores } from "./regional/useErrores";
 
 /**
  * "¿Qué debería preocuparme hoy?"
@@ -17,9 +21,9 @@ import type { BusinessScore } from "@/lib/kpi/score";
  * entrena a no leer el bloque, y el día que aparezca algo tampoco se va a leer.
  */
 
-type Causa = { moneda: string; cambio: number; producto: string | null; cliente: string | null };
+type Causa = { moneda: string; cambio: number; producto: Frase | null; cliente: Frase | null };
 
-type RiesgoNegocio = { tipo: string; texto: string };
+type RiesgoNegocio = { tipo: string; frases: Frase[] };
 
 type Respuesta = {
   hallazgos: Anomalia[];
@@ -27,7 +31,7 @@ type Respuesta = {
   periodo: { desde: string; hasta: string };
   con_historia: boolean;
   score: BusinessScore | null;
-  aviso_score: string | null;
+  aviso_score: Frase | null;
   riesgos_negocio: RiesgoNegocio[];
 };
 
@@ -39,6 +43,13 @@ const ICONO: Record<Severidad, typeof AlertTriangle> = {
 };
 
 export default function Hallazgos() {
+  const t = useTranslations("indicadores");
+  const escribir = useFrases();
+  const { delServidor } = useErrores();
+  const nombreDe = (d: { id: string; nombre: string }) => {
+    const clave = `dimension.${d.id}` as "dimension.caja";
+    return t.has(clave) ? t(clave) : d.nombre;
+  };
   const [datos, setDatos] = useState<Respuesta | null>(null);
   const [cargando, setCargando] = useState(true);
 
@@ -83,30 +94,27 @@ export default function Hallazgos() {
             <span>/100</span>
           </div>
           <div className="score-lado">
-            <div className="score-titulo">Salud financiera del negocio</div>
+            <div className="score-titulo">{t("hallazgos.salud")}</div>
             <div className="score-dims">
               {datos.score.dimensiones
                 .filter((d) => d.puntaje !== null)
                 .map((d) => (
-                  <span key={d.id} className="score-dim" title={`${d.nombre}: ${d.puntaje}/100`}>
-                    {d.nombre} <strong>{d.puntaje}</strong>
+                  <span key={d.id} className="score-dim" title={t("hallazgos.de_cien", { nombre: nombreDe(d), puntaje: d.puntaje ?? 0 })}>
+                    {nombreDe(d)} <strong>{d.puntaje}</strong>
                   </span>
                 ))}
             </div>
-            {datos.aviso_score && <div className="score-aviso">{datos.aviso_score}</div>}
+            {datos.aviso_score && <div className="score-aviso">{escribir(datos.aviso_score)}</div>}
             <details className="score-metodo">
-              <summary>Cómo se calcula</summary>
+              <summary>{t("hallazgos.como")}</summary>
               <p>
-                Mide dos cosas: cómo está cada indicador contra el umbral que declara, y cómo se movió
-                contra el período anterior. <strong>No te compara con ninguna industria</strong> — EOS no
-                tiene esos datos para Paraguay y no los inventa. Un indicador sin umbral y sin período
-                anterior no puntúa: queda afuera y baja la cobertura.
+                {t.rich("hallazgos.metodo", { b: (x) => <strong>{x}</strong> })}
               </p>
               {datos.score.dimensiones
                 .filter((d) => d.puntaje === null)
                 .map((d) => (
                   <p key={d.id} className="score-sin">
-                    <strong>{d.nombre}:</strong> {d.motivo}
+                    <strong>{nombreDe(d)}:</strong> {delServidor(d.motivo, t("hallazgos.sin_datos"))}
                   </p>
                 ))}
             </details>
@@ -115,8 +123,7 @@ export default function Hallazgos() {
       )}
 
       <div className="card-title">
-        EOS encontró {datos.hallazgos.length}{" "}
-        {datos.hallazgos.length === 1 ? "situación" : "situaciones"} para mirar
+        {t("hallazgos.encontro", { cantidad: datos.hallazgos.length })}
       </div>
 
       <ul className="hallazgo-lista">
@@ -126,8 +133,8 @@ export default function Hallazgos() {
             <li key={h.clave} className={`hallazgo is-${h.severidad}`}>
               <Icono className="hallazgo-icono" size={16} />
               <div>
-                <strong>{h.titulo}</strong>
-                <span className="hallazgo-evidencia">{h.evidencia}</span>
+                <strong>{escribir(h.frases.titulo)}</strong>
+                <span className="hallazgo-evidencia">{delServidor(h.evidencia, escribir(h.frases.evidencia))}</span>
               </div>
             </li>
           );
@@ -136,18 +143,17 @@ export default function Hallazgos() {
 
       {hayCausa && (
         <div className="hallazgo-causas">
-          <div className="hallazgo-causas-titulo">De dónde viene el movimiento de las ventas</div>
+          <div className="hallazgo-causas-titulo">{t("hallazgos.de_donde")}</div>
           {datos.causas.map((c) => (
             <div key={c.moneda}>
-              {c.producto && <p>{c.producto}</p>}
-              {c.cliente && <p>{c.cliente}</p>}
+              {c.producto && <p>{escribir(c.producto)}</p>}
+              {c.cliente && <p>{escribir(c.cliente)}</p>}
             </div>
           ))}
           {/* Se dice explícitamente que es aritmética y no una causa: quien lee
               esto tiene que saber que EOS no averiguó POR QUÉ bajaron. */}
           <p className="hallazgo-nota">
-            <Lightbulb size={12} /> Es el reparto del cambio, no su causa. EOS no sabe por qué se
-            movieron.
+            <Lightbulb size={12} /> {t("hallazgos.reparto")}
           </p>
         </div>
       )}
@@ -159,13 +165,13 @@ export default function Hallazgos() {
       */}
       {riesgos.length > 0 && (
         <div className="hallazgo-causas">
-          <div className="hallazgo-causas-titulo">Riesgos operativos</div>
+          <div className="hallazgo-causas-titulo">{t("hallazgos.riesgos")}</div>
           <ul className="hallazgo-lista">
-            {riesgos.map((r) => (
-              <li key={r.tipo} className="hallazgo is-atencion">
+            {riesgos.map((r, i) => (
+              <li key={`${r.tipo}-${i}`} className="hallazgo is-atencion">
                 <AlertTriangle className="hallazgo-icono" size={16} />
                 <div>
-                  <span className="hallazgo-evidencia">{r.texto}</span>
+                  <span className="hallazgo-evidencia">{r.frases.map(escribir).join(" ")}</span>
                 </div>
               </li>
             ))}
@@ -175,8 +181,7 @@ export default function Hallazgos() {
 
       {!datos.con_historia && (
         <p className="hallazgo-nota">
-          Todavía sin historia: por ahora EOS solo puede mirar los valores de hoy. Con unos días de
-          registro va a poder ver rachas y desvíos.
+          {t("hallazgos.sin_historia")}
         </p>
       )}
     </section>

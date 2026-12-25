@@ -3,8 +3,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import FallaDeCarga from "./FallaDeCarga";
 import { AlertTriangle, ShieldCheck, Sparkles, WifiOff } from "lucide-react";
-import { formatearMonto } from "@/lib/finanzas/formato";
-import { guardarSnapshot, hace, leerSnapshot } from "@/lib/offline/cache";
+import { useLocale, useTranslations } from "use-intl";
+
+import { nombreDelMes } from "@/lib/finanzas/formato";
+import { nombreDeMonedaEn } from "@/lib/finanzas/monedas";
+import { antiguedad, guardarSnapshot, leerSnapshot } from "@/lib/offline/cache";
+
+import { useFormato } from "./regional/ProveedorRegional";
+import { useErrores } from "./regional/useErrores";
 
 /**
  * Los próximos 45 días de tu plata, dibujados.
@@ -79,6 +85,10 @@ type Gemelo = {
 const CLAVE_CACHE_TRAYECTORIA = "finanzas-trayectoria";
 
 export default function FinanzasTrayectoria() {
+  const t = useTranslations("finanzas.trayectoria");
+  const { dinero } = useFormato();
+  const ts = useTranslations("finanzas.simular");
+  const diaMes = useDiaMes();
   const [data, setData] = useState<Respuesta | null>(null);
   const [error, setError] = useState(false);
   const [gemelo, setGemelo] = useState<Gemelo | null>(null);
@@ -104,7 +114,7 @@ export default function FinanzasTrayectoria() {
       });
   }, []);
 
-  if (error) return <FallaDeCarga que="tu trayectoria de saldo" />;
+  if (error) return <FallaDeCarga que={t("que")} />;
 
   // Mientras carga y sin Constitución Financiera, callada: son las dos
   // situaciones donde no hay nada que decir todavía.
@@ -113,8 +123,14 @@ export default function FinanzasTrayectoria() {
   const { trayectoria, banda, riesgo, aviso, moneda } = data;
   if (trayectoria.puntos.length < 2) return null;
 
-  const fmt = (valor: number) => formatearMonto(valor, moneda);
+  const fmt = (valor: number) => dinero(valor, moneda);
+  const hace = (iso: string) => {
+    const { unidad, cantidad } = antiguedad(iso);
+    return unidad === "instantes" ? t("hace.instantes") : t(`hace.${unidad}`, { cantidad });
+  };
   const hayRiesgo = Boolean(riesgo && trayectoria.cruce);
+
+  const resumen = gemelo ? resumenGemelo(gemelo, fmt) : null;
 
   // Si el peor y el mejor caso dan lo mismo que lo esperado, no hay nada
   // incierto que mostrar: todo lo que compone la curva ya es seguro (fijos,
@@ -128,20 +144,20 @@ export default function FinanzasTrayectoria() {
     <div className="card">
       <div className="chart-head">
         <div>
-          <div className="card-title">Los próximos 45 días</div>
+          <div className="card-title">{t("titulo")}</div>
           <div className="card-sub" style={{ marginBottom: 0 }}>
-            Con todo lo que EOS ya sabe que va a entrar y salir
+            {t("sub")}
           </div>
         </div>
         <span className={`fin-badge ${hayRiesgo ? "fin-badge-accion" : "fin-badge-seguro"}`}>
           {hayRiesgo ? <AlertTriangle size={14} /> : <ShieldCheck size={14} />}
-          {hayRiesgo ? "HAY UN DÍA FLOJO" : "SIN SOBRESALTOS"}
+          {hayRiesgo ? t("dia_flojo") : t("sin_sobresaltos")}
         </span>
       </div>
 
       {sinConexionDesde && (
         <p className="tray-aviso" style={{ display: "flex", alignItems: "center", gap: 6 }}>
-          <WifiOff size={14} /> Sin conexión: estos son los últimos datos que se pudieron cargar, {hace(sinConexionDesde)}.
+          <WifiOff size={14} /> {t("sin_conexion", { hace: hace(sinConexionDesde) })}
         </p>
       )}
 
@@ -152,15 +168,13 @@ export default function FinanzasTrayectoria() {
         fmt={fmt}
       />
 
-      {gemelo ? (
+      {gemelo && resumen ? (
         <p className={`tray-aviso${gemelo.empeora_el_riesgo ? "" : " is-ok"}`}>
-          {resumenGemelo(gemelo, fmt)}
+          {ts(resumen.clave, resumen)}
         </p>
       ) : hayIncertidumbre ? (
         <p className="tray-banda-nota">
-          La franja sombreada es el rango posible: desde que lo que todavía no
-          es seguro no entre, hasta que lo que todavía no es un patrón firme no
-          se repita.
+          {t("franja")}
         </p>
       ) : null}
 
@@ -169,8 +183,7 @@ export default function FinanzasTrayectoria() {
           <p className="tray-aviso">{aviso}</p>
         ) : (
           <p className="tray-aviso is-ok">
-            Tu saldo no baja de la reserva en todo el período. El punto más flaco es el{" "}
-            {formatearDiaMes(trayectoria.valle.fecha)}, con {fmt(trayectoria.valle.saldo)}.
+            {t("bien", { fecha: diaMes(trayectoria.valle.fecha), monto: fmt(trayectoria.valle.saldo) })}
           </p>
         ))}
 
@@ -194,6 +207,10 @@ function SimuladorCuota({
   gemelo: Gemelo | null;
   onResultado: (g: Gemelo | null) => void;
 }) {
+  const t = useTranslations("finanzas.simular");
+  const idioma = useLocale();
+  const formato = useFormato();
+  const { delServidor } = useErrores();
   const [abierto, setAbierto] = useState(false);
   const [descripcion, setDescripcion] = useState("");
   const [monto, setMonto] = useState("");
@@ -204,13 +221,13 @@ function SimuladorCuota({
   const [error, setError] = useState("");
 
   const simular = () => {
-    const montoNumero = Number(monto);
-    if (!Number.isFinite(montoNumero) || montoNumero <= 0) {
-      setError("Decime cuánto es.");
+    const montoNumero = formato.leerDinero(monto, moneda);
+    if (!montoNumero || montoNumero <= 0) {
+      setError(t("falta_monto"));
       return;
     }
     if (frecuencia === "unica" && !fecha) {
-      setError("Decime en qué fecha caería.");
+      setError(t("falta_fecha"));
       return;
     }
 
@@ -234,17 +251,17 @@ function SimuladorCuota({
     })
       .then(async (res) => {
         const json = await res.json().catch(() => null);
-        if (!res.ok) throw new Error(json?.error || "No pudimos simularlo.");
+        if (!res.ok) throw new Error(delServidor(json?.error, t("no_simulo")));
         onResultado(json.gemelo);
       })
-      .catch((err) => setError(err instanceof Error ? err.message : "No pudimos simularlo."))
+      .catch((err) => setError(err instanceof Error ? err.message : t("no_simulo")))
       .finally(() => setCargando(false));
   };
 
   if (!abierto && !gemelo) {
     return (
       <button type="button" className="tray-simular-abrir" onClick={() => setAbierto(true)}>
-        <Sparkles size={14} /> ¿Qué pasa si agrego una cuota nueva?
+        <Sparkles size={14} /> {t("abrir")}
       </button>
     );
   }
@@ -253,7 +270,7 @@ function SimuladorCuota({
     <div className="tray-simulador">
       {gemelo && !abierto ? (
         <button type="button" className="tray-simular-abrir" onClick={() => setAbierto(true)}>
-          <Sparkles size={14} /> Probar otro cambio
+          <Sparkles size={14} /> {t("otro")}
         </button>
       ) : (
         <>
@@ -263,29 +280,28 @@ function SimuladorCuota({
               className={`chip${frecuencia === "mensual" ? " active" : ""}`}
               onClick={() => setFrecuencia("mensual")}
             >
-              Todos los meses
+              {t("mensual")}
             </button>
             <button
               type="button"
               className={`chip${frecuencia === "unica" ? " active" : ""}`}
               onClick={() => setFrecuencia("unica")}
             >
-              Una sola vez
+              {t("unica")}
             </button>
           </div>
           <div className="field-row" style={{ gap: 8, flexWrap: "wrap" }}>
             <input
               className="neg-input"
               style={{ flex: 2, minWidth: 140 }}
-              placeholder={frecuencia === "unica" ? "Qué es (ej: arreglo del auto)" : "Qué es (ej: cuota notebook)"}
+              placeholder={frecuencia === "unica" ? t("ej_unica") : t("ej_mensual")}
               value={descripcion}
               onChange={(e) => setDescripcion(e.target.value)}
             />
             <input
               className="neg-input neg-cantidad"
-              type="number"
-              min={0}
-              placeholder={`Monto en ${moneda}`}
+              inputMode="decimal"
+              placeholder={t("monto", { moneda: nombreDeMonedaEn(moneda, idioma) })}
               value={monto}
               onChange={(e) => setMonto(e.target.value)}
             />
@@ -293,7 +309,7 @@ function SimuladorCuota({
               <input
                 className="neg-input neg-cantidad"
                 type="date"
-                title="Fecha en que caería"
+                title={t("fecha")}
                 value={fecha}
                 onChange={(e) => setFecha(e.target.value)}
               />
@@ -303,13 +319,13 @@ function SimuladorCuota({
                 type="number"
                 min={1}
                 max={31}
-                title="Día del mes en que caería"
+                title={t("dia")}
                 value={diaDelMes}
                 onChange={(e) => setDiaDelMes(e.target.value)}
               />
             )}
             <button type="button" className="chip active" disabled={cargando} onClick={simular}>
-              {cargando ? "Simulando…" : "Simular"}
+              {cargando ? t("simulando") : t("simular")}
             </button>
           </div>
           {error && <p className="tray-aviso">{error}</p>}
@@ -322,7 +338,7 @@ function SimuladorCuota({
                 onResultado(null);
               }}
             >
-              Sacar la simulación del gráfico
+              {t("sacar")}
             </button>
           )}
         </>
@@ -331,20 +347,15 @@ function SimuladorCuota({
   );
 }
 
-function resumenGemelo(gemelo: Gemelo, fmt: (valor: number) => string): string {
-  if (gemelo.empeora_el_riesgo) {
-    return `Con ese cambio, tu saldo perfora la reserva antes de los 45 días — hoy no pasa. Al cierre del período te quedarían ${fmt(
-      gemelo.hipotetica.puntos[gemelo.hipotetica.puntos.length - 1]?.saldo ?? 0,
-    )} en vez de ${fmt(gemelo.actual.puntos[gemelo.actual.puntos.length - 1]?.saldo ?? 0)}.`;
-  }
-  if (gemelo.mejora_el_riesgo) {
-    return "Con ese cambio dejarías de perforar la reserva en este período.";
-  }
-  return `Al cierre de los 45 días te quedarían ${fmt(
-    gemelo.hipotetica.puntos[gemelo.hipotetica.puntos.length - 1]?.saldo ?? 0,
-  )} en vez de ${fmt(gemelo.actual.puntos[gemelo.actual.puntos.length - 1]?.saldo ?? 0)} — ${fmt(
-    Math.abs(gemelo.diferencia_al_cierre),
-  )} menos, sin llegar a comerte la reserva.`;
+type Resumen = { clave: "empeora" | "mejora" | "igual"; con: string; sin: string; diferencia: string };
+
+function resumenGemelo(gemelo: Gemelo, fmt: (valor: number) => string): Resumen {
+  return {
+    clave: gemelo.empeora_el_riesgo ? "empeora" : gemelo.mejora_el_riesgo ? "mejora" : "igual",
+    con: fmt(gemelo.hipotetica.puntos[gemelo.hipotetica.puntos.length - 1]?.saldo ?? 0),
+    sin: fmt(gemelo.actual.puntos[gemelo.actual.puntos.length - 1]?.saldo ?? 0),
+    diferencia: fmt(Math.abs(gemelo.diferencia_al_cierre)),
+  };
 }
 
 function CurvaSaldo({
@@ -359,6 +370,8 @@ function CurvaSaldo({
   hipotetica: Trayectoria | null;
   fmt: (valor: number) => string;
 }) {
+  const t = useTranslations("finanzas.trayectoria");
+  const diaMes = useDiaMes();
   const { puntos, reservaMinima, cruce } = trayectoria;
 
   /**
@@ -476,9 +489,7 @@ function CurvaSaldo({
   if (sinNadaQueProyectar) {
     return (
       <p className="empty-note">
-        Todavía no hay movimientos con los que proyectar. En cuanto cargues el
-        primero —o EOS lea un aviso de tu banco— acá vas a ver cómo evoluciona tu
-        saldo día por día.
+        {t("nada")}
       </p>
     );
   }
@@ -486,7 +497,7 @@ function CurvaSaldo({
   return (
     <div className="tray-caja" ref={contenedor}>
     <svg className="tray-svg" width={W} height={H} viewBox={`0 0 ${W} ${H}`} role="img"
-      aria-label="Saldo proyectado para los próximos 45 días">
+      aria-label={t("grafico")}>
       <defs>
         <linearGradient id="trayGrad" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#1656bd" stopOpacity="0.20" />
@@ -505,7 +516,7 @@ function CurvaSaldo({
       />
       <line className="tray-reserva" x1={padL} y1={yReserva} x2={W - padR} y2={yReserva} />
       <text className="tray-reserva-label" x={padL + 4} y={yReserva - 5}>
-        Tu reserva · {fmt(reservaMinima)}
+        {t("reserva", { monto: fmt(reservaMinima) })}
       </text>
 
       {bandaPath && <path className="tray-banda" d={bandaPath} />}
@@ -522,7 +533,7 @@ function CurvaSaldo({
             x={Math.min(x(iCruce) + 6, W - padR - 60)}
             y={padT + 10}
           >
-            {formatearDiaMes(cruce as string)}
+            {diaMes(cruce as string)}
           </text>
         </>
       )}
@@ -540,7 +551,7 @@ function CurvaSaldo({
             // del recuadro y el navegador las recorta a la mitad.
             textAnchor={i === 0 ? "start" : i === puntos.length - 1 ? "end" : "middle"}
           >
-            {formatearDiaMes(p.fecha)}
+            {diaMes(p.fecha)}
           </text>
         ) : null,
       )}
@@ -549,18 +560,12 @@ function CurvaSaldo({
   );
 }
 
-const MESES_CORTOS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "set", "oct", "nov", "dic"];
-
-/**
- * "28 ago" sin pasar por `new Date`.
- *
- * `new Date("2026-08-28")` es medianoche UTC: formateado en la zona de
- * Paraguay muestra el 27. Un día de corrimiento en el día del aprieto es
- * exactamente el error que hace que nadie vuelva a confiar en el aviso.
- */
-function formatearDiaMes(iso: string): string {
-  const dia = Number(iso.slice(8, 10));
-  const mes = Number(iso.slice(5, 7));
-  if (!dia || !mes || mes < 1 || mes > 12) return iso;
-  return `${dia} ${MESES_CORTOS[mes - 1]}`;
+/** "28 ago", con el mes siempre en palabras: es el eje de un gráfico. */
+function useDiaMes() {
+  const idioma = useLocale();
+  return (iso: string) => {
+    const mes = nombreDelMes(iso, false, idioma);
+    const dia = Number(iso.slice(8, 10));
+    return idioma === "en" ? `${mes} ${dia}` : `${dia} ${mes}`;
+  };
 }

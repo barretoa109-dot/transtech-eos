@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useLocale, useTranslations } from "use-intl";
 import LineaSVG from "./graficos/LineaSVG";
-import { formatearValor } from "@/lib/kpi/formato";
+import { useNombreKPI, useValorKPI } from "./useKPI";
+import { diaYMesCorto } from "@/lib/eos/fecha-corta";
 import type { PuntoHistoria } from "@/lib/kpi/historia";
 import type { Direccion, Tendencia, Unidad } from "@/lib/kpi/tipos";
 
@@ -30,9 +32,13 @@ type Respuesta = {
 };
 
 export default function HistoriaKPI({ id, moneda }: { id: string; moneda: string }) {
+  const t = useTranslations("indicadores");
+  const idioma = useLocale();
+  const nombreDe = useNombreKPI();
+  const valorDe = useValorKPI();
   const [datos, setDatos] = useState<Respuesta | null>(null);
   const [cargando, setCargando] = useState(true);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(false);
 
   /*
    * El efecto NO resetea `cargando` ni `error` al cambiar de indicador.
@@ -54,12 +60,12 @@ export default function HistoriaKPI({ id, moneda }: { id: string; moneda: string
         );
         if (!vivo) return;
         if (!r.ok) {
-          setError("No pudimos leer la historia de este indicador.");
+          setError(true);
           return;
         }
         setDatos(await r.json());
       } catch {
-        if (vivo) setError("No pudimos leer la historia de este indicador.");
+        if (vivo) setError(true);
       } finally {
         if (vivo) setCargando(false);
       }
@@ -70,8 +76,8 @@ export default function HistoriaKPI({ id, moneda }: { id: string; moneda: string
     };
   }, [id, moneda]);
 
-  if (cargando) return <p className="neg-loading">Buscando la historia…</p>;
-  if (error) return <p className="neg-load-error" role="alert">{error}</p>;
+  if (cargando) return <p className="neg-loading">{t("historia.cargando")}</p>;
+  if (error) return <p className="neg-load-error" role="alert">{t("historia.no_leyo")}</p>;
   if (!datos) return null;
 
   const conValor = datos.serie.puntos.filter((p) => p.valor !== null);
@@ -79,8 +85,7 @@ export default function HistoriaKPI({ id, moneda }: { id: string; moneda: string
   if (conValor.length === 0) {
     return (
       <p className="empty-note">
-        Todavía no hay historia de este indicador. EOS saca una foto por día; en unos días vas a poder
-        ver cómo viene.
+        {t("historia.vacia")}
       </p>
     );
   }
@@ -89,34 +94,29 @@ export default function HistoriaKPI({ id, moneda }: { id: string; moneda: string
     <div className="kpi-historia">
       <LineaSVG
         puntos={datos.serie.puntos}
-        etiqueta={diaMes}
-        titulo={`Historia de ${datos.nombre}`}
+        etiqueta={(iso) => diaYMesCorto(iso, idioma)}
+        titulo={t("historia.de", { nombre: nombreDe(id, datos.nombre) })}
         // Los porcentajes y los días se leen mejor con su rango propio; la
         // plata desde cero, porque "vendí 900.000 o 950.000" con el eje
         // recortado parece el doble de diferencia de la que es.
         desdeCero={datos.unidad === "moneda"}
       />
 
-      {datos.frase && <p className="kpi-historia-frase">{datos.frase}</p>}
+      {/* La frase la redacta el servidor, en español. */}
+      {idioma === "es" && datos.frase && <p className="kpi-historia-frase">{datos.frase}</p>}
 
       {datos.dias_sin_calcular > 0 && (
         <p className="kpi-historia-hueco">
-          Hace {datos.dias_sin_calcular} {datos.dias_sin_calcular === 1 ? "día" : "días"} que no se puede
-          calcular.
+          {t("historia.sin_calcular", { dias: datos.dias_sin_calcular })}
         </p>
       )}
 
       <p className="kpi-historia-pie">
-        {conValor.length} {conValor.length === 1 ? "día registrado" : "días registrados"} · último valor{" "}
-        {formatearValor(conValor[conValor.length - 1].valor as number, datos.unidad, datos.serie.moneda)}
+        {t("historia.pie", {
+          dias: conValor.length,
+          valor: valorDe(conValor[conValor.length - 1].valor as number, datos.unidad, datos.serie.moneda),
+        })}
       </p>
     </div>
   );
-}
-
-/** "15 ago", sin `new Date` sobre un ISO pelado (correría el día por zona horaria). */
-function diaMes(iso: string): string {
-  const [, mes, dia] = iso.split("-");
-  const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
-  return `${Number(dia)} ${MESES[Number(mes) - 1]}`;
 }

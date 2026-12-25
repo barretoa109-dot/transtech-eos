@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { enEspanol } from "../regional/frases.ts";
 import { armarFondo } from "./fondoEmergencia.ts";
 
 const BASE = {
@@ -97,7 +98,7 @@ test("la sugerencia solo aparece con un dato que la sostenga, y trae su motivo",
 
   const variable = armarFondo({ ...BASE, ingresoRegular: false });
   assert.equal(variable.sugerencia?.meses, 6);
-  assert.match(variable.sugerencia?.porque ?? "", /varían/);
+  assert.match(enEspanol(variable.sugerencia!.porque), /varían/);
 
   const parejo = armarFondo({ ...BASE, ingresoRegular: true });
   assert.equal(parejo.sugerencia?.meses, 3);

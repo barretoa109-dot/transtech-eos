@@ -2,10 +2,15 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, CalendarClock, MessageCircle, Phone, StickyNote } from "lucide-react";
+import { useLocale, useTranslations } from "use-intl";
+import { diaConAnio, diaDelMomento } from "@/lib/eos/fecha-corta";
 import ResponderWA from "./ResponderWA";
 import type { PlantillaWA } from "./PlantillasWA";
-import { decimalesDe } from "@/lib/finanzas/monedas";
 import type { Contacto } from "./negocio/tipos";
+import { useEtapas } from "./negocio/useEtapas";
+import { useFormato } from "./regional/ProveedorRegional";
+import { useFrases } from "./regional/useFrases";
+import { useErrores } from "./regional/useErrores";
 import type { EntradaHistorial, ResumenFicha } from "@/lib/crm/ficha";
 
 /**
@@ -42,42 +47,22 @@ type Datos = {
 
 type Miembro = { id: string; nombre: string; yo: boolean };
 
-const ESTADOS = [
-  { valor: "prospecto", etiqueta: "Prospecto" },
-  { valor: "activo", etiqueta: "Activo" },
-  { valor: "inactivo", etiqueta: "Inactivo" },
-] as const;
+const ESTADOS = ["prospecto", "activo", "inactivo"] as const;
 
-const ETAPAS: Record<string, string> = {
-  nueva: "Nueva",
-  contactado: "Contactado",
-  propuesta: "Propuesta",
-  negociacion: "Negociación",
-  ganada: "Ganada",
-  perdida: "Perdida",
-};
-
-const plata = (n: number, moneda: string) => {
-  const f = new Intl.NumberFormat("es-PY", { maximumFractionDigits: decimalesDe(moneda) }).format(n);
-  return moneda === "PYG" ? `₲ ${f}` : `${moneda} ${f}`;
-};
-
-const fecha = (iso: string | null | undefined) => {
-  if (!iso) return "—";
-  const d = new Date(iso.length <= 10 ? `${iso}T12:00:00Z` : iso);
-  return Number.isNaN(d.getTime())
-    ? "—"
-    : d.toLocaleDateString("es-PY", { day: "numeric", month: "short", year: "numeric", timeZone: "America/Asuncion" });
-};
-
-const sumas = (m: Record<string, number>) => {
-  const partes = Object.entries(m).map(([mon, n]) => plata(n, mon));
-  return partes.length ? partes.join(" + ") : "—";
-};
+function useFecha() {
+  const idioma = useLocale();
+  return (iso: string | null | undefined) => (iso ? diaConAnio(diaDelMomento(iso), idioma) : "—");
+}
 
 export default function FichaCliente({ contactoId, onVolver }: { contactoId: string; onVolver: () => void }) {
+  const t = useTranslations("crm");
+  const tc = useTranslations("common");
+  const idioma = useLocale();
+  const { dinero } = useFormato();
+  const { delServidor } = useErrores();
+  const fecha = useFecha();
   const [datos, setDatos] = useState<Datos | null>(null);
-  const [error, setError] = useState("");
+  const [falla, setFalla] = useState<{ motivo: unknown } | null>(null);
   const [cargando, setCargando] = useState(true);
   const [seccion, setSeccion] = useState<"historial" | "datos" | "oportunidades">("historial");
   const [equipo, setEquipo] = useState<Miembro[]>([]);
@@ -87,11 +72,14 @@ export default function FichaCliente({ contactoId, onVolver }: { contactoId: str
     return fetch(`/api/crm/contactos/${contactoId}/ficha`, { cache: "no-store" })
       .then(async (r) => {
         const cuerpo = await r.json().catch(() => null);
-        if (!r.ok || !cuerpo) throw new Error(cuerpo?.error || "No pudimos cargar la ficha.");
+        if (!r.ok || !cuerpo) {
+          setFalla({ motivo: cuerpo?.error });
+          return;
+        }
         setDatos(cuerpo as Datos);
-        setError("");
+        setFalla(null);
       })
-      .catch((e) => setError(e instanceof Error ? e.message : "No pudimos cargar la ficha."))
+      .catch(() => setFalla({ motivo: null }))
       .finally(() => setCargando(false));
   }, [contactoId]);
 
@@ -108,61 +96,65 @@ export default function FichaCliente({ contactoId, onVolver }: { contactoId: str
       .catch(() => {});
   }, [cargar]);
 
-  if (cargando) return <p className="empty-note">Abriendo la ficha…</p>;
+  if (cargando) return <p className="empty-note">{t("ficha.cargando")}</p>;
 
-  if (error || !datos) {
+  if (falla || !datos) {
     return (
       <div className="neg-load-error" role="alert">
         <div>
-          <strong>No pudimos abrir la ficha</strong>
-          <p>{error}</p>
-          <button type="button" className="chip" onClick={() => { setError(""); setCargando(true); void cargar(); }}>Reintentar</button>{" "}
-          <button type="button" className="chip" onClick={onVolver}>Volver</button>
+          <strong>{t("ficha.no_abrio")}</strong>
+          <p>{delServidor(falla?.motivo, t("ficha.no_cargo"))}</p>
+          <button type="button" className="chip" onClick={() => { setFalla(null); setCargando(true); void cargar(); }}>{tc("acciones.otro_intento")}</button>{" "}
+          <button type="button" className="chip" onClick={onVolver}>{tc("acciones.volver")}</button>
         </div>
       </div>
     );
   }
 
   const { contacto, resumen } = datos;
-  const estado = ESTADOS.find((e) => e.valor === (contacto.estado_relacion ?? "activo"))?.etiqueta ?? "Activo";
+  const estado = ESTADOS.find((e) => e === contacto.estado_relacion) ?? "activo";
+  const sumas = (m: Record<string, number>) =>
+    Object.entries(m)
+      .map(([moneda, n]) => dinero(n, moneda))
+      .join(" + ") || "—";
 
   return (
     <>
       <div className="card">
         <button type="button" className="ghost-btn" onClick={onVolver} style={{ marginBottom: 8 }}>
-          <ArrowLeft size={14} style={{ marginRight: 4 }} /> Contactos
+          <ArrowLeft size={14} style={{ marginRight: 4 }} /> {t("ficha.contactos")}
         </button>
 
         <div style={{ display: "flex", gap: 8, alignItems: "baseline", flexWrap: "wrap" }}>
           <div className="card-title" style={{ marginBottom: 0 }}>{contacto.nombre}</div>
-          <span className="chip">{estado}</span>
+          <span className="chip">{t(`ficha.estado.${estado}`)}</span>
         </div>
         <div className="card-sub">
-          {[contacto.empresa, contacto.telefono, contacto.email].filter(Boolean).join(" · ") || "Sin más datos cargados"}
+          {[contacto.empresa, contacto.telefono, contacto.email].filter(Boolean).join(" · ") || t("ficha.sin_datos")}
         </div>
 
         <div className="neg-resumen" style={{ marginTop: 12 }}>
           <div className="neg-resumen-card">
-            <span>Último contacto</span>
+            <span>{t("ficha.ultimo")}</span>
             <strong>{fecha(resumen.ultimo_contacto)}</strong>
             <small>
               {resumen.sin_respuesta_dias !== null
-                ? `Sin respuesta hace ${resumen.sin_respuesta_dias} días`
-                : "Al día"}
+                ? t("ficha.sin_respuesta", { dias: resumen.sin_respuesta_dias })
+                : t("ficha.al_dia")}
             </small>
           </div>
           <div className="neg-resumen-card">
-            <span>Próximo contacto</span>
+            <span>{t("ficha.proximo")}</span>
             <strong>{fecha(contacto.proxima_interaccion_en)}</strong>
-            <small>{contacto.proxima_interaccion_en ? "Agendado" : "Sin agendar"}</small>
+            <small>{t("ficha.agendado", { agendado: contacto.proxima_interaccion_en ? "si" : "no" })}</small>
           </div>
           <div className="neg-resumen-card">
-            <span>Compras</span>
+            <span>{t("ficha.compras")}</span>
             <strong>{resumen.ventas.cantidad}</strong>
             <small>{sumas(resumen.ventas.por_moneda)}</small>
           </div>
           <div className="neg-resumen-card">
-            <span>En juego</span>
+            <span>{t("embudo.en_juego")}</span>
             <strong>{resumen.oportunidades_abiertas.cantidad}</strong>
             <small>{sumas(resumen.oportunidades_abiertas.por_moneda)}</small>
           </div>
@@ -172,19 +164,19 @@ export default function FichaCliente({ contactoId, onVolver }: { contactoId: str
       {datos.incompleto.length > 0 && (
         <div className="neg-load-error" role="alert">
           <div>
-            <strong>Este historial puede estar incompleto</strong>
-            <p>No pudimos leer: {datos.incompleto.join(", ")}. No lo tomes como todo lo que pasó con este cliente.</p>
-            <button type="button" className="chip" onClick={() => void cargar()}>Reintentar</button>
+            <strong>{t("ficha.incompleto")}</strong>
+            <p>{t("ficha.incompleto_detalle", { que: idioma === "es" ? datos.incompleto.join(", ") : "nada" })}</p>
+            <button type="button" className="chip" onClick={() => void cargar()}>{tc("acciones.otro_intento")}</button>
           </div>
         </div>
       )}
 
-      <div className="neg-nav" role="tablist" aria-label="Secciones de la ficha">
+      <div className="neg-nav" role="tablist" aria-label={t("ficha.secciones")}>
         {(
           [
-            ["historial", "Historial"],
-            ["oportunidades", `Oportunidades (${datos.oportunidades.length})`],
-            ["datos", "Datos"],
+            ["historial", t("ficha.historial")],
+            ["oportunidades", t("ficha.oportunidades", { cantidad: datos.oportunidades.length })],
+            ["datos", t("ficha.datos")],
           ] as const
         ).map(([clave, etiqueta]) => (
           <button
@@ -234,6 +226,11 @@ function Historial({
   contactoId: string;
   onCambio: () => void;
 }) {
+  const escribir = useFrases();
+  const t = useTranslations("crm");
+  const tc = useTranslations("common");
+  const { delServidor } = useErrores();
+  const fecha = useFecha();
   const { contacto } = datos;
   const [escribiendo, setEscribiendo] = useState(false);
   const [nota, setNota] = useState("");
@@ -253,11 +250,11 @@ function Historial({
         body: JSON.stringify({ contacto_id: contactoId, tipo: tipoNota, detalle: nota }),
       });
       const cuerpo = await r.json().catch(() => null);
-      if (!r.ok) throw new Error(cuerpo?.error || "No pudimos guardar la nota.");
+      if (!r.ok) throw new Error(delServidor(cuerpo?.error, t("ficha.no_guardo_nota")));
       setNota("");
       onCambio();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No pudimos guardar la nota.");
+      setError(e instanceof Error && !(e instanceof TypeError) ? e.message : t("sin_red"));
     } finally {
       setGuardando(false);
     }
@@ -269,11 +266,11 @@ function Historial({
         <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           <button type="button" className="reco-btn" onClick={() => setEscribiendo((v) => !v)}>
             <MessageCircle size={14} style={{ marginRight: 6 }} />
-            Escribirle por WhatsApp
+            {t("ficha.escribirle")}
           </button>
           {contacto.telefono && (
             <a className="chip" href={`tel:${contacto.telefono}`} style={{ alignSelf: "center" }}>
-              <Phone size={12} /> Llamar
+              <Phone size={12} /> {t("llamar")}
             </a>
           )}
         </div>
@@ -283,16 +280,16 @@ function Historial({
             contactoId={contactoId}
             nombre={contacto.nombre}
             plantillas={plantillas}
-            bloqueado={datos.whatsapp.baja ? "Este cliente pidió no recibir más mensajes. Si cambió de opinión, registralo en Conversaciones." : undefined}
+            bloqueado={datos.whatsapp.baja ? t("ficha.baja") : undefined}
             onEnviado={() => { setEscribiendo(false); onCambio(); }}
           />
         )}
 
         <div style={{ borderTop: "1px solid var(--line-soft)", marginTop: 12, paddingTop: 12 }}>
           <div style={{ display: "flex", gap: 6, marginBottom: 6 }}>
-            {(["nota", "llamada", "reunion"] as const).map((t) => (
-              <button key={t} type="button" className={`chip ${tipoNota === t ? "active" : ""}`} onClick={() => setTipoNota(t)}>
-                {t === "nota" ? "Nota" : t === "llamada" ? "Llamada" : "Reunión"}
+            {(["nota", "llamada", "reunion"] as const).map((tipo) => (
+              <button key={tipo} type="button" className={`chip ${tipoNota === tipo ? "active" : ""}`} onClick={() => setTipoNota(tipo)}>
+                {t("ficha.tipo", { tipo })}
               </button>
             ))}
           </div>
@@ -300,22 +297,22 @@ function Historial({
             className="neg-input"
             rows={2}
             maxLength={4000}
-            placeholder="Anotá qué pasó (una llamada, algo que te dijo…)"
+            placeholder={t("ficha.que_paso")}
             value={nota}
             onChange={(e) => setNota(e.target.value)}
             style={{ width: "100%" }}
           />
           {error && <p className="neg-error" role="alert">{error}</p>}
           <button type="button" className="chip" disabled={guardando || !nota.trim()} onClick={anotar} style={{ marginTop: 6 }}>
-            <StickyNote size={12} /> {guardando ? "Guardando…" : "Anotar"}
+            <StickyNote size={12} /> {guardando ? tc("acciones.guardando") : tc("acciones.anotar")}
           </button>
         </div>
       </div>
 
       <div className="card">
-        <div className="card-title">Historia con {contacto.nombre}</div>
+        <div className="card-title">{t("ficha.historia_con", { nombre: contacto.nombre })}</div>
         {datos.historial.length === 0 ? (
-          <p className="empty-note">Todavía no hay nada anotado con este cliente.</p>
+          <p className="empty-note">{t("ficha.sin_historia")}</p>
         ) : (
           <div className="neg-lista">
             {datos.historial.map((e) => (
@@ -324,8 +321,8 @@ function Historial({
                   {ICONO[e.tipo]}
                 </div>
                 <div className="neg-fila-texto">
-                  <strong>{e.titulo}</strong>
-                  {e.detalle && <small>{e.detalle}</small>}
+                  <strong>{escribir(e.titulo)}</strong>
+                  {e.detalle && <small>{typeof e.detalle === "string" ? e.detalle : escribir(e.detalle)}</small>}
                 </div>
                 <span className="neg-estado">{fecha(e.cuando)}</span>
               </div>
@@ -340,10 +337,14 @@ function Historial({
 // ----------------------------------------------------------------- oportunidades
 
 function Oportunidades({ lista }: { lista: OportunidadFicha[] }) {
+  const t = useTranslations("crm");
+  const { dinero, porcentaje } = useFormato();
+  const nombreDeEtapa = useEtapas();
+  const fecha = useFecha();
   if (lista.length === 0) {
     return (
       <div className="card">
-        <p className="empty-note">No hay oportunidades con este cliente. Creá una desde «Oportunidades» o pedíselo a EOS.</p>
+        <p className="empty-note">{t("ficha.sin_oportunidades")}</p>
       </div>
     );
   }
@@ -358,15 +359,15 @@ function Oportunidades({ lista }: { lista: OportunidadFicha[] }) {
               <small>
                 {[
                   o.producto_servicio,
-                  o.monto > 0 ? plata(o.monto, o.moneda) : "sin monto",
-                  typeof o.probabilidad === "number" ? `${o.probabilidad} % de probabilidad` : null,
-                  o.proxima_accion_en ? `próximo paso ${fecha(o.proxima_accion_en)}` : null,
+                  o.monto > 0 ? dinero(o.monto, o.moneda) : t("ficha.sin_monto"),
+                  typeof o.probabilidad === "number" ? t("probabilidad", { porcentaje: porcentaje(o.probabilidad, 0) }) : null,
+                  o.proxima_accion_en ? t("ficha.paso", { fecha: fecha(o.proxima_accion_en) }) : null,
                 ]
                   .filter(Boolean)
                   .join(" · ")}
               </small>
             </div>
-            <span className="neg-estado">{ETAPAS[o.etapa] ?? o.etapa}</span>
+            <span className="neg-estado">{nombreDeEtapa(o.etapa)}</span>
           </div>
         ))}
       </div>
@@ -401,6 +402,9 @@ function cambiosDe(f: Record<string, string>, original: Contacto): Record<string
 }
 
 function Editar({ contacto, equipo, onGuardado }: { contacto: Contacto; equipo: Miembro[]; onGuardado: () => void }) {
+  const t = useTranslations("crm");
+  const tc = useTranslations("common");
+  const { delServidor } = useErrores();
   const [f, setF] = useState({
     nombre: contacto.nombre,
     empresa: contacto.empresa ?? "",
@@ -434,11 +438,11 @@ function Editar({ contacto, equipo, onGuardado }: { contacto: Contacto; equipo: 
         body: JSON.stringify(cambiosDe(f, contacto)),
       });
       const cuerpo = await r.json().catch(() => null);
-      if (!r.ok) throw new Error(cuerpo?.error || "No pudimos guardar los cambios.");
+      if (!r.ok) throw new Error(delServidor(cuerpo?.error, t("ficha.no_guardo")));
       setOk(true);
       onGuardado();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No pudimos guardar los cambios.");
+      setError(e instanceof Error && !(e instanceof TypeError) ? e.message : t("sin_red"));
     } finally {
       setGuardando(false);
     }
@@ -453,43 +457,43 @@ function Editar({ contacto, equipo, onGuardado }: { contacto: Contacto; equipo: 
 
   return (
     <div className="card">
-      {campo("Nombre", <input className="neg-input" style={{ width: "100%" }} maxLength={160} value={f.nombre} onChange={poner("nombre")} />)}
-      {campo("Empresa donde trabaja", <input className="neg-input" style={{ width: "100%" }} maxLength={160} value={f.empresa} onChange={poner("empresa")} />)}
+      {campo(t("contacto.nombre"), <input className="neg-input" style={{ width: "100%" }} maxLength={160} value={f.nombre} onChange={poner("nombre")} />)}
+      {campo(t("ficha.donde_trabaja"), <input className="neg-input" style={{ width: "100%" }} maxLength={160} value={f.empresa} onChange={poner("empresa")} />)}
       {campo(
-        "Cómo está la relación",
+        t("ficha.relacion"),
         <select className="neg-input" style={{ width: "100%" }} value={f.estado_relacion} onChange={poner("estado_relacion")}>
           {ESTADOS.map((e) => (
-            <option key={e.valor} value={e.valor}>{e.etiqueta}</option>
+            <option key={e} value={e}>{t(`ficha.estado.${e}`)}</option>
           ))}
         </select>,
       )}
       {campo(
-        "Cuándo hay que volver a hablarle",
+        t("ficha.cuando"),
         <span style={{ display: "flex", gap: 6, alignItems: "center" }}>
           <CalendarClock size={16} />
           <input className="neg-input" type="date" value={f.proxima_interaccion_en} onChange={poner("proxima_interaccion_en")} />
         </span>,
       )}
       {campo(
-        "Quién de tu empresa se ocupa",
+        t("ficha.quien"),
         <select className="neg-input" style={{ width: "100%" }} value={f.responsable_id} onChange={poner("responsable_id")}>
-          <option value="">Sin asignar</option>
+          <option value="">{t("ficha.sin_asignar")}</option>
           {equipo.map((m) => (
-            <option key={m.id} value={m.id}>{m.yo ? `${m.nombre} (yo)` : m.nombre}</option>
+            <option key={m.id} value={m.id}>{m.yo ? t("ficha.yo", { nombre: m.nombre }) : m.nombre}</option>
           ))}
         </select>,
       )}
-      {campo("Teléfono", <input className="neg-input" style={{ width: "100%" }} maxLength={40} value={f.telefono} onChange={poner("telefono")} />)}
-      {campo("Email", <input className="neg-input" style={{ width: "100%" }} type="email" maxLength={180} value={f.email} onChange={poner("email")} />)}
-      {campo("Dirección", <input className="neg-input" style={{ width: "100%" }} maxLength={200} value={f.direccion} onChange={poner("direccion")} />)}
-      {campo("Ciudad", <input className="neg-input" style={{ width: "100%" }} maxLength={80} value={f.ciudad} onChange={poner("ciudad")} />)}
-      {campo("Notas", <textarea className="neg-input" style={{ width: "100%" }} rows={3} maxLength={2000} value={f.notas} onChange={poner("notas")} />)}
+      {campo(t("contacto.telefono"), <input className="neg-input" style={{ width: "100%" }} maxLength={40} value={f.telefono} onChange={poner("telefono")} />)}
+      {campo(t("ficha.email"), <input className="neg-input" style={{ width: "100%" }} type="email" maxLength={180} value={f.email} onChange={poner("email")} />)}
+      {campo(t("contacto.direccion"), <input className="neg-input" style={{ width: "100%" }} maxLength={200} value={f.direccion} onChange={poner("direccion")} />)}
+      {campo(t("contacto.ciudad"), <input className="neg-input" style={{ width: "100%" }} maxLength={80} value={f.ciudad} onChange={poner("ciudad")} />)}
+      {campo(t("ficha.notas"), <textarea className="neg-input" style={{ width: "100%" }} rows={3} maxLength={2000} value={f.notas} onChange={poner("notas")} />)}
 
       {error && <p className="neg-error" role="alert">{error}</p>}
-      {ok && <p className="prose" style={{ color: "var(--muted)" }}>Guardado.</p>}
+      {ok && <p className="prose" style={{ color: "var(--muted)" }}>{t("ficha.guardado")}</p>}
 
       <button type="button" className="reco-btn" disabled={guardando || !f.nombre.trim()} onClick={guardar}>
-        {guardando ? "Guardando…" : "Guardar cambios"}
+        {guardando ? tc("acciones.guardando") : t("ficha.guardar")}
       </button>
     </div>
   );

@@ -2,8 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { Check, Copy, Mail } from "lucide-react";
+import { useTranslations } from "use-intl";
 
-type Buzon =
+import TextosDeSeccion from "./regional/TextosDeSeccion";
+
+type Direccion =
   | { disponible: false }
   | {
       disponible: true;
@@ -21,16 +24,25 @@ type Buzon =
  * alimenta solo; por eso el texto insiste en que es una sola configuración y
  * no una tarea recurrente.
  */
-export default function FinanzasBuzon({
-  explicarAusencia = false,
-}: {
+type Props = {
   /**
    * En Ajustes el buzón es lo único de la pantalla, y callarse ahí la deja en
    * blanco. Con esto, mientras carga o si la cuenta no lo tiene, lo dice.
    */
   explicarAusencia?: boolean;
-} = {}) {
-  const [buzon, setBuzon] = useState<Buzon | null>(null);
+};
+
+export default function FinanzasBuzon(props: Props) {
+  return (
+    <TextosDeSeccion archivo="finanzas">
+      <Buzon {...props} />
+    </TextosDeSeccion>
+  );
+}
+
+function Buzon({ explicarAusencia = false }: Props) {
+  const t = useTranslations("finanzas.buzon");
+  const [buzon, setBuzon] = useState<Direccion | null>(null);
   const [copiado, setCopiado] = useState(false);
 
   useEffect(() => {
@@ -47,16 +59,15 @@ export default function FinanzasBuzon({
         <div className="fin-head">
           <span className="fin-badge fin-badge-neutral">
             <Mail size={14} />
-            AVISOS DEL BANCO
+            {t("avisos")}
           </span>
         </div>
         {buzon ? (
           <p className="prose" style={{ marginTop: 10 }}>
-            El reenvío de avisos del banco todavía no está disponible para tu cuenta. Mientras tanto,
-            anotá tus movimientos a mano o contáselos a EOS en el chat.
+            {t("no_disponible")}
           </p>
         ) : (
-          <p className="neg-loading" role="status">Buscando tu dirección de reenvío…</p>
+          <p className="neg-loading" role="status">{t("buscando")}</p>
         )}
       </div>
     );
@@ -78,13 +89,12 @@ export default function FinanzasBuzon({
       <div className="fin-head">
         <span className="fin-badge fin-badge-neutral">
           <Mail size={14} />
-          INGESTA AUTOMÁTICA
+          {t("titulo")}
         </span>
       </div>
 
       <p className="prose" style={{ marginTop: 10 }}>
-        Reenviá a esta dirección los avisos que te manda tu banco. Configurala una vez como regla de
-        reenvío automático en tu correo y no vuelvas a cargar un movimiento a mano.
+        {t("explica")}
       </p>
 
       <div className="field-row" style={{ marginTop: 12, gap: 8 }}>
@@ -93,19 +103,15 @@ export default function FinanzasBuzon({
           type="button"
           className="fin-editar"
           onClick={() => void copiar(buzon.direccion)}
-          aria-label="Copiar mi dirección de ingesta"
-          title="Copiar"
+          aria-label={t("copiar_direccion")}
+          title={t("copiar")}
         >
           {copiado ? <Check size={14} /> : <Copy size={14} />}
         </button>
       </div>
 
       <div className="fin-sub" style={{ marginTop: 10 }}>
-        {buzon.correos_recibidos === 0
-          ? "Todavía no llegó ningún correo."
-          : `${buzon.correos_recibidos} correo${buzon.correos_recibidos === 1 ? "" : "s"} procesado${
-              buzon.correos_recibidos === 1 ? "" : "s"
-            }.`}
+        {t("recibidos", { cantidad: buzon.correos_recibidos })}
       </div>
     </div>
   );

@@ -1,8 +1,11 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "use-intl";
 
 import type { GastoRapido } from "@/lib/finanzas/gastoRapido";
+
+import { esExplicado, useErrores } from "../components/regional/useErrores";
 
 type Tipo = "ingreso" | "gasto";
 
@@ -22,6 +25,8 @@ type Elegido = { categoria?: string; fecha?: string; cuentaId?: string };
  * pantalla con el botón "+", y `/eos/rapido`, la entrada de Siri.
  */
 export function useAnotarRapido(onGuardado?: () => void) {
+  const t = useTranslations("marco.capturar");
+  const { delServidor } = useErrores();
   const [texto, setTexto] = useState("");
   const [guardando, setGuardando] = useState(false);
   const [entendido, setEntendido] = useState("");
@@ -52,17 +57,15 @@ export function useAnotarRapido(onGuardado?: () => void) {
       const datos = await respuesta.json().catch(() => null);
 
       if (!respuesta.ok) {
-        throw new Error(
-          datos?.error || "No entendí cuánto fue. Probá con algo como «gasté 50 mil en nafta».",
-        );
+        throw new Error(delServidor(datos?.error, t("error_sin_monto")));
       }
 
-      setEntendido(String(datos?.entendido ?? "Anotado."));
+      setEntendido(String(datos?.entendido ?? t("entendido")));
       setMovimiento(datos?.movimiento ?? null);
       setTexto("");
       await onGuardado?.();
     } catch (err) {
-      setErrorAlta(err instanceof Error ? err.message : "No pudimos anotarlo.");
+      setErrorAlta(esExplicado(err) ? err.message : t("error_red"));
     } finally {
       setGuardando(false);
     }

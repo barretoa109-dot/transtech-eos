@@ -14,6 +14,19 @@ export type Textos = {
   marco: typeof import("../../mensajes/es/marco.json");
   secciones: typeof import("../../mensajes/es/secciones.json");
   inicio: typeof import("../../mensajes/es/inicio.json");
+  finanzas: typeof import("../../mensajes/es/finanzas.json");
+  agenda: typeof import("../../mensajes/es/agenda.json");
+  negocio: typeof import("../../mensajes/es/negocio.json");
+  crm: typeof import("../../mensajes/es/crm.json");
+  empresa: typeof import("../../mensajes/es/empresa.json");
+  indicadores: typeof import("../../mensajes/es/indicadores.json");
+  aprendizaje: typeof import("../../mensajes/es/aprendizaje.json");
+  chat: typeof import("../../mensajes/es/chat.json");
+  cuenta: typeof import("../../mensajes/es/cuenta.json");
+  planes: typeof import("../../mensajes/es/planes.json");
+  entrada: typeof import("../../mensajes/es/entrada.json");
+  pago: typeof import("../../mensajes/es/pago.json");
+  servidor: typeof import("../../mensajes/es/servidor.json");
 };
 
 declare module "use-intl" {

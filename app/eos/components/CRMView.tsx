@@ -1,12 +1,15 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useTranslations } from "use-intl";
 import ConversacionesWA from "./ConversacionesWA";
 import SeguimientosCRM from "./SeguimientosCRM";
 import FichaCliente from "./FichaCliente";
 import Embudo from "./negocio/Embudo";
 import FilaContacto from "./negocio/FilaContacto";
 import type { Contacto } from "./negocio/tipos";
+import TextosDeSeccion from "./regional/TextosDeSeccion";
+import { useErrores } from "./regional/useErrores";
 import SoloEnWeb from "@/components/app-nativa/SoloEnWeb";
 
 /**
@@ -50,10 +53,20 @@ type CRMViewProps = {
   onIrAParte: (parte: PestaniaCRM) => void;
 };
 
-export default function CRMView({ parte, onIrAParte }: CRMViewProps) {
+export default function CRMView(props: CRMViewProps) {
+  return (
+    <TextosDeSeccion archivo="crm">
+      <Clientes {...props} />
+    </TextosDeSeccion>
+  );
+}
+
+function Clientes({ parte, onIrAParte }: CRMViewProps) {
+  const t = useTranslations("crm");
+  const tc = useTranslations("common");
   const [contactos, setContactos] = useState<Contacto[]>([]);
   const [sinModulo, setSinModulo] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<"" | "sesion" | "sin_contactos_red">("");
   const [cargando, setCargando] = useState(true);
 
   const cargar = useCallback(() => {
@@ -80,8 +93,8 @@ export default function CRMView({ parte, onIrAParte }: CRMViewProps) {
         console.error("No se pudo cargar el CRM:", err);
         setError(
           err instanceof Error && err.message === "SESSION_EXPIRED"
-            ? "Tu sesión venció. Volvé a iniciar sesión para cargar tus datos reales."
-            : "No pudimos cargar tus contactos. No los mostramos vacíos porque podrían existir: reintentá la carga.",
+            ? "sesion"
+            : "sin_contactos_red",
         );
       })
       .finally(() => setCargando(false));
@@ -94,14 +107,13 @@ export default function CRMView({ parte, onIrAParte }: CRMViewProps) {
   if (sinModulo) {
     return (
       <div className="card">
-        <div className="card-title">Todavía no lo tenés activo</div>
+        <div className="card-title">{t("inactivo")}</div>
         <p className="prose">
-          Con Clientes, EOS lleva tus ventas por cerrar y lo que quedó pendiente con cada cliente, sobre el mismo
-          contexto que ya tiene de vos.
+          {t("que_hace")}
         </p>
         <SoloEnWeb>
           <a className="reco-btn" href="/planes" style={{ display: "inline-flex", marginTop: 12 }}>
-            Ver cómo sumarlo
+            {t("como_sumarlo")}
           </a>
         </SoloEnWeb>
       </div>
@@ -112,8 +124,8 @@ export default function CRMView({ parte, onIrAParte }: CRMViewProps) {
     return (
       <div className="neg-load-error" role="alert">
         <div>
-          <strong>No mostramos vacío si no pudimos verificar los datos</strong>
-          <p>{error}</p>
+          <strong>{t("sin_verificar")}</strong>
+          <p>{t(error)}</p>
           <button
             type="button"
             className="chip"
@@ -123,14 +135,14 @@ export default function CRMView({ parte, onIrAParte }: CRMViewProps) {
               void cargar();
             }}
           >
-            Reintentar
+            {tc("acciones.otro_intento")}
           </button>
         </div>
       </div>
     );
   }
 
-  if (cargando) return <p className="empty-note">Cargando tus clientes…</p>;
+  if (cargando) return <p className="empty-note">{t("cargando")}</p>;
 
   switch (parte) {
     case "seguimientos":
@@ -152,6 +164,9 @@ export default function CRMView({ parte, onIrAParte }: CRMViewProps) {
    `FilaContacto` para editar. Solo cambió dónde vive. */
 
 function Contactos({ contactos, onCambio }: { contactos: Contacto[]; onCambio: () => void }) {
+  const t = useTranslations("crm");
+  const tc = useTranslations("common");
+  const { delServidor } = useErrores();
   // Con una ficha abierta, la ficha reemplaza a la lista: es la misma pestaña, un nivel más adentro.
   const [fichaId, setFichaId] = useState<string | null>(null);
   const [nombre, setNombre] = useState("");
@@ -180,7 +195,7 @@ function Contactos({ contactos, onCambio }: { contactos: Contacto[]; onCambio: (
       });
 
       const resultado = await respuesta.json().catch(() => null);
-      if (!respuesta.ok) throw new Error(resultado?.error || "No se pudo guardar.");
+      if (!respuesta.ok) throw new Error(delServidor(resultado?.error, t("no_guardo")));
 
       setNombre("");
       setRuc("");
@@ -188,7 +203,7 @@ function Contactos({ contactos, onCambio }: { contactos: Contacto[]; onCambio: (
       setTelefono("");
       onCambio();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo guardar.");
+      setError(err instanceof Error && !(err instanceof TypeError) ? err.message : t("sin_red"));
     } finally {
       setGuardando(false);
     }
@@ -201,30 +216,29 @@ function Contactos({ contactos, onCambio }: { contactos: Contacto[]; onCambio: (
   return (
     <>
       <div className="card">
-        <div className="card-title">Nuevo cliente</div>
+        <div className="card-title">{t("contacto.nuevo")}</div>
         <div className="card-sub">
-          El RUC se valida al guardarlo: un dígito mal no se descubre hasta que la factura se
-          rechaza, y para entonces el cliente ya se llevó el comprobante.
+          {t("contacto.nuevo_detalle")}
         </div>
 
         <div className="neg-form">
           <input
             className="neg-input"
-            placeholder="Nombre o razón social"
+            placeholder={t("contacto.razon_social")}
             value={nombre}
             maxLength={160}
             onChange={(e) => setNombre(e.target.value)}
           />
           <input
             className="neg-input"
-            placeholder="RUC (opcional)"
+            placeholder={t("contacto.ruc_opcional")}
             inputMode="numeric"
             value={ruc}
             onChange={(e) => setRuc(e.target.value.replace(/[^\d]/g, ""))}
           />
           <input
             className="neg-input neg-cantidad"
-            placeholder="DV"
+            placeholder={t("contacto.dv")}
             inputMode="numeric"
             maxLength={1}
             value={rucDv}
@@ -232,7 +246,7 @@ function Contactos({ contactos, onCambio }: { contactos: Contacto[]; onCambio: (
           />
           <input
             className="neg-input"
-            placeholder="Teléfono"
+            placeholder={t("contacto.telefono")}
             value={telefono}
             onChange={(e) => setTelefono(e.target.value)}
           />
@@ -241,15 +255,15 @@ function Contactos({ contactos, onCambio }: { contactos: Contacto[]; onCambio: (
         {error && <p className="neg-error" role="alert">{error}</p>}
 
         <button type="button" className="reco-btn" disabled={guardando} onClick={guardar}>
-          {guardando ? "Guardando…" : "Agregar"}
+          {guardando ? tc("acciones.guardando") : tc("acciones.agregar")}
         </button>
       </div>
 
       <div className="card">
-        <div className="card-title">Tu gente</div>
+        <div className="card-title">{t("contacto.tu_gente")}</div>
 
         {contactos.length === 0 ? (
-          <p className="empty-note">Todavía no cargaste clientes.</p>
+          <p className="empty-note">{t("contacto.vacio")}</p>
         ) : (
           <div className="neg-lista">
             {contactos.map((c) => (

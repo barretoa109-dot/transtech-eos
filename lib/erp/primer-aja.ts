@@ -1,4 +1,4 @@
-import { formatearMonto } from "../finanzas/formato.ts";
+import { frase, type Frase } from "../regional/frases.ts";
 
 /**
  * El primer "ajá" del negocio: qué tarjeta mostrarle a quien acaba de anotar
@@ -53,42 +53,27 @@ export type ProductoAja = {
   controla_stock: boolean;
 };
 
-export type FilaAja = { etiqueta: string; valor: string; tono?: "alerta" };
+export type FilaAja = { etiqueta: Frase; valor: Frase; tono?: "alerta" };
 
 export type TarjetaAja =
-  | { tipo: "venta"; titulo: string; filas: FilaAja[]; cierre: string }
-  | { tipo: "corto"; titulo: string; texto: string };
+  | { tipo: "venta"; titulo: Frase; filas: FilaAja[]; cierre: Frase }
+  | { tipo: "corto"; titulo: Frase; texto: Frase };
 
 /** Cuánto vale "recién": pasado esto, la venta no es la que se acaba de anotar. */
 const MINUTOS_DE_RECIEN = 10;
 
 /** Los primeros datos que tienen versión corta. */
-export const ACCIONES_CORTAS: Record<string, { titulo: string; texto: string }> = {
-  CREAR_PRODUCTO: {
-    titulo: "Producto anotado",
-    texto: "Ya está en tu catálogo. Contame tu primera venta y te muestro cuánto vendés hoy, este mes y cuánto te deben.",
-  },
-  ACTUALIZAR_PRODUCTO: {
-    titulo: "Producto actualizado",
-    texto: "Ya está en tu catálogo. Contame tu primera venta y te muestro cuánto vendés hoy, este mes y cuánto te deben.",
-  },
-  REGISTRAR_COMPRA: {
-    titulo: "Compra anotada",
-    texto: "El stock ya subió. Contame tu primera venta y te muestro cuánto vendés hoy, este mes y cuánto te deben.",
-  },
-  AJUSTAR_STOCK: {
-    titulo: "Stock ajustado",
-    texto: "Quedó como me dijiste. Contame tu primera venta y te muestro cuánto vendés hoy, este mes y cuánto te deben.",
-  },
-  CREAR_CONTACTO: {
-    titulo: "Contacto guardado",
-    texto: "Ya lo tenés en tu agenda. Contame tu primera venta y te muestro cuánto vendés hoy, este mes y cuánto te deben.",
-  },
-};
+const ACCIONES_CORTAS = new Set([
+  "CREAR_PRODUCTO",
+  "ACTUALIZAR_PRODUCTO",
+  "REGISTRAR_COMPRA",
+  "AJUSTAR_STOCK",
+  "CREAR_CONTACTO",
+]);
 
 /** ¿Vale la pena consultar datos para esta acción? Si no, ni se piden. */
 export function esAccionDeAja(accion: string | undefined): boolean {
-  return accion === "REGISTRAR_VENTA" || (accion !== undefined && accion in ACCIONES_CORTAS);
+  return accion === "REGISTRAR_VENTA" || (accion !== undefined && ACCIONES_CORTAS.has(accion));
 }
 
 export function decidirAja(datos: {
@@ -105,8 +90,8 @@ export function decidirAja(datos: {
   // Versión corta: solo para quien todavía no vendió nada.
   if (accion !== "REGISTRAR_VENTA") {
     if (vigentes.length > 0) return null;
-    const corta = ACCIONES_CORTAS[accion as string];
-    return { tipo: "corto", titulo: corta.titulo, texto: corta.texto };
+    const datos = { accion: accion as string };
+    return { tipo: "corto", titulo: frase("aja.corto_titulo", datos), texto: frase("aja.corto_texto", datos) };
   }
 
   // La primera venta: exactamente una, y de hace un rato, no de hace un mes.
@@ -118,13 +103,14 @@ export function decidirAja(datos: {
 
   const moneda = (venta.moneda || "PYG").toUpperCase();
   const total = Number(venta.total ?? 0);
-  const filas: FilaAja[] = [{ etiqueta: "Esta venta", valor: formatearMonto(total, moneda) }];
+  const valor = frase("aja.monto", { monto: { monto: total, moneda } });
+  const filas: FilaAja[] = [{ etiqueta: frase("aja.esta_venta"), valor }];
 
   if (venta.condicion === "credito") {
-    filas.push({ etiqueta: "Te deben", valor: formatearMonto(total, moneda) });
+    filas.push({ etiqueta: frase("aja.te_deben"), valor });
   } else if (venta.movimiento_id) {
     // Solo si de verdad se generó el ingreso: sin movimiento no entró nada.
-    filas.push({ etiqueta: "Entró a tu caja", valor: formatearMonto(total, moneda) });
+    filas.push({ etiqueta: frase("aja.entro"), valor });
   }
 
   // Hasta dos productos, sin repetir, y solo los que controlan stock.
@@ -139,18 +125,19 @@ export function decidirAja(datos: {
     filas.push(
       quedan < 0
         ? {
-            etiqueta: producto.nombre,
-            valor: `stock en ${quedan}: revisá cuántas unidades tenés cargadas`,
+            etiqueta: frase("aja.producto", { producto: producto.nombre }),
+            // Como texto: el número se muestra tal cual está cargado.
+            valor: frase("aja.stock_negativo", { n: String(quedan) }),
             tono: "alerta",
           }
-        : { etiqueta: `Stock de ${producto.nombre}`, valor: `quedan ${quedan}` },
+        : { etiqueta: frase("aja.stock", { producto: producto.nombre }), valor: frase("aja.quedan", { n: String(quedan) }) },
     );
   }
 
   return {
     tipo: "venta",
-    titulo: "Tu primera venta quedó anotada",
+    titulo: frase("aja.titulo"),
     filas,
-    cierre: "Cada venta que me cuentes actualiza esto sola.",
+    cierre: frase("aja.cierre"),
   };
 }

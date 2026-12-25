@@ -2,6 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { ShieldCheck } from "lucide-react";
+import { useLocale, useTranslations } from "use-intl";
+
+import { nombreDelMes } from "@/lib/finanzas/formato";
+import { hoyEnParaguay } from "@/lib/fecha";
 
 type Respuesta =
   | {
@@ -31,6 +35,8 @@ type Respuesta =
  * quien no lo pidió— porque acá nadie la ve sin entrar a buscarla.
  */
 export default function FinanzasImpacto() {
+  const t = useTranslations("finanzas.impacto");
+  const idioma = useLocale();
   const [data, setData] = useState<Respuesta | null>(null);
   const [error, setError] = useState(false);
 
@@ -53,7 +59,7 @@ export default function FinanzasImpacto() {
     return (
       <div className="card">
         <p className="neg-load-error" role="alert">
-          No pudimos calcular tu impacto en este momento. Volvé a entrar en un rato.
+          {t("no_calculo")}
         </p>
       </div>
     );
@@ -63,22 +69,25 @@ export default function FinanzasImpacto() {
     return (
       <div className="card">
         <p className="neg-loading" role="status">
-          Calculando lo que hicimos juntos este mes…
+          {t("calculando")}
         </p>
       </div>
     );
   }
+
+  const titulo = t("tu_mes", { mes: nombreDelMes(hoyEnParaguay(), true, idioma) }).toUpperCase();
+  const minutos = data.minutosAhorrados;
+  const horas = Math.floor(minutos / 60);
 
   if (data.lineas.length === 0) {
     return (
       <div className="card">
         <span className="fin-badge fin-badge-neutral">
           <ShieldCheck size={14} />
-          TU {data.nombreMes.toUpperCase()} CON EOS
+          {titulo}
         </span>
         <p className="prose" style={{ marginTop: 12 }}>
-          Todavía no hay nada que contar este mes. En cuanto anotes algo o EOS registre un movimiento, va a
-          aparecer acá.
+          {t("nada")}
         </p>
       </div>
     );
@@ -88,14 +97,18 @@ export default function FinanzasImpacto() {
     <div className="card">
       <span className="fin-badge fin-badge-neutral">
         <ShieldCheck size={14} />
-        TU {data.nombreMes.toUpperCase()} CON EOS
+        {titulo}
       </span>
 
-      {data.minutosAhorrados > 0 && (
+      {minutos > 0 && (
         <div style={{ marginTop: 14 }}>
-          <div className="fin-main-label">Tiempo que no pasaste anotando</div>
+          <div className="fin-main-label">{t("tiempo")}</div>
           <div className="fin-main-value" style={{ fontSize: 28 }}>
-            {data.tiempoEnPalabras}
+            {horas === 0
+              ? t("largo.minutos", { minutos: String(minutos) })
+              : horas === 1
+                ? t("largo.hora")
+                : t("largo.horas", { horas: String(horas) })}
           </div>
         </div>
       )}
@@ -107,9 +120,7 @@ export default function FinanzasImpacto() {
       </ul>
 
       <p className="prose" style={{ marginTop: 14, fontSize: 12.5, opacity: 0.75 }}>
-        Cada línea sale de lo que anotaste o de un aviso que de verdad te mandé — nada se inventa ni se
-        redondea para arriba. Este resumen también te llega por correo, una vez que termine el mes; acá
-        queda siempre a mano, actualizado a hoy.
+        {t("de_donde")}
       </p>
     </div>
   );

@@ -74,7 +74,7 @@ test("si una fuente falla, las demás siguen y el calendario dice cuál faltó",
   );
 
   assert.equal(eventos.length, 1, "lo que sí se pudo leer tiene que aparecer");
-  assert.deepEqual(fuentes_caidas, ["las metas"]);
+  assert.deepEqual(fuentes_caidas, ["metas"]);
 });
 
 test("sin el módulo, no se consulta la tabla del módulo", async () => {
@@ -162,7 +162,7 @@ test("si no se pueden leer los pagos registrados, no se muestran cobros que quiz
   );
 
   assert.equal(eventos.filter((e) => e.categoria === "cobro").length, 0);
-  assert.ok(fuentes_caidas.includes("los cobros y pagos registrados"));
+  assert.ok(fuentes_caidas.includes("pagos_registrados"));
 });
 
 test("en modo solo pendientes no se hacen las lecturas de lo ya hecho", async () => {
@@ -242,7 +242,7 @@ test("si no se pueden leer las tareas, el calendario lo dice en vez de mostrarse
     contexto({ supabase: cliente({ eos_tasks: { data: null, error: { message: "boom" } } }) }),
   );
 
-  assert.deepEqual(fuentes_caidas, ["tus tareas"]);
+  assert.deepEqual(fuentes_caidas, ["tareas"]);
 });
 
 // ------------------------------------------------------------- lo que se repite
@@ -371,7 +371,7 @@ test("las tareas sin fecha se listan aparte, con su detalle solo si agrega algo"
 test("si no se pueden leer las tareas sin fecha, se avisa y no se devuelve una lista vacía", async () => {
   await assert.rejects(
     tareasSinFecha({ usuarioId: "u1", supabase: cliente({ eos_tasks: { data: null, error: { message: "boom" } } }) }),
-    /tus tareas sin fecha/,
+    /tareas_sin_fecha/,
   );
 });
 

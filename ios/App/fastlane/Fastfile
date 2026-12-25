@@ -130,6 +130,12 @@ platform :ios do
       }
     )
 
+    # Lo pone el workflow cuando el título del PR lleva "[sin subir]".
+    if ENV["EOS_SIN_SUBIR"] == "true"
+      UI.important("PR marcado [sin subir]: el build quedó firmado y NO se sube a TestFlight.")
+      next
+    end
+
     upload_to_testflight(
       api_key: api_key,
       skip_waiting_for_build_processing: true,

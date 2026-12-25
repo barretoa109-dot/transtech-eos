@@ -2,6 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Check, Copy, MessageCircle } from "lucide-react";
+import { useTranslations } from "use-intl";
+
+import TextosDeSeccion from "./regional/TextosDeSeccion";
+import { esExplicado, useErrores } from "./regional/useErrores";
 
 /**
  * Vincular WhatsApp como canal de EOS.
@@ -20,6 +24,17 @@ type Estado = {
 };
 
 export default function VincularWhatsApp() {
+  return (
+    <TextosDeSeccion archivo="cuenta">
+      <Vinculo />
+    </TextosDeSeccion>
+  );
+}
+
+function Vinculo() {
+  const t = useTranslations("cuenta");
+  const tc = useTranslations("common");
+  const { delServidor } = useErrores();
   const [estado, setEstado] = useState<Estado | null>(null);
   const [cargando, setCargando] = useState(true);
   const [codigo, setCodigo] = useState("");
@@ -35,11 +50,11 @@ export default function VincularWhatsApp() {
       setEstado(await respuesta.json());
       setError("");
     } catch {
-      setError("No pudimos consultar tu vínculo de WhatsApp.");
+      setError(t("whatsapp.no_consulto"));
     } finally {
       setCargando(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     cargar();
@@ -53,7 +68,7 @@ export default function VincularWhatsApp() {
       const respuesta = await fetch("/api/whatsapp/vincular", { method: "POST" });
       const datos = await respuesta.json();
 
-      if (!respuesta.ok) throw new Error(datos?.error || "No pudimos generar el código.");
+      if (!respuesta.ok) throw new Error(delServidor(datos?.error, t("whatsapp.no_codigo")));
 
       setCodigo(datos.codigo);
       setEstado((prev) => ({
@@ -63,7 +78,7 @@ export default function VincularWhatsApp() {
         numero_whatsapp_eos: datos.numero_whatsapp_eos ?? prev?.numero_whatsapp_eos ?? null,
       }));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No pudimos generar el código.");
+      setError(esExplicado(err) ? err.message : t("whatsapp.no_codigo"));
     } finally {
       setPidiendo(false);
     }
@@ -75,12 +90,12 @@ export default function VincularWhatsApp() {
 
     try {
       const respuesta = await fetch("/api/whatsapp/vincular", { method: "DELETE" });
-      if (!respuesta.ok) throw new Error("No pudimos desvincular tu WhatsApp.");
+      if (!respuesta.ok) throw new Error(t("whatsapp.no_desvinculo"));
 
       setCodigo("");
       await cargar();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No pudimos desvincular tu WhatsApp.");
+      setError(esExplicado(err) ? err.message : t("whatsapp.no_desvinculo"));
     } finally {
       setDesvinculando(false);
     }
@@ -108,27 +123,24 @@ export default function VincularWhatsApp() {
       </div>
 
       {cargando ? (
-        <p className="empty-note">Cargando…</p>
+        <p className="empty-note">{tc("estados.cargando")}</p>
       ) : estado?.vinculado ? (
         <>
           <div className="field-row">
             <span className="field-label">
-              Número vinculado
-              <span className="field-hint">Podés escribirle a EOS por WhatsApp con las mismas funciones que acá</span>
+              {t("whatsapp.numero")}
+              <span className="field-hint">{t("whatsapp.numero_ayuda")}</span>
             </span>
             <span className="field-value">{estado.telefono_enmascarado}</span>
           </div>
           <button type="button" className="chip is-danger" disabled={desvinculando} onClick={desvincular}>
-            {desvinculando ? "Desvinculando…" : "Desvincular"}
+            {t(desvinculando ? "whatsapp.desvinculando" : "whatsapp.desvincular")}
           </button>
         </>
       ) : codigo ? (
         <>
           <p className="empty-note">
-            {numeroEOS
-              ? `Mandá este código por WhatsApp al ${numeroEOS} para vincular tu cuenta.`
-              : "Mandá este código desde WhatsApp al número de EOS para vincular tu cuenta."}
-            {" "}Vale por 10 minutos.
+            {numeroEOS ? t("whatsapp.manda_a", { numero: numeroEOS }) : t("whatsapp.manda")}
           </p>
           <button
             type="button"
@@ -153,11 +165,10 @@ export default function VincularWhatsApp() {
       ) : (
         <>
           <p className="empty-note">
-            Vinculá tu WhatsApp para hablar con EOS desde ahí: lo que anotes —una venta, un gasto,
-            lo que sea— se guarda igual que acá y aparece en las mismas secciones.
+            {t("whatsapp.que_es")}
           </p>
           <button type="button" className="reco-btn" disabled={pidiendo} onClick={pedirCodigo}>
-            {pidiendo ? "Generando código…" : "Conectar WhatsApp"}
+            {t(pidiendo ? "whatsapp.generando" : "whatsapp.conectar")}
           </button>
         </>
       )}

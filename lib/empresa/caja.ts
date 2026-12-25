@@ -42,6 +42,8 @@
  * Todo acá es puro.
  */
 
+import { enEspanol, frase, type Frase } from "../regional/frases.ts";
+
 export type Caja = {
   id: string;
   nombre: string;
@@ -137,6 +139,8 @@ export type SaldoMoneda = {
   confianza: number;
   /** Qué habría que hacer para que el número sea mejor. */
   avisos: string[];
+  /** Lo mismo que `avisos`, para escribirlo en el idioma de la persona. */
+  frases: Frase[];
 };
 
 /** A partir de acá conviene volver a contar. Un mes es un ciclo del negocio. */
@@ -210,24 +214,15 @@ export function saldoDeHoy(
 
     const edad = desde === undefined ? 0 : Math.max(0, dias(desde, hoy));
 
-    const avisos: string[] = [];
+    const frases: Frase[] = [];
     const sinDeclarar = suyas.length - declaradas.length;
 
-    if (sinDeclarar > 0) {
-      avisos.push(
-        `${sinDeclarar} ${sinDeclarar === 1 ? "caja no tiene saldo cargado y no se contó" : "cajas no tienen saldo cargado y no se contaron"}.`,
-      );
-    }
-    if (declaradas.length > 1) {
-      // El arrastre es de la moneda, no de cada caja: quien lea el detalle
-      // tiene que saber por qué no cuadra caja por caja.
-      avisos.push("Los cobros y pagos se suman al total de la moneda, no a una caja en particular.");
-    }
-    if (edad >= DIAS_PARA_DESCONFIAR) {
-      avisos.push(`El saldo más viejo tiene ${edad} días. Conviene contar de nuevo.`);
-    } else if (edad >= DIAS_PARA_REVISAR) {
-      avisos.push(`El saldo más viejo tiene ${edad} días.`);
-    }
+    if (sinDeclarar > 0) frases.push(frase("caja.sin_declarar", { n: sinDeclarar }));
+    // El arrastre es de la moneda, no de cada caja: quien lea el detalle
+    // tiene que saber por qué no cuadra caja por caja.
+    if (declaradas.length > 1) frases.push(frase("caja.arrastre"));
+    if (edad >= DIAS_PARA_DESCONFIAR) frases.push(frase("caja.contar", { dias: edad }));
+    else if (edad >= DIAS_PARA_REVISAR) frases.push(frase("caja.viejo", { dias: edad }));
 
     return {
       moneda,
@@ -237,7 +232,8 @@ export function saldoDeHoy(
       cajas: declaradas.length,
       dias_del_mas_viejo: edad,
       confianza: declaradas.length === 0 ? 0 : confianzaPorEdad(edad),
-      avisos,
+      avisos: frases.map(enEspanol),
+      frases,
     };
   }).filter((s) => s.cajas > 0 || s.avisos.length > 0);
 }

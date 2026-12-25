@@ -1,3 +1,4 @@
+import { enEspanol } from "../regional/frases.ts";
 import assert from "node:assert/strict";
 import test from "node:test";
 import { descomponerVentas, principales, redactar } from "./causa.ts";
@@ -139,7 +140,7 @@ test("sin cambio no hay proporción: no se divide por cero", () => {
   const d = descomponerVentas(hechos, AGOSTO, JULIO, "producto", "PYG");
   assert.equal(d.cambio, 0);
   assert.deepEqual(principales(d), { aportes: [], proporcion: 0 });
-  assert.equal(redactar(d, String), null);
+  assert.equal(redactar(d), null);
 });
 
 test("la frase dice 'explican' y nunca 'causaron'", () => {
@@ -151,10 +152,10 @@ test("la frase dice 'explican' y nunca 'causaron'", () => {
     ],
   };
   const d = descomponerVentas(hechos, AGOSTO, JULIO, "producto", "PYG");
-  const texto = redactar(d, (n) => `Gs. ${n}`);
+  const texto = enEspanol(redactar(d)!);
 
   assert.ok(texto);
-  assert.match(texto, /explican/);
+  assert.match(texto, /explican?/);
   assert.doesNotMatch(texto, /caus/i);
   assert.match(texto, /Taladro/);
 });
@@ -168,7 +169,7 @@ test("la frase dice la caída en positivo, con su dirección en palabras", () =>
     ],
   };
   const d = descomponerVentas(hechos, AGOSTO, JULIO, "producto", "PYG");
-  const texto = redactar(d, (n) => `Gs. ${n}`) as string;
+  const texto = enEspanol(redactar(d)!);
 
   assert.match(texto, /la caída/);
   assert.doesNotMatch(texto, /-900/);

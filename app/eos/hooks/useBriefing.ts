@@ -2,6 +2,9 @@
 
 import { createClient } from "@/lib/supabase/client";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useTranslations } from "use-intl";
+
+import { esExplicado, useErrores } from "../components/regional/useErrores";
 
 import type {
   Briefing,
@@ -13,6 +16,8 @@ import type {
 } from "../types/briefing";
 
 export function useBriefing(nombre: string) {
+  const t = useTranslations("inicio.briefing_vacio");
+  const { delServidor } = useErrores();
   const supabase = useMemo(() => createClient(), []);
   const [briefing, setBriefing] = useState<Briefing | null>(null);
   const [history, setHistory] = useState<Briefing[]>([]);
@@ -37,7 +42,7 @@ export function useBriefing(nombre: string) {
       const data = (await response.json()) as BriefingApiResponse;
 
       if (!response.ok) {
-        throw new Error(data.error || "No pudimos cargar tu briefing.");
+        throw new Error(delServidor(data.error, t("no_cargo")));
       }
 
       setBriefing(data.briefing ? normalizeBriefing(data.briefing) : null);
@@ -60,15 +65,15 @@ export function useBriefing(nombre: string) {
     } catch (loadError) {
       console.error("Error cargando briefing:", loadError);
       setError(
-        loadError instanceof Error
+        esExplicado(loadError)
           ? loadError.message
-          : "No pudimos cargar tu briefing.",
+          : t("no_cargo"),
       );
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, []);
+  }, [t, delServidor]);
 
   useEffect(() => {
     const onVisibilityChange = () => {
@@ -116,34 +121,27 @@ export function useBriefing(nombre: string) {
 
     return {
       ...current,
-      saludo: current.saludo || (nombre.trim() ? `Hola ${nombre}.` : "Hola."),
-      titulo_dia: current.titulo_dia || "Tu foco para hoy",
+      saludo: current.saludo || (nombre.trim() ? t("saludo", { nombre }) : ""),
+      titulo_dia: current.titulo_dia || t("titulo"),
       resumen:
         current.resumen ||
-        "EOS está reuniendo tu contexto. Cuando registres objetivos, tareas y decisiones, acá vas a encontrar un panorama ejecutivo diario.",
+        t("resumen"),
       enfoque_dia:
         current.enfoque_dia ||
-        "Definí el resultado más importante que querés conseguir hoy.",
-      prioridad_1: current.prioridad_1 || "Definir qué querés mejorar",
-      prioridad_2: current.prioridad_2 || "Ordenar la información disponible",
-      prioridad_3: current.prioridad_3 || "Ejecutar el próximo paso concreto",
+        t("enfoque"),
+      prioridad_1: current.prioridad_1 || t("prioridad_1"),
+      prioridad_2: current.prioridad_2 || t("prioridad_2"),
+      prioridad_3: current.prioridad_3 || t("prioridad_3"),
       recomendacion_principal:
         current.recomendacion_principal ||
-        "Contale a EOS qué resultado necesitás lograr para construir un briefing más preciso.",
+        t("recomendacion"),
       logros: current.logros ?? [],
       riesgos: current.riesgos ?? [],
-      proximos_pasos:
-        current.proximos_pasos?.length
-          ? current.proximos_pasos
-          : [
-              { titulo: "Compartí el contexto actual" },
-              { titulo: "Definí una meta medible" },
-              { titulo: "Ejecutá la primera acción" },
-            ],
+      proximos_pasos: current.proximos_pasos ?? [],
       fuentes: current.fuentes ?? {},
       score: clampScore(current.score),
     };
-  }, [briefing, nombre]);
+  }, [briefing, nombre, t]);
 
   return {
     briefing,

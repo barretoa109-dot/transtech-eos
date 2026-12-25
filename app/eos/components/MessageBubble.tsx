@@ -13,9 +13,10 @@ import {
   ShieldCheck,
   X,
 } from "lucide-react";
+import { useTranslations } from "use-intl";
 
 import { armarCita, type Cita } from "@/lib/eos/cita";
-import { textoSinReferenciaDeFotos } from "@/lib/eos/fotos-chat";
+import { separarReferencia, textoSinReferenciaDeFotos } from "@/lib/eos/fotos-chat";
 import { formatoDuracion } from "@/lib/eos/videos";
 import { leerRespuestaConFuentes, sitioDe } from "@/lib/eos/fuentes-web";
 import RespuestaWeb from "./RespuestaWeb";
@@ -123,12 +124,16 @@ export default function MessageBubble({
   onPreguntarSobre,
   imagenes,
 }: MessageBubbleProps) {
+  const t = useTranslations("chat");
   const esUsuario = rol === "usuario";
   const fotos = esUsuario ? (imagenes ?? []).filter((i) => i.src) : [];
 
   // Con las miniaturas a la vista, la línea "[Imagen adjunta: …]" sobra.
-  const textoVisible =
-    fotos.length > 0 ? textoSinReferenciaDeFotos(texto, fotos.length) : texto;
+  const sinFotos = fotos.length > 0 ? textoSinReferenciaDeFotos(texto, fotos.length) : texto;
+  const referencia = esUsuario ? separarReferencia(sinFotos) : null;
+  const textoVisible = referencia
+    ? `${referencia.texto}\n\n[${t(`burbuja.adjunto.${referencia.etiqueta}`)}: ${referencia.nombres}]`.trimStart()
+    : sinFotos;
   const lineas = textoVisible.split("\n");
   // Una respuesta con búsqueda web se muestra con citas tocables y tarjetas de fuentes.
   const conFuentes = esUsuario ? null : leerRespuestaConFuentes(textoVisible);
@@ -249,10 +254,10 @@ export default function MessageBubble({
                 key={`${foto.ruta ?? foto.nombre}-${indice}`}
                 className="message-foto"
                 onClick={() => setFotoAbierta(foto)}
-                aria-label={`Ver ${foto.nombre || "la imagen"}`}
+                aria-label={t("burbuja.ver_foto", { nombre: foto.nombre || t("burbuja.la_imagen") })}
               >
                 {/* eslint-disable-next-line @next/next/no-img-element -- base64 o enlace firmado de una hora: next/image no aporta nada acá. */}
-                <img src={foto.src} alt={foto.nombre || "Imagen adjunta"} loading="lazy" />
+                <img src={foto.src} alt={foto.nombre || t("burbuja.adjunto.imagen")} loading="lazy" />
                 {foto.duracion ? (
                   // El video no se guarda: queda su primer cuadro, marcado como video.
                   <span className="message-video-marca" aria-hidden="true">
@@ -270,21 +275,21 @@ export default function MessageBubble({
             className="message-foto-grande"
             role="dialog"
             aria-modal="true"
-            aria-label={fotoAbierta.nombre || "Imagen adjunta"}
+            aria-label={fotoAbierta.nombre || t("burbuja.adjunto.imagen")}
             onClick={() => setFotoAbierta(null)}
           >
             <button
               type="button"
               className="message-foto-cerrar"
               onClick={() => setFotoAbierta(null)}
-              aria-label="Cerrar la imagen"
+              aria-label={t("burbuja.cerrar_foto")}
             >
               <X size={20} />
             </button>
             {/* eslint-disable-next-line @next/next/no-img-element -- ver arriba. */}
             <img
               src={fotoAbierta.src}
-              alt={fotoAbierta.nombre || "Imagen adjunta"}
+              alt={fotoAbierta.nombre || t("burbuja.adjunto.imagen")}
               onClick={(e) => e.stopPropagation()}
             />
           </div>
@@ -313,7 +318,7 @@ export default function MessageBubble({
                 onClick={preguntarSobreLaSeleccion}
               >
                 <MessageSquareQuote size={13} />
-                <span>Preguntar sobre esto</span>
+                <span>{t("burbuja.sobre_esto")}</span>
               </button>
             ) : null}
 
@@ -342,11 +347,11 @@ export default function MessageBubble({
                         <ShieldCheck size={19} />
                       </span>
                       <span className="message-file-text">
-                        <strong>Operación lista para registrar</strong>
-                        <small>Revisá los datos y confirmá para que EOS la guarde.</small>
+                        <strong>{t("burbuja.operacion")}</strong>
+                        <small>{t("burbuja.operacion_detalle")}</small>
                       </span>
                       <a href={enlaceAprobacion} className="message-approval-button">
-                        Revisar y aprobar <ArrowUpRight size={15} />
+                        {t("burbuja.revisar")} <ArrowUpRight size={15} />
                       </a>
                     </div>
                   );
@@ -360,8 +365,8 @@ export default function MessageBubble({
                       </span>
 
                       <span className="message-file-text">
-                        <strong>Documento listo</strong>
-                        <small>Bajalo en el formato que prefieras</small>
+                        <strong>{t("burbuja.documento")}</strong>
+                        <small>{t("burbuja.documento_detalle")}</small>
                       </span>
 
                       <span style={{ display: "inline-flex", gap: 8, flexWrap: "wrap" }}>
@@ -396,12 +401,12 @@ export default function MessageBubble({
                       <span className="message-file-text">
                         {esArchivoDeEOS(limpio) ? (
                           <>
-                            <strong>Descargar archivo</strong>
-                            <small>Documento generado por EOS</small>
+                            <strong>{t("burbuja.descargar")}</strong>
+                            <small>{t("burbuja.generado")}</small>
                           </>
                         ) : (
                           <>
-                            <strong>Abrir enlace</strong>
+                            <strong>{t("burbuja.abrir")}</strong>
                             <small>{sitioDe(limpio) || limpio}</small>
                           </>
                         )}
@@ -493,11 +498,9 @@ export default function MessageBubble({
               className={`message-action ${
                 copiado ? "message-action-success" : ""
               }`}
-              title={copiado ? "Copiado" : "Copiar"}
+              title={t(copiado ? "burbuja.copiado" : "burbuja.copiar")}
               aria-label={
-                copiado
-                  ? "Mensaje copiado"
-                  : "Copiar respuesta de EOS"
+                t(copiado ? "burbuja.mensaje_copiado" : "burbuja.copiar_respuesta")
               }
             >
               {copiado ? <Check size={14} /> : <Copy size={14} />}
@@ -518,8 +521,8 @@ export default function MessageBubble({
                   onPreguntarSobre({ texto: texto.trim().slice(0, 1000), mensajeId })
                 }
                 className="message-action"
-                title="Preguntar"
-                aria-label="Preguntar sobre esta respuesta"
+                title={t("burbuja.preguntar")}
+                aria-label={t("burbuja.preguntar_respuesta")}
               >
                 <MessageSquareQuote size={14} />
               </button>
@@ -531,8 +534,8 @@ export default function MessageBubble({
                 onClick={onRegenerar}
                 disabled={regenerando}
                 className="message-action"
-                title={regenerando ? "Regenerando" : "Regenerar"}
-                aria-label="Regenerar respuesta de EOS"
+                title={t(regenerando ? "burbuja.regenerando" : "burbuja.regenerar")}
+                aria-label={t("burbuja.regenerar_respuesta")}
               >
                 <RefreshCw
                   size={14}

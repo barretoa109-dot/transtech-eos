@@ -127,15 +127,27 @@ export function crearFormato(formato: FormatoRegional, idioma?: Idioma): Formato
   };
 }
 
-/** Una casilla de plata con algo que no se entiende. El mensaje se muestra tal cual. */
-export class MontoIlegible extends Error {}
+/**
+ * Una casilla de plata con algo que no se entiende. Una pantalla traducida
+ * muestra `common.monto.ilegible_texto` con estos dos datos.
+ */
+export class MontoIlegible extends Error {
+  readonly texto: string;
+  readonly ejemplo: string;
+
+  constructor(texto: string, ejemplo: string) {
+    super(`No entendí el monto “${texto}”. Escribilo así: ${ejemplo}.`);
+    this.texto = texto;
+    this.ejemplo = ejemplo;
+  }
+}
 
 /** Lo escrito en una casilla: `null` si está vacía, y error si no es un monto. */
 export function leerCasilla(f: Formato, texto: string, moneda: string): number | null {
   if (texto.trim() === "") return null;
   const valor = f.leerDinero(texto, moneda);
   if (valor === null) {
-    throw new MontoIlegible(`No entendí el monto “${texto.trim()}”. Escribilo así: ${f.numero(1500000)}.`);
+    throw new MontoIlegible(texto.trim(), f.numero(1500000));
   }
   return valor;
 }

@@ -42,8 +42,6 @@ function historialNormal(categoria = "insumos"): GastoHistorico[] {
   );
 }
 
-const formatear = (m: number, c: string) => `${c} ${m.toLocaleString("es-PY")}`;
-
 test("sin historial suficiente no opina", () => {
   // Un usuario nuevo recibiría un aviso por cada gasto de su primera semana.
   const hallazgos = detectarGastosAnormales({
@@ -267,7 +265,7 @@ test("el aviso dice contra qué se comparó", () => {
     ],
   });
 
-  const texto = redactarGastoAnormal(hallazgo, formatear);
+  const texto = redactarGastoAnormal(hallazgo);
 
   assert.match(texto, /Compra de vitrinas/);
   assert.match(texto, /insumos/);

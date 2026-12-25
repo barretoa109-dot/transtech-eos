@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "use-intl";
 
 import { useEscape } from "../useEscape";
 
@@ -55,6 +56,7 @@ export default function Confirmar({
   /** Clase del botón que abre la confirmación ("Cobrar" va como acción principal de la fila). */
   clase?: string;
 }) {
+  const tc = useTranslations("common.acciones");
   const [abierto, setAbierto] = useState(false);
 
   // Escape cancela. Es el gesto que todo el mundo prueba primero frente a
@@ -98,7 +100,7 @@ export default function Confirmar({
           disabled={ocupado}
           onClick={() => setAbierto(false)}
         >
-          Cancelar
+          {tc("cancelar")}
         </button>
       </div>
     </div>
