@@ -2,7 +2,10 @@
 
 import { useRef, useState } from "react";
 import { FileSpreadsheet, Upload } from "lucide-react";
-import { formatearMonto } from "@/lib/finanzas/formato";
+import { useLocale, useTranslations } from "use-intl";
+
+import { useFormato } from "../regional/ProveedorRegional";
+import { useErrores } from "../regional/useErrores";
 import { useEscape } from "../useEscape";
 
 /**
@@ -40,18 +43,16 @@ type Vista = {
   repetidos: string[];
 };
 
-const ETIQUETAS: Record<string, string> = {
-  nombre: "Nombre",
-  codigo: "Código",
-  precio: "Precio de venta",
-  costo: "Costo",
-  stock: "Stock",
-  iva: "IVA",
-  unidad: "Unidad",
-  moneda: "Moneda",
-};
+const COLUMNAS = ["nombre", "codigo", "precio", "costo", "stock", "iva", "unidad", "moneda"] as const;
+const esColumna = (campo: string): campo is (typeof COLUMNAS)[number] => (COLUMNAS as readonly string[]).includes(campo);
 
 export default function ImportarProductos({ onImportado }: { onImportado: () => void }) {
+  const t = useTranslations("negocio.importar");
+  const tn = useTranslations("negocio");
+  const tc = useTranslations("common.acciones");
+  const idioma = useLocale();
+  const { dinero, numero } = useFormato();
+  const { delServidor } = useErrores();
   const entrada = useRef<HTMLInputElement | null>(null);
   const [archivo, setArchivo] = useState<File | null>(null);
   const [vista, setVista] = useState<Vista | null>(null);
@@ -91,12 +92,12 @@ export default function ImportarProductos({ onImportado }: { onImportado: () => 
       const datos = await respuesta.json().catch(() => null);
 
       if (!respuesta.ok) {
-        setError(datos?.error || "No pudimos leer la planilla.");
+        setError(delServidor(datos?.error, t("no_leyo")));
         return;
       }
 
       if (confirmar) {
-        setListo(`Se importaron ${datos.importados} productos.`);
+        setListo(t("listo", { cantidad: Number(datos.importados) }));
         setVista(null);
         setArchivo(null);
         if (entrada.current) entrada.current.value = "";
@@ -105,7 +106,7 @@ export default function ImportarProductos({ onImportado }: { onImportado: () => 
         setVista(datos as Vista);
       }
     } catch {
-      setError("No pudimos leer la planilla.");
+      setError(t("no_leyo"));
     } finally {
       setTrabajando(false);
     }
@@ -113,20 +114,19 @@ export default function ImportarProductos({ onImportado }: { onImportado: () => 
 
   return (
     <div className="card">
-      <div className="card-title">Traer desde una planilla</div>
+      <div className="card-title">{tn("catalogo.planilla")}</div>
 
       {listo ? (
         <>
           <p className="empty-note">{listo}</p>
           <button type="button" className="chip" onClick={() => setListo("")}>
-            Importar otra
+            {t("otra")}
           </button>
         </>
       ) : (
         <>
           <p className="empty-note">
-            Subí tu Excel o CSV como lo tenés. No hace falta que renombres nada: buscamos las
-            columnas por su nombre y te mostramos qué entendimos antes de guardar.
+            {t("ayuda")}
           </p>
 
           <input
@@ -151,29 +151,27 @@ export default function ImportarProductos({ onImportado }: { onImportado: () => 
               onClick={() => enviar(false)}
             >
               <FileSpreadsheet size={13} style={{ marginRight: 6 }} />
-              {trabajando ? "Leyendo…" : "Ver qué entendimos"}
+              {trabajando ? t("leyendo") : t("ver")}
             </button>
           )}
 
           {vista && (
             <div className="fila-editor" style={{ marginTop: 14 }}>
               <p className="fila-editor-nota">
-                <strong>Revisá esto primero.</strong> Si una columna está tomada al revés, todo el
-                catálogo va a quedar mal.
+                {t.rich("revisa", { b: (x) => <strong>{x}</strong> })}
               </p>
 
               <ul className="paquete-incluye" style={{ margin: 0 }}>
                 {vista.interpretacion.map((i) => (
                   <li key={i.campo}>
-                    {ETIQUETAS[i.campo] ?? i.campo}:{" "}
-                    <strong>{i.columna ?? "no encontramos esta columna"}</strong>
+                    {esColumna(i.campo) ? t(`columnas.${i.campo}`) : i.campo}:{" "}
+                    <strong>{i.columna ?? t("sin_columna")}</strong>
                   </li>
                 ))}
               </ul>
 
               <p className="fila-editor-nota">
-                <strong>{vista.cuantos}</strong>{" "}
-                {vista.cuantos === 1 ? "producto listo" : "productos listos"} para importar.
+                {t.rich("listos", { b: (x) => <strong>{x}</strong>, cantidad: vista.cuantos })}
               </p>
 
               {vista.muestra.length > 0 && (
@@ -183,12 +181,13 @@ export default function ImportarProductos({ onImportado }: { onImportado: () => 
                       <div className="neg-fila-texto">
                         <strong>{p.nombre}</strong>
                         <small>
-                          IVA {p.iva}%{p.costo !== null ? ` · costo ${formatearMonto(p.costo, p.moneda)}` : ""}
-                          {` · stock ${p.stock_actual}`}
+                          {tn("comun.iva", { tasa: String(p.iva) })}
+                          {p.costo !== null ? ` · ${tn("producto.costo_de", { monto: dinero(p.costo, p.moneda) })}` : ""}
+                          {` · ${t("stock_de", { cantidad: numero(p.stock_actual, 3) })}`}
                         </small>
                       </div>
                       <span className="neg-fila-monto">
-                        {formatearMonto(p.precio_venta, p.moneda)}
+                        {dinero(p.precio_venta, p.moneda)}
                       </span>
                     </div>
                   ))}
@@ -197,20 +196,22 @@ export default function ImportarProductos({ onImportado }: { onImportado: () => 
 
               {vista.repetidos.length > 0 && (
                 <p className="anular-error" role="alert">
-                  Hay nombres repetidos en tu planilla: {vista.repetidos.slice(0, 5).join(", ")}
-                  {vista.repetidos.length > 5 ? "…" : ""}
+                  {t("repetidos", {
+                    nombres: vista.repetidos.slice(0, 5).join(", ") + (vista.repetidos.length > 5 ? "…" : ""),
+                  })}
                 </p>
               )}
 
               {vista.problemas.length > 0 && (
                 <>
                   <p className="fila-editor-nota">
-                    Estas filas no las pudimos leer y no se van a importar:
+                    {t("problemas")}
                   </p>
                   <ul className="paquete-incluye" style={{ margin: 0 }}>
                     {vista.problemas.slice(0, 8).map((p) => (
                       <li key={p.fila}>
-                        Fila {p.fila}: {p.motivo}
+                        {/* El motivo lo escribe el servidor, en español. */}
+                        {t("fila", { fila: String(p.fila), motivo: idioma === "es" ? p.motivo : t("no_se_leyo") })}
                       </li>
                     ))}
                   </ul>
@@ -225,7 +226,7 @@ export default function ImportarProductos({ onImportado }: { onImportado: () => 
                   onClick={() => enviar(true)}
                 >
                   <Upload size={12} style={{ marginRight: 4, verticalAlign: -1 }} />
-                  {trabajando ? "Importando…" : `Importar ${vista.cuantos}`}
+                  {trabajando ? t("importando") : t("importar", { cantidad: String(vista.cuantos) })}
                 </button>
 
                 <button
@@ -234,7 +235,7 @@ export default function ImportarProductos({ onImportado }: { onImportado: () => 
                   disabled={trabajando}
                   onClick={() => setVista(null)}
                 >
-                  Cancelar
+                  {tc("cancelar")}
                 </button>
               </div>
             </div>

@@ -1,3 +1,5 @@
+import { conMotivos, frase, type Frase, type Motivos } from "../regional/frases.ts";
+
 /**
  * Patrimonio: lo que tiene menos lo que debe.
  *
@@ -74,7 +76,7 @@ export type Patrimonio = {
   /** Cuántos días tiene ese dato. */
   antiguedad_dias: number | null;
 
-  confianza: { nivel: number; motivos: string[] };
+  confianza: Motivos;
 };
 
 /**
@@ -177,35 +179,31 @@ function confianzaDe(datos: {
   antiguedad: number | null;
   desdeCuando: string | null;
   hayBienes: boolean;
-}): { nivel: number; motivos: string[] } {
-  const motivos: string[] = [];
+}): Motivos {
+  const motivos: Frase[] = [];
   let nivel = 1;
 
   if (datos.cuentasSinSaldo > 0) {
     nivel -= 0.2;
-    motivos.push(
-      datos.cuentasSinSaldo === 1
-        ? "hay una cuenta sin saldo declarado, y no la conté como cero"
-        : `hay ${datos.cuentasSinSaldo} cuentas sin saldo declarado, y no las conté como cero`,
-    );
+    motivos.push(frase("motivos.cuentas_sin_saldo", { n: datos.cuentasSinSaldo }));
   }
 
   if (datos.antiguedad !== null && datos.antiguedad > DIAS_HASTA_QUE_ENVEJECE) {
     nivel -= 0.3;
-    motivos.push(`el dato más viejo es del ${datos.desdeCuando}, así que esto describe ese momento y no hoy`);
+    motivos.push(frase("motivos.dato_viejo", { fecha: { fecha: datos.desdeCuando ?? "" } }));
   }
 
   if (datos.sinFecha > 0) {
     nivel -= 0.1;
-    motivos.push("hay valores sin fecha, así que no sé de cuándo son");
+    motivos.push(frase("motivos.valores_sin_fecha"));
   }
 
   if (!datos.hayBienes) {
     nivel -= 0.1;
-    motivos.push("solo estoy contando plata: si tenés casa, auto o inversiones, cargalos y el número cambia");
+    motivos.push(frase("motivos.sin_bienes"));
   }
 
-  return { nivel: Math.max(0, redondear(nivel)), motivos };
+  return conMotivos(Math.max(0, redondear(nivel)), motivos);
 }
 
 function diasEntre(desde: string, hasta: string): number {

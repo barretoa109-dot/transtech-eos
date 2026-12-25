@@ -1,14 +1,13 @@
 "use client";
 
-import {
-  avisoDeConfianza,
-  flechaDe,
-  formatearValor,
-  formatearVariacion,
-  textoSinValor,
-  tonoDeVariacion,
-} from "@/lib/kpi/formato";
+import { useTranslations } from "use-intl";
+
+import { avisoDeConfianza, flechaDe, tonoDeVariacion } from "@/lib/kpi/formato";
 import type { ResultadoKPI } from "@/lib/kpi/tipos";
+
+import { useFormato } from "./regional/ProveedorRegional";
+import { useErrores } from "./regional/useErrores";
+import { useNombreKPI, useValorKPI } from "./useKPI";
 
 /**
  * Un indicador, dicho en una tarjeta.
@@ -48,9 +47,17 @@ export default function TarjetaKPI({
   abierto?: boolean;
   onAbrir?: () => void;
 }) {
-  const variacion = formatearVariacion(kpi);
+  const t = useTranslations("indicadores");
+  const { porcentaje } = useFormato();
+  const { delServidor } = useErrores();
+  const nombre = useNombreKPI()(kpi.id, kpi.nombre);
+  const valorDe = useValorKPI();
+  const valor = kpi.valor === null ? null : valorDe(kpi.valor, kpi.unidad, kpi.moneda);
+  const variacion =
+    kpi.variacion_pct === null ? null : `${kpi.variacion_pct > 0 ? "+" : ""}${porcentaje(kpi.variacion_pct, 1)}`;
   const tono = tonoDeVariacion(kpi.tendencia, kpi.direccion);
-  const aviso = avisoDeConfianza(kpi);
+  const motivos = avisoDeConfianza(kpi);
+  const aviso = motivos && delServidor(motivos, t("aproximado"));
 
   // `.d.up`/`.d.down` ya existen en eosApp.css con verde y rojo, pero ahí el
   // nombre habla de la flecha. Acá lo que decide el color es si es buena o
@@ -75,24 +82,24 @@ export default function TarjetaKPI({
       onClick={onAbrir}
       aria-expanded={abierto ?? false}
     >
-      <div className="l">{kpi.nombre}</div>
+      <div className="l">{nombre}</div>
 
-      {kpi.valor === null ? (
+      {valor === null ? (
         <>
           <div className="v kpi-sin-valor">—</div>
-          <div className="kpi-falta">{textoSinValor(kpi)}</div>
+          <div className="kpi-falta">{delServidor(kpi.falta, t("sin_valor"))}</div>
         </>
       ) : (
         <>
-          <div className="v" title={`${kpi.nombre}: ${formatearValor(kpi.valor, kpi.unidad, kpi.moneda)}`}>
-            {formatearValor(kpi.valor, kpi.unidad, kpi.moneda)}
+          <div className="v" title={`${nombre}: ${valor}`}>
+            {valor}
           </div>
           {/* Sin "vs. período anterior" en cada tarjeta: el subtítulo del
               panel ya dice contra qué se compara, y repetirlo veinte veces
               es ruido que además envuelve a tres líneas en un teléfono. El
               `title` lo deja disponible para quien lo necesite. */}
           {variacion && (
-            <div className={`d ${claseTono}`} title="Comparado con el período anterior de igual largo">
+            <div className={`d ${claseTono}`} title={t("comparado_con")}>
               <span aria-hidden="true">{flechaDe(kpi.tendencia)}</span>
               <span>{variacion}</span>
             </div>

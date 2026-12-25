@@ -3,6 +3,12 @@
 import Link from "next/link";
 import { Check, LoaderCircle, RefreshCw, ShieldCheck, X } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
+import { useLocale, useTranslations } from "use-intl";
+
+import { diaConAnio, diaDelMomento } from "@/lib/eos/fecha-corta";
+
+import TextosDeSeccion from "../components/regional/TextosDeSeccion";
+import { esExplicado, useErrores } from "../components/regional/useErrores";
 
 type Approval = {
   id: string;
@@ -23,25 +29,32 @@ type Approval = {
   created_at: string;
 };
 
-function actionLabel(action: string) {
-  if (action === "CREAR_OBJETIVO") return "Crear objetivo";
-  if (action === "CREAR_TAREA") return "Crear tarea";
-  if (action === "GUARDAR_MEMORIA") return "Guardar memoria";
-  if (action === "REGISTRAR_VENTA") return "Registrar venta";
-  if (action === "AJUSTAR_STOCK") return "Actualizar stock";
-  if (action === "CREAR_CONTACTO") return "Crear contacto";
-  return action.replaceAll("_", " ");
-}
-
-function actionDetail(approval: Approval) {
-  const datos = approval.payload_snapshot?.datos || {};
-  const title =
-    String(datos.titulo || datos.nombre || datos.name || "").trim();
-
-  return title || approval.payload_snapshot?.mensaje || "Acción solicitada por EOS";
+/** De qué se trata, con las palabras de la propia acción. */
+function detalleDe({ payload_snapshot }: Approval): string | null {
+  const datos = payload_snapshot?.datos ?? {};
+  const titulo = String(datos.titulo || datos.nombre || datos.name || "").trim();
+  return titulo || payload_snapshot?.mensaje || null;
 }
 
 export default function AutonomyApprovalsPage() {
+  return (
+    <TextosDeSeccion archivo="cuenta">
+      <Aprobaciones />
+    </TextosDeSeccion>
+  );
+}
+
+function Aprobaciones() {
+  const t = useTranslations("cuenta");
+  const tc = useTranslations("common");
+  const ta = useTranslations("marco.aprobaciones");
+  const idioma = useLocale();
+  const { delServidor } = useErrores();
+  const nombreDe = (accion: string) => {
+    const clave = `acciones.${accion}` as "acciones.CREAR_TAREA";
+    return ta.has(clave) ? ta(clave) : accion.replaceAll("_", " ");
+  };
+
   const [approvals, setApprovals] = useState<Approval[]>([]);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
@@ -58,21 +71,19 @@ export default function AutonomyApprovalsPage() {
       const payload = await response.json().catch(() => null);
 
       if (!response.ok) {
-        throw new Error(payload?.error || "No se pudieron cargar las aprobaciones.");
+        throw new Error(delServidor(payload?.error, ta("error_cargar")));
       }
 
       setApprovals(Array.isArray(payload?.approvals) ? payload.approvals : []);
       setError("");
     } catch (loadError) {
       setError(
-        loadError instanceof Error
-          ? loadError.message
-          : "No se pudieron cargar las aprobaciones.",
+        esExplicado(loadError) ? loadError.message : t("sin_red"),
       );
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t, ta, delServidor]);
 
   /** Actualizar a mano sí vuelve a mostrar el spinner. */
   const recargar = useCallback(() => {
@@ -99,23 +110,21 @@ export default function AutonomyApprovalsPage() {
       const payload = await response.json().catch(() => null);
 
       if (!response.ok) {
-        throw new Error(payload?.error || "No se pudo registrar la decisión.");
+        throw new Error(delServidor(payload?.error, ta("error_guardar")));
       }
 
       setNotice(
         status === "approved"
           ? payload?.executed === true
-            ? "Aprobación registrada y acción ejecutada correctamente."
-            : "Aprobación registrada."
-          : "La solicitud fue rechazada.",
+            ? ta("hecho")
+            : ta("aprobado")
+          : ta("rechazado"),
       );
 
       await load();
     } catch (decisionError) {
       setError(
-        decisionError instanceof Error
-          ? decisionError.message
-          : "No se pudo registrar la decisión.",
+        esExplicado(decisionError) ? decisionError.message : t("sin_red"),
       );
     } finally {
       setBusy(null);
@@ -127,19 +136,18 @@ export default function AutonomyApprovalsPage() {
       <section className="shell">
         <header className="header">
           <div>
-            <span className="eyebrow">GOBIERNO DE EJECUCIÓN</span>
-            <h1>Aprobaciones de EOS</h1>
+            <span className="eyebrow">{t("aprobar.eyebrow")}</span>
+            <h1>{t("aprobar.titulo")}</h1>
             <p>
-              Revisá las acciones que EOS no puede ejecutar sin tu autorización
-              explícita.
+              {t("aprobar.detalle")}
             </p>
           </div>
 
           <div className="headerActions">
             <button type="button" onClick={recargar} disabled={loading}>
-              <RefreshCw size={15} /> Actualizar
+              <RefreshCw size={15} /> {tc("acciones.actualizar")}
             </button>
-            <Link href="/eos/chat">Volver al chat</Link>
+            <Link href="/eos/chat">{t("aprobar.volver")}</Link>
           </div>
         </header>
 
@@ -149,13 +157,13 @@ export default function AutonomyApprovalsPage() {
         {loading ? (
           <div className="state">
             <LoaderCircle className="spin" size={24} />
-            <span>Cargando aprobaciones…</span>
+            <span>{t("aprobar.cargando")}</span>
           </div>
         ) : approvals.length === 0 ? (
           <div className="state empty">
             <ShieldCheck size={30} />
-            <strong>No tenés aprobaciones pendientes.</strong>
-            <span>EOS seguirá aplicando las reglas de autonomía configuradas.</span>
+            <strong>{ta("nada")}</strong>
+            <span>{ta("nada_ayuda")}</span>
           </div>
         ) : (
           <div className="list">
@@ -163,18 +171,21 @@ export default function AutonomyApprovalsPage() {
               <article className="card" key={approval.id}>
                 <div className="copy">
                   <div className="titleRow">
-                    <strong>{actionLabel(approval.accion)}</strong>
+                    <strong>{nombreDe(approval.accion)}</strong>
                     <span className={`status ${approval.status}`}>
-                      {approval.status === "approved" ? "Aprobada" : "Pendiente"}
+                      {t(approval.status === "approved" ? "aprobar.aprobada" : "aprobar.pendiente")}
                     </span>
                   </div>
-                  <p className="detail">{actionDetail(approval)}</p>
+                  <p className="detail">{detalleDe(approval) ?? ta("sin_detalle")}</p>
                   <p className="reason">
-                    {approval.reason || "Esta acción requiere aprobación explícita."}
+                    {approval.reason || ta("motivo")}
                   </p>
                   <small>
-                    Riesgo {approval.risk_tier} · {approval.risk_points} pts · vence {" "}
-                    {new Date(approval.expires_at).toLocaleString("es-PY")}
+                    {t("aprobar.pie", {
+                      nivel: approval.risk_tier,
+                      puntos: approval.risk_points,
+                      fecha: diaConAnio(diaDelMomento(approval.expires_at), idioma),
+                    })}
                   </small>
                 </div>
 
@@ -186,7 +197,7 @@ export default function AutonomyApprovalsPage() {
                       disabled={busy === approval.id}
                       onClick={() => void decide(approval.id, "rejected")}
                     >
-                      <X size={15} /> Rechazar
+                      <X size={15} /> {t("aprobar.rechazar")}
                     </button>
                   )}
                   <button
@@ -200,7 +211,7 @@ export default function AutonomyApprovalsPage() {
                     ) : (
                       <Check size={15} />
                     )}
-                    {approval.status === "approved" ? "Continuar ejecución" : "Aprobar"}
+                    {ta(approval.status === "approved" ? "hacer" : "aprobar")}
                   </button>
                 </div>
               </article>

@@ -2,7 +2,12 @@
 
 import { useState } from "react";
 import { AlertTriangle } from "lucide-react";
+import { useTranslations } from "use-intl";
 
+import TextosDeSeccion from "./regional/TextosDeSeccion";
+import { useErrores } from "./regional/useErrores";
+
+/** Lo que espera `/api/cuenta/eliminar`, en cualquier idioma. La persona escribe `baja.frase`, en el suyo. */
 const CONFIRMACION = "ELIMINAR MI CUENTA";
 
 /**
@@ -17,6 +22,18 @@ const CONFIRMACION = "ELIMINAR MI CUENTA";
  * vida financiera de alguien, y no hay copia de respaldo que lo arregle.
  */
 export default function EliminarCuenta() {
+  return (
+    <TextosDeSeccion archivo="cuenta">
+      <Baja />
+    </TextosDeSeccion>
+  );
+}
+
+function Baja() {
+  const t = useTranslations("cuenta");
+  const tc = useTranslations("common");
+  const { delServidor } = useErrores();
+  const frase = t("baja.frase");
   const [abierto, setAbierto] = useState(false);
   const [texto, setTexto] = useState("");
   const [enviando, setEnviando] = useState(false);
@@ -42,7 +59,7 @@ export default function EliminarCuenta() {
           href="/api/cuenta/exportar"
           style={{ color: "var(--muted)", fontSize: 13, textDecoration: "underline" }}
         >
-          Descargar mis datos
+          {t("baja.descargar")}
         </a>
         <button
           type="button"
@@ -56,7 +73,7 @@ export default function EliminarCuenta() {
             cursor: "pointer",
           }}
         >
-          Eliminar mi cuenta
+          {t("baja.titulo")}
         </button>
       </div>
     );
@@ -70,13 +87,13 @@ export default function EliminarCuenta() {
       const res = await fetch("/api/cuenta/eliminar", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ confirmacion: texto.trim() }),
+        body: JSON.stringify({ confirmacion: CONFIRMACION }),
       });
 
       const payload = await res.json().catch(() => ({}));
 
       if (!res.ok) {
-        setError(payload.error || "No pudimos completar la baja.");
+        setError(delServidor(payload.error, t("baja.no_completo")));
         setEnviando(false);
         return;
       }
@@ -84,7 +101,7 @@ export default function EliminarCuenta() {
       // Sin sesión ya no hay a dónde volver dentro de la app.
       window.location.href = "/";
     } catch {
-      setError("No pudimos conectarnos. Probá de nuevo.");
+      setError(t("sin_red"));
       setEnviando(false);
     }
   }
@@ -93,28 +110,26 @@ export default function EliminarCuenta() {
     <div className="card" style={{ marginTop: 22, borderColor: "var(--amber)" }}>
       <div className="card-title" style={{ color: "var(--amber)" }}>
         <AlertTriangle size={14} style={{ display: "inline", marginRight: 6, verticalAlign: -2 }} />
-        Eliminar mi cuenta
+        {t("baja.titulo")}
       </div>
 
       <p className="prose">
-        Se borran para siempre tus conversaciones, documentos, objetivos, memorias y todos tus datos
-        financieros. También se elimina tu tarjeta de los servidores de Bancard. <strong>No hay
-        forma de recuperarlo</strong> y no guardamos una copia.
+        {t.rich("baja.que_se_borra", { b: (x) => <strong>{x}</strong> })}
       </p>
 
       <p className="prose" style={{ marginTop: 10 }}>
-        Si tenés una suscripción activa, se cancela y no se cobra de nuevo.
+        {t("baja.suscripcion")}
       </p>
 
       <p className="prose" style={{ marginTop: 12 }}>
-        Para confirmar, escribí <strong>{CONFIRMACION}</strong>:
+        {t.rich("baja.escribi", { frase, b: (x) => <strong>{x}</strong> })}
       </p>
 
       <input
         type="text"
         value={texto}
         onChange={(e) => setTexto(e.target.value)}
-        placeholder={CONFIRMACION}
+        placeholder={frase}
         autoComplete="off"
         style={{
           width: "100%",
@@ -143,19 +158,19 @@ export default function EliminarCuenta() {
           }}
           disabled={enviando}
         >
-          Cancelar
+          {tc("acciones.cancelar")}
         </button>
         <button
           type="button"
           className="chip"
           onClick={() => void eliminar()}
-          disabled={enviando || texto.trim() !== CONFIRMACION}
+          disabled={enviando || texto.trim() !== frase}
           style={{
-            cursor: texto.trim() === CONFIRMACION && !enviando ? "pointer" : "not-allowed",
-            opacity: texto.trim() === CONFIRMACION ? 1 : 0.5,
+            cursor: texto.trim() === frase && !enviando ? "pointer" : "not-allowed",
+            opacity: texto.trim() === frase ? 1 : 0.5,
           }}
         >
-          {enviando ? "Eliminando…" : "Eliminar definitivamente"}
+          {enviando ? t("eliminando") : t("baja.definitivo")}
         </button>
       </div>
     </div>

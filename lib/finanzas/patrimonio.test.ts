@@ -106,7 +106,7 @@ test("el patrimonio lleva la fecha del dato más viejo que lo compone", () => {
   assert.equal(p.desde_cuando, "2026-03-01");
   assert.equal(p.antiguedad_dias, 191);
   assert.ok(p.confianza.nivel < 0.8);
-  assert.match(p.confianza.motivos.join(" "), /2026-03-01/);
+  assert.match(p.confianza.motivos.join(" "), /01\/03\/2026/);
 });
 
 test("sin bienes cargados lo dice, porque el número cambia mucho con ellos", () => {

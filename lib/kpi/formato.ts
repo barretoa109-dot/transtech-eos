@@ -56,20 +56,6 @@ function numero(valor: number, decimales: number): string {
 }
 
 /**
- * El texto de la variación contra el período anterior.
- *
- * Devuelve `null` —y no "0%" ni "—"— cuando no hay período anterior con qué
- * comparar. Un "0%" ahí significaría "no cambió", que es una afirmación
- * distinta a "no sé todavía", y es la que hace que alguien concluya que su
- * negocio está estancado cuando en realidad recién arrancó.
- */
-export function formatearVariacion(r: ResultadoKPI): string | null {
-  if (r.variacion_pct === null) return null;
-  const signo = r.variacion_pct > 0 ? "+" : "";
-  return `${signo}${numero(r.variacion_pct, 1)}%`;
-}
-
-/**
  * Si la variación es una buena o una mala noticia.
  *
  * No alcanza con el signo: que los gastos suban 20% y que las ventas suban
@@ -93,17 +79,6 @@ export function flechaDe(tendencia: Tendencia): string {
   if (tendencia === "sube") return "↑";
   if (tendencia === "baja") return "↓";
   return "";
-}
-
-/**
- * Qué se muestra cuando el indicador no tiene valor.
- *
- * Siempre un guion y el motivo, nunca un cero. `falta` viene de la propia
- * definición, que sabe por qué no pudo calcular —"ninguna venta del período
- * tiene costo cargado" le dice al usuario qué hacer; un cero no.
- */
-export function textoSinValor(r: ResultadoKPI): string {
-  return r.falta ?? "No se pudo calcular";
 }
 
 /**

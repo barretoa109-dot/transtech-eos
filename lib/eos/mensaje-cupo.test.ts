@@ -30,7 +30,7 @@ test("en la app el plan gratis igual dice cuándo se renueva", () => {
 test("los textos de la web no cambiaron", () => {
   assert.equal(
     mensajeDeCupo("limite", { planGratis: true, appNativa: false }),
-    "Llegaste a tus 5 mensajes gratuitos de hoy. Tu cupo se renueva mañana según la hora de Paraguay. Si querés seguir ahora, podés elegir un plan en Planes.",
+    "Llegaste a tus 10 mensajes gratuitos de hoy. Tu cupo se renueva mañana según la hora de Paraguay. Si querés seguir ahora, podés elegir un plan en Planes.",
   );
   assert.equal(
     mensajeDeCupo("suscripcion", { planGratis: false, appNativa: false }),

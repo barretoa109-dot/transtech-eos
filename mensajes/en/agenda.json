@@ -1,0 +1,127 @@
+{
+  "espacio": "All your spaces",
+  "titulo": "Your calendar",
+  "sub": "Appointments, reminders, follow-ups, money to collect, payments and completed jobs, all in one place.",
+  "nuevo": "New event",
+  "preguntar": "Ask EOS",
+  "sesion_vencida": "Your session expired. Sign in again to see your calendar.",
+  "no_cargo": "We couldn't load your calendar. We're not showing it as empty because there may be things in it: try again.",
+  "no_vacio": "We don't show it as empty if we couldn't check the data",
+  "accion_fallo": "The action couldn't be completed.",
+  "falta": {
+    "titulo": "Your calendar is missing information",
+    "explica": "We couldn't read: {fuentes}. What you see may be incomplete; it doesn't mean there's nothing there.",
+    "fuentes": {
+      "agenda": "your calendar",
+      "tareas": "your tasks",
+      "tareas_sin_fecha": "your undated tasks",
+      "crm_actividades": "CRM activities",
+      "crm_oportunidades": "CRM opportunities",
+      "crm_ganadas": "won opportunities",
+      "pagos_registrados": "recorded collections and payments",
+      "cobros": "upcoming collections",
+      "pagos": "upcoming payments",
+      "ventas": "completed sales",
+      "metas": "goals",
+      "metas_cumplidas": "reached goals",
+      "decisiones": "decisions to review",
+      "otra": "one source",
+      "crm_erp": "your CRM and ERP"
+    }
+  },
+  "resumen": {
+    "titulo": "Summary of your calendar",
+    "atrasado": "Overdue",
+    "vencidos": "{cantidad, plural, one {item past due} other {items past due}}",
+    "hoy": "Today",
+    "proximos": "Next 7 days",
+    "por_hacer": "{cantidad, plural, one {thing to do} other {things to do}}"
+  },
+  "mes": {
+    "anterior": "Previous month",
+    "siguiente": "Next month",
+    "nombre": "{mes} {anio}",
+    "calendario": "Month calendar"
+  },
+  "mostrar": "What to show",
+  "cargando": "Loading your calendar…",
+  "eventos": "{cantidad, plural, one {# event} other {# events}}",
+  "dia_con_eventos": "{dia}: {eventos}",
+  "mes_vacio": "There's nothing scheduled this month. You can add an event with “New event”, or ask EOS in the chat.",
+  "dia_vacio": "No events on this day.",
+  "atrasados_sub": "Still pending, and its day has passed.",
+  "y_mas": "And {cantidad} more.",
+  "viene": {
+    "titulo": "What's coming",
+    "sub": "Today and the next 7 days.",
+    "nada": "You have nothing pending this week."
+  },
+  "evento": {
+    "todo_el_dia": "All day",
+    "hecho": "Done",
+    "cancelado": "Canceled",
+    "reabrir": "Reopen",
+    "borra": "“{titulo}” will be deleted from the calendar. This can't be undone.",
+    "borra_serie": "“{titulo}” and ALL its repeats will be deleted, including those in other months. This can't be undone.",
+    "borrar": "Delete event"
+  },
+  "categorias": {
+    "agenda": "Appointment",
+    "recordatorio": "Reminder",
+    "actividad": "Activity",
+    "seguimiento": "Follow-up",
+    "trabajo": "Completed job",
+    "cobro": "To collect",
+    "pago": "Payment",
+    "meta": "Goal"
+  },
+  "ayuda": {
+    "agenda": "An appointment or meeting with a time",
+    "recordatorio": "Something you don't want to forget",
+    "actividad": "Something you do or did",
+    "seguimiento": "Get back to someone",
+    "trabajo": "A job you've already done"
+  },
+  "repite": {
+    "diaria": "Every day",
+    "semanal": "Every week",
+    "mensual": "Every month",
+    "anual": "Every year"
+  },
+  "formulario": {
+    "editar": "Edit event",
+    "titulo": "Title",
+    "titulo_ejemplo": "E.g. Meeting with the accountant",
+    "tipo": "Type",
+    "primera_vez": "First time",
+    "fecha": "Date",
+    "desde": "From",
+    "sin_hora": "No time = all day",
+    "hasta": "To",
+    "se_repite": "Repeats",
+    "no_se_repite": "Doesn't repeat",
+    "mensual_ayuda": "The same day every month; in shorter months, the last day.",
+    "hasta_opcional": "Until (optional)",
+    "sin_fin": "With no date, it doesn't end.",
+    "con_quien": "With whom (optional)",
+    "con_quien_ejemplo": "Customer or supplier name",
+    "notas": "Notes (optional)",
+    "guardar_cambios": "Save changes",
+    "agregar": "Add to calendar"
+  },
+  "sin_fecha": {
+    "titulo": "No date",
+    "explica": "{cantidad, plural, one {One task you added} other {# tasks you added}} without saying when. Give it a day and it shows up in the calendar.",
+    "poner": "Set a date",
+    "borra": "“{titulo}” will be deleted. This can't be undone.",
+    "borrar": "Delete task"
+  },
+  "avisos": {
+    "titulo": "Calendar alerts",
+    "activo": "Every morning we tell you what you have for that day and the next, and what was left behind: by notification if you have it turned on, and by email if not. It's one alert per day; we don't alert you minutes before each thing.",
+    "apagado": "They're off. You'll still see everything here, but you won't get any alerts.",
+    "activados": "On",
+    "activar": "Turn on",
+    "no_guardo": "We couldn't save the change. Try again."
+  }
+}

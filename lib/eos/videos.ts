@@ -26,6 +26,8 @@
  * `app/eos/services/video.ts`.
  */
 
+import type { Aviso } from "../regional/aviso.ts";
+
 /** Un minuto: alcanza para mostrar un local, un producto, una góndola. */
 export const DURACION_MAXIMA_VIDEO = 60;
 
@@ -62,22 +64,17 @@ export function formatoDuracion(segundos: number): string {
   return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
 }
 
-/**
- * ¿Este video se puede mandar? `null` si sí; si no, el motivo para la persona.
- */
-export function revisarVideo(nombre: string, bytes: number, duracion: number): string | null {
-  if (bytes > MAX_BYTES_VIDEO) {
-    return `"${nombre}" pesa más de 150 MB. Recortalo o mandá uno más corto.`;
-  }
+/** ¿Este video se puede mandar? `null` si sí; si no, el aviso para la persona. */
+export function revisarVideo(nombre: string, bytes: number, duracion: number): Aviso | null {
+  if (bytes > MAX_BYTES_VIDEO) return { clave: "video_pesado", datos: { nombre } };
 
-  if (!Number.isFinite(duracion) || duracion <= 0) {
-    return `No pude abrir "${nombre}". Probá con otro video o grabalo de nuevo.`;
-  }
+  if (!Number.isFinite(duracion) || duracion <= 0) return { clave: "video_no_abre", datos: { nombre } };
 
   if (duracion > DURACION_MAXIMA_VIDEO + 0.5) {
-    return `"${nombre}" dura ${formatoDuracion(duracion)} y el máximo es ${formatoDuracion(
-      DURACION_MAXIMA_VIDEO,
-    )}. Recortalo y mandalo de nuevo.`;
+    return {
+      clave: "video_largo",
+      datos: { nombre, duracion: formatoDuracion(duracion), maximo: formatoDuracion(DURACION_MAXIMA_VIDEO) },
+    };
   }
 
   return null;

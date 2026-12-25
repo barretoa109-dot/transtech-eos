@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useLocale, useTranslations } from "use-intl";
 
 import {
   ESPERA_MAXIMA_MS,
@@ -10,6 +11,7 @@ import {
   soportaDictado,
   type EstadoDictado,
   type EventoDictado,
+  type FallaDeVoz,
 } from "@/lib/eos/dictado";
 import { dictadoNativo, puedeDictarNativo, type Escucha } from "@/lib/app-nativa/cliente";
 
@@ -115,11 +117,13 @@ const hayVoz = () => puedeDictarNativo() || soportaDictado(globalThis as never);
 const noHayVozEnElServidor = () => false;
 
 export function useDictado(agregarTexto: (texto: string) => void): Dictado {
+  const t = useTranslations("chat");
+  const idioma = IDIOMA_DICTADO[useLocale()];
   const soportado = useSyncExternalStore(SIN_CAMBIOS, hayVoz, noHayVozEnElServidor);
 
   const [estado, setEstado] = useState<EstadoDictado>("inactivo");
   const [provisorio, setProvisorio] = useState("");
-  const [error, setError] = useState("");
+  const [error, setError] = useState<FallaDeVoz | null>(null);
 
   const reconocedorRef = useRef<ReconocedorMinimo | null>(null);
   /** Qué motor abrió la sesión actual. `null` cuando no hay ninguna. */
@@ -211,7 +215,7 @@ export function useDictado(agregarTexto: (texto: string) => void): Dictado {
         setProvisorio("");
       }
 
-      // El mensaje vacío también se escribe: al arrancar de nuevo hay que
+      // El `null` también se escribe: al arrancar de nuevo hay que
       // borrar el error anterior, o queda colgado abajo del campo.
       setError(transicion.error);
     },
@@ -273,7 +277,7 @@ export function useDictado(agregarTexto: (texto: string) => void): Dictado {
     }, ESPERA_MAXIMA_MS);
 
     plugin
-      .empezar({ idioma: IDIOMA_DICTADO })
+      .empezar({ idioma })
       .then((resultado) => {
         if (!vigente()) return;
         if (resultado?.error) {
@@ -285,7 +289,7 @@ export function useDictado(agregarTexto: (texto: string) => void): Dictado {
       .catch(() => {
         if (vigente()) aplicar({ tipo: "error", codigo: null });
       });
-  }, [aplicar]);
+  }, [aplicar, idioma]);
 
   /**
    * Soltar el botón del motor nativo NO corta de golpe.
@@ -355,7 +359,7 @@ export function useDictado(agregarTexto: (texto: string) => void): Dictado {
     let reconocedor: ReconocedorMinimo;
     try {
       reconocedor = new Reconocedor();
-      reconocedor.lang = IDIOMA_DICTADO;
+      reconocedor.lang = idioma;
       reconocedor.continuous = true;
       reconocedor.interimResults = true;
     } catch {
@@ -422,14 +426,14 @@ export function useDictado(agregarTexto: (texto: string) => void): Dictado {
        */
       aplicar({ tipo: "error", codigo: null });
     }
-  }, [aplicar, empezarNativo, pararNativo]);
+  }, [aplicar, empezarNativo, idioma, pararNativo]);
 
   return {
     soportado,
     estado,
     escuchando: estado === "escuchando",
     provisorio,
-    error,
+    error: error ? t(`voz.error.${error}`) : "",
     alternar,
   };
 }

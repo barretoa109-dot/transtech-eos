@@ -1,3 +1,4 @@
+import { enEspanol, frase, type Frase } from "../regional/frases.ts";
 import { sinIva } from "../erp/margen.ts";
 import { monedaConocida } from "../finanzas/monedas.ts";
 import { dentroDe } from "./periodo.ts";
@@ -37,6 +38,8 @@ export type Dimension = "producto" | "cliente";
 export type Aporte = {
   clave: string;
   nombre: string;
+  /** Si el nombre lo puso EOS, porque la venta no lo trae. */
+  frase?: Frase;
   /** Neto de IVA, en el período actual. */
   actual: number;
   anterior: number;
@@ -61,6 +64,14 @@ export type Descomposicion = {
   aportes: Aporte[];
 };
 
+const PUESTOS_POR_EOS = [
+  frase("hallazgos.consumidor_final"),
+  frase("hallazgos.producto_sin_nombre"),
+  frase("hallazgos.sin_producto"),
+];
+const [SIN_CLIENTE, SIN_NOMBRE, SIN_PRODUCTO] = PUESTOS_POR_EOS.map(enEspanol);
+const DE_EOS = new Map(PUESTOS_POR_EOS.map((f) => [enEspanol(f), f]));
+
 /** El neto de IVA de una venta, línea por línea (una venta puede mezclar tasas). */
 function netoDe(v: VentaHecho): number {
   return v.items.reduce((s, it) => s + sinIva(it.total, it.iva, monedaConocida(v.moneda)), 0);
@@ -70,7 +81,7 @@ function claveYNombre(v: VentaHecho, dimension: Dimension): { clave: string; nom
   if (dimension === "cliente") {
     return {
       clave: v.contacto_id ?? "sin-cliente",
-      nombre: v.contacto_nombre ?? "Consumidor final",
+      nombre: v.contacto_nombre ?? SIN_CLIENTE,
     };
   }
   // Por producto la venta se reparte entre sus ítems, así que esto no se usa
@@ -126,8 +137,8 @@ export function descomponerVentas(
     for (const it of v.items) {
       const clave = it.producto_id ?? "sin-producto";
       const nombre = it.producto_id
-        ? (nombres.get(it.producto_id) ?? "Producto sin nombre")
-        : "Sin producto asociado";
+        ? (nombres.get(it.producto_id) ?? SIN_NOMBRE)
+        : SIN_PRODUCTO;
       acumular(mapa, clave, nombre, sinIva(it.total, it.iva, moneda), esActual);
     }
   }
@@ -140,6 +151,7 @@ export function descomponerVentas(
     .map(([clave, x]) => ({
       clave,
       nombre: x.nombre,
+      ...(DE_EOS.has(x.nombre) && { frase: DE_EOS.get(x.nombre) }),
       actual: x.actual,
       anterior: x.anterior,
       cambio: x.actual - x.anterior,
@@ -189,27 +201,18 @@ export function principales(
  * `null` cuando no hay nada que decir. Ver el comentario de arriba sobre por
  * qué dice "explican" y no "causaron".
  */
-export function redactar(d: Descomposicion, formatear: (n: number) => string): string | null {
+export function redactar(d: Descomposicion): Frase | null {
   if (d.cambio === 0 || d.aportes.length === 0) return null;
 
   const { aportes, proporcion } = principales(d);
   if (aportes.length === 0) return null;
 
-  const direccion = d.cambio > 0 ? "la subida" : "la caída";
-  const cuantos = aportes.length === 1 ? "1" : String(aportes.length);
-  const cosa =
-    d.dimension === "producto"
-      ? aportes.length === 1
-        ? "producto"
-        : "productos"
-      : aportes.length === 1
-        ? "cliente"
-        : "clientes";
-
-  const nombres = aportes.map((a) => a.nombre).join(", ");
-
-  return (
-    `${cuantos} ${cosa} explican el ${Math.round(Math.abs(proporcion) * 100)}% de ` +
-    `${direccion} de ${formatear(Math.abs(d.cambio))}: ${nombres}.`
-  );
+  return frase("hallazgos.causa", {
+    cantidad: aportes.length,
+    que: d.dimension,
+    porcentaje: { porcentaje: Math.abs(proporcion) * 100, decimales: 0 },
+    sentido: d.cambio > 0 ? "sube" : "baja",
+    monto: { monto: Math.abs(d.cambio), moneda: d.moneda },
+    nombres: aportes.map((a) => a.frase ?? a.nombre),
+  });
 }

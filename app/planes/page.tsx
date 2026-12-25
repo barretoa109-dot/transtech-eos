@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
+import { useTranslations } from "use-intl";
 import { Briefcase, Check, Layers, Loader2, Mail, MessageCircle, Send, Store, Wallet, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import AmbientBackground from "@/components/effects/AmbientBackground";
@@ -16,6 +17,8 @@ import {
   precioDelPlan,
   type CodigoPlan,
 } from "@/lib/modulos/planes";
+import { useFormato } from "@/app/eos/components/regional/ProveedorRegional";
+import { dichoDe, useErrores, type Dicho } from "@/app/eos/components/regional/useErrores";
 
 /**
  * Planes y precios.
@@ -44,23 +47,13 @@ import {
  * enlaces con estilo usan `:global(.btn)`.
  */
 
-const PERIODOS = [
-  { clave: "mensual" as const, etiqueta: "Mensual" },
-  { clave: "anual" as const, etiqueta: "Anual" },
-];
+const PERIODOS = ["mensual", "anual"] as const;
 
 const ICONOS: Record<CodigoPlan, typeof Wallet> = {
   finanzas_personales: Wallet,
   inicial: Store,
   emprendedor: Briefcase,
   full: Layers,
-};
-
-const ETIQUETAS: Record<CodigoPlan, string> = {
-  finanzas_personales: "Tu plata",
-  inicial: "Tu negocio, solo",
-  emprendedor: "Tu negocio, con equipo",
-  full: "Todo junto",
 };
 
 /**
@@ -78,7 +71,16 @@ function pedidoDeLaUrl(): { plan: CodigoPlan; periodicidad: "mensual" | "anual" 
   return { plan, periodicidad: params.get("periodo") === "anual" ? "anual" : "mensual" };
 }
 
+type ClaveDeError = `planes.${"no_guardo" | "no_preparo"}` | `contacto.${"faltan" | "no_se_pudo"}`;
+
 export default function PlanesPage() {
+  const t = useTranslations("pago.planes");
+  const c = useTranslations("pago.contacto");
+  const tPago = useTranslations("pago");
+  const tPlan = useTranslations("planes");
+  const formato = useFormato();
+  const errores = useErrores();
+  const decir = (e: Dicho<ClaveDeError>) => errores.delServidor(e.delServidor, tPago(e.clave));
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
   const scrolled = useNavScrolled();
@@ -88,11 +90,11 @@ export default function PlanesPage() {
   /** Días que le quedan de la prueba de un mes (v264), o null si no está probando. */
   const [diasDePrueba, setDiasDePrueba] = useState<number | null>(null);
   const [enviando, setEnviando] = useState<CodigoPlan | null>(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<Dicho<ClaveDeError> | null>(null);
   const [mostrarContacto, setMostrarContacto] = useState(false);
   const [enviandoContacto, setEnviandoContacto] = useState(false);
   const [contactoEnviado, setContactoEnviado] = useState(false);
-  const [errorContacto, setErrorContacto] = useState("");
+  const [errorContacto, setErrorContacto] = useState<Dicho<ClaveDeError> | null>(null);
   const [contacto, setContacto] = useState({
     nombre: "",
     email: "",
@@ -106,7 +108,7 @@ export default function PlanesPage() {
     if (enviando) return;
 
     setEnviando(plan);
-    setError("");
+    setError(null);
 
     try {
       const {
@@ -129,7 +131,9 @@ export default function PlanesPage() {
       const resultado = await respuesta.json().catch(() => null);
 
       if (!respuesta.ok || !resultado?.armado_id) {
-        throw new Error(resultado?.error || "No pudimos guardar tu plan.");
+        setError({ clave: "planes.no_guardo", delServidor: resultado?.error });
+        setEnviando(null);
+        return;
       }
 
       /*
@@ -140,7 +144,7 @@ export default function PlanesPage() {
       router.push(`/pago?armado=${encodeURIComponent(resultado.armado_id)}`);
     } catch (err) {
       console.error("No se pudo preparar el pago del plan:", err);
-      setError(err instanceof Error ? err.message : "No pudimos preparar el pago.");
+      setError(dichoDe("planes.no_preparo", err));
       setEnviando(null);
     }
   }
@@ -201,12 +205,12 @@ export default function PlanesPage() {
     event.preventDefault();
 
     if (!contacto.nombre.trim() || !contacto.email.trim()) {
-      setErrorContacto("Completá tu nombre y correo electrónico.");
+      setErrorContacto({ clave: "contacto.faltan" });
       return;
     }
 
     setEnviandoContacto(true);
-    setErrorContacto("");
+    setErrorContacto(null);
 
     try {
       const respuesta = await fetch("/api/ventas/contacto", {
@@ -223,7 +227,8 @@ export default function PlanesPage() {
       const resultado = await respuesta.json().catch(() => null);
 
       if (!respuesta.ok) {
-        throw new Error(resultado?.error || "No se pudo enviar la solicitud.");
+        setErrorContacto({ clave: "contacto.no_se_pudo", delServidor: resultado?.error });
+        return;
       }
 
       setContactoEnviado(true);
@@ -236,11 +241,13 @@ export default function PlanesPage() {
       }));
     } catch (err) {
       console.error("No se pudo enviar el contacto comercial:", err);
-      setErrorContacto(err instanceof Error ? err.message : "No se pudo enviar la solicitud. Intentá nuevamente.");
+      setErrorContacto(dichoDe("contacto.no_se_pudo", err));
     } finally {
       setEnviandoContacto(false);
     }
   }
+
+  const enGuaranies = (monto: number) => `Gs. ${formato.numero(monto, 0)}`;
 
   return (
     <main className="planes-page" data-eos-theme="light">
@@ -254,30 +261,29 @@ export default function PlanesPage() {
           </div>
           <div className="nav-actions">
             <Link className="btn btn-outline" href="/">
-              Volver a EOS
+              {t("volver")}
             </Link>
           </div>
         </div>
       </nav>
 
       <div className="head wrap">
-        <h1 className="head-title">Un plan para tu plata, otro para tu negocio, o los dos.</h1>
+        <h1 className="head-title">{t("titulo")}</h1>
         <p className="head-sub">
-          Al crear tu cuenta tenés un mes del plan Full gratis, sin tarjeta. Después elegís el plan
-          que te sirva, o seguís en Gratis.
+          {t("texto")}
         </p>
         <div className="toggle-wrap">
           <div className="toggle">
             {PERIODOS.map((p) => (
               <button
-                key={p.clave}
+                key={p}
                 type="button"
-                className={periodicidad === p.clave ? "active" : ""}
-                onClick={() => setPeriodicidad(p.clave)}
-                aria-pressed={periodicidad === p.clave}
+                className={periodicidad === p ? "active" : ""}
+                onClick={() => setPeriodicidad(p)}
+                aria-pressed={periodicidad === p}
               >
-                {p.etiqueta}
-                {p.clave === "anual" && <span className="badge">2 meses gratis</span>}
+                {t(p)}
+                {p === "anual" && <span className="badge">{t("dos_meses")}</span>}
               </button>
             ))}
           </div>
@@ -287,15 +293,13 @@ export default function PlanesPage() {
       <div className="wrap">
         {diasDePrueba !== null && (
           <p className="plans-prueba">
-            Estás probando EOS Full gratis: te{" "}
-            {diasDePrueba === 1 ? "queda 1 día" : `quedan ${diasDePrueba} días`}. Si elegís un plan
-            ahora, los días que te quedan se suman.
+            {t("prueba", { dias: diasDePrueba })}
           </p>
         )}
 
         {error && (
           <p className="plans-error" role="alert">
-            {error}
+            {decir(error)}
           </p>
         )}
 
@@ -304,14 +308,13 @@ export default function PlanesPage() {
             <MessageCircle />
           </span>
           <div>
-            <strong>Gratis, sin tarjeta.</strong>
+            <strong>{t("gratis")}</strong>
             <p>
-              Tu primer mes, todo Full. Después, {MENSAJES_GRATIS_POR_DIA} mensajes por día con EOS y el
-              panel de tu plata, mientras quieras.
+              {t("gratis_texto", { mensajes: MENSAJES_GRATIS_POR_DIA })}
             </p>
           </div>
           <a className="plan-btn gratis-btn" href="/login">
-            Empezar gratis
+            {t("empezar")}
           </a>
         </div>
 
@@ -323,47 +326,49 @@ export default function PlanesPage() {
 
             return (
               <article key={plan.codigo} className={`plan ${plan.destacado ? "premium" : ""}`}>
-                {plan.destacado && <div className="plan-badge">Recomendado para negocios</div>}
+                {plan.destacado && <div className="plan-badge">{t("recomendado")}</div>}
                 <div className="plan-ic">
                   <Icono />
                 </div>
-                <div className="plan-tag">{ETIQUETAS[plan.codigo]}</div>
-                <h2 className="plan-name">{plan.nombre}</h2>
-                <p className="plan-desc">{plan.para}</p>
+                <div className="plan-tag">{t(`etiquetas.${plan.codigo}`)}</div>
+                <h2 className="plan-name">{tPlan(`${plan.codigo}.nombre`)}</h2>
+                <p className="plan-desc">{tPlan(`${plan.codigo}.para`)}</p>
                 <div className="plan-price">
-                  {formatearGs(precio)}{" "}
-                  <span className="per">{periodicidad === "anual" ? "/ año" : "/ mes"}</span>
+                  {enGuaranies(precio)}{" "}
+                  <span className="per">{periodicidad === "anual" ? t("por_ano_corto") : t("por_mes_corto")}</span>
                 </div>
                 <div className="plan-price-sub">
                   {periodicidad === "anual"
-                    ? `Equivale a ${formatearGs(Math.round(precio / 12))} por mes`
-                    : `${formatearGs(plan.precio_anual_pyg)} pagando el año`}
+                    ? t("equivale", { monto: enGuaranies(Math.round(precio / 12)) })
+                    : t("pagando_el_ano", { monto: enGuaranies(plan.precio_anual_pyg) })}
                 </div>
                 <button
                   type="button"
                   className={`plan-btn ${actual ? "current" : "primary"}`}
                   disabled={actual || enviando !== null}
                   onClick={() => contratar(plan.codigo)}
-                  aria-label={`${actual ? "Tu plan actual" : "Elegir"} ${plan.nombre}, ${formatearGs(precio)} ${
-                    periodicidad === "anual" ? "por año" : "por mes"
-                  }`}
+                  aria-label={t(actual ? "boton_actual" : "boton_elegir", {
+                    plan: tPlan(`${plan.codigo}.nombre`),
+                    monto: enGuaranies(precio),
+                    periodo: periodicidad,
+                  })}
                 >
                   {enviando === plan.codigo ? (
                     <>
                       <Loader2 className="spin" />
-                      Preparando...
+                      {t("preparando")}
                     </>
                   ) : actual ? (
-                    "Tu plan actual"
+                    t("actual")
                   ) : (
-                    "Elegir este plan"
+                    t("elegir")
                   )}
                 </button>
-                <div className="plan-includes-label">Incluye</div>
+                <div className="plan-includes-label">{t("incluye")}</div>
                 {plan.incluye.map((item) => (
                   <div className="plan-feat" key={item}>
                     <Check />
-                    {item}
+                    {tPlan(`incluye.${item}`)}
                   </div>
                 ))}
               </article>
@@ -375,42 +380,39 @@ export default function PlanesPage() {
 
         <div className="empresa-caja">
           <div>
-            <strong>¿Necesitás algo a medida para tu organización?</strong>
-            <p>Integraciones propias, muchos usuarios o facturación a nombre de tu empresa.</p>
+            <strong>{t("medida")}</strong>
+            <p>{t("medida_texto")}</p>
           </div>
           <button
             type="button"
             className="plan-btn fantasma"
             onClick={() => {
               setContactoEnviado(false);
-              setErrorContacto("");
+              setErrorContacto(null);
               setMostrarContacto(true);
             }}
           >
-            Hablar con ventas →
+            {t("hablar_ventas")} →
           </button>
         </div>
 
         <div className="empresa-caja">
           <div>
-            <strong>¿Sos contador o llevás los números de varios negocios?</strong>
+            <strong>{t("contador")}</strong>
             <p>
-              Tus clientes te invitan desde Mi empresa con el rol Contabilidad y ves los números de
-              cada uno desde tu cuenta, sin pagar un plan aparte. Mirás, no cambiás nada.
+              {t("contador_texto")}
             </p>
           </div>
         </div>
 
         <p className="note">
-          Precios en guaraníes. El plan Finanzas Personales es
-          para tu plata personal: los gastos y ventas de un negocio van en Emprendedor / Empresas o
-          en Full.
+          {t("nota")}
         </p>
       </div>
 
       <footer className="support-footer">
         <div className="wrap">
-          ¿Necesitás ayuda? Contactá a nuestro equipo de soporte:{" "}
+          {t("ayuda")}{" "}
           <a href="mailto:soporte@transtech.com.py">soporte@transtech.com.py</a>
         </div>
       </footer>
@@ -427,7 +429,7 @@ export default function PlanesPage() {
               type="button"
               className="contact-close"
               onClick={() => setMostrarContacto(false)}
-              aria-label="Cerrar formulario"
+              aria-label={c("cerrar")}
             >
               <X size={18} />
             </button>
@@ -437,13 +439,13 @@ export default function PlanesPage() {
                 <span className="contact-success-icon">
                   <Check size={25} />
                 </span>
-                <span className="section-label">SOLICITUD ENVIADA</span>
-                <h2 id="contact-title">Ventas ya recibió tu consulta.</h2>
+                <span className="section-label">{c("enviada")}</span>
+                <h2 id="contact-title">{c("recibida")}</h2>
                 <p>
-                  Te responderemos al correo <strong>{contacto.email}</strong>.
+                  {c.rich("responderemos", { correo: () => <strong>{contacto.email}</strong> })}
                 </p>
                 <button type="button" onClick={() => setMostrarContacto(false)}>
-                  Volver a los planes
+                  {c("volver")}
                 </button>
               </div>
             ) : (
@@ -453,19 +455,19 @@ export default function PlanesPage() {
                     <Mail size={22} />
                   </span>
                   <div>
-                    <span className="section-label">EOS PARA EMPRESAS</span>
-                    <h2 id="contact-title">Hablemos de tu organización.</h2>
+                    <span className="section-label">{c("empresas")}</span>
+                    <h2 id="contact-title">{c("titulo")}</h2>
                   </div>
                 </div>
 
                 <p className="contact-intro">
-                  Completá tus datos y TransTech enviará automáticamente la solicitud a ventas@transtech.com.py.
+                  {c("texto")}
                 </p>
 
                 <form className="contact-form" onSubmit={enviarSolicitudEnterprise}>
                   <div className="contact-fields">
                     <label>
-                      <span>Nombre *</span>
+                      <span>{c("nombre")} *</span>
                       <input
                         value={contacto.nombre}
                         onChange={(event) => setContacto((actual) => ({ ...actual, nombre: event.target.value }))}
@@ -476,7 +478,7 @@ export default function PlanesPage() {
                     </label>
 
                     <label>
-                      <span>Correo *</span>
+                      <span>{c("correo")} *</span>
                       <input
                         type="email"
                         value={contacto.email}
@@ -488,7 +490,7 @@ export default function PlanesPage() {
                     </label>
 
                     <label>
-                      <span>Empresa</span>
+                      <span>{c("empresa")}</span>
                       <input
                         value={contacto.empresa}
                         onChange={(event) => setContacto((actual) => ({ ...actual, empresa: event.target.value }))}
@@ -498,7 +500,7 @@ export default function PlanesPage() {
                     </label>
 
                     <label>
-                      <span>Teléfono</span>
+                      <span>{c("telefono")}</span>
                       <input
                         value={contacto.telefono}
                         onChange={(event) => setContacto((actual) => ({ ...actual, telefono: event.target.value }))}
@@ -509,18 +511,18 @@ export default function PlanesPage() {
                   </div>
 
                   <label className="contact-message">
-                    <span>¿Qué necesita tu organización?</span>
+                    <span>{c("necesita")}</span>
                     <textarea
                       value={contacto.mensaje}
                       onChange={(event) => setContacto((actual) => ({ ...actual, mensaje: event.target.value }))}
                       maxLength={2000}
                       rows={5}
-                      placeholder="Contanos brevemente sobre tu empresa, cantidad de usuarios y procesos que querés automatizar."
+                      placeholder={c("necesita_ejemplo")}
                     />
                   </label>
 
                   <label className="contact-honeypot" aria-hidden="true">
-                    Sitio web
+                    {c("sitio")}
                     <input
                       tabIndex={-1}
                       autoComplete="off"
@@ -529,23 +531,23 @@ export default function PlanesPage() {
                     />
                   </label>
 
-                  {errorContacto && <p className="contact-error" role="alert">{errorContacto}</p>}
+                  {errorContacto && <p className="contact-error" role="alert">{decir(errorContacto)}</p>}
 
                   <button type="submit" className="contact-submit" disabled={enviandoContacto}>
                     {enviandoContacto ? (
                       <>
                         <Loader2 className="spin" size={17} />
-                        Enviando...
+                        {c("enviando")}
                       </>
                     ) : (
                       <>
                         <Send size={17} />
-                        Enviar a ventas
+                        {c("enviar")}
                       </>
                     )}
                   </button>
 
-                  <p className="contact-privacy">Tus datos se utilizarán únicamente para responder esta consulta comercial.</p>
+                  <p className="contact-privacy">{c("privacidad")}</p>
                 </form>
               </>
             )}
@@ -1271,8 +1273,4 @@ export default function PlanesPage() {
       `}</style>
     </main>
   );
-}
-
-function formatearGs(valor: number) {
-  return `Gs. ${new Intl.NumberFormat("es-PY", { maximumFractionDigits: 0 }).format(valor)}`;
 }

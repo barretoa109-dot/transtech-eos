@@ -1,6 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useLocale, useTranslations } from "use-intl";
+
+import { diaDeSemana } from "@/lib/eos/fecha-corta";
 
 /**
  * "Cómo venís": catorce barras, una por día, con las acciones completadas de
@@ -15,14 +18,10 @@ import { useEffect, useState } from "react";
 
 type Dia = { fecha: string; cantidad: number; esHoy: boolean };
 
-const DIA_SEMANA = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
-
-function etiquetaDia(fecha: string): string {
-  const [a, m, d] = fecha.split("-").map(Number);
-  return DIA_SEMANA[new Date(Date.UTC(a, m - 1, d)).getUTCDay()];
-}
-
 export default function ComoVenis() {
+  const t = useTranslations("finanzas.dias");
+  const idioma = useLocale();
+  const etiquetaDia = (fecha: string) => diaDeSemana(fecha, idioma, "short");
   const [dias, setDias] = useState<Dia[] | null>(null);
 
   useEffect(() => {
@@ -47,16 +46,16 @@ export default function ComoVenis() {
   return (
     <div className="card fin-card">
       <div className="fin-head">
-        <span className="card-title">Cómo venís</span>
-        <span className="como-venis-rango">Últimos 14 días</span>
+        <span className="card-title">{t("titulo")}</span>
+        <span className="como-venis-rango">{t("rango")}</span>
       </div>
-      <div className="como-venis-barras" role="img" aria-label={`Acciones completadas por día, últimos 14 días: ${dias.map((d) => `${etiquetaDia(d.fecha)} ${d.cantidad}`).join(", ")}`}>
+      <div className="como-venis-barras" role="img" aria-label={t("grafico", { dias: dias.map((d) => `${etiquetaDia(d.fecha)} ${d.cantidad}`).join(", ") })}>
         {dias.map((d) => (
           <div
             key={d.fecha}
             className={d.esHoy ? "como-venis-barra como-venis-barra-hoy" : "como-venis-barra"}
             style={{ height: `${8 + (d.cantidad / max) * 56}px` }}
-            title={`${etiquetaDia(d.fecha)} ${d.fecha.slice(8, 10)}: ${d.cantidad} acci${d.cantidad === 1 ? "ón" : "ones"}`}
+            title={t("acciones", { dia: `${etiquetaDia(d.fecha)} ${d.fecha.slice(8, 10)}`, cantidad: d.cantidad })}
           />
         ))}
       </div>

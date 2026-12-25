@@ -3,10 +3,16 @@
 import { useCallback, useEffect, useState } from "react";
 import { Plus, Scale, X } from "lucide-react";
 
-import { formatearMonto } from "@/lib/finanzas/formato";
-import { leerCasilla, MontoIlegible } from "@/lib/regional/formato";
+import { useLocale, useTranslations } from "use-intl";
 
+import { nombreDeMonedaEn } from "@/lib/finanzas/monedas";
+import { diaConAnio } from "@/lib/eos/fecha-corta";
+import { leerCasilla } from "@/lib/regional/formato";
+
+import type { Motivos } from "@/lib/regional/frases";
 import { useFormato } from "./regional/ProveedorRegional";
+import { useFrases } from "./regional/useFrases";
+import { useErrores } from "./regional/useErrores";
 
 type Linea = { nombre: string; tipo: string; monto: number; declarado_el: string | null };
 
@@ -20,7 +26,7 @@ type Patrimonio = {
   falta: string | null;
   desde_cuando: string | null;
   antiguedad_dias: number | null;
-  confianza: { nivel: number; motivos: string[] };
+  confianza: Motivos;
 };
 
 type Bien = {
@@ -35,13 +41,7 @@ type Bien = {
 
 type Respuesta = { configurado?: boolean; moneda?: string; patrimonios?: Patrimonio[]; bienes?: unknown[] };
 
-const TIPOS = [
-  { valor: "inmueble", etiqueta: "Inmueble" },
-  { valor: "vehiculo", etiqueta: "Vehículo" },
-  { valor: "inversion", etiqueta: "Inversión" },
-  { valor: "participacion", etiqueta: "Parte de un negocio" },
-  { valor: "otro", etiqueta: "Otro" },
-];
+const TIPOS = ["inmueble", "vehiculo", "inversion", "participacion", "otro"] as const;
 
 const VACIO: Bien = {
   nombre: "",
@@ -77,12 +77,17 @@ const VACIO: Bien = {
  * ayer no es de hoy.
  */
 export default function FinanzasPatrimonio({ moneda = "PYG" }: { moneda?: string }) {
+  const t = useTranslations("finanzas.patrimonio");
+  const tc = useTranslations("common");
+  const idioma = useLocale();
+  const { deGuardado } = useErrores();
   const [datos, setDatos] = useState<Respuesta | null>(null);
   const [bienes, setBienes] = useState<Bien[]>([]);
   const [editando, setEditando] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
   const formato = useFormato();
+  const escribir = useFrases();
   const [verDetalle, setVerDetalle] = useState(false);
 
   const cargar = useCallback(() => {
@@ -114,7 +119,7 @@ export default function FinanzasPatrimonio({ moneda = "PYG" }: { moneda?: string
   if (!principal) return null;
 
   const otras = (datos.patrimonios ?? []).slice(1).filter((p) => p.activos > 0 || p.pasivos > 0);
-  const fmt = (n: number, m = principal.moneda) => formatearMonto(n, m);
+  const fmt = (n: number, m = principal.moneda) => formato.dinero(n, m);
 
   async function guardar() {
     setGuardando(true);
@@ -141,7 +146,7 @@ export default function FinanzasPatrimonio({ moneda = "PYG" }: { moneda?: string
       setEditando(false);
       await cargar();
     } catch (e) {
-      setError(e instanceof MontoIlegible ? e.message : "No pudimos guardarlo. Probá de nuevo.");
+      setError(deGuardado(e));
     } finally {
       setGuardando(false);
     }
@@ -157,13 +162,12 @@ export default function FinanzasPatrimonio({ moneda = "PYG" }: { moneda?: string
         <div className="fin-head">
           <span className="fin-badge fin-badge-neutral">
             <Scale size={14} />
-            LO QUE TENÉS Y NO ES PLATA
+            {t("bienes.titulo")}
           </span>
         </div>
 
         <p className="prose" style={{ marginTop: 10, fontSize: 13, opacity: 0.8 }}>
-          La casa, el auto, una inversión, tu parte de un negocio. Poné lo que vale hoy a tu
-          criterio: EOS no tasa nada, guarda lo que le decís y la fecha en que se lo dijiste.
+          {t("bienes.ayuda")}
         </p>
 
         <div style={{ display: "grid", gap: 8, marginTop: 12 }}>
@@ -173,11 +177,11 @@ export default function FinanzasPatrimonio({ moneda = "PYG" }: { moneda?: string
                 value={b.tipo}
                 onChange={(e) => actualizar(i, "tipo", e.target.value)}
                 style={campo(150)}
-                aria-label="Qué es"
+                aria-label={t("bienes.que_es")}
               >
-                {TIPOS.map((t) => (
-                  <option key={t.valor} value={t.valor}>
-                    {t.etiqueta}
+                {TIPOS.map((tipo) => (
+                  <option key={tipo} value={tipo}>
+                    {t(`bienes.tipos.${tipo}`)}
                   </option>
                 ))}
               </select>
@@ -185,23 +189,23 @@ export default function FinanzasPatrimonio({ moneda = "PYG" }: { moneda?: string
                 type="text"
                 value={b.nombre}
                 onChange={(e) => actualizar(i, "nombre", e.target.value)}
-                placeholder="Casa de Lambaré"
+                placeholder={t("bienes.ejemplo")}
                 style={{ ...campo(0), flex: 2, minWidth: 130 }}
-                aria-label="Nombre"
+                aria-label={t("bienes.nombre")}
               />
               <input
                 type="text"
                 inputMode="numeric"
                 value={b.valor_declarado}
                 onChange={(e) => actualizar(i, "valor_declarado", e.target.value)}
-                placeholder="cuánto vale"
+                placeholder={t("bienes.vale")}
                 style={{ ...campo(0), flex: 1, minWidth: 110 }}
-                aria-label="Cuánto vale"
+                aria-label={t("bienes.valor")}
               />
               <button
                 type="button"
                 onClick={() => setBienes((prev) => prev.filter((_, j) => j !== i))}
-                aria-label="Quitar"
+                aria-label={tc("acciones.quitar")}
                 style={{ background: "none", border: "none", cursor: "pointer", opacity: 0.5 }}
               >
                 <X size={15} />
@@ -216,7 +220,7 @@ export default function FinanzasPatrimonio({ moneda = "PYG" }: { moneda?: string
           style={{ marginTop: 10, cursor: "pointer" }}
           onClick={() => setBienes((prev) => [...prev, { ...VACIO, moneda: principal.moneda }])}
         >
-          <Plus size={12} /> Agregar
+          <Plus size={12} /> {tc("acciones.agregar")}
         </button>
 
         {error && (
@@ -235,7 +239,7 @@ export default function FinanzasPatrimonio({ moneda = "PYG" }: { moneda?: string
             }}
             disabled={guardando}
           >
-            Cancelar
+            {tc("acciones.cancelar")}
           </button>
           <button
             type="button"
@@ -244,7 +248,7 @@ export default function FinanzasPatrimonio({ moneda = "PYG" }: { moneda?: string
             disabled={guardando}
             style={{ cursor: guardando ? "wait" : "pointer" }}
           >
-            {guardando ? "Guardando…" : "Guardar"}
+            {guardando ? tc("acciones.guardando") : tc("acciones.guardar")}
           </button>
         </div>
       </div>
@@ -265,7 +269,7 @@ export default function FinanzasPatrimonio({ moneda = "PYG" }: { moneda?: string
           }`}
         >
           <Scale size={14} />
-          LO QUE TENÉS MENOS LO QUE DEBÉS
+          {t("titulo")}
         </span>
       </div>
 
@@ -276,15 +280,14 @@ export default function FinanzasPatrimonio({ moneda = "PYG" }: { moneda?: string
       ) : (
         <div style={{ marginTop: 6, marginBottom: 12 }}>
           <div className="fin-row-label" style={{ opacity: 0.75 }}>
-            Patrimonio
+            {t("neto")}
           </div>
           <div style={{ fontSize: 26, fontWeight: 600, letterSpacing: "-0.02em" }}>
             {fmt(principal.neto)}
           </div>
           {principal.desde_cuando && (
             <div className="prose" style={{ fontSize: 12, opacity: 0.6, marginTop: 2 }}>
-              Con lo que declaraste, lo más viejo del {principal.desde_cuando}. No es una lectura de
-              tus cuentas.
+              {t("segun", { fecha: diaConAnio(principal.desde_cuando, idioma) })}
             </div>
           )}
         </div>
@@ -292,11 +295,11 @@ export default function FinanzasPatrimonio({ moneda = "PYG" }: { moneda?: string
 
       <div className="fin-rows">
         <div className="fin-row">
-          <span className="fin-row-label">Lo que tenés</span>
+          <span className="fin-row-label">{t("tenes")}</span>
           <span className="fin-row-value is-ok">{fmt(principal.activos)}</span>
         </div>
         <div className="fin-row">
-          <span className="fin-row-label">Lo que debés</span>
+          <span className="fin-row-label">{t("debes")}</span>
           <span className="fin-row-value">− {fmt(principal.pasivos)}</span>
         </div>
       </div>
@@ -311,7 +314,7 @@ export default function FinanzasPatrimonio({ moneda = "PYG" }: { moneda?: string
             onClick={() => setVerDetalle((v) => !v)}
             aria-expanded={verDetalle}
           >
-            {verDetalle ? "Ocultar el detalle" : "Ver de qué está hecho"}
+            {verDetalle ? t("ocultar") : t("ver")}
           </button>
 
           {verDetalle && (
@@ -321,7 +324,7 @@ export default function FinanzasPatrimonio({ moneda = "PYG" }: { moneda?: string
                   <span className="fin-row-label">
                     {l.nombre}
                     {l.declarado_el && (
-                      <span style={{ opacity: 0.55 }}> · del {l.declarado_el}</span>
+                      <span style={{ opacity: 0.55 }}> · {t("del", { fecha: diaConAnio(l.declarado_el, idioma) })}</span>
                     )}
                   </span>
                   <span className="fin-row-value is-ok">{fmt(l.monto)}</span>
@@ -332,7 +335,7 @@ export default function FinanzasPatrimonio({ moneda = "PYG" }: { moneda?: string
                   <span className="fin-row-label">
                     {l.nombre}
                     {l.declarado_el && (
-                      <span style={{ opacity: 0.55 }}> · del {l.declarado_el}</span>
+                      <span style={{ opacity: 0.55 }}> · {t("del", { fecha: diaConAnio(l.declarado_el, idioma) })}</span>
                     )}
                   </span>
                   <span className="fin-row-value">− {fmt(l.monto)}</span>
@@ -346,14 +349,14 @@ export default function FinanzasPatrimonio({ moneda = "PYG" }: { moneda?: string
       {/* Las otras monedas, enteras y por separado: nunca convertidas. */}
       {otras.map((p) => (
         <p className="prose" key={p.moneda} style={{ marginTop: 8, fontSize: 13 }}>
-          En {p.moneda}: {fmt(p.activos, p.moneda)} contra {fmt(p.pasivos, p.moneda)}
-          {p.neto !== null && <> · quedan {fmt(p.neto, p.moneda)}</>}
+          {t("otra", { moneda: nombreDeMonedaEn(p.moneda, idioma), tenes: fmt(p.activos, p.moneda), debes: fmt(p.pasivos, p.moneda) })}
+          {p.neto !== null && <> · {t("quedan", { monto: fmt(p.neto, p.moneda) })}</>}
         </p>
       ))}
 
-      {principal.confianza.motivos.length > 0 && (
+      {principal.confianza.frases.length > 0 && (
         <p className="prose" style={{ marginTop: 10, fontSize: 12, opacity: 0.65 }}>
-          {principal.confianza.motivos.join("; ")}.
+          {principal.confianza.frases.map(escribir).join("; ")}.
         </p>
       )}
 
@@ -366,7 +369,7 @@ export default function FinanzasPatrimonio({ moneda = "PYG" }: { moneda?: string
           if (bienes.length === 0) setBienes([{ ...VACIO, moneda: principal.moneda }]);
         }}
       >
-        {bienes.length === 0 ? "Cargar casa, auto o inversiones" : "Editar tus bienes"}
+        {bienes.length === 0 ? t("bienes.cargar") : t("bienes.editar")}
       </button>
     </div>
   );

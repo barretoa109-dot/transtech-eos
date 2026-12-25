@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 import { Check, Copy } from "lucide-react";
+import { useTranslations } from "use-intl";
+import { useErrores } from "./regional/useErrores";
 
 /**
  * Conectar el WhatsApp Business de la empresa.
@@ -19,6 +21,7 @@ export function urlDelWebhook(): string {
 }
 
 export function Copiable({ valor, etiqueta }: { valor: string; etiqueta: string }) {
+  const t = useTranslations("crm");
   const [copiado, setCopiado] = useState(false);
 
   async function copiar() {
@@ -36,7 +39,7 @@ export function Copiable({ valor, etiqueta }: { valor: string; etiqueta: string 
       <small style={{ color: "var(--muted)", display: "block" }}>{etiqueta}</small>
       <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
         <code style={{ flex: 1, overflowWrap: "anywhere", fontSize: 12 }}>{valor}</code>
-        <button type="button" className="ghost-btn" onClick={copiar} aria-label={`Copiar ${etiqueta}`}>
+        <button type="button" className="ghost-btn" onClick={copiar} aria-label={t("conectar.copiar", { que: etiqueta })}>
           {copiado ? <Check size={13} /> : <Copy size={13} />}
         </button>
       </div>
@@ -46,20 +49,18 @@ export function Copiable({ valor, etiqueta }: { valor: string; etiqueta: string 
 
 /** Los pasos que quedan del lado de Meta. Se muestran al conectar y en los ajustes. */
 export function InstruccionesWebhook({ verifyToken, conAppPropia }: { verifyToken: string; conAppPropia: boolean }) {
+  const t = useTranslations("crm");
   return (
     <div className="card" style={{ background: "var(--panel)" }}>
-      <div className="card-title">Último paso, en Meta</div>
+      <div className="card-title">{t("conectar.ultimo_paso")}</div>
       <p className="prose" style={{ fontSize: 13 }}>
-        Para que los mensajes de tus clientes lleguen a EOS, en tu app de Meta andá a{" "}
-        <strong>WhatsApp → Configuración → Webhook</strong> y pegá estos dos datos:
+        {t.rich("conectar.webhook", { b: (x) => <strong>{x}</strong> })}
       </p>
-      <Copiable etiqueta="URL de devolución de llamada" valor={urlDelWebhook()} />
-      <Copiable etiqueta="Token de verificación" valor={verifyToken} />
+      <Copiable etiqueta={t("conectar.url")} valor={urlDelWebhook()} />
+      <Copiable etiqueta={t("conectar.verificacion")} valor={verifyToken} />
       <p className="prose" style={{ fontSize: 13 }}>
-        Después suscribite a los campos <strong>messages</strong> y <strong>message_template_status_update</strong>.
-        {conAppPropia
-          ? " Como cargaste el secreto de tu app, EOS valida con él los mensajes que le llegan."
-          : " Si usás una app de Meta propia, volvé a conectar el canal y cargá también el secreto de esa app: sin él, EOS no puede validar que los mensajes vengan de Meta."}
+        {t.rich("conectar.campos", { b: (x) => <strong>{x}</strong> })}{" "}
+        {t(conAppPropia ? "conectar.con_secreto" : "conectar.sin_secreto")}
       </p>
     </div>
   );
@@ -68,6 +69,8 @@ export function InstruccionesWebhook({ verifyToken, conAppPropia }: { verifyToke
 type Props = { onConectado: () => void; reconexion?: boolean };
 
 export default function ConectarWhatsApp({ onConectado, reconexion = false }: Props) {
+  const t = useTranslations("crm");
+  const { delServidor } = useErrores();
   const [phoneNumberId, setPhoneNumberId] = useState("");
   const [wabaId, setWabaId] = useState("");
   const [token, setToken] = useState("");
@@ -101,7 +104,7 @@ export default function ConectarWhatsApp({ onConectado, reconexion = false }: Pr
 
       const datos = await respuesta.json().catch(() => null);
       if (!respuesta.ok) {
-        setError(datos?.error || "No pudimos conectar el número.");
+        setError(delServidor(datos?.error, t("conectar.no_conecto")));
         setCampoConError(datos?.campo || "");
         return;
       }
@@ -112,7 +115,7 @@ export default function ConectarWhatsApp({ onConectado, reconexion = false }: Pr
       setListo({ verify_token: datos.webhook.verify_token, conAppPropia: Boolean(appSecret) });
       onConectado();
     } catch {
-      setError("No pudimos comunicarnos con el servidor. Reintentá en un momento.");
+      setError(t("sin_red"));
     } finally {
       setEnviando(false);
     }
@@ -122,10 +125,9 @@ export default function ConectarWhatsApp({ onConectado, reconexion = false }: Pr
     return (
       <>
         <div className="card">
-          <div className="card-title">✓ Número conectado</div>
+          <div className="card-title">{t("conectar.listo")}</div>
           <p className="prose">
-            Ya podés contestarles a tus clientes desde acá. Falta un último paso para que también
-            <strong> te lleguen</strong> sus mensajes.
+            {t.rich("conectar.listo_detalle", { b: (x) => <strong>{x}</strong> })}
           </p>
         </div>
         <InstruccionesWebhook verifyToken={listo.verify_token} conAppPropia={listo.conAppPropia} />
@@ -137,43 +139,41 @@ export default function ConectarWhatsApp({ onConectado, reconexion = false }: Pr
 
   return (
     <form className="card" onSubmit={conectar}>
-      <div className="card-title">{reconexion ? "Volver a conectar tu WhatsApp" : "Conectá el WhatsApp de tu empresa"}</div>
+      <div className="card-title">{t(reconexion ? "conectar.de_nuevo" : "conectar.titulo")}</div>
       <p className="prose">
-        Este es el WhatsApp con el que tus <strong>clientes</strong> te escriben, distinto del que usás
-        para hablar con EOS. Necesitás una cuenta de <strong>WhatsApp Business</strong> en Meta. EOS prueba
-        el token antes de guardar nada, y lo guarda cifrado: no vuelve a mostrarse.
+        {t.rich("conectar.explicacion", { b: (x) => <strong>{x}</strong> })}
       </p>
 
       <div className="neg-form" style={{ flexDirection: "column", alignItems: "stretch" }}>
         <label className="neg-field">
-          <span>ID del número de teléfono</span>
+          <span>{t("conectar.id_telefono")}</span>
           <input
             className="neg-input"
             style={conError("phone_number_id")}
             inputMode="numeric"
-            placeholder="Ej. 109876543210987"
+            placeholder={t("conectar.ejemplo", { ejemplo: "109876543210987" })}
             value={phoneNumberId}
             onChange={(ev) => setPhoneNumberId(ev.target.value.replace(/[^\d]/g, ""))}
             required
           />
-          <small style={{ color: "var(--muted)" }}>Meta → WhatsApp Manager → Configuración de la API.</small>
+          <small style={{ color: "var(--muted)" }}>{t("conectar.donde")}</small>
         </label>
 
         <label className="neg-field">
-          <span>ID de la cuenta de WhatsApp Business</span>
+          <span>{t("conectar.id_cuenta")}</span>
           <input
             className="neg-input"
             style={conError("waba_id")}
             inputMode="numeric"
-            placeholder="Ej. 123456789012345"
+            placeholder={t("conectar.ejemplo", { ejemplo: "123456789012345" })}
             value={wabaId}
             onChange={(ev) => setWabaId(ev.target.value.replace(/[^\d]/g, ""))}
           />
-          <small style={{ color: "var(--muted)" }}>Se necesita para crear plantillas de mensaje. Podés cargarlo después.</small>
+          <small style={{ color: "var(--muted)" }}>{t("conectar.id_cuenta_detalle")}</small>
         </label>
 
         <label className="neg-field">
-          <span>Token de acceso</span>
+          <span>{t("conectar.token")}</span>
           <input
             className="neg-input"
             style={conError("token")}
@@ -185,12 +185,12 @@ export default function ConectarWhatsApp({ onConectado, reconexion = false }: Pr
             required
           />
           <small style={{ color: "var(--muted)" }}>
-            Un token permanente (de usuario del sistema) con permiso <em>whatsapp_business_messaging</em>. Pegalo entero.
+            {t.rich("conectar.token_detalle", { em: (x) => <em>{x}</em> })}
           </small>
         </label>
 
         <label className="neg-field">
-          <span>Secreto de la app de Meta (opcional)</span>
+          <span>{t("conectar.secreto")}</span>
           <input
             className="neg-input"
             style={conError("app_secret")}
@@ -200,12 +200,12 @@ export default function ConectarWhatsApp({ onConectado, reconexion = false }: Pr
             onChange={(ev) => setAppSecret(ev.target.value)}
           />
           <small style={{ color: "var(--muted)" }}>
-            Solo si usás tu propia app de Meta: con él EOS comprueba que los mensajes que recibe vengan de Meta.
+            {t("conectar.secreto_detalle")}
           </small>
         </label>
 
         <label className="neg-field">
-          <span>Nombre para mostrar (opcional)</span>
+          <span>{t("conectar.nombre")}</span>
           <input className="neg-input" value={nombre} maxLength={120} onChange={(ev) => setNombre(ev.target.value)} />
         </label>
       </div>
@@ -217,7 +217,7 @@ export default function ConectarWhatsApp({ onConectado, reconexion = false }: Pr
       )}
 
       <button type="submit" className="reco-btn" disabled={enviando || !phoneNumberId || !token}>
-        {enviando ? "Probando el acceso…" : "Conectar"}
+        {t(enviando ? "conectar.probando" : "conectar.conectar")}
       </button>
     </form>
   );

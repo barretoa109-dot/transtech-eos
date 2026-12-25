@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useTranslations } from "use-intl";
 import { areaD, escalar, indicesDeEtiquetas, lineaD, tramos } from "@/lib/grafico/escala";
 
 /**
@@ -42,6 +43,7 @@ export default function LineaSVG({
    * texto en cualquier pantalla.
    */
   const contenedor = useRef<HTMLDivElement>(null);
+  const t = useTranslations("indicadores");
   const [ancho, setAncho] = useState(640);
 
   useEffect(() => {
@@ -79,7 +81,7 @@ export default function LineaSVG({
   if (conValor.length === 0) {
     return (
       <div ref={contenedor}>
-        <p className="chart-empty">Todavía no hay historia de este indicador.</p>
+        <p className="chart-empty">{t("historia.sin_puntos")}</p>
       </div>
     );
   }

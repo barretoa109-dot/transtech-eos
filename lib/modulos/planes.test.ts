@@ -5,6 +5,7 @@ import { test } from "node:test";
 
 import { MESES_DEL_ANUAL } from "./armado.ts";
 import { MODULOS } from "./catalogo.ts";
+import { IDIOMAS_COMPLETOS } from "../regional/idiomas.ts";
 import { MENSAJES_GRATIS_POR_DIA, PLANES, esCodigoPlan, planPorCodigo, precioDelPlan } from "./planes.ts";
 
 const leer = (archivo: string) =>
@@ -91,10 +92,15 @@ test("todo módulo de un plan existe en el catálogo", () => {
   }
 });
 
-test("ningún plan promete no tener tope", () => {
-  const textos = PLANES.flatMap((p) => [p.nombre, p.para, ...p.incluye]).join(" ").toLowerCase();
-  for (const prohibida of ["ilimitad", "sin tope", "sin límite", "sin limite"]) {
-    assert.ok(!textos.includes(prohibida), prohibida);
+test("ningún plan promete no tener tope, en ningún idioma", () => {
+  for (const idioma of IDIOMAS_COMPLETOS) {
+    const crudo = fs.readFileSync(new URL(`../../mensajes/${idioma}/planes.json`, import.meta.url), "utf8");
+    const textos = JSON.parse(crudo);
+    for (const plan of PLANES) {
+      assert.ok(textos[plan.codigo].nombre && textos[plan.codigo].para, `${idioma}: ${plan.codigo}`);
+      for (const clave of plan.incluye) assert.ok(textos.incluye[clave], `${idioma}: ${clave}`);
+    }
+    assert.doesNotMatch(crudo, /ilimitad|unlimited|no limit|sin tope|sin l[ií]mite|sem limite/i);
   }
 });
 

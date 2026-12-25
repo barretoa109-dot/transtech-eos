@@ -1,3 +1,4 @@
+import { enEspanol, frase, type Frase, type Nombrado } from "../regional/frases.ts";
 import type { ClienteSinTipos } from "../supabase/sin-tipos.ts";
 import { filtroDeEmpresa } from "../empresa/acceso.ts";
 import { SALDO_CERO } from "../erp/cartera.ts";
@@ -84,6 +85,15 @@ function nombreDeContacto(fila: Fila): string | null {
   return texto(c?.nombre);
 }
 
+/** Un título y un detalle redactados por EOS. */
+function redactado(titulo: Frase, detalle: Frase[] = []): Pick<EventoAgenda, "titulo" | "detalle" | "frases"> {
+  return {
+    titulo: enEspanol(titulo),
+    detalle: detalle.length > 0 ? detalle.map(enEspanol).join(" · ") : null,
+    frases: { titulo, ...(detalle.length > 0 && { detalle }) },
+  };
+}
+
 function base(parcial: Partial<EventoAgenda> & Pick<EventoAgenda, "id" | "origen" | "categoria" | "titulo" | "fecha">): EventoAgenda {
   return {
     detalle: null,
@@ -143,9 +153,35 @@ function expandirSerie(
 const conRegla = (columna: string, desde: string, hasta: string) =>
   `and(${columna}.gte.${desde},${columna}.lt.${hasta}),and(repite.not.is.null,${columna}.lt.${hasta})`;
 
-function falla(fuente: string, error: unknown): never {
+/** Las fuentes, con el nombre que tienen en `mensajes/` (`agenda.falta.fuentes`). */
+export type FuenteAgenda =
+  | "agenda"
+  | "tareas"
+  | "tareas_sin_fecha"
+  | "crm_actividades"
+  | "crm_oportunidades"
+  | "crm_ganadas"
+  | "pagos_registrados"
+  | "cobros"
+  | "pagos"
+  | "ventas"
+  | "metas"
+  | "metas_cumplidas"
+  | "decisiones"
+  | "crm_erp"
+  | "otra";
+
+class FuenteCaida extends Error {
+  readonly fuente: FuenteAgenda;
+  constructor(fuente: FuenteAgenda) {
+    super(`No se pudo leer: ${fuente}`);
+    this.fuente = fuente;
+  }
+}
+
+function falla(fuente: FuenteAgenda, error: unknown): never {
   console.error(`Calendario: no se pudo leer ${fuente}:`, error);
-  throw new Error(fuente);
+  throw new FuenteCaida(fuente);
 }
 
 /** Un instante a día calendario de Paraguay. */
@@ -178,7 +214,7 @@ async function propios(c: ContextoAgenda): Promise<EventoAgenda[]> {
 
   const { data, error } = await consulta;
 
-  if (error) falla("tu agenda", error);
+  if (error) falla("agenda", error);
 
   const eventos: EventoAgenda[] = [];
 
@@ -261,7 +297,7 @@ async function tareasDelChat(c: ContextoAgenda): Promise<EventoAgenda[]> {
   if (c.soloPendientes) consulta = consulta.eq("estado", "pendiente");
 
   const { data, error } = await consulta;
-  if (error) falla("tus tareas", error);
+  if (error) falla("tareas", error);
 
   const eventos: EventoAgenda[] = [];
 
@@ -332,7 +368,7 @@ export async function tareasSinFecha(c: Pick<ContextoAgenda, "supabase" | "usuar
     .order("created_at", { ascending: false })
     .limit(50);
 
-  if (error) falla("tus tareas sin fecha", error);
+  if (error) falla("tareas_sin_fecha", error);
 
   return ((data ?? []) as Fila[]).map((f) => {
     const titulo = texto(f.titulo) ?? "Tarea";
@@ -363,12 +399,8 @@ export async function agendaPropia(c: ContextoAgenda): Promise<EventoAgenda[]> {
 // CRM: lo que se habló, lo que hay que hacer y lo que se espera cerrar
 // ---------------------------------------------------------------------------
 
-const ROTULO_ACTIVIDAD: Record<string, string> = {
-  llamada: "Llamada",
-  reunion: "Reunión",
-  correo: "Correo",
-  nota: "Nota",
-};
+/** Las actividades que llevan adelante qué son: "Llamada: …". */
+const CON_ROTULO = new Set(["llamada", "reunion", "correo", "nota"]);
 
 async function crmActividades(c: ContextoAgenda): Promise<EventoAgenda[]> {
   let consulta = c.supabase
@@ -384,7 +416,7 @@ async function crmActividades(c: ContextoAgenda): Promise<EventoAgenda[]> {
 
   const { data, error } = await consulta;
 
-  if (error) falla("las actividades del CRM", error);
+  if (error) falla("crm_actividades", error);
 
   const eventos: EventoAgenda[] = [];
 
@@ -398,7 +430,6 @@ async function crmActividades(c: ContextoAgenda): Promise<EventoAgenda[]> {
     if (tipo === "whatsapp" && hecha) continue;
 
     const { titulo, resto } = titular(String(f.detalle ?? ""));
-    const rotulo = ROTULO_ACTIVIDAD[tipo];
 
     let categoria: CategoriaAgenda;
     if (tipo === "tarea") categoria = hecha ? "trabajo" : "seguimiento";
@@ -410,7 +441,7 @@ async function crmActividades(c: ContextoAgenda): Promise<EventoAgenda[]> {
         id: `crm:${f.id}`,
         origen: "crm",
         categoria,
-        titulo: rotulo && tipo !== "tarea" ? `${rotulo}: ${titulo}` : titulo,
+        ...(CON_ROTULO.has(tipo) ? redactado(frase("agenda.actividad", { tipo, titulo })) : { titulo }),
         detalle: resto,
         fecha: String(f.fecha),
         estado: hecha ? "hecho" : "pendiente",
@@ -448,8 +479,8 @@ async function crmOportunidades(c: ContextoAgenda): Promise<EventoAgenda[]> {
           .limit(LIMITE),
   ]);
 
-  if (abiertas.error) falla("las oportunidades del CRM", abiertas.error);
-  if (ganadas.error) falla("las oportunidades ganadas", ganadas.error);
+  if (abiertas.error) falla("crm_oportunidades", abiertas.error);
+  if (ganadas.error) falla("crm_ganadas", ganadas.error);
 
   const eventos: EventoAgenda[] = [];
 
@@ -459,8 +490,9 @@ async function crmOportunidades(c: ContextoAgenda): Promise<EventoAgenda[]> {
         id: `crm-op:${f.id}`,
         origen: "crm",
         categoria: "seguimiento",
-        titulo: `Cierre estimado: ${String(f.titulo)}`,
-        detalle: `Etapa: ${String(f.etapa)}`,
+        ...redactado(frase("agenda.cierre", { titulo: String(f.titulo) }), [
+          frase("agenda.etapa", { etapa: String(f.etapa), nombre: String(f.etapa) }),
+        ]),
         fecha: String(f.cierre_estimado),
         contacto: nombreDeContacto(f),
         monto: numero(f.monto),
@@ -478,7 +510,7 @@ async function crmOportunidades(c: ContextoAgenda): Promise<EventoAgenda[]> {
         id: `crm-op-ganada:${f.id}`,
         origen: "crm",
         categoria: "trabajo",
-        titulo: `Venta cerrada: ${String(f.titulo)}`,
+        ...redactado(frase("agenda.ganada", { titulo: String(f.titulo) })),
         fecha,
         estado: "hecho",
         contacto: nombreDeContacto(f),
@@ -518,7 +550,7 @@ async function pagadoPorDocumento(
 
   // Sin los pagos los saldos saldrían iguales al total, o sea mal: mejor no
   // mostrar nada que mostrar deudas que ya se cancelaron.
-  if (error) falla("los cobros y pagos registrados", error);
+  if (error) falla("pagos_registrados", error);
 
   for (const m of (data ?? []) as Fila[]) {
     const clave = m[columna] as string | null;
@@ -547,7 +579,7 @@ async function erpVencimientos(
     .order("vence_el", { ascending: true })
     .limit(LIMITE);
 
-  if (error) falla(esCobro ? "los cobros por vencer" : "los pagos por vencer", error);
+  if (error) falla(esCobro ? "cobros" : "pagos", error);
 
   const filas = (data ?? []) as Fila[];
   const pagado = await pagadoPorDocumento(c, columna, filas.map((f) => String(f.id)));
@@ -570,10 +602,12 @@ async function erpVencimientos(
         id: `erp-${tipo}:${f.id}`,
         origen: "erp",
         categoria: tipo,
-        titulo: esCobro
-          ? cliente ? `Cobrar a ${cliente}` : "Cobro pendiente"
-          : cliente ? `Pagar a ${cliente}` : "Pago pendiente",
-        detalle: yaPagado > 0 ? "Tiene un pago parcial: se muestra lo que falta." : null,
+        ...redactado(
+          cliente
+            ? frase(esCobro ? "agenda.cobrar" : "agenda.pagar", { nombre: cliente })
+            : frase(esCobro ? "agenda.cobro" : "agenda.pago"),
+          yaPagado > 0 ? [frase("agenda.parcial")] : [],
+        ),
         fecha: String(f.vence_el),
         contacto: cliente,
         monto: saldo,
@@ -603,7 +637,7 @@ async function erpVentasHechas(c: ContextoAgenda): Promise<EventoAgenda[]> {
     .order("fecha", { ascending: true })
     .limit(LIMITE);
 
-  if (error) falla("las ventas realizadas", error);
+  if (error) falla("ventas", error);
 
   return ((data ?? []) as Fila[]).map((f) => {
     const cliente = nombreDeContacto(f);
@@ -611,7 +645,7 @@ async function erpVentasHechas(c: ContextoAgenda): Promise<EventoAgenda[]> {
       id: `erp-venta:${f.id}`,
       origen: "erp",
       categoria: "trabajo",
-      titulo: cliente ? `Venta a ${cliente}` : "Venta realizada",
+      ...redactado(cliente ? frase("agenda.venta", { nombre: cliente }) : frase("agenda.venta_hecha")),
       fecha: String(f.fecha),
       estado: "hecho",
       contacto: cliente,
@@ -638,8 +672,6 @@ async function erpVentasHechas(c: ContextoAgenda): Promise<EventoAgenda[]> {
 const AMBITOS = ["negocio", "personal"] as const;
 type Ambito = (typeof AMBITOS)[number];
 
-const DE_QUIEN: Record<Ambito, string> = { negocio: "del negocio", personal: "personal" };
-
 async function metasDe(c: ContextoAgenda, ambito: Ambito): Promise<EventoAgenda[]> {
   const [vencen, cumplidas] = await Promise.all([
     c.supabase
@@ -664,8 +696,8 @@ async function metasDe(c: ContextoAgenda, ambito: Ambito): Promise<EventoAgenda[
           .limit(LIMITE),
   ]);
 
-  if (vencen.error) falla("las metas", vencen.error);
-  if (cumplidas.error) falla("las metas cumplidas", cumplidas.error);
+  if (vencen.error) falla("metas", vencen.error);
+  if (cumplidas.error) falla("metas_cumplidas", cumplidas.error);
 
   const eventos: EventoAgenda[] = [];
 
@@ -677,14 +709,11 @@ async function metasDe(c: ContextoAgenda, ambito: Ambito): Promise<EventoAgenda[
         id: `meta:${f.id}`,
         origen: "metas",
         categoria: "meta",
-        titulo: `Vence la meta: ${String(f.titulo)}`,
-        detalle: [
-          `Meta ${DE_QUIEN[ambito]}`,
-          `Progreso: ${numero(f.progreso)}%`,
-          proximoPaso ? `Próximo paso: ${proximoPaso}` : null,
-        ]
-          .filter(Boolean)
-          .join(" · "),
+        ...redactado(frase("agenda.vence_meta", { titulo: String(f.titulo) }), [
+          frase("agenda.meta_de", { ambito }),
+          frase("agenda.progreso", { porcentaje: String(numero(f.progreso)) }),
+          ...(proximoPaso ? [frase("agenda.proximo_paso", { paso: proximoPaso })] : []),
+        ]),
         fecha: String(f.fecha_limite),
       }),
     );
@@ -699,8 +728,7 @@ async function metasDe(c: ContextoAgenda, ambito: Ambito): Promise<EventoAgenda[
         id: `meta-hecha:${f.id}`,
         origen: "metas",
         categoria: "trabajo",
-        titulo: `Meta cumplida: ${String(f.titulo)}`,
-        detalle: `Meta ${DE_QUIEN[ambito]}`,
+        ...redactado(frase("agenda.meta_cumplida", { titulo: String(f.titulo) }), [frase("agenda.meta_de", { ambito })]),
         fecha,
         estado: "hecho",
       }),
@@ -720,14 +748,14 @@ async function decisionesARevisar(c: ContextoAgenda): Promise<EventoAgenda[]> {
     .lte("fecha_revision", c.hasta)
     .limit(LIMITE);
 
-  if (error) falla("las decisiones a revisar", error);
+  if (error) falla("decisiones", error);
 
   return ((data ?? []) as Fila[]).map((f) =>
     base({
       id: `decision:${f.id}`,
       origen: "metas",
       categoria: "meta",
-      titulo: `Revisar la decisión: ${String(f.titulo)}`,
+      ...redactado(frase("agenda.revisar", { titulo: String(f.titulo) })),
       fecha: String(f.fecha_revision),
     }),
   );
@@ -744,6 +772,12 @@ async function metas(c: ContextoAgenda): Promise<EventoAgenda[]> {
 
 /** El panorama proyecta como mucho 90 días: más allá no hay nada que mostrar. */
 const HORIZONTE_FINANZAS = 90;
+
+/** El título es lo que escribió la persona, si escribió algo; el detalle es siempre de EOS. */
+function conDescripcion({ descripcion, frase: redactadoPorEOS }: Nombrado, siFalta: Frase, detalle: Frase) {
+  const completo = redactado(redactadoPorEOS ?? siFalta, [detalle]);
+  return descripcion && !redactadoPorEOS ? { ...completo, titulo: descripcion, frases: { detalle: [detalle] } } : completo;
+}
 
 async function finanzasPersonales(c: ContextoAgenda): Promise<EventoAgenda[]> {
   // Solo el futuro: el pasado ya es un movimiento, no un vencimiento.
@@ -765,8 +799,7 @@ async function finanzasPersonales(c: ContextoAgenda): Promise<EventoAgenda[]> {
         id: `finanzas:${i.fecha}:${n++}`,
         origen: "finanzas",
         categoria: "cobro",
-        titulo: i.descripcion || "Ingreso previsto",
-        detalle: "Finanzas personales",
+        ...conDescripcion(i, frase("agenda.ingreso"), frase("agenda.personales")),
         fecha: i.fecha,
         monto: i.monto,
         moneda: leido.moneda,
@@ -781,10 +814,13 @@ async function finanzasPersonales(c: ContextoAgenda): Promise<EventoAgenda[]> {
         id: `finanzas:${e.fecha}:${n++}`,
         origen: "finanzas",
         categoria: "pago",
-        titulo: e.descripcion || "Pago previsto",
         // Lo que EOS dedujo de verlo repetirse no es un compromiso firme; se
         // dice para que nadie lo tome por uno (mismo criterio que el panel).
-        detalle: e.fuente === "previsible" ? "Finanzas personales · estimado por EOS" : "Finanzas personales",
+        ...conDescripcion(
+          e,
+          frase("agenda.egreso"),
+          frase(e.fuente === "previsible" ? "agenda.estimado" : "agenda.personales"),
+        ),
         fecha: e.fecha,
         monto: e.monto,
         moneda: leido.moneda,
@@ -799,8 +835,8 @@ async function finanzasPersonales(c: ContextoAgenda): Promise<EventoAgenda[]> {
 
 export type ResultadoAgenda = {
   eventos: EventoAgenda[];
-  /** Nombres, en castellano, de las fuentes que no se pudieron leer. */
-  fuentes_caidas: string[];
+  /** Las fuentes que no se pudieron leer. */
+  fuentes_caidas: FuenteAgenda[];
 };
 
 export async function armarAgenda(c: ContextoAgenda): Promise<ResultadoAgenda> {
@@ -815,11 +851,11 @@ export async function armarAgenda(c: ContextoAgenda): Promise<ResultadoAgenda> {
   const resultados = await Promise.allSettled(tareas);
 
   const eventos: EventoAgenda[] = [];
-  const caidas = new Set<string>();
+  const caidas = new Set<FuenteAgenda>();
 
   for (const r of resultados) {
     if (r.status === "fulfilled") eventos.push(...r.value);
-    else caidas.add(r.reason instanceof Error ? r.reason.message : "una fuente");
+    else caidas.add(r.reason instanceof FuenteCaida ? r.reason.fuente : "otra");
   }
 
   return { eventos: eventos.sort(compararEventos), fuentes_caidas: [...caidas] };

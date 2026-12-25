@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { enEspanol } from "../regional/frases.ts";
 import { test } from "node:test";
 
 import { ADVERTENCIA, elegirEstrategia, redactarNegociacion } from "./negociacion.ts";
@@ -152,8 +153,7 @@ test("cada borrador viene con la explicación de por qué esa estrategia", () =>
     proximoIngreso: null,
   });
 
-  assert.ok(n.porque.length > 30, n.porque);
-  assert.match(n.porque, /no entra/);
+  assert.match(enEspanol(n.porque), /no entra/);
 });
 
 test("la firma solo aparece si hay nombre", () => {
@@ -176,5 +176,5 @@ test("la firma solo aparece si hay nombre", () => {
 });
 
 test("la advertencia deja claro que EOS no lo manda", () => {
-  assert.match(ADVERTENCIA, /no se envía solo/);
+  assert.match(enEspanol(ADVERTENCIA), /no se envía solo/);
 });

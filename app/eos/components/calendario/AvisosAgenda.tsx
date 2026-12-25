@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { BellRing, Check } from "lucide-react";
+import { useTranslations } from "use-intl";
 
 /**
  * Apagar o volver a encender el aviso de cada mañana.
@@ -14,9 +15,11 @@ import { BellRing, Check } from "lucide-react";
  * Prometer una hora exacta que el sistema no cumple es peor que no avisar.
  */
 export default function AvisosAgenda() {
+  const t = useTranslations("agenda.avisos");
+  const tc = useTranslations("common.acciones");
   const [activo, setActivo] = useState<boolean | null>(null);
   const [guardando, setGuardando] = useState(false);
-  const [error, setError] = useState("");
+  const [fallo, setFallo] = useState(false);
 
   useEffect(() => {
     fetch("/api/calendario/preferencias", { cache: "no-store" })
@@ -30,7 +33,7 @@ export default function AvisosAgenda() {
 
   async function cambiar(valor: boolean) {
     setGuardando(true);
-    setError("");
+    setFallo(false);
     setActivo(valor);
 
     try {
@@ -42,7 +45,7 @@ export default function AvisosAgenda() {
       if (!res.ok) throw new Error("fallo");
     } catch {
       setActivo(!valor);
-      setError("No pudimos guardar el cambio. Probá de nuevo.");
+      setFallo(true);
     } finally {
       setGuardando(false);
     }
@@ -52,12 +55,12 @@ export default function AvisosAgenda() {
     <div className="card cal-avisos">
       <div className="card-title">
         <BellRing size={14} style={{ display: "inline", marginRight: 6, verticalAlign: -2 }} />
-        Avisos de agenda
+        {t("titulo")}
       </div>
       <p className="prose">
         {activo
-          ? "Cada mañana te avisamos lo que tenés anotado ese día y el siguiente, y lo que quedó atrás: por notificación si la tenés activada y, si no, por correo. Es un aviso por día; no te avisamos minutos antes de cada cosa."
-          : "Están apagados. Seguís viendo todo acá, pero no te llega ningún aviso."}
+          ? t("activo")
+          : t("apagado")}
       </p>
       <button
         type="button"
@@ -67,11 +70,11 @@ export default function AvisosAgenda() {
         style={{ marginTop: 10, display: "inline-flex", alignItems: "center", gap: 6, cursor: guardando ? "wait" : "pointer" }}
       >
         {activo && <Check size={12} />}
-        {guardando ? "Guardando…" : activo ? "Activados" : "Activar"}
+        {guardando ? tc("guardando") : activo ? t("activados") : t("activar")}
       </button>
-      {error && (
+      {fallo && (
         <p className="prose" style={{ marginTop: 8, color: "var(--amber)" }}>
-          {error}
+          {t("no_guardo")}
         </p>
       )}
     </div>

@@ -1,3 +1,4 @@
+import { conFrase, frase, type Nombrado } from "../regional/frases.ts";
 import { sumarDias } from "../fecha.ts";
 import type { ClienteSinTipos } from "../supabase/sin-tipos.ts";
 import { cuotasPendientes, estaViva, type Deuda } from "./deudas.ts";
@@ -22,12 +23,11 @@ export type Ambito = "personal" | "negocio";
 /** Cuándo se avisa. Al faltar 7 días, al faltar 72 horas y el mismo día. */
 export type Etapa = "7_dias" | "72_horas" | "hoy";
 
-export type Vencimiento = {
+export type Vencimiento = Nombrado & {
   /** Distinta para cada mes: pagar el de enero no calla el de febrero. */
   clave: string;
   origen: "fijo" | "cuota" | "deuda" | "tarjeta";
   ambito: Ambito;
-  descripcion: string;
   /** `null`: una tarjeta con día de vencimiento pero sin saber cuánto hay que pagar. */
   monto: number | null;
   /** El total puede ser mayor: de la tarjeta solo se conocen las cuotas. */
@@ -59,9 +59,8 @@ export type FijoFila = {
   pagado_hasta: string | null;
 };
 
-export type TarjetaPorVencer = {
+export type TarjetaPorVencer = Nombrado & {
   id: string;
-  descripcion: string;
   monto: number | null;
   es_piso: boolean;
   moneda: string;
@@ -95,7 +94,8 @@ export function armarVencimientos(datos: {
           ...comun,
           clave: `cuota:${d.id}:${c.fecha}`,
           origen: "cuota",
-          descripcion: c.descripcion ?? `Cuota — ${d.acreedor}`,
+          descripcion: c.descripcion,
+          frase: c.frase,
           monto: c.monto,
           vence_el: c.fecha,
         });
@@ -117,6 +117,7 @@ export function armarVencimientos(datos: {
       clave: `tarjeta:${t.id}:${t.fecha}`,
       origen: "tarjeta",
       descripcion: t.descripcion,
+      frase: t.frase,
       monto: t.monto,
       moneda: monedaConocida(t.moneda),
       vence_el: t.fecha,
@@ -199,7 +200,7 @@ export async function leerVencimientos(
     })),
     tarjetas: tarjetas.flatMap((t) =>
       t.proximo_vencimiento
-        ? [{ id: t.id, descripcion: `Tarjeta — ${t.nombre ?? t.emisor}`, monto: t.a_pagar, es_piso: t.a_pagar_es_piso, moneda: t.moneda, fecha: t.proximo_vencimiento }]
+        ? [{ id: t.id, ...conFrase(frase("pagos.tarjeta", { nombre: t.nombre ?? t.emisor })), monto: t.a_pagar, es_piso: t.a_pagar_es_piso, moneda: t.moneda, fecha: t.proximo_vencimiento }]
         : [],
     ),
   });

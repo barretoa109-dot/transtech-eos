@@ -4,9 +4,7 @@ import {
   avisoDeConfianza,
   flechaDe,
   formatearValor,
-  formatearVariacion,
   porPrioridad,
-  textoSinValor,
   tonoDeVariacion,
 } from "./formato.ts";
 import type { ResultadoKPI } from "./tipos.ts";
@@ -59,16 +57,6 @@ test("una cantidad promedio conserva su decimal: 3,5 unidades por ticket signifi
   assert.equal(formatearValor(3.5, "cantidad", "PYG"), "3,5");
 });
 
-test("sin período anterior la variación es null, no un 0% que se lee como 'no cambió'", () => {
-  assert.equal(formatearVariacion(resultado({ variacion_pct: null })), null);
-  assert.notEqual(formatearVariacion(resultado({ variacion_pct: null })), "0%");
-});
-
-test("la variación positiva lleva su signo adelante, con coma decimal", () => {
-  assert.equal(formatearVariacion(resultado({ variacion_pct: 12.34 })), "+12,3%");
-  assert.equal(formatearVariacion(resultado({ variacion_pct: -8 })), "-8%");
-});
-
 test("subir no es siempre bueno: depende de la dirección del indicador", () => {
   // Ventas que suben: buena noticia.
   assert.equal(tonoDeVariacion("sube", "mas_es_mejor"), "bueno");
@@ -88,11 +76,6 @@ test("sin tendencia conocida no se pinta nada de color", () => {
   assert.equal(tonoDeVariacion("estable", "menos_es_mejor"), "neutro");
   assert.equal(flechaDe("estable"), "");
   assert.equal(flechaDe("desconocida"), "");
-});
-
-test("cuando no hay valor se muestra el motivo de la definición, no un texto genérico", () => {
-  const r = resultado({ valor: null, falta: "Ninguna venta del período tiene costo cargado" });
-  assert.equal(textoSinValor(r), "Ninguna venta del período tiene costo cargado");
 });
 
 test("las alertas van primero; dentro del mismo estado se respeta el orden del catálogo", () => {

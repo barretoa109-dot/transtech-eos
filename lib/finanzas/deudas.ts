@@ -1,3 +1,4 @@
+import { conFrase, frase, type Frase } from "../regional/frases.ts";
 import { proximaFechaDelMes } from "./fijos.ts";
 import { monedaConocida } from "./monedas.ts";
 import type { MovimientoProyectado } from "./recurrencia.ts";
@@ -108,7 +109,7 @@ export function cuotasPendientes(
 
       salida.push({
         tipo: "gasto",
-        descripcion: describirCuota(deuda),
+        ...conFrase(describirCuota(deuda, emitidas)),
         monto: deuda.cuota_monto as number,
         fecha,
         periodicidad: "mensual",
@@ -123,15 +124,18 @@ export function cuotasPendientes(
   return salida.sort((a, b) => a.fecha.localeCompare(b.fecha));
 }
 
-function describirCuota(deuda: Deuda): string {
+function describirCuota(deuda: Deuda, emitidas = 0): Frase {
   const restantes = cuotasRestantes(deuda);
 
   if (restantes !== null && deuda.cuotas_totales !== null) {
-    const numero = deuda.cuotas_pagadas + 1;
-    return `Cuota ${numero} de ${deuda.cuotas_totales} — ${deuda.acreedor}`;
+    return frase("pagos.cuota_de", {
+      n: String(deuda.cuotas_pagadas + 1 + emitidas),
+      total: String(deuda.cuotas_totales),
+      nombre: deuda.acreedor,
+    });
   }
 
-  return `Cuota — ${deuda.acreedor}`;
+  return frase("pagos.cuota", { nombre: deuda.acreedor });
 }
 
 /**

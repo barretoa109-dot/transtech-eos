@@ -29,13 +29,6 @@ export const REPETICIONES = ["diaria", "semanal", "mensual", "anual"] as const;
 
 export type Repeticion = (typeof REPETICIONES)[number];
 
-export const ETIQUETAS_REPITE: Record<Repeticion, string> = {
-  diaria: "Todos los días",
-  semanal: "Todas las semanas",
-  mensual: "Todos los meses",
-  anual: "Todos los años",
-};
-
 /** Lo que se le dice a la persona: "todos los meses", en minúscula y en medio de una frase. */
 export const FRASE_REPITE: Record<Repeticion, string> = {
   diaria: "todos los días",

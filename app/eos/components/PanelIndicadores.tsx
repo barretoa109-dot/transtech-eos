@@ -1,8 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useLocale, useTranslations } from "use-intl";
 import TarjetaKPI from "./TarjetaKPI";
 import HistoriaKPI from "./HistoriaKPI";
+import { useNombreKPI } from "./useKPI";
+import { diaYMes } from "@/lib/eos/fecha-corta";
 import { porPrioridad } from "@/lib/kpi/formato";
 import type { Familia, ResultadoKPI } from "@/lib/kpi/tipos";
 
@@ -44,19 +47,14 @@ type Respuesta = {
   faltan: { id: string; nombre: string; falta: string[] }[];
 };
 
-const ETIQUETA_FAMILIA: Record<Familia, string> = {
-  finanzas: "Finanzas",
-  ventas: "Ventas",
-  crm: "Embudo",
-  cartera: "Cobros y pagos",
-  inventario: "Inventario",
-  compras: "Compras",
-};
-
 export default function PanelIndicadores() {
+  const t = useTranslations("indicadores");
+  const tc = useTranslations("common");
+  const idioma = useLocale();
+  const nombreDe = useNombreKPI();
   const [datos, setDatos] = useState<Respuesta | null>(null);
   const [cargando, setCargando] = useState(true);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(false);
   const [moneda, setMoneda] = useState<string | null>(null);
   const [familia, setFamilia] = useState<Familia | "todas">("todas");
   const [abierto, setAbierto] = useState<string | null>(null);
@@ -76,14 +74,14 @@ export default function PanelIndicadores() {
           return;
         }
         if (!r.ok) {
-          setError("No pudimos calcular tus indicadores en este momento.");
+          setError(true);
           return;
         }
 
         const cuerpo: Respuesta = await r.json();
         setDatos(cuerpo);
       } catch {
-        if (vivo) setError("No pudimos calcular tus indicadores en este momento.");
+        if (vivo) setError(true);
       } finally {
         if (vivo) setCargando(false);
       }
@@ -123,8 +121,8 @@ export default function PanelIndicadores() {
   if (cargando) {
     return (
       <section className="card">
-        <div className="card-title">Tus indicadores</div>
-        <p className="neg-loading">Calculando…</p>
+        <div className="card-title">{t("titulo")}</div>
+        <p className="neg-loading">{t("calculando")}</p>
       </section>
     );
   }
@@ -132,8 +130,8 @@ export default function PanelIndicadores() {
   if (error) {
     return (
       <section className="card">
-        <div className="card-title">Tus indicadores</div>
-        <p className="neg-load-error" role="alert">{error}</p>
+        <div className="card-title">{t("titulo")}</div>
+        <p className="neg-load-error" role="alert">{t("no_calculo")}</p>
       </section>
     );
   }
@@ -145,10 +143,12 @@ export default function PanelIndicadores() {
 
   return (
     <section className="card">
-      <div className="card-title">Tus indicadores</div>
+      <div className="card-title">{t("titulo")}</div>
       <div className="card-sub">
-        Del {formatearDia(datos.periodo.desde)} al {formatearDia(datos.periodo.hasta)}, comparado con el
-        período anterior de igual largo.
+        {t("comparado", {
+          desde: diaYMes(datos.periodo.desde, idioma),
+          hasta: diaYMes(datos.periodo.hasta, idioma),
+        })}
       </div>
 
       {monedas.length > 1 && (
@@ -173,7 +173,7 @@ export default function PanelIndicadores() {
             className={`chip ${familia === "todas" ? "active" : ""}`}
             onClick={() => setFamilia("todas")}
           >
-            Todos
+            {t("todos")}
           </button>
           {familiasPresentes.map((f) => (
             <button
@@ -182,7 +182,7 @@ export default function PanelIndicadores() {
               className={`chip ${familia === f ? "active" : ""}`}
               onClick={() => setFamilia(f)}
             >
-              {ETIQUETA_FAMILIA[f]}
+              {t(`familia.${f}`)}
             </button>
           ))}
         </div>
@@ -207,9 +207,9 @@ export default function PanelIndicadores() {
       {abiertoKpi && (
         <div className="kpi-detalle">
           <div className="kpi-detalle-head">
-            <strong>{abiertoKpi.nombre}</strong>
+            <strong>{nombreDe(abiertoKpi.id, abiertoKpi.nombre)}</strong>
             <button type="button" className="ghost-btn" onClick={() => setAbierto(null)}>
-              Cerrar
+              {tc("acciones.cerrar")}
             </button>
           </div>
           {/* La `key` hace que React lo remonte al cambiar de indicador o de
@@ -225,11 +225,16 @@ export default function PanelIndicadores() {
 
       {datos.faltan.length > 0 && (
         <details className="kpi-faltan">
-          <summary>{datos.faltan.length} indicadores que EOS todavía no puede calcular</summary>
+          <summary>{t("faltan", { cantidad: datos.faltan.length })}</summary>
           <ul>
             {datos.faltan.map((f) => (
               <li key={f.id}>
-                <strong>{f.nombre}</strong> — necesita {f.falta.join(", ")}.
+                {/* Qué dato falta lo escribe el servidor, en español. */}
+                {t.rich(idioma === "es" ? "necesita" : "necesita_mas", {
+                  nombre: nombreDe(f.id, f.nombre),
+                  que: f.falta.join(", "),
+                  b: (x) => <strong>{x}</strong>,
+                })}
               </li>
             ))}
           </ul>
@@ -237,14 +242,4 @@ export default function PanelIndicadores() {
       )}
     </section>
   );
-}
-
-/** "15 de agosto", sin `new Date` sobre un ISO pelado (correría el día por zona horaria). */
-function formatearDia(iso: string): string {
-  const [, mes, dia] = iso.split("-");
-  const MESES = [
-    "enero", "febrero", "marzo", "abril", "mayo", "junio",
-    "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre",
-  ];
-  return `${Number(dia)} de ${MESES[Number(mes) - 1]}`;
 }

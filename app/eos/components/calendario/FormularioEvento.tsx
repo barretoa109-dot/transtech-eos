@@ -1,9 +1,12 @@
 "use client";
 
 import { useState } from "react";
+import { useTranslations } from "use-intl";
 
-import { CATEGORIAS_PROPIAS, ETIQUETAS, type CategoriaPropia } from "@/lib/calendario/agenda";
-import { ETIQUETAS_REPITE, REPETICIONES } from "@/lib/calendario/repeticion";
+import { CATEGORIAS_PROPIAS, type CategoriaPropia } from "@/lib/calendario/agenda";
+import { REPETICIONES } from "@/lib/calendario/repeticion";
+
+import { useErrores } from "../regional/useErrores";
 
 export type BorradorEvento = {
   id?: string;
@@ -25,14 +28,6 @@ export type BorradorEvento = {
   repite_hasta: string;
 };
 
-const AYUDA: Record<CategoriaPropia, string> = {
-  agenda: "Una cita o reunión con hora",
-  recordatorio: "Algo que no querés olvidar",
-  actividad: "Algo que hacés o hiciste",
-  seguimiento: "Volver a hablar con alguien",
-  trabajo: "Un trabajo que ya realizaste",
-};
-
 type Props = {
   inicial: BorradorEvento;
   /** Con la fecha guardada, para que el calendario se ubique en ese día. */
@@ -48,6 +43,10 @@ type Props = {
  * nuevo el día que se agregue.
  */
 export default function FormularioEvento({ inicial, onGuardado, onCancelar }: Props) {
+  const t = useTranslations("agenda");
+  const tf = useTranslations("agenda.formulario");
+  const tc = useTranslations("common");
+  const { delServidor } = useErrores();
   const [datos, setDatos] = useState<BorradorEvento>(inicial);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
@@ -84,11 +83,14 @@ export default function FormularioEvento({ inicial, onGuardado, onCancelar }: Pr
       });
 
       const resultado = await respuesta.json().catch(() => null);
-      if (!respuesta.ok) throw new Error(resultado?.error || "No se pudo guardar.");
+      if (!respuesta.ok) {
+        setError(delServidor(resultado?.error, tc("errores.no_guardo")));
+        return;
+      }
 
       onGuardado(datos.fecha);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo guardar.");
+    } catch {
+      setError(tc("errores.no_guardo"));
     } finally {
       setGuardando(false);
     }
@@ -96,16 +98,16 @@ export default function FormularioEvento({ inicial, onGuardado, onCancelar }: Pr
 
   return (
     <form className="card cal-form" onSubmit={guardar}>
-      <div className="card-title">{editando ? "Editar evento" : "Nuevo evento"}</div>
+      <div className="card-title">{editando ? tf("editar") : t("nuevo")}</div>
 
       <div className="cal-form-grid">
         <label className="cal-campo cal-campo-ancho">
-          <span>Título</span>
+          <span>{tf("titulo")}</span>
           <input
             className="neg-input"
             value={datos.titulo}
             maxLength={200}
-            placeholder="Ej.: Reunión con el contador"
+            placeholder={tf("titulo_ejemplo")}
             onChange={(e) => cambiar("titulo", e.target.value)}
             autoFocus
           />
@@ -113,7 +115,7 @@ export default function FormularioEvento({ inicial, onGuardado, onCancelar }: Pr
 
         {!datos.esTarea && (
           <label className="cal-campo">
-            <span>Tipo</span>
+            <span>{tf("tipo")}</span>
             <select
               className="neg-input"
               value={datos.categoria}
@@ -121,16 +123,16 @@ export default function FormularioEvento({ inicial, onGuardado, onCancelar }: Pr
             >
               {CATEGORIAS_PROPIAS.map((c) => (
                 <option key={c} value={c}>
-                  {ETIQUETAS[c]}
+                  {t(`categorias.${c}`)}
                 </option>
               ))}
             </select>
-            <small>{AYUDA[datos.categoria]}</small>
+            <small>{t(`ayuda.${datos.categoria}`)}</small>
           </label>
         )}
 
         <label className="cal-campo">
-          <span>{datos.repite ? "Primera vez" : "Fecha"}</span>
+          <span>{datos.repite ? tf("primera_vez") : tf("fecha")}</span>
           <input
             className="neg-input"
             type="date"
@@ -140,19 +142,19 @@ export default function FormularioEvento({ inicial, onGuardado, onCancelar }: Pr
         </label>
 
         <label className="cal-campo">
-          <span>Desde</span>
+          <span>{tf("desde")}</span>
           <input
             className="neg-input"
             type="time"
             value={datos.hora_inicio}
             onChange={(e) => cambiar("hora_inicio", e.target.value)}
           />
-          <small>Sin hora = todo el día</small>
+          <small>{tf("sin_hora")}</small>
         </label>
 
         {!datos.esTarea && (
           <label className="cal-campo">
-            <span>Hasta</span>
+            <span>{tf("hasta")}</span>
             <input
               className="neg-input"
               type="time"
@@ -164,21 +166,21 @@ export default function FormularioEvento({ inicial, onGuardado, onCancelar }: Pr
         )}
 
         <label className="cal-campo">
-          <span>Se repite</span>
+          <span>{tf("se_repite")}</span>
           <select className="neg-input" value={datos.repite} onChange={(e) => cambiar("repite", e.target.value)}>
-            <option value="">No se repite</option>
+            <option value="">{tf("no_se_repite")}</option>
             {REPETICIONES.map((r) => (
               <option key={r} value={r}>
-                {ETIQUETAS_REPITE[r]}
+                {t(`repite.${r}`)}
               </option>
             ))}
           </select>
-          {datos.repite === "mensual" && <small>El mismo día de cada mes; en los meses cortos, el último.</small>}
+          {datos.repite === "mensual" && <small>{tf("mensual_ayuda")}</small>}
         </label>
 
         {datos.repite && (
           <label className="cal-campo">
-            <span>Hasta (opcional)</span>
+            <span>{tf("hasta_opcional")}</span>
             <input
               className="neg-input"
               type="date"
@@ -186,25 +188,25 @@ export default function FormularioEvento({ inicial, onGuardado, onCancelar }: Pr
               value={datos.repite_hasta}
               onChange={(e) => cambiar("repite_hasta", e.target.value)}
             />
-            <small>Sin fecha, no termina.</small>
+            <small>{tf("sin_fin")}</small>
           </label>
         )}
 
         {!datos.esTarea && (
           <label className="cal-campo cal-campo-ancho">
-            <span>Con quién (opcional)</span>
+            <span>{tf("con_quien")}</span>
             <input
               className="neg-input"
               value={datos.contacto_nombre}
               maxLength={160}
-              placeholder="Nombre del cliente o proveedor"
+              placeholder={tf("con_quien_ejemplo")}
               onChange={(e) => cambiar("contacto_nombre", e.target.value)}
             />
           </label>
         )}
 
         <label className="cal-campo cal-campo-ancho">
-          <span>Notas (opcional)</span>
+          <span>{tf("notas")}</span>
           <textarea
             className="neg-input cal-notas"
             value={datos.detalle}
@@ -223,10 +225,10 @@ export default function FormularioEvento({ inicial, onGuardado, onCancelar }: Pr
 
       <div className="cal-form-acciones">
         <button type="submit" className="reco-btn" disabled={guardando}>
-          {guardando ? "Guardando…" : editando ? "Guardar cambios" : "Agregar al calendario"}
+          {guardando ? tc("acciones.guardando") : editando ? tf("guardar_cambios") : tf("agregar")}
         </button>
         <button type="button" className="ghost-btn" onClick={onCancelar} disabled={guardando}>
-          Cancelar
+          {tc("acciones.cancelar")}
         </button>
       </div>
     </form>

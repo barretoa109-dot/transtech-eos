@@ -1,3 +1,4 @@
+import { frase, type Nombrado } from "../regional/frases.ts";
 import type { EgresoPanorama, Panorama } from "./panorama.ts";
 
 /**
@@ -43,9 +44,8 @@ import type { EgresoPanorama, Panorama } from "./panorama.ts";
  * usuario lo descubra.
  */
 
-export type Partida = {
+export type Partida = Nombrado & {
   fecha: string;
-  descripcion: string;
   monto: number;
 };
 
@@ -112,11 +112,16 @@ export type Trazado =
  */
 const TOLERANCIA = 1;
 
-function comoPartida(m: { fecha: string; descripcion: string | null; monto: number }): Partida {
+type Origen = { fecha: string; descripcion: string | null; monto: number; frase?: Nombrado["frase"] };
+
+function comoPartida(m: Origen): Partida {
+  const escrita = m.descripcion?.trim();
+  const redactada = m.frase ?? (escrita ? undefined : frase("comun.sin_descripcion"));
   return {
     fecha: m.fecha,
-    descripcion: m.descripcion?.trim() || "Sin descripción",
+    descripcion: escrita || "Sin descripción",
     monto: m.monto,
+    ...(redactada && { frase: redactada }),
   };
 }
 
@@ -136,7 +141,7 @@ export function suma(
   etiqueta: string,
   total: number,
   ventana: { desde: string; hasta: string },
-  origen: { fecha: string; descripcion: string | null; monto: number }[],
+  origen: Origen[],
 ): Trazado {
   const partidas = origen.map(comoPartida);
 

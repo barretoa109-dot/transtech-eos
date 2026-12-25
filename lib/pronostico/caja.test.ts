@@ -1,3 +1,4 @@
+import { enEspanol } from "../regional/frases.ts";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 
@@ -98,7 +99,7 @@ test("una venta vencida sin cobrar NO se cuenta como que va a entrar", () => {
 
 test("lo vencido se avisa en faltantes con sus palabras", () => {
   const p = sola({ ventas: [venta({ vence_el: dia(-5) })], compras: [], fijos: [], hoy: HOY });
-  assert.ok(p.faltantes.some((f) => f.includes("ya no entró cuando debía")));
+  assert.ok(p.faltantes.some((f) => enEspanol(f).includes("ya no entró cuando debía")));
 });
 
 test("una compra vencida sin pagar tampoco se cuenta como salida futura", () => {
@@ -111,7 +112,7 @@ test("sin vencimiento no se ubica en el tiempo y se dice", () => {
   const p = sola({ ventas: [venta({ vence_el: null, total: 700_000 })], compras: [], fijos: [], hoy: HOY });
   assert.equal(p.tramos[2].entradas, 0);
   assert.equal(p.vencido_sin_cobrar, 0, "sin vencimiento no es lo mismo que vencido");
-  assert.ok(p.faltantes.some((f) => f.includes("no tiene vencimiento")));
+  assert.ok(p.faltantes.some((f) => enEspanol(f).includes("no tiene vencimiento")));
 });
 
 // ---------------------------------------------------------------------------
@@ -169,7 +170,7 @@ test("sin saldo inicial se proyecta el flujo pero no el nivel de caja", () => {
   assert.equal(p.saldo_inicial, null);
   assert.equal(p.tramos[0].saldo_proyectado, null);
   assert.ok(p.tramos[0].neto > 0, "el flujo sí se puede proyectar");
-  assert.ok(p.faltantes.some((f) => f.includes("disponible de hoy")));
+  assert.ok(p.faltantes.some((f) => enEspanol(f).includes("disponible de hoy")));
 });
 
 test("con saldo inicial el saldo proyectado lo arrastra", () => {

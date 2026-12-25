@@ -2,7 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { CreditCard, Loader2, Star, Trash2 } from "lucide-react";
+import { useTranslations } from "use-intl";
 import { useEscape } from "./useEscape";
+import TextosDeSeccion from "./regional/TextosDeSeccion";
+import { esExplicado, useErrores } from "./regional/useErrores";
 
 /**
  * Las tarjetas guardadas, y cómo sacarlas.
@@ -39,6 +42,17 @@ type Tarjeta = {
 };
 
 export default function MisTarjetas() {
+  return (
+    <TextosDeSeccion archivo="cuenta">
+      <Tarjetas />
+    </TextosDeSeccion>
+  );
+}
+
+function Tarjetas() {
+  const t = useTranslations("cuenta");
+  const tc = useTranslations("common");
+  const { delServidor } = useErrores();
   const [tarjetas, setTarjetas] = useState<Tarjeta[]>([]);
   const [cargando, setCargando] = useState(true);
   const [borrando, setBorrando] = useState("");
@@ -59,17 +73,17 @@ export default function MisTarjetas() {
     try {
       const respuesta = await fetch("/api/pagos/bancard/tarjetas", { cache: "no-store" });
 
-      if (!respuesta.ok) throw new Error("No pudimos cargar tus tarjetas.");
+      if (!respuesta.ok) throw new Error(t("tarjetas.no_cargo"));
 
       const datos = await respuesta.json();
       setTarjetas(datos.tarjetas ?? []);
       setError("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No pudimos cargar tus tarjetas.");
+      setError(esExplicado(err) ? err.message : t("sin_red"));
     } finally {
       setCargando(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     cargar();
@@ -84,13 +98,13 @@ export default function MisTarjetas() {
 
       if (!respuesta.ok) {
         const datos = await respuesta.json().catch(() => null);
-        throw new Error(datos?.error || "No pudimos eliminar la tarjeta.");
+        throw new Error(delServidor(datos?.error, t("tarjetas.no_elimino")));
       }
 
       setConfirmando("");
       await cargar();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No pudimos eliminar la tarjeta.");
+      setError(esExplicado(err) ? err.message : t("sin_red"));
     } finally {
       setBorrando("");
     }
@@ -98,27 +112,26 @@ export default function MisTarjetas() {
 
   return (
     <div className="card">
-      <div className="card-title">Tarjetas guardadas</div>
+      <div className="card-title">{t("tarjetas.titulo")}</div>
 
       {cargando ? (
-        <p className="empty-note">Cargando…</p>
+        <p className="empty-note">{tc("estados.cargando")}</p>
       ) : tarjetas.length === 0 ? (
         <p className="empty-note">
-          No tenés ninguna tarjeta guardada. Se guarda sola la primera vez que pagás, y podés
-          sacarla desde acá cuando quieras.
+          {t("tarjetas.vacio")}
         </p>
       ) : (
         <div className="neg-lista">
-          {tarjetas.map((t) => (
-            <div className="neg-fila" key={t.id}>
+          {tarjetas.map((tarjeta) => (
+            <div className="neg-fila" key={tarjeta.id}>
               <div className="neg-fila-texto">
                 <strong>
                   <CreditCard size={13} style={{ display: "inline", marginRight: 6, verticalAlign: -2 }} />
-                  {t.card_masked_number ?? "Tarjeta guardada"}
+                  {tarjeta.card_masked_number ?? t("tarjetas.guardada")}
                 </strong>
                 <small>
-                  {t.card_brand ?? "—"}
-                  {t.expiration_date ? ` · vence ${t.expiration_date}` : ""}
+                  {tarjeta.card_brand ?? "—"}
+                  {tarjeta.expiration_date ? ` · ${t("tarjetas.vence", { fecha: tarjeta.expiration_date })}` : ""}
                 </small>
               </div>
 
@@ -127,37 +140,35 @@ export default function MisTarjetas() {
                 importa: alguien que borra "una tarjeta cualquiera" puede estar
                 borrando la que mantiene su EOS andando.
               */}
-              {t.es_principal && (
+              {tarjeta.es_principal && (
                 <span className="neg-estado is-ok">
-                  <Star size={12} /> renueva con esta
+                  <Star size={12} /> {t("tarjetas.renueva")}
                 </span>
               )}
 
-              {confirmando === t.id ? (
+              {confirmando === tarjeta.id ? (
                 <div className="anular-caja">
                   <p className="anular-aviso">
-                    {t.es_principal
-                      ? "Es la tarjeta con la que se renueva tu EOS. Si la sacás y no queda otra, la próxima renovación no va a poder cobrarse."
-                      : "Se elimina de Bancard y de EOS. Podés volver a guardarla cuando quieras."}
+                    {t(tarjeta.es_principal ? "tarjetas.aviso_principal" : "tarjetas.aviso")}
                   </p>
 
                   <div className="anular-acciones">
                     <button
                       type="button"
                       className="chip is-danger"
-                      disabled={borrando === t.id}
-                      onClick={() => eliminar(t.id)}
+                      disabled={borrando === tarjeta.id}
+                      onClick={() => eliminar(tarjeta.id)}
                     >
-                      {borrando === t.id ? "Eliminando…" : "Sí, eliminarla"}
+                      {borrando === tarjeta.id ? t("eliminando") : t("tarjetas.si")}
                     </button>
 
                     <button
                       type="button"
                       className="chip"
-                      disabled={borrando === t.id}
+                      disabled={borrando === tarjeta.id}
                       onClick={() => setConfirmando("")}
                     >
-                      Cancelar
+                      {tc("acciones.cancelar")}
                     </button>
                   </div>
                 </div>
@@ -165,10 +176,10 @@ export default function MisTarjetas() {
                 <button
                   type="button"
                   className="chip is-danger"
-                  onClick={() => setConfirmando(t.id)}
+                  onClick={() => setConfirmando(tarjeta.id)}
                 >
                   <Trash2 size={12} style={{ display: "inline", marginRight: 3, verticalAlign: -2 }} />
-                  Eliminar
+                  {t("eliminar")}
                 </button>
               )}
             </div>
@@ -183,7 +194,7 @@ export default function MisTarjetas() {
           <span style={{ display: "inline-flex", verticalAlign: -3, marginRight: 6 }}>
             <Loader2 size={13} />
           </span>
-          Avisándole a Bancard…
+          {t("tarjetas.avisando")}
         </p>
       )}
     </div>

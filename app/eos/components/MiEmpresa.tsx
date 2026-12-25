@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { Building2, Check, UserPlus, X } from "lucide-react";
+import { useTranslations } from "use-intl";
+import { useErrores } from "./regional/useErrores";
 
 /**
  * El equipo: quiénes son, quién falta y en qué empresa estoy trabajando.
@@ -37,22 +39,15 @@ type Estado = {
   puedo_administrar: boolean;
 };
 
-const ROLES: { valor: string; etiqueta: string; explica: string }[] = [
-  { valor: "administrador", etiqueta: "Administrador", explica: "Puede todo, incluido invitar" },
-  { valor: "ventas", etiqueta: "Ventas", explica: "Carga ventas y clientes" },
-  { valor: "compras", etiqueta: "Compras", explica: "Carga compras y proveedores" },
-  { valor: "deposito", etiqueta: "Depósito", explica: "Maneja el stock" },
-  { valor: "caja", etiqueta: "Caja", explica: "Cobra y paga" },
-  { valor: "contabilidad", etiqueta: "Contabilidad", explica: "Ve los números, no los cambia" },
-  { valor: "solo_lectura", etiqueta: "Solo lectura", explica: "Mira y no toca nada" },
-];
-
-const NOMBRE_ROL: Record<string, string> = {
-  propietario: "Dueño",
-  ...Object.fromEntries(ROLES.map((r) => [r.valor, r.etiqueta])),
-};
+const ROLES = ["administrador", "ventas", "compras", "deposito", "caja", "contabilidad", "solo_lectura"] as const;
 
 export default function MiEmpresa() {
+  const t = useTranslations("empresa");
+  const { delServidor } = useErrores();
+  const nombreDeRol = (rol: string) => {
+    const conocido = (["propietario", ...ROLES] as const).find((r) => r === rol);
+    return conocido ? t(`equipo.rol.${conocido}`) : rol;
+  };
   const [estado, setEstado] = useState<Estado | null>(null);
   const [cargando, setCargando] = useState(true);
   const [email, setEmail] = useState("");
@@ -85,13 +80,13 @@ export default function MiEmpresa() {
       const r = await fetch(url, opciones);
       const cuerpo = await r.json().catch(() => ({}));
       if (!r.ok) {
-        setAviso(cuerpo?.error ?? "No pudimos completar la operación.");
+        setAviso(delServidor(cuerpo?.error, t("equipo.no_se_pudo")));
         return false;
       }
       await refrescar();
       return true;
     } catch {
-      setAviso("No pudimos completar la operación.");
+      setAviso(t("equipo.no_se_pudo"));
       return false;
     } finally {
       setOcupado(false);
@@ -105,10 +100,10 @@ export default function MiEmpresa() {
   return (
     <div className="card">
       <div className="card-title">
-        <Building2 size={15} /> Tu equipo
+        <Building2 size={15} /> {t("equipo.titulo")}
       </div>
       <div className="card-sub">
-        {activa ? `Estás trabajando en ${activa.nombre}.` : "Todavía no elegiste una empresa."}
+        {activa ? t("equipo.trabajando_en", { empresa: activa.nombre }) : t("equipo.sin_empresa")}
       </div>
 
       {/* Las invitaciones recibidas van PRIMERO: es lo único de esta pantalla
@@ -118,9 +113,9 @@ export default function MiEmpresa() {
           {estado.invitaciones_recibidas.map((i) => (
             <div key={i.id} className="emp-invitacion">
               <div>
-                <strong>Te invitaron a {i.empresa}</strong>
+                <strong>{t("equipo.te_invitaron", { empresa: i.empresa })}</strong>
                 <small>
-                  Como {NOMBRE_ROL[i.rol] ?? i.rol}. Vas a poder ver los números de ese negocio.
+                  {t("equipo.como", { rol: nombreDeRol(i.rol) })}
                 </small>
               </div>
               <button
@@ -135,7 +130,7 @@ export default function MiEmpresa() {
                   })
                 }
               >
-                <Check size={13} /> Aceptar
+                <Check size={13} /> {t("equipo.aceptar")}
               </button>
             </div>
           ))}
@@ -170,10 +165,10 @@ export default function MiEmpresa() {
           <div key={m.usuario_id} className="neg-fila">
             <div className="neg-fila-texto">
               <strong>
-                {m.email ?? "Sin correo"}
-                {m.soy_yo && <span className="emp-yo">vos</span>}
+                {m.email ?? t("equipo.sin_correo")}
+                {m.soy_yo && <span className="emp-yo">{t("equipo.vos")}</span>}
               </strong>
-              <small>{NOMBRE_ROL[m.rol] ?? m.rol}</small>
+              <small>{nombreDeRol(m.rol)}</small>
             </div>
 
             {/* Al dueño no se le cambia el rol ni se lo saca: la empresa
@@ -185,7 +180,7 @@ export default function MiEmpresa() {
                   className="neg-input"
                   value={m.rol}
                   disabled={ocupado}
-                  aria-label={`Rol de ${m.email ?? "este miembro"}`}
+                  aria-label={t("equipo.rol_de", { quien: m.email ?? t("equipo.este_miembro") })}
                   onChange={(e) =>
                     void pedir("/api/empresa/miembros", {
                       method: "PATCH",
@@ -195,8 +190,8 @@ export default function MiEmpresa() {
                   }
                 >
                   {ROLES.map((r) => (
-                    <option key={r.valor} value={r.valor}>
-                      {r.etiqueta}
+                    <option key={r} value={r}>
+                      {t(`equipo.rol.${r}`)}
                     </option>
                   ))}
                 </select>
@@ -208,7 +203,7 @@ export default function MiEmpresa() {
                     void pedir(`/api/empresa/miembros?usuario_id=${m.usuario_id}`, { method: "DELETE" })
                   }
                 >
-                  <X size={12} /> Sacar
+                  <X size={12} /> {t("equipo.sacar")}
                 </button>
               </div>
             )}
@@ -218,13 +213,13 @@ export default function MiEmpresa() {
 
       {estado.invitaciones_enviadas.length > 0 && (
         <>
-          <div className="emp-subtitulo">Invitaciones sin responder</div>
+          <div className="emp-subtitulo">{t("equipo.sin_responder")}</div>
           <div className="neg-lista">
             {estado.invitaciones_enviadas.map((i) => (
               <div key={i.id} className="neg-fila">
                 <div className="neg-fila-texto">
                   <strong>{i.email}</strong>
-                  <small>Invitado como {NOMBRE_ROL[i.rol] ?? i.rol}</small>
+                  <small>{t("equipo.invitado_como", { rol: nombreDeRol(i.rol) })}</small>
                 </div>
               </div>
             ))}
@@ -234,13 +229,13 @@ export default function MiEmpresa() {
 
       {estado.puedo_administrar && (
         <div className="emp-invitar">
-          <div className="emp-subtitulo">Invitar a alguien</div>
+          <div className="emp-subtitulo">{t("equipo.invitar_titulo")}</div>
           {/* Se dice qué implica ANTES del formulario, no después. */}
           <p className="emp-advertencia">
-            Quien acepte va a ver las ventas, los costos y los márgenes de este negocio.
+            {t("equipo.que_ve")}
           </p>
           <p className="emp-advertencia">
-            ¿Tu contador lleva tus números? Invitalo como Contabilidad: ve todo y no puede cambiar nada.
+            {t("equipo.contador")}
           </p>
 
           <div className="neg-form">
@@ -248,20 +243,20 @@ export default function MiEmpresa() {
               className="neg-input neg-field-wide"
               type="email"
               inputMode="email"
-              placeholder="correo@ejemplo.com"
+              placeholder={t("equipo.correo_ejemplo")}
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              aria-label="Correo de quien invitás"
+              aria-label={t("equipo.correo_de")}
             />
             <select
               className="neg-input"
               value={rol}
               onChange={(e) => setRol(e.target.value)}
-              aria-label="Rol"
+              aria-label={t("equipo.rol_etiqueta")}
             >
               {ROLES.map((r) => (
-                <option key={r.valor} value={r.valor}>
-                  {r.etiqueta} — {r.explica}
+                <option key={r} value={r}>
+                  {t("equipo.opcion", { rol: t(`equipo.rol.${r}`), explica: t(`equipo.explica.${r}`) })}
                 </option>
               ))}
             </select>
@@ -278,7 +273,7 @@ export default function MiEmpresa() {
                 if (ok) setEmail("");
               }}
             >
-              <UserPlus size={13} /> Invitar
+              <UserPlus size={13} /> {t("equipo.invitar")}
             </button>
           </div>
         </div>

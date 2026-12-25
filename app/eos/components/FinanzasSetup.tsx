@@ -3,45 +3,28 @@
 import { useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, Loader2, ShieldCheck } from "lucide-react";
 
+import { useTranslations } from "use-intl";
+
 import { simboloDe } from "@/lib/finanzas/monedas";
-import { leerCasilla } from "@/lib/regional/formato";
+import { leerCasilla, MontoIlegible } from "@/lib/regional/formato";
 
 import { useFormato } from "./regional/ProveedorRegional";
+import { useErrores } from "./regional/useErrores";
 
 type Paso = {
   key: "saldo_inicial" | "reserva_minima" | "porcentaje_ahorro" | "umbral_autorizacion";
-  pregunta: string;
-  ayuda: string;
   sufijo?: string;
   opcional?: boolean;
 };
 
 /** Las preguntas de la "Constitución Financiera" tal como las definió el
- *  usuario en su doctrina: se hacen UNA vez y EOS no vuelve a preguntarlas. */
+ *  usuario en su doctrina: se hacen UNA vez y EOS no vuelve a preguntarlas.
+ *  Las palabras están en `finanzas.base`. */
 const PASOS: Paso[] = [
-  {
-    key: "saldo_inicial",
-    pregunta: "¿Cuánto dinero tenés disponible hoy?",
-    ayuda:
-      "Lo preguntamos una sola vez para tener un punto de partida. Después EOS lo mantiene actualizado solo, con los movimientos.",
-  },
-  {
-    key: "reserva_minima",
-    pregunta: "¿Cuánto querés mantener siempre intocable?",
-    ayuda: "Tu colchón de seguridad. EOS nunca va a contar esta plata como disponible.",
-  },
-  {
-    key: "porcentaje_ahorro",
-    pregunta: "¿Qué parte de tus ingresos querés proteger para ahorro?",
-    ayuda: "EOS lo aparta automáticamente cada vez que entra dinero.",
-    sufijo: "%",
-  },
-  {
-    key: "umbral_autorizacion",
-    pregunta: "¿A partir de qué monto querés que EOS te consulte?",
-    ayuda: "Por debajo de ese monto, EOS decide solo. Por encima, te pide autorización. Podés dejarlo vacío.",
-    opcional: true,
-  },
+  { key: "saldo_inicial" },
+  { key: "reserva_minima" },
+  { key: "porcentaje_ahorro", sufijo: "%" },
+  { key: "umbral_autorizacion", opcional: true },
 ];
 
 type Valores = Record<Paso["key"], string>;
@@ -53,6 +36,9 @@ export default function FinanzasSetup({
   onListo: () => void;
   onCancelar?: () => void;
 }) {
+  const t = useTranslations("finanzas.base");
+  const tc = useTranslations("common");
+  const { deGuardado, delServidor } = useErrores();
   const [paso, setPaso] = useState(0);
   const [valores, setValores] = useState<Valores>({
     saldo_inicial: "",
@@ -126,11 +112,11 @@ export default function FinanzasSetup({
       });
 
       const payload = await respuesta.json().catch(() => null);
-      if (!respuesta.ok) throw new Error(payload?.error || "No pudimos guardar tu configuración.");
+      if (!respuesta.ok) throw new Error(delServidor(payload?.error, t("no_guardo")));
 
       onListo();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No pudimos guardar tu configuración.");
+      setError(e instanceof MontoIlegible ? deGuardado(e) : e instanceof Error ? e.message : t("no_guardo"));
     } finally {
       setGuardando(false);
     }
@@ -139,7 +125,7 @@ export default function FinanzasSetup({
   if (cargando) {
     return (
       <div className="card fin-card">
-        <p className="empty-note">Cargando tu configuración…</p>
+        <p className="empty-note">{t("cargando")}</p>
       </div>
     );
   }
@@ -149,10 +135,10 @@ export default function FinanzasSetup({
       <div className="fin-head">
         <span className="fin-badge fin-badge-neutral">
           <ShieldCheck size={14} />
-          TU CONSTITUCIÓN FINANCIERA
+          {t("titulo")}
         </span>
         <span className="fin-setup-progreso">
-          {paso + 1} de {PASOS.length}
+          {t("progreso", { paso: String(paso + 1), total: String(PASOS.length) })}
         </span>
       </div>
 
@@ -160,8 +146,8 @@ export default function FinanzasSetup({
         <div className="fin-setup-barra-fill" style={{ width: `${((paso + 1) / PASOS.length) * 100}%` }} />
       </div>
 
-      <div className="fin-setup-pregunta">{actual.pregunta}</div>
-      <div className="fin-setup-ayuda">{actual.ayuda}</div>
+      <div className="fin-setup-pregunta">{t(`${actual.key}.pregunta`)}</div>
+      <div className="fin-setup-ayuda">{t(`${actual.key}.ayuda`)}</div>
 
       <div className="fin-setup-input-wrap">
         {!actual.sufijo && <span className="fin-setup-simbolo">{simboloDe(moneda)}</span>}
@@ -178,7 +164,7 @@ export default function FinanzasSetup({
               else setPaso((p) => p + 1);
             }
           }}
-          placeholder={actual.opcional ? "Sin límite" : "0"}
+          placeholder={actual.opcional ? t("vacio") : "0"}
         />
         {actual.sufijo && <span className="fin-setup-sufijo">{actual.sufijo}</span>}
       </div>
@@ -189,11 +175,11 @@ export default function FinanzasSetup({
         {paso > 0 ? (
           <button type="button" className="fin-toggle" onClick={() => setPaso((p) => p - 1)} disabled={guardando}>
             <ArrowLeft size={13} />
-            Atrás
+            {t("atras")}
           </button>
         ) : onCancelar ? (
           <button type="button" className="fin-toggle" onClick={onCancelar} disabled={guardando}>
-            Cancelar
+            {tc("acciones.cancelar")}
           </button>
         ) : (
           <span />
@@ -204,18 +190,18 @@ export default function FinanzasSetup({
             {guardando ? (
               <>
                 <Loader2 size={12} className="fin-spin" style={{ display: "inline", marginRight: 6, verticalAlign: -2 }} />
-                Guardando…
+                {tc("acciones.guardando")}
               </>
             ) : (
               <>
                 <Check size={12} style={{ display: "inline", marginRight: 6, verticalAlign: -2 }} />
-                Guardar mi política
+                {t("guardar")}
               </>
             )}
           </button>
         ) : (
           <button type="button" className="reco-btn" onClick={() => setPaso((p) => p + 1)} disabled={!puedeAvanzar}>
-            Siguiente
+            {t("siguiente")}
             <ArrowRight size={12} style={{ display: "inline", marginLeft: 6, verticalAlign: -2 }} />
           </button>
         )}

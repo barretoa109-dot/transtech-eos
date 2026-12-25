@@ -2,10 +2,15 @@
 
 import { useEffect, useState } from "react";
 import { FileText, Scale } from "lucide-react";
-import { formatearMonto } from "@/lib/finanzas/formato";
+import { useLocale, useTranslations } from "use-intl";
+import { diaYMesCorto } from "@/lib/eos/fecha-corta";
 import type { ClaveCifra, Trazado } from "@/lib/finanzas/trazabilidad";
 import Traza, { Cifra } from "../Traza";
 import FinanzasFijos from "../FinanzasFijos";
+import type { Frase } from "@/lib/regional/frases";
+import { useFormato } from "../regional/ProveedorRegional";
+import { useErrores } from "../regional/useErrores";
+import { useFrases } from "../regional/useFrases";
 
 /**
  * El resultado del período y con qué cuenta el negocio.
@@ -41,20 +46,21 @@ type Resultado = {
   resultado_operativo: number | null;
   margen_operativo: number | null;
   lineas: Linea[];
-  faltantes: string[];
-  advertencias: string[];
+  frases: Avisos;
   confianza: number;
   trazas: Trazado[];
 };
 
-/** El nombre de la línea es texto para mostrar; esto lo ata a su traza. */
-const CIFRA_DE_LINEA: Record<string, ClaveCifra> = {
+/** El servidor nombra la línea en español; esto la ata a su traza y a su texto. */
+const CIFRA_DE_LINEA = {
   "Ventas netas": "ventas_netas",
   "Costo de lo vendido": "costo_vendido",
   "Resultado bruto": "resultado_bruto",
   "Gastos operativos": "gastos_operativos",
   "Resultado operativo": "resultado_operativo",
-};
+} as const satisfies Record<string, ClaveCifra>;
+
+type Avisos = { faltantes: Frase[]; advertencias: Frase[] };
 
 type Posicion = {
   moneda: string;
@@ -69,22 +75,27 @@ type Posicion = {
   liquidez: number | null;
   /** Si `liquidez` es exacta o solo un piso, porque falta la caja. */
   liquidez_es_piso: boolean;
-  faltantes: string[];
-  advertencias: string[];
-  lectura: string;
+  frases: Avisos;
+  lectura: Frase;
 };
 
 type Respuesta = {
   periodo: { desde: string; hasta: string };
   resultados: Resultado[];
   posiciones: Posicion[];
-  aviso?: string;
+  aviso?: Frase;
 };
 
 export default function ResultadoView() {
+  const t = useTranslations("negocio.resultado");
+  const idioma = useLocale();
+  const { dinero, numero, porcentaje } = useFormato();
+  const { delServidor } = useErrores();
+  const escribir = useFrases();
   const [datos, setDatos] = useState<Respuesta | null>(null);
   const [cargando, setCargando] = useState(true);
-  const [error, setError] = useState("");
+  /** Lo que explicó el servidor, o "" si no dijo nada. */
+  const [error, setError] = useState<string | null>(null);
   /** Qué cifra está abierta, y de qué moneda: dos resultados pueden compartir clave. */
   const [abierta, setAbierta] = useState<{ moneda: string; cifra: ClaveCifra } | null>(null);
 
@@ -102,8 +113,8 @@ export default function ResultadoView() {
     };
   }, []);
 
-  if (cargando) return <p className="neg-loading" role="status">Armando el resultado…</p>;
-  if (error) return <p className="neg-load-error" role="alert">{error}</p>;
+  if (cargando) return <p className="neg-loading" role="status">{t("armando")}</p>;
+  if (error !== null) return <p className="neg-load-error" role="alert">{delServidor(error, t("fallo"))}</p>;
   if (!datos) return null;
 
   const moneda = datos.resultados[0]?.moneda ?? datos.posiciones[0]?.moneda ?? "PYG";
@@ -140,7 +151,7 @@ export default function ResultadoView() {
       <div className="neg-resultado">
         {fijosDelNegocio}
         <p className="neg-empty-state">
-          Todavía no hay movimiento para armar un resultado. Cargá ventas, compras o gastos y volvé.
+          {t("vacio")}
         </p>
       </div>
     );
@@ -150,7 +161,7 @@ export default function ResultadoView() {
     <div className="neg-resultado">
       {/* Los fijos van al final cuando ya hay resultado: primero lo que quedó, después de qué se compone. */}
 
-      {datos.aviso && <p className="neg-error" role="alert">{datos.aviso}</p>}
+      {datos.aviso && <p className="neg-error" role="alert">{escribir(datos.aviso)}</p>}
 
       {/*
         El libro para el contador (negocio-03): ventas, compras, IVA por tasa,
@@ -163,22 +174,25 @@ export default function ResultadoView() {
           href={`/api/erp/libro-contador?desde=${datos.periodo.desde}&hasta=${datos.periodo.hasta}`}
           download
         >
-          Descargar el Excel para el contador (ventas, compras e IVA de este período)
+          {t("excel")}
         </a>
       </p>
 
       {datos.resultados.map((r) => (
         <div key={`res-${r.moneda}`} className="card" style={{ marginBottom: 16 }}>
           <div className="card-title">
-            <FileText size={15} /> Qué quedó{datos.resultados.length > 1 ? ` en ${r.moneda}` : ""}
+            <FileText size={15} /> {datos.resultados.length > 1 ? t("que_quedo_en", { moneda: r.moneda }) : t("que_quedo")}
             {r.resultado_operativo !== null && (
               <span className={`neg-pill ${r.resultado_operativo < 0 ? "is-mal" : "is-ok"}`} style={{ marginLeft: "auto" }}>
-                {r.resultado_operativo < 0 ? "Pérdida" : "Ganancia"}
+                {r.resultado_operativo < 0 ? t("perdida") : t("ganancia")}
               </span>
             )}
           </div>
           <div className="card-sub">
-            Del {formatearDia(datos.periodo.desde)} al {formatearDia(datos.periodo.hasta)}
+            {t("del_al", {
+              desde: diaYMesCorto(datos.periodo.desde, idioma),
+              hasta: diaYMesCorto(datos.periodo.hasta, idioma),
+            })}
           </div>
 
           <div className="res-lineas">
@@ -188,11 +202,11 @@ export default function ResultadoView() {
                 (l.concepto === "Resultado bruto" && r.resultado_bruto === null) ||
                 (l.concepto === "Resultado operativo" && r.resultado_operativo === null);
 
-              const cifra = CIFRA_DE_LINEA[l.concepto];
+              const cifra = l.concepto in CIFRA_DE_LINEA ? CIFRA_DE_LINEA[l.concepto as keyof typeof CIFRA_DE_LINEA] : null;
 
               return (
                 <div key={l.concepto} className={`res-linea${l.es_subtotal ? " is-subtotal" : ""}`}>
-                  <span>{l.concepto}</span>
+                  <span>{cifra ? t(`lineas.${cifra}`) : l.concepto}</span>
                   {/*
                     Una raya donde no se sabe, y no un cero. Un cero acá
                     afirma que el costo fue nada, que es una afirmación
@@ -211,7 +225,7 @@ export default function ResultadoView() {
                     />
                   ) : (
                     <strong className={l.monto < 0 ? "is-danger" : undefined}>
-                      {formatearMonto(l.monto, r.moneda)}
+                      {dinero(l.monto, r.moneda)}
                     </strong>
                   )}
                 </div>
@@ -237,47 +251,45 @@ export default function ResultadoView() {
 
           {r.margen_operativo !== null && (
             <p className="prose">
-              Margen operativo: <strong>{r.margen_operativo.toLocaleString("es-PY", { maximumFractionDigits: 1 })}%</strong>{" "}
-              sobre las ventas netas.
+              {t.rich("margen", { b: (x) => <strong>{x}</strong>, margen: porcentaje(r.margen_operativo) })}
             </p>
           )}
 
-          <Notas advertencias={r.advertencias} faltantes={r.faltantes} />
+          <Notas {...r.frases} />
         </div>
       ))}
 
       {datos.posiciones.map((p) => (
-        <section key={`pos-${p.moneda}`} className="neg-posicion" aria-label={`Con qué contás en ${p.moneda}`}>
+        <section key={`pos-${p.moneda}`} className="neg-posicion" aria-label={t("con_que_contas", { moneda: p.moneda })}>
           <div className="neg-kpis">
             <div className="neg-kpi">
-              <span>Te deben</span>
-              <strong>{formatearMonto(p.por_cobrar, p.moneda)}</strong>
+              <span>{t("te_deben")}</span>
+              <strong>{dinero(p.por_cobrar, p.moneda)}</strong>
             </div>
             <div className="neg-kpi">
-              <span>En mercadería</span>
-              <strong>{formatearMonto(p.inventario, p.moneda)}</strong>
+              <span>{t("mercaderia")}</span>
+              <strong>{dinero(p.inventario, p.moneda)}</strong>
             </div>
             <div className="neg-kpi">
-              <span>Debés</span>
-              <strong>{formatearMonto(p.pasivo_conocido, p.moneda)}</strong>
+              <span>{t("debes")}</span>
+              <strong>{dinero(p.pasivo_conocido, p.moneda)}</strong>
             </div>
             <div className="neg-kpi">
-              <span>Capital de trabajo</span>
+              <span>{t("capital")}</span>
               <strong className={p.capital_de_trabajo < 0 ? "is-mal" : undefined}>
-                {formatearMonto(p.capital_de_trabajo, p.moneda)}
+                {dinero(p.capital_de_trabajo, p.moneda)}
               </strong>
               {p.liquidez !== null && (
                 <small className="neg-metrica-nota">
-                  Liquidez{p.liquidez_es_piso ? ": al menos " : ": "}
-                  {p.liquidez.toLocaleString("es-PY", { maximumFractionDigits: 2 })}
+                  {t("liquidez", { piso: p.liquidez_es_piso ? "si" : "no", valor: numero(p.liquidez, 2) })}
                 </small>
               )}
             </div>
           </div>
           <p className="neg-posicion-lectura">
-            <Scale size={13} /> {p.lectura}
+            <Scale size={13} /> {escribir(p.lectura)}
           </p>
-          <Notas advertencias={p.advertencias} faltantes={p.faltantes} />
+          <Notas {...p.frases} />
         </section>
       ))}
 
@@ -287,18 +299,19 @@ export default function ResultadoView() {
 }
 
 /** Lo que hay que leer antes de usar estos números, y lo que no se pudo calcular. */
-function Notas({ advertencias, faltantes }: { advertencias: string[]; faltantes: string[] }) {
+function Notas({ advertencias, faltantes }: Avisos) {
+  const escribir = useFrases();
   return (
     <>
       {advertencias.map((a) => (
-        <p key={a} className="res-advertencia">
-          {a}
+        <p key={a.clave} className="res-advertencia">
+          {escribir(a)}
         </p>
       ))}
       {faltantes.length > 0 && (
         <div className="pron-faltantes">
           {faltantes.map((f) => (
-            <p key={f}>{f}</p>
+            <p key={f.clave}>{escribir(f)}</p>
           ))}
         </div>
       )}
@@ -312,19 +325,10 @@ async function traer(): Promise<Respuesta | { error: string }> {
     const r = await fetch("/api/contabilidad", { cache: "no-store" });
     if (!r.ok) {
       const cuerpo = await r.json().catch(() => ({}));
-      return { error: cuerpo?.error ?? "No pudimos armar tu resultado." };
+      return { error: cuerpo?.error ?? "" };
     }
     return (await r.json()) as Respuesta;
   } catch {
-    return { error: "No pudimos armar tu resultado." };
+    return { error: "" };
   }
-}
-
-function formatearDia(fecha: string): string {
-  const [a, m, d] = fecha.split("-").map(Number);
-  return new Date(Date.UTC(a, m - 1, d)).toLocaleDateString("es-PY", {
-    day: "numeric",
-    month: "short",
-    timeZone: "UTC",
-  });
 }

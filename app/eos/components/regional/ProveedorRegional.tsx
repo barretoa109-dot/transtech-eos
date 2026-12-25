@@ -1,12 +1,18 @@
 "use client";
 
 import { createContext, use, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { IntlProvider } from "use-intl";
+import { IntlProvider, useMessages } from "use-intl";
 
 import { cargarTextos } from "@/lib/regional/cargar";
 import { crearFormato, type Formato } from "@/lib/regional/formato";
 import { ARCHIVOS_BASE, idiomaEfectivo, type Archivo, type Idioma } from "@/lib/regional/idiomas";
-import type { CambioRegional, PreferenciasGuardadas, PreferenciasRegionales } from "@/lib/regional/preferencias";
+import {
+  leerFila,
+  PREFERENCIAS_INICIALES,
+  type CambioRegional,
+  type PreferenciasGuardadas,
+  type PreferenciasRegionales,
+} from "@/lib/regional/preferencias";
 import type { RegionalInicial } from "@/lib/regional/servidor";
 import { sinTexto, type Textos } from "@/lib/regional/textos";
 
@@ -26,8 +32,6 @@ type Regional = {
   idioma: Idioma;
   preferencias: PreferenciasRegionales;
   cambiar: (cambio: CambioRegional) => Promise<ResultadoDeCambio>;
-  /** Los de `ARCHIVOS_BASE`, para que `TextosDe` los siga ofreciendo adentro. */
-  textos: Partial<Textos>;
 };
 
 const Contexto = createContext<Regional | null>(null);
@@ -84,13 +88,62 @@ export default function ProveedorRegional({ inicial, children }: { inicial: Regi
     [version],
   );
 
-  const regional = useMemo(() => ({ idioma, preferencias, cambiar, textos }), [idioma, preferencias, cambiar, textos]);
+  const regional = useMemo(() => ({ idioma, preferencias, cambiar }), [idioma, preferencias, cambiar]);
   const formato = useMemo(() => crearFormato(preferencias.formato, idioma), [preferencias.formato, idioma]);
 
   return (
     <Contexto.Provider value={regional}>
       <ContextoFormato.Provider value={formato}>
         <Mensajes idioma={idioma} zona={preferencias.zona_horaria} textos={textos}>
+          {children}
+        </Mensajes>
+      </ContextoFormato.Provider>
+    </Contexto.Provider>
+  );
+}
+
+const sinCuenta = async (): Promise<ResultadoDeCambio> => ({ ok: false, codigo: "sin_sesion" });
+
+function idiomaDeEsteDispositivo(): Idioma {
+  const elegido = /(?:^|;\s*)eos-idioma=([a-z]+)/.exec(document.cookie)?.[1];
+  return idiomaEfectivo(leerFila({ idioma: elegido }).preferencias.idioma, navigator.languages.join(","));
+}
+
+/**
+ * Para las páginas de afuera (entrar, planes, pago). Salen en español ya
+ * armadas del servidor, y si la persona había elegido otro idioma en este
+ * dispositivo cambian al abrirse. Los textos en español se le pasan desde el
+ * `layout`.
+ */
+export function ProveedorPublico({ textos, children }: { textos: Partial<Textos>; children: ReactNode }) {
+  const [estado, setEstado] = useState({ idioma: "es" as Idioma, textos });
+
+  useEffect(() => {
+    const idioma = idiomaDeEsteDispositivo();
+    if (idioma === "es") return;
+    let vigente = true;
+    cargarTextos(idioma, Object.keys(textos) as Archivo[])
+      .then((suyos) => {
+        if (!vigente) return;
+        document.documentElement.lang = idioma;
+        setEstado({ idioma, textos: suyos });
+      })
+      .catch(alFallarUnTexto);
+    return () => {
+      vigente = false;
+    };
+  }, [textos]);
+
+  const regional = useMemo(
+    () => ({ idioma: estado.idioma, preferencias: PREFERENCIAS_INICIALES, cambiar: sinCuenta }),
+    [estado.idioma],
+  );
+  const formato = useMemo(() => crearFormato(PREFERENCIAS_INICIALES.formato, estado.idioma), [estado.idioma]);
+
+  return (
+    <Contexto.Provider value={regional}>
+      <ContextoFormato.Provider value={formato}>
+        <Mensajes idioma={estado.idioma} zona={PREFERENCIAS_INICIALES.zona_horaria} textos={estado.textos}>
           {children}
         </Mensajes>
       </ContextoFormato.Provider>
@@ -138,13 +191,14 @@ function pedir(idioma: Idioma, archivo: Archivo): Promise<Partial<Textos>> {
 
 /**
  * Los textos de una sección, que se bajan recién al abrirla. Adentro valen
- * los de siempre y ese archivo. Va dentro de un `<Suspense>`, que decide qué se ve
+ * los que ya había (se pueden anidar) y ese archivo. Va dentro de un `<Suspense>`, que decide qué se ve
  * mientras tanto.
  */
 export function TextosDe({ archivo, children }: { archivo: Archivo; children: ReactNode }) {
-  const { idioma, preferencias, textos } = useRegional();
+  const { idioma, preferencias } = useRegional();
+  const deAfuera = useMessages();
   const propios = use(pedir(idioma, archivo));
-  const todos = useMemo(() => ({ ...textos, ...propios }), [textos, propios]);
+  const todos = useMemo(() => ({ ...deAfuera, ...propios }), [deAfuera, propios]);
   return (
     <Mensajes idioma={idioma} zona={preferencias.zona_horaria} textos={todos}>
       {children}
