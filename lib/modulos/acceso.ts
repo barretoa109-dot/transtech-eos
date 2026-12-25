@@ -107,7 +107,7 @@ export async function exigirModulo(
 
   if (acceso.motivo === "sin-sesion") {
     return {
-      respuesta: NextResponse.json({ error: "Sesión no válida." }, { status: 401, headers }),
+      respuesta: NextResponse.json({ codigo: "sin_sesion", error: "Sesión no válida." }, { status: 401, headers }),
     };
   }
 
@@ -117,6 +117,7 @@ export async function exigirModulo(
   return {
     respuesta: NextResponse.json(
       {
+        codigo: "sin_modulo",
         error: `El módulo ${nombreModulo(codigo)} no está activo en tu cuenta.`,
         modulo: codigo,
         motivo: "sin-modulo",
@@ -224,7 +225,7 @@ export async function exigirEscritura(
     console.error("Módulos: no se pudo leer el rol en la empresa:", error);
     return {
       respuesta: NextResponse.json(
-        { error: "No pudimos confirmar tus permisos. Probá de nuevo." },
+        { codigo: "no_disponible", error: "No pudimos confirmar tus permisos. Probá de nuevo." },
         { status: 503, headers },
       ),
     };
@@ -234,6 +235,7 @@ export async function exigirEscritura(
     return {
       respuesta: NextResponse.json(
         {
+          codigo: "solo_lectura",
           error: "Tu rol en esta empresa es de solo lectura: podés ver los números, no cambiarlos.",
           motivo: "solo-lectura",
         },
