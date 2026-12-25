@@ -172,6 +172,15 @@ export async function leerSaldosDeCaja(
     .at(0);
   if (desde === undefined) return saldoDeHoy(cajas, [], hoy);
 
+  return saldoDeHoy(cajas, await leerMovimientosDeCaja(admin, empresaId, desde), hoy);
+}
+
+/** Todo lo que entró y salió del negocio DESPUÉS de esa fecha, con signo. Tira el error. */
+export async function leerMovimientosDeCaja(
+  admin: ClienteSinTipos,
+  empresaId: string,
+  desde: string,
+): Promise<MovimientoCaja[]> {
   const usuarios = await usuariosDeLaCaja(admin, empresaId);
 
   const documentos = (tabla: "eos_erp_ventas" | "eos_erp_compras") =>
@@ -208,7 +217,7 @@ export async function leerSaldosDeCaja(
       : leerTodo((a, b) =>
           admin
             .from("eos_movimientos_financieros")
-            .select("fecha,monto,moneda,tipo")
+            .select("fecha,monto,moneda,tipo,descripcion")
             .in("usuario_id", usuarios)
             .eq("ambito", "negocio")
             .neq("origen", "erp")
@@ -225,16 +234,15 @@ export async function leerSaldosDeCaja(
     monto: (entra ? 1 : -1) * Number(m.monto ?? 0),
   });
 
-  return saldoDeHoy(
-    cajas,
-    movimientosDeCaja({
-      cuentaCorriente: cuenta.map((m) => conSigno(m, Boolean(m.venta_id))),
-      ventas: ventas.map(comoDocumento),
-      compras: compras.map(comoDocumento),
-      directos: directos.map((m) => conSigno(m, m.tipo === "ingreso")),
-    }),
-    hoy,
-  );
+  return movimientosDeCaja({
+    cuentaCorriente: cuenta.map((m) => conSigno(m, Boolean(m.venta_id))),
+    ventas: ventas.map(comoDocumento),
+    compras: compras.map(comoDocumento),
+    directos: directos.map((m) => ({
+      ...conSigno(m, m.tipo === "ingreso"),
+      descripcion: (m.descripcion as string | null) ?? null,
+    })),
+  });
 }
 
 type Fila = Record<string, unknown>;
@@ -257,7 +265,7 @@ function comoDocumento(d: Fila): DocumentoDeCaja {
  * invitado a este negocio puede tener además el suyo, y sus gastos son de ese:
  * solo cuentan los miembros cuya empresa principal es esta.
  */
-async function usuariosDeLaCaja(admin: ClienteSinTipos, empresaId: string): Promise<string[]> {
+export async function usuariosDeLaCaja(admin: ClienteSinTipos, empresaId: string): Promise<string[]> {
   const { data, error } = await admin
     .from("eos_empresa_miembros")
     .select("usuario_id")
