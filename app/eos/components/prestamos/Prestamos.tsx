@@ -4,14 +4,13 @@ import { useEffect, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 
 import { hoyEnParaguay } from "@/lib/fecha";
-import { formatearMonto } from "@/lib/finanzas/formato";
 import { leerMonto } from "@/lib/finanzas/gastoRapido";
 import { MONEDAS } from "@/lib/finanzas/monedas";
 import type { Espacio } from "../espacios";
 import { NumeroGrande } from "../shell/piezas";
 import CampoConBarra from "./CampoConBarra";
 import Comparador, { type Oferta } from "./Comparador";
-import { escribirMeses, escribirTasa, leerTasa, t } from "./formato";
+import { leerTasa, useEscritura } from "./formato";
 import { calcularPrestamo, sumarMeses, type EntradaPrestamo } from "./motor";
 import TablaCuotas from "./TablaCuotas";
 
@@ -61,10 +60,10 @@ function aEntrada(f: Formulario): EntradaPrestamo | null {
   if (!f.capital || !f.plazo || f.tasa === null) return null;
   const cargos: EntradaPrestamo["cargos"] = [];
   if (f.gastoInicial) {
-    cargos.push({ nombre: t("calculadora.gasto_inicial"), tipo: f.gastoInicialTipo, valor: f.gastoInicial, momento: "al_desembolso" });
+    cargos.push({ nombre: "gasto_inicial", tipo: f.gastoInicialTipo, valor: f.gastoInicial, momento: "al_desembolso" });
   }
   if (f.gastoCuota) {
-    cargos.push({ nombre: t("calculadora.gasto_cuota"), tipo: "fijo", valor: f.gastoCuota, momento: "cada_cuota" });
+    cargos.push({ nombre: "gasto_cuota", tipo: "fijo", valor: f.gastoCuota, momento: "cada_cuota" });
   }
   return {
     moneda: f.moneda,
@@ -98,6 +97,7 @@ type Contexto = {
  * `/api/finanzas/prestamos/ofertas`.
  */
 export default function Prestamos({ espacio }: { espacio: Espacio }) {
+  const { t, plata: dinero, tasa: escribirTasa, meses: escribirMeses } = useEscritura();
   const [form, setForm] = useState<Formulario>(INICIAL);
   const [nombre, setNombre] = useState("");
   const [ofertas, setOfertas] = useState<(Oferta & { form: Formulario })[]>([]);
@@ -117,7 +117,7 @@ export default function Prestamos({ espacio }: { espacio: Espacio }) {
   }, [espacio]);
 
   const cambiar = (cambios: Partial<Formulario>) => setForm((f) => ({ ...f, ...cambios }));
-  const plata = (n: number) => formatearMonto(n, form.moneda);
+  const plata = (n: number) => dinero(n, form.moneda);
 
   const entrada = aEntrada(form);
   const calculado = entrada ? calcularPrestamo(entrada) : null;

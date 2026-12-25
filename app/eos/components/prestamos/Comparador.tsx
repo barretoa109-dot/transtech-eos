@@ -2,13 +2,12 @@
 
 import { Pencil, Trash2 } from "lucide-react";
 
-import { formatearMonto } from "@/lib/finanzas/formato";
-import { escribirMeses, escribirTasa, t } from "./formato";
+import { useEscritura } from "./formato";
 import type { EntradaPrestamo, ResultadoPrestamo } from "./motor";
 
 export type Oferta = { id: number; nombre: string; entrada: EntradaPrestamo; resultado: ResultadoPrestamo };
 
-const RENGLONES: { clave: string; valor: (r: ResultadoPrestamo) => number; esTasa?: boolean }[] = [
+const RENGLONES: { clave: "cuota" | "recibe" | "intereses" | "gastos" | "total" | "costo"; valor: (r: ResultadoPrestamo) => number; esTasa?: boolean }[] = [
   { clave: "cuota", valor: (r) => r.primera_cuota },
   { clave: "recibe", valor: (r) => r.recibe },
   { clave: "intereses", valor: (r) => r.total_intereses },
@@ -32,6 +31,7 @@ export default function Comparador({
   onEditar: (oferta: Oferta) => void;
   onQuitar: (id: number) => void;
 }) {
+  const { t, plata, tasa, meses } = useEscritura();
   const [primera] = ofertas;
   const mismaMoneda = ofertas.every((o) => o.entrada.moneda === primera.entrada.moneda);
   const mismoPedido =
@@ -60,8 +60,8 @@ export default function Comparador({
                   {o.nombre}
                   <small>
                     {t("ofertas.condiciones", {
-                      monto: formatearMonto(o.entrada.capital, o.entrada.moneda),
-                      plazo: escribirMeses(o.entrada.plazo_meses),
+                      monto: plata(o.entrada.capital, o.entrada.moneda),
+                      plazo: meses(o.entrada.plazo_meses),
                     })}
                   </small>
                 </th>
@@ -79,7 +79,7 @@ export default function Comparador({
                     const esMenor = minimo !== null && Math.round(valor * 100) / 100 === minimo;
                     return (
                       <td key={o.id} className={esMenor ? "menor" : undefined}>
-                        {renglon.esTasa ? escribirTasa(valor) : formatearMonto(valor, o.entrada.moneda)}
+                        {renglon.esTasa ? tasa(valor) : plata(valor, o.entrada.moneda)}
                         {esMenor ? <small>{t("ofertas.menor")}</small> : null}
                       </td>
                     );

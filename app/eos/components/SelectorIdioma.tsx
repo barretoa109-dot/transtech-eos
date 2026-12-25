@@ -1,81 +1,56 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Globe } from "lucide-react";
+import { useTranslations } from "use-intl";
 
-import mensajes from "@/mensajes/es/ajustes.json";
-import { crearTextos } from "./textos";
+import {
+  esFormatoPrendido,
+  esIdiomaPrendido,
+  IDIOMAS_COMPLETOS,
+  NOMBRE_DE_IDIOMA,
+  type FormatoRegional,
+  type Idioma,
+} from "@/lib/regional/idiomas";
+import type { CambioRegional } from "@/lib/regional/preferencias";
+import { useRegional } from "./regional/ProveedorRegional";
 
 /*
  * En qué idioma habla EOS y cómo escribe los números. Son dos ajustes: se
- * puede leer en inglés y seguir viendo 1.500.000.
- *
- * Lo guarda `/api/cuenta/preferencias`, que hace Principal. Mientras esa ruta
- * no exista, no se dibuja nada: un selector que no cambia nada sería mentira.
+ * puede leer en inglés y seguir viendo 1.500.000. Lo que todavía no está
+ * prendido se ve como "Pronto" y no se puede elegir.
  */
 
-const t = crearTextos(mensajes);
-
-type Idioma = "es" | "en" | "pt";
-type Formato = "es-PY" | "en-US";
-type Preferencias = { idioma: Idioma | null; formato: Formato };
-
-/** Cada idioma, en su idioma. Uno sin traducir se ve, pero no se puede elegir. */
-const IDIOMAS: { clave: Idioma; nombre: string; listo: boolean }[] = [
-  { clave: "es", nombre: "Español", listo: true },
-  { clave: "en", nombre: "English", listo: false },
-  { clave: "pt", nombre: "Português", listo: false },
-];
-
-const FORMATOS: { clave: Formato; muestra: string }[] = [
+const FORMATOS: { clave: FormatoRegional; muestra: string }[] = [
   { clave: "es-PY", muestra: "1.500.000,50 · 24/12/2026" },
   { clave: "en-US", muestra: "1,500,000.50 · 12/24/2026" },
 ];
 
-const RUTA = "/api/cuenta/preferencias";
-
 export default function SelectorIdioma({ compacto = false }: { compacto?: boolean }) {
-  const [elegido, setElegido] = useState<Preferencias | null>(null);
+  const t = useTranslations("ajustes");
+  const { preferencias, cambiar } = useRegional();
+  /** Lo recién tocado: se marca ya, y vuelve atrás si no se pudo guardar. */
+  const [guardando, setGuardando] = useState<CambioRegional | null>(null);
   const [error, setError] = useState(false);
 
-  useEffect(() => {
-    let vigente = true;
-    fetch(RUTA, { cache: "no-store" })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((p: Preferencias | null) => {
-        if (vigente && p) setElegido(p);
-      })
-      .catch(() => undefined);
-    return () => {
-      vigente = false;
-    };
-  }, []);
+  const elegido = { ...preferencias, ...guardando };
 
-  if (!elegido) return null;
-
-  async function guardar(cambio: Partial<Preferencias>) {
-    const antes = elegido;
-    if (!antes) return;
+  async function guardar(cambio: CambioRegional) {
+    if (guardando) return;
     setError(false);
-    setElegido({ ...antes, ...cambio });
-    const r = await fetch(RUTA, {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(cambio),
-    }).catch(() => null);
-    if (!r?.ok) {
-      setElegido(antes);
-      setError(true);
-    }
+    setGuardando(cambio);
+    const { ok } = await cambiar(cambio);
+    setGuardando(null);
+    setError(!ok);
   }
 
   const opciones = [
     { clave: null, etiqueta: t("idioma.dispositivo"), listo: true },
-    ...IDIOMAS.map(({ clave, nombre, listo }) => ({
-      clave,
-      etiqueta: listo ? nombre : t("idioma.pronto", { idioma: nombre }),
-      listo,
-    })),
+    ...IDIOMAS_COMPLETOS.map((clave) => {
+      const listo = esIdiomaPrendido(clave);
+      const idioma = NOMBRE_DE_IDIOMA[clave];
+      return { clave, etiqueta: listo ? idioma : t("idioma.pronto", { idioma }), listo };
+    }),
   ];
 
   if (compacto) {
@@ -127,9 +102,10 @@ export default function SelectorIdioma({ compacto = false }: { compacto?: boolea
             type="button"
             className={`chip${elegido.formato === f.clave ? " active" : ""}`}
             aria-pressed={elegido.formato === f.clave}
+            disabled={!esFormatoPrendido(f.clave)}
             onClick={() => void guardar({ formato: f.clave })}
           >
-            {f.muestra}
+            {esFormatoPrendido(f.clave) ? f.muestra : t("idioma.pronto", { idioma: f.muestra })}
           </button>
         ))}
       </div>

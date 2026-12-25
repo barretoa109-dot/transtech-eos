@@ -3,16 +3,17 @@
 import { ChevronDown } from "lucide-react";
 
 import { soloNumero } from "../shell/piezas";
-import { escribirFecha, t } from "./formato";
+import { useEscritura } from "./formato";
 import type { ResultadoPrestamo } from "./motor";
 
 /** Cuota por cuota. Empieza cerrada: es para revisar, no para decidir. */
 export default function TablaCuotas({ resultado, moneda }: { resultado: ResultadoPrestamo; moneda: string }) {
+  const { t, fecha, plata: dinero } = useEscritura();
   const { cuotas } = resultado;
   const conIva = cuotas.some((c) => c.iva > 0);
   const conGastos = conIva || cuotas.some((c) => c.cargos > 0);
   // El símbolo ya se leyó arriba; en la tabla solo ocupa lugar.
-  const plata = (n: number) => soloNumero(n, moneda).replace(/^[^\d−]+/, "");
+  const plata = (n: number) => soloNumero(n, moneda, dinero).replace(/^[^\d−]+/, "");
 
   return (
     <details className="eo-detalles pr-cuotas">
@@ -35,7 +36,7 @@ export default function TablaCuotas({ resultado, moneda }: { resultado: Resultad
             {cuotas.map((c) => (
               <tr key={c.numero}>
                 <th scope="row">
-                  <span>{c.numero}</span> {escribirFecha(c.fecha)}
+                  <span>{c.numero}</span> {fecha(c.fecha)}
                 </th>
                 <td>
                   <b>{plata(c.total)}</b>
