@@ -304,5 +304,16 @@
     "pers_cobertura_del_fondo": "Months your fund covers",
     "pers_gasto_del_mes": "What you've spent so far",
     "pers_utilizacion_tarjetas": "How much of your cards you use"
+  },
+  "carga": {
+    "monto": "I didn't understand the amount for {de}. Write it with numbers only, for example 1.500.000.",
+    "sin_nombre": "One of the amounts doesn't say what it's for.",
+    "sin_monto": "The amount for {de} is missing.",
+    "dia": "What day of the month is {de}? Enter a number from 1 to 31.",
+    "tu_cuenta": "your account",
+    "ese_ingreso": "that income",
+    "ese_gasto": "that expense",
+    "cuota_de": "the {nombre} installment",
+    "cuenta": "{tipo, select, banco {My bank} cooperativa {My credit union} financiera {My finance company} billetera {My wallet} efectivo {Cash} other {My account}}"
   }
 }

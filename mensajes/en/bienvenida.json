@@ -1,0 +1,127 @@
+{
+  "momento": "One second…",
+  "etiqueta": "LET'S START",
+  "progreso": "{paso} of {total}",
+  "que_ordenar": "What do you want to get in order?",
+  "que_ordenar_ayuda": "All three are equally good. I never mix your personal money with the business's, whatever you choose.",
+  "caminos": {
+    "negocio": "My business",
+    "negocio_sub": "Choose your line of business and record your first sale, with your stock and your cash.",
+    "personal": "My personal money",
+    "personal_sub": "Accounts, income, fixed expenses and debts. Just once, without judging you.",
+    "ambos": "Both",
+    "ambos_sub": "We start with the business and then sort out your money, separately."
+  },
+  "rubro": {
+    "pregunta": "What does your business do?",
+    "ayuda": "Choose the closest one and we'll start by talking: tell me about a sale the way you'd tell someone you trust, and I'll record it, with your stock and your cash.",
+    "grupo": "Your line of business",
+    "despues": "After this we'll go on to your personal money, as you chose.",
+    "nombres": {
+      "almacen": "Grocery or corner store",
+      "ropa": "Clothing and shoes",
+      "ferreteria": "Hardware and construction",
+      "comida": "Food and drinks",
+      "campo": "Farming and livestock",
+      "servicios": "Services",
+      "otro": "Something else"
+    }
+  },
+  "cuentas": {
+    "pregunta": "Where is your money?",
+    "ayuda": "Banks, credit unions, digital wallets, the cash in the drawer. Tell me how much is in each one today, even roughly: that's how I work out your Free Balance. If you don't know, leave it blank.",
+    "nombre": "Name (e.g. GNB Bank account)",
+    "tipo": "Account type",
+    "tipos": {
+      "banco": "Bank",
+      "cooperativa": "Credit union",
+      "financiera": "Finance company",
+      "billetera": "Digital wallet",
+      "efectivo": "Cash",
+      "tarjeta_credito": "Card"
+    },
+    "saldo": "Balance {simbolo}",
+    "saldo_de": "Balance of {nombre}",
+    "saldo_de_la_cuenta": "Account balance",
+    "avisos": "I get email alerts",
+    "quitar": "Remove account",
+    "ciegas": "{cantidad, plural, one {I won't see the transactions in that account.} other {I won't see the transactions in those # accounts.}} I'll tell you every time I show you a number, so you know which part I'm looking at."
+  },
+  "agregar_otra": "Add another",
+  "fijos": {
+    "pregunta_ingreso": "Where does your money come from?",
+    "pregunta_gasto": "What do you have to pay every month, no matter what?",
+    "ayuda_ingreso": "Salary, payments from customers, rent you collect. A rough amount and the day are enough.",
+    "ayuda_gasto": "Rent, school, wages, utilities. What you know will go out even if you don't look.",
+    "vacio": "You haven't added any yet.",
+    "ej_ingreso": "E.g. Salary",
+    "ej_gasto": "E.g. Rent",
+    "monto": "Amount {simbolo}",
+    "dia": "Day",
+    "agregar_ingreso": "Add income",
+    "agregar_gasto": "Add an expense"
+  },
+  "deudas": {
+    "pregunta": "Who do you owe today?",
+    "ayuda": "This isn't to judge you. It's so I can warn you before an installment catches you short, and make you a plan when you need one. If you don't owe anything, just move on.",
+    "acreedor": "Who? (e.g. Itaú Bank)",
+    "tipo": "Type of debt",
+    "tipos": {
+      "prestamo": "Loan",
+      "tarjeta": "Card",
+      "proveedor": "Supplier",
+      "familiar": "Family",
+      "impuesto": "Tax",
+      "otro": "Other"
+    },
+    "saldo": "Balance {simbolo}",
+    "cuota": "Payment {simbolo}",
+    "preocupa": "This is the one that worries me most",
+    "quitar": "Remove debt",
+    "fecha": "The balance is saved with today's date. I won't recalculate it on my own: when it changes, just tell me."
+  },
+  "preocupa": {
+    "pregunta": "What worries you most?",
+    "ayuda": "Write it however it comes to you. It helps me know where to start and what not to bring up right away.",
+    "ejemplo": "E.g. reaching the 20th with no money for wages",
+    "evita": "Is there anything you'd rather not look at?",
+    "evita_ayuda": "We all have something. If you tell me, I'll take care of it and only let you know when needed.",
+    "evita_ejemplo": "E.g. the card statement"
+  },
+  "correo": {
+    "pregunta": "And this is the last thing I need from you",
+    "ayuda": "Forward the alerts your bank sends you to this address. With that I record transactions by myself, without you typing a number again."
+  },
+  "cierre": {
+    "tu_mes": "This is your month, clearly laid out.",
+    "tu_saldo": "This is your True Free Balance.",
+    "listo": "Done. We can start whenever you like.",
+    "entra": "Comes in each month",
+    "sale": "Goes out no matter what",
+    "cuotas": "Debt installments",
+    "queda": "Left for you to live on",
+    "falta": "What you're short",
+    "queda_ayuda": "From here on, every expense you tell me about, in the chat or on WhatsApp, comes off that number, and I'll warn you if the month gets tight.",
+    "falta_ayuda": "This isn't to scare you: it's so you see it in time. In your dashboard we'll work out together where to adjust.",
+    "sin_numeros": "You haven't added income or fixed expenses yet. From your dashboard you can tell me what comes in and goes out the way you'd tell a friend, and I'll record it.",
+    "tenes": "You have today",
+    "saldo_libre": "True Free Balance",
+    "no_cubre": "You're short for what's coming up",
+    "saldo_ayuda": "It's what you have minus what's already committed until your next income.",
+    "sin_saldo": "I don't know how much you have yet, so I can't work out your True Free Balance. You can go back and enter it, or tell me later in the chat.",
+    "sumar": "Add my debts and bank alerts (optional, 2 minutes)"
+  },
+  "atras": "Back",
+  "preparando": "Getting your chat ready…",
+  "hablando": "I'd rather start by talking to EOS",
+  "empezar": "Start",
+  "seguir": "Continue",
+  "errores": {
+    "sesion": "Your session ended. Log in again and we'll pick up where you left off.",
+    "avance": "We couldn't save your progress.",
+    "cuentas": "We couldn't save your accounts.",
+    "fijos": "We couldn't save your income and fixed expenses.",
+    "deudas": "We couldn't save one of your debts.",
+    "algo": "Something couldn't be saved. Try again."
+  }
+}

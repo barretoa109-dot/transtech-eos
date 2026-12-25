@@ -157,5 +157,35 @@
     "privacidad": "Política de privacidad",
     "volver": "← Volver",
     "titulo": "Planes de EOS"
+  },
+  "perfil": {
+    "plan": "Plan y uso",
+    "cargando": "Cargando uso del plan…",
+    "usados_mes": "{cantidad, plural, one {# mensaje usado} other {# mensajes usados}} este mes · incluidos en tu plan",
+    "usados": "{usados} de {limite} mensajes usados {ventana, select, dia {hoy} other {este mes}}",
+    "cupo": "Cambiar mi cupo de mensajes",
+    "titulo": "Información de la cuenta",
+    "usuario": "Usuario",
+    "correo": "Correo",
+    "whatsapp": "WhatsApp de EOS",
+    "whatsapp_ayuda": "Para escribirle a EOS desde WhatsApp",
+    "id": "ID de usuario",
+    "copiado": "Copiado",
+    "sin_id": "No disponible",
+    "aspecto": "Aspecto",
+    "aspecto_app": "Aspecto de la app",
+    "temas": {
+      "sistema": "Como el teléfono",
+      "claro": "Claro",
+      "oscuro": "Oscuro"
+    },
+    "memoria": "Memoria y contexto",
+    "contextual": "Memoria contextual",
+    "contextual_ayuda": "EOS recuerda tu contexto entre conversaciones",
+    "segun_plan": "Según tu plan",
+    "incluida": "Incluida en tu plan",
+    "dias": "{dias, plural, one {# día} other {# días}}",
+    "conversaciones": "Conversaciones guardadas",
+    "conversaciones_ayuda": "Las encontrás en Chat, con el reloj de arriba"
   }
 }

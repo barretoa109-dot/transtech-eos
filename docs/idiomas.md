@@ -5,7 +5,7 @@ prendido se decide en `lib/regional/idiomas.ts`:
 
 | Lista | Hoy | Se amplía cuando |
 | --- | --- | --- |
-| `IDIOMAS_PRENDIDOS` (se pueden elegir y siguen al dispositivo) | es | las pantallas viejas ya están en `mensajes/` |
+| `IDIOMAS_PRENDIDOS` (se pueden elegir y siguen al dispositivo) | es | la v286 está aplicada: sin ella no se puede guardar el idioma elegido |
 | `IDIOMAS_COMPLETOS` (el CI exige todos sus textos) | es, en, pt | alguien que hable alemán o chino revisa esos textos |
 | `FORMATOS_PRENDIDOS` (se pueden elegir) | es-PY | todas las casillas y montos viejos usan `useFormato()` |
 
@@ -97,8 +97,7 @@ Si es un botón o un título con poco lugar, declarar su largo máximo en
 
 ## Lo que ya está pasado
 
-Toda la app menos la bienvenida (`OnboardingConversacion`) y el perfil
-(`ProfileView`). Lo que se carga siempre está en `ARCHIVOS_BASE`; el resto se
+Toda la app. Lo que se carga siempre está en `ARCHIVOS_BASE`; el resto se
 baja al abrir su sección.
 
 Una sección o parte nueva en `espacios.ts` va también en `secciones.json`: una

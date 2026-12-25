@@ -1,6 +1,7 @@
 import { hoyEnParaguay } from "../fecha.ts";
 import { leerMonto } from "../finanzas/gastoRapido.ts";
-import { NOMBRE_POR_TIPO } from "./onboarding-datos.ts";
+import { nombrePorTipo } from "./onboarding-datos.ts";
+import { enEspanol } from "../regional/frases.ts";
 import { validarDeuda } from "../finanzas/deudas.ts";
 import type { ClienteSinTipos } from "../supabase/sin-tipos.ts";
 
@@ -167,7 +168,7 @@ export function leerCuenta(fragmento: string) {
     .replace(/^(en|-)\s+|\s+(en|-)$/gi, "");
 
   return {
-    nombre: (nombre.length >= 2 ? nombre : (NOMBRE_POR_TIPO[tipo] ?? "Mi cuenta")).slice(0, 80),
+    nombre: (nombre.length >= 2 ? nombre : enEspanol(nombrePorTipo(tipo))).slice(0, 80),
     tipo,
     moneda: importe.moneda,
     saldo_declarado: importe.monto,
