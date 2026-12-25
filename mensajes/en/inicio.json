@@ -139,5 +139,42 @@
     "corto": "<b>Match it to reality.</b> {texto}",
     "titulo": "MATCH IT TO REALITY",
     "sin_exactitud": "It doesn't have to be exact. The balance of your main account is enough."
+  },
+  "negocio": {
+    "calculando": "Working out the business's free balance",
+    "error": "We couldn't work out your free balance. Your data is safe; reading it failed.",
+    "descontados": "{dias, plural, =1 {# day of payments already taken out} other {# days of payments already taken out}}",
+    "falta_caja": "Tell us how much cash there is",
+    "cargar_caja": "Add the cash",
+    "fijos_vencidos": "{n, plural, =1 {One overdue fixed payment} other {# overdue fixed payments}}",
+    "empezar": "To get started",
+    "primera_venta": "Add your first sale",
+    "primera_venta_ayuda": "Write “sold 2 at 50 thousand” and that's it",
+    "briefing": "Daily briefing",
+    "briefing_ayuda": "The summary EOS prepared for you today",
+    "anotar_venta": "Add sale",
+    "anotar_compra": "Add purchase",
+    "cobrar": "Collect",
+    "vendiste_hoy": "Sold today",
+    "este_mes": "This month",
+    "te_deben": "{n, plural, =0 {Owed to you} other {Owed to you, # overdue}}",
+    "en_caja": "Cash on hand",
+    "vence": "Due on {fecha}",
+    "queda": "Left free",
+    "contar": "Count the cash",
+    "sin_sesion": "Your session expired. Sign in again to load your business's real data.",
+    "sin_leer": "We couldn't load your business's data. We don't show it as empty because it may exist: try loading it again."
+  },
+  "avisos": {
+    "consumidor": "A walk-in customer",
+    "un_proveedor": "a supplier",
+    "debe": "<b>{nombre}</b> has owed you {monto} since {fecha}",
+    "deben": "<b>{nombre}</b> and {n} more have overdue sales to collect",
+    "pago_vencio": "Payment to <b>{nombre}</b> of {monto} was due on {fecha}",
+    "pago_vencido": "Payment to <b>{nombre}</b> of {monto} is overdue",
+    "pagos_vencidos": "{n} overdue supplier payments, the oldest to <b>{nombre}</b>",
+    "se_acaba": "<b>{nombre}</b> runs out in {dias, plural, =1 {# day} other {# days}} at last month's sales pace",
+    "sobrepedido": "You sold {cantidad} <b>{nombre}</b> more than you had in stock{n, plural, =0 {} other { (and # more products)}}",
+    "bajo_minimo": "<b>{nombre}</b> fell below its minimum stock{n, plural, =0 {} other { (and # more)}}"
   }
 }

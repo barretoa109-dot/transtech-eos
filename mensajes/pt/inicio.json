@@ -139,5 +139,42 @@
     "corto": "<b>Ajuste com a realidade.</b> {texto}",
     "titulo": "AJUSTAR COM A REALIDADE",
     "sin_exactitud": "Não precisa ser exato. O saldo da sua conta principal já basta."
+  },
+  "negocio": {
+    "calculando": "Calculando o saldo livre do negócio",
+    "error": "Não conseguimos calcular seu saldo livre. Seus dados estão lá; a leitura falhou.",
+    "descontados": "{dias, plural, =1 {Já descontado # dia de pagamentos} other {Já descontados # dias de pagamentos}}",
+    "falta_caja": "Falta informar quanto há no caixa",
+    "cargar_caja": "Informar o caixa",
+    "fijos_vencidos": "{n, plural, =1 {Um pagamento fixo vencido} other {# pagamentos fixos vencidos}}",
+    "empezar": "Para começar",
+    "primera_venta": "Anote sua primeira venda",
+    "primera_venta_ayuda": "Escreva “vendi 2 a 50 mil” e pronto",
+    "briefing": "Briefing do dia",
+    "briefing_ayuda": "O resumo que o EOS preparou para você hoje",
+    "anotar_venta": "Anotar venda",
+    "anotar_compra": "Anotar compra",
+    "cobrar": "Receber",
+    "vendiste_hoy": "Vendido hoje",
+    "este_mes": "Este mês",
+    "te_deben": "{n, plural, =0 {Te devem} =1 {Te devem, # vencido} other {Te devem, # vencidos}}",
+    "en_caja": "No caixa",
+    "vence": "Vence em {fecha}",
+    "queda": "Sobra livre",
+    "contar": "Contar o caixa",
+    "sin_sesion": "Sua sessão expirou. Entre de novo para carregar os dados reais do seu negócio.",
+    "sin_leer": "Não conseguimos carregar os dados do seu negócio. Não mostramos como vazios porque podem existir: tente carregar de novo."
+  },
+  "avisos": {
+    "consumidor": "Um consumidor final",
+    "un_proveedor": "um fornecedor",
+    "debe": "<b>{nombre}</b> te deve {monto} desde {fecha}",
+    "deben": "<b>{nombre}</b> e mais {n} têm vendas vencidas a receber",
+    "pago_vencio": "Pagamento a <b>{nombre}</b> de {monto} venceu em {fecha}",
+    "pago_vencido": "Pagamento a <b>{nombre}</b> de {monto} vencido",
+    "pagos_vencidos": "{n} pagamentos a fornecedores vencidos, o mais antigo a <b>{nombre}</b>",
+    "se_acaba": "<b>{nombre}</b> acaba em {dias, plural, =1 {# dia} other {# dias}} no ritmo de vendas do último mês",
+    "sobrepedido": "Você vendeu {cantidad} <b>{nombre}</b> a mais do que tinha em estoque{n, plural, =0 {} other { (e mais # produtos)}}",
+    "bajo_minimo": "<b>{nombre}</b> ficou abaixo do estoque mínimo{n, plural, =0 {} other { (e mais #)}}"
   }
 }

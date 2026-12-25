@@ -1,12 +1,13 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useTranslations } from "use-intl";
 
-import { formatearMonto } from "@/lib/finanzas/formato";
 import { tasaValida } from "@/lib/erp/impuestos";
 import { pendientes, vigentes } from "@/lib/erp/pendientes";
 import { calcularMargen } from "@/lib/erp/margen";
 import { proyectarAgotamiento } from "@/lib/erp/agotamiento";
+import { useFormato } from "../regional/ProveedorRegional";
 import { diaMes, hoyIso } from "./fecha";
 import type { Contacto, Producto } from "./tipos";
 
@@ -52,7 +53,12 @@ export type AvisoNegocio = { clave: string; tono: "mal" | "atencion"; texto: Rea
 /** Un pago a proveedor vencido, como lo devuelve Cartera. */
 type PagoVencido = { id: string; saldo: number; moneda: string; vence_el: string | null; contacto_nombre: string | null };
 
+const b = (texto: ReactNode) => <strong>{texto}</strong>;
+
 export function useNegocio() {
+  const t = useTranslations("inicio");
+  const tc = useTranslations("common.acciones");
+  const { dinero } = useFormato();
   const [contactos, setContactos] = useState<Contacto[]>([]);
   const [productos, setProductos] = useState<Producto[]>([]);
   const [ventas, setVentas] = useState<Venta[]>([]);
@@ -160,43 +166,33 @@ export function useNegocio() {
 
     if (vencidas.length > 0) {
       const v = vencidas[0];
-      const nombre = v.contacto?.nombre ?? "Un consumidor final";
+      const nombre = v.contacto?.nombre ?? t("avisos.consumidor");
       lista.push({
         clave: "cobrar",
         tono: "mal",
         texto:
-          vencidas.length === 1 ? (
-            <>
-              <strong>{nombre}</strong> te debe {formatearMonto(v.total, v.moneda)} desde el {diaMes(v.vence_el as string)}
-            </>
-          ) : (
-            <>
-              <strong>{nombre}</strong> y {vencidas.length - 1} más tienen ventas vencidas sin cobrar
-            </>
-          ),
-        accion: "Cobrar",
+          vencidas.length === 1
+            ? t.rich("avisos.debe", { b, nombre, monto: dinero(v.total, v.moneda), fecha: diaMes(v.vence_el as string) })
+            : t.rich("avisos.deben", { b, nombre, n: vencidas.length - 1 }),
+        accion: t("negocio.cobrar"),
         ir: "cobrar",
       });
     }
 
     if (pagosVencidos.length > 0) {
       const p = pagosVencidos[0];
-      const proveedor = p.contacto_nombre ?? "un proveedor";
+      const nombre = p.contacto_nombre ?? t("avisos.un_proveedor");
+      const monto = dinero(p.saldo, p.moneda);
       lista.push({
         clave: "pagar",
         tono: "mal",
         texto:
-          pagosVencidos.length === 1 ? (
-            <>
-              Pago a <strong>{proveedor}</strong> de {formatearMonto(p.saldo, p.moneda)}
-              {p.vence_el ? ` venció el ${diaMes(p.vence_el)}` : " vencido"}
-            </>
-          ) : (
-            <>
-              {pagosVencidos.length} pagos a proveedores vencidos, el más viejo a <strong>{proveedor}</strong>
-            </>
-          ),
-        accion: "Ver",
+          pagosVencidos.length > 1
+            ? t.rich("avisos.pagos_vencidos", { b, nombre, n: pagosVencidos.length })
+            : p.vence_el
+              ? t.rich("avisos.pago_vencio", { b, nombre, monto, fecha: diaMes(p.vence_el) })
+              : t.rich("avisos.pago_vencido", { b, nombre, monto }),
+        accion: tc("ver"),
         ir: "pagar",
       });
     }
@@ -205,17 +201,11 @@ export function useNegocio() {
       .filter((p) => diasRestantes.has(p.id))
       .sort((a, b) => (diasRestantes.get(a.id) ?? 0) - (diasRestantes.get(b.id) ?? 0))[0];
     if (seAcaba) {
-      const dias = diasRestantes.get(seAcaba.id) ?? 0;
       lista.push({
         clave: "agota",
         tono: "atencion",
-        texto: (
-          <>
-            <strong>{seAcaba.nombre}</strong> se acaba en {dias} {dias === 1 ? "día" : "días"} al ritmo de ventas del
-            último mes
-          </>
-        ),
-        accion: "Ver",
+        texto: t.rich("avisos.se_acaba", { b, nombre: seAcaba.nombre, dias: diasRestantes.get(seAcaba.id) ?? 0 }),
+        accion: tc("ver"),
         ir: "productos",
       });
     }
@@ -225,13 +215,13 @@ export function useNegocio() {
       lista.push({
         clave: "sobrepedidos",
         tono: "atencion",
-        texto: (
-          <>
-            Vendiste {Math.abs(p.stock_actual)} <strong>{p.nombre}</strong> más de lo que tenías en stock
-            {resumen.sobrepedidos.length > 1 ? ` (y ${resumen.sobrepedidos.length - 1} productos más)` : ""}
-          </>
-        ),
-        accion: "Ver",
+        texto: t.rich("avisos.sobrepedido", {
+          b,
+          cantidad: Math.abs(p.stock_actual),
+          nombre: p.nombre,
+          n: resumen.sobrepedidos.length - 1,
+        }),
+        accion: tc("ver"),
         ir: "productos",
       });
     }
@@ -241,19 +231,14 @@ export function useNegocio() {
       lista.push({
         clave: "stock",
         tono: "atencion",
-        texto: (
-          <>
-            <strong>{bajos[0].nombre}</strong> quedó por debajo de su stock mínimo
-            {bajos.length > 1 ? ` (y ${bajos.length - 1} más)` : ""}
-          </>
-        ),
-        accion: "Ver",
+        texto: t.rich("avisos.bajo_minimo", { b, nombre: bajos[0].nombre, n: bajos.length - 1 }),
+        accion: tc("ver"),
         ir: "productos",
       });
     }
 
     return lista.slice(0, 3);
-  }, [resumen, pagosVencidos, productos, diasRestantes]);
+  }, [resumen, pagosVencidos, productos, diasRestantes, t, tc, dinero]);
 
 
   /*
@@ -322,12 +307,12 @@ export function useNegocio() {
         console.error("No se pudo cargar el negocio:", err);
         setError(
           err instanceof Error && err.message === "SESSION_EXPIRED"
-            ? "Tu sesión venció. Volvé a iniciar sesión para cargar los datos reales de tu negocio."
-            : "No pudimos cargar los datos de tu negocio. No los mostramos como vacíos porque podrían existir: reintentá la carga.",
+            ? t("negocio.sin_sesion")
+            : t("negocio.sin_leer"),
         );
       })
       .finally(() => setCargando(false));
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     void cargar();
