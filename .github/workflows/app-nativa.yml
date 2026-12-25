@@ -96,27 +96,6 @@ jobs:
             -destination 'generic/platform=iOS Simulator' \
             CODE_SIGNING_ALLOWED=NO build | tail -40
           test "${PIPESTATUS[0]}" -eq 0
-      - name: TEMPORAL - abrir la app en un simulador con iOS 27
-        working-directory: ios/App
-        run: |
-          set -euo pipefail
-          xcodebuild -version
-          APP=$(find ~/Library/Developer/Xcode/DerivedData -path '*Debug-iphonesimulator/App.app' -maxdepth 6 | head -1)
-          plutil -p "$APP/Info.plist" | grep -E 'DTSDKName|DTXcode'
-          xcrun simctl list devices available
-          ID=$(xcrun simctl list devices available -j | jq -r '[.devices|to_entries[]|select(.key|test("iOS-27"))|.value[]|select(.name|startswith("iPhone"))][0].udid')
-          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b
-          xcrun simctl install "$ID" "$APP"
-          PID=$(xcrun simctl launch "$ID" com.transtech.eos | awk '{print $2}')
-          sleep 45
-          xcrun simctl io "$ID" screenshot "$RUNNER_TEMP/arranque.png"
-          ps -p "$PID"
-          xcrun simctl spawn "$ID" launchctl list | grep com.transtech.eos
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: arranque-ios27
-          path: ${{ runner.temp }}/arranque.png
       # ------------------------------------------------------------------
       # De acá para abajo, solo corre si están los siete secrets de firma
       # (ver ios/App/fastlane/Fastfile). Sin ellos, el job termina arriba:
@@ -159,3 +138,58 @@ jobs:
           name: eos-ios-ipa
           path: ios/App/build/EOS.ipa
           retention-days: 30
+
+  # TEMPORAL: abre la app en un simulador con iOS 27. Se saca antes de mergear.
+  arranque-ios27:
+    runs-on: xcode-27
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - name: Elegir y empezar a prender el simulador
+        timeout-minutes: 3
+        run: |
+          xcodebuild -version
+          xcrun simctl list devices available | head -60
+          ID=$(xcrun simctl list devices available -j | jq -r '[.devices|to_entries[]|select(.key|test("iOS-27"))|.value[]|select(.name|startswith("iPhone"))][0].udid')
+          echo "ID=$ID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$ID"
+      - run: npm ci
+      - run: npx cap sync ios
+      - name: Compilar
+        working-directory: ios/App
+        run: |
+          xcodebuild -project App.xcodeproj -scheme App \
+            -sdk iphonesimulator -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath /tmp/dd \
+            CODE_SIGNING_ALLOWED=NO build | tail -5
+          test "${PIPESTATUS[0]}" -eq 0
+          plutil -p /tmp/dd/Build/Products/Debug-iphonesimulator/App.app/Info.plist | grep -E 'DTSDKName|DTXcode'
+      - name: Esperar al simulador
+        timeout-minutes: 8
+        continue-on-error: true
+        run: xcrun simctl bootstatus "$ID"
+      - name: Instalar
+        timeout-minutes: 4
+        run: xcrun simctl install "$ID" /tmp/dd/Build/Products/Debug-iphonesimulator/App.app
+      - name: Abrir y ver que sigue viva
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          PID=$(xcrun simctl launch "$ID" com.transtech.eos | awk '{print $2}')
+          echo "pid $PID"; sleep 45
+          ps -p "$PID"
+      - name: Captura y registros
+        if: always()
+        timeout-minutes: 3
+        run: |
+          xcrun simctl io "$ID" screenshot /tmp/arranque.png || true
+          ls ~/Library/Logs/DiagnosticReports | grep -i '^App' && cat ~/Library/Logs/DiagnosticReports/App* | head -80 || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: arranque-ios27
+          path: /tmp/arranque.png
