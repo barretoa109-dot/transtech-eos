@@ -9,6 +9,9 @@
  * sigue ahí. Esto vuelve a leer el texto original de cada movimiento y lista
  * los que hoy darían otra cosa.
  *
+ * También lista las ventas y compras en dólares que perdieron los centavos
+ * (US$ 13,75 guardado como US$ 14), que es lo que corrige la v288.
+ *
  * SOLO LEE. No corrige ninguna fila: la lista es para que el dueño la revise y
  * decida. Los que ya corrigió la persona no aparecen.
  *
@@ -59,6 +62,24 @@ where m.id > '${despuesDe}'
 order by m.id
 limit ${PAGINA}`;
 
+const documentos = `
+with items as (
+  select 'venta' as tipo, venta_id as id, cantidad, precio_unitario, total from public.eos_erp_venta_items
+  union all
+  select 'compra', compra_id, cantidad, precio_unitario, total from public.eos_erp_compra_items
+), docs as (
+  select 'venta' as tipo, id, usuario_id, fecha, moneda, total, estado from public.eos_erp_ventas
+  union all
+  select 'compra', id, usuario_id, fecha, moneda, total, estado from public.eos_erp_compras
+)
+select d.tipo, d.id, d.usuario_id, d.fecha::text as fecha, d.moneda, d.total,
+       sum(round(i.cantidad * i.precio_unitario, 2)) as deberia
+from docs d join items i on i.tipo = d.tipo and i.id = d.id
+where d.moneda <> 'PYG' and d.estado <> 'anulada'
+group by d.tipo, d.id, d.usuario_id, d.fecha, d.moneda, d.total
+having d.total <> sum(round(i.cantidad * i.precio_unitario, 2))
+order by d.fecha, d.id`;
+
 const token = leer("SUPABASE_ACCESS_TOKEN");
 if (!token) {
   console.error("Falta SUPABASE_ACCESS_TOKEN (en el entorno o en .env.local).");
@@ -101,6 +122,14 @@ for (const [motivo, titulo] of Object.entries(TITULOS)) {
     console.log(`  ${m.fecha}  ${m.id}  cuenta ${m.usuario_id.slice(0, 8)}`);
     console.log(`    escrito:  ${m.texto ?? m.evidencia}`);
     console.log(`    guardado: ${como(m)}${deberia ? `  ->  debería: ${como(deberia)}` : ""}`);
+  }
+}
+const sinCentavos = await consultar(REF, token, documentos);
+if (sinCentavos.length > 0) {
+  console.log(`\nVentas y compras que perdieron los centavos (${sinCentavos.length})`);
+  for (const d of sinCentavos) {
+    console.log(`  ${d.fecha}  ${d.tipo} ${d.id}  cuenta ${d.usuario_id.slice(0, 8)}`);
+    console.log(`    guardado: ${d.moneda} ${d.total}  ->  debería: ${d.moneda} ${d.deberia}`);
   }
 }
 console.log("\nNo se cambió nada.");

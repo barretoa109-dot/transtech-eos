@@ -5,7 +5,7 @@ import { Eye, EyeOff, Landmark, Plus, X } from "lucide-react";
 
 import { aTextoEditable, leerMontoEscrito } from "@/lib/eos/onboarding-datos";
 import { formatearMonto } from "@/lib/finanzas/formato";
-import { monedaConocida } from "@/lib/finanzas/monedas";
+import { monedaConocida, redondearMonto } from "@/lib/finanzas/monedas";
 
 type Cuenta = {
   id?: string;
@@ -269,7 +269,8 @@ export default function FinanzasCuentas({ moneda }: { moneda: string }) {
                  */
                 const difiere =
                   c.segunMovimientos != null &&
-                  Math.round(c.segunMovimientos) !== Math.round(montoDe(c.saldo_declarado));
+                  redondearMonto(c.segunMovimientos, c.moneda ?? moneda) !==
+                    redondearMonto(montoDe(c.saldo_declarado), c.moneda ?? moneda);
 
                 return (
                   <div className="fin-row" key={`${c.nombre}-${i}`}>
