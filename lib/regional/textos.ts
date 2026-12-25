@@ -20,6 +20,7 @@ export type Textos = {
   empresa: typeof import("../../mensajes/es/empresa.json");
   indicadores: typeof import("../../mensajes/es/indicadores.json");
   aprendizaje: typeof import("../../mensajes/es/aprendizaje.json");
+  chat: typeof import("../../mensajes/es/chat.json");
 };
 
 declare module "use-intl" {

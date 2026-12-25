@@ -132,7 +132,9 @@
     "fecha": "Date",
     "cuenta": "Account",
     "sin_elegir": "Not chosen",
-    "transferencias": "A transfer between your own accounts is neither an expense nor income: tell EOS in the chat and it adds it to both."
+    "transferencias": "A transfer between your own accounts is neither an expense nor income: tell EOS in the chat and it adds it to both.",
+    "error_sin_monto": "I didn't catch how much it was. Try something like “spent 50 on gas”.",
+    "error_red": "We couldn't record it. Try again."
   },
   "chats": {
     "nuevo": "New chat",

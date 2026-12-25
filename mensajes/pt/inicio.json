@@ -176,5 +176,16 @@
     "se_acaba": "<b>{nombre}</b> acaba em {dias, plural, =1 {# dia} other {# dias}} no ritmo de vendas do último mês",
     "sobrepedido": "Você vendeu {cantidad} <b>{nombre}</b> a mais do que tinha em estoque{n, plural, =0 {} other { (e mais # produtos)}}",
     "bajo_minimo": "<b>{nombre}</b> ficou abaixo do estoque mínimo{n, plural, =0 {} other { (e mais #)}}"
+  },
+  "briefing_vacio": {
+    "no_cargo": "Não conseguimos carregar seu briefing.",
+    "saludo": "Olá, {nombre}.",
+    "titulo": "Seu foco para hoje",
+    "resumen": "O EOS está reunindo seu contexto. Quando você registrar objetivos, tarefas e decisões, aqui vai encontrar um panorama executivo diário.",
+    "enfoque": "Defina o resultado mais importante que você quer alcançar hoje.",
+    "prioridad_1": "Definir o que você quer melhorar",
+    "prioridad_2": "Organizar a informação disponível",
+    "prioridad_3": "Executar o próximo passo concreto",
+    "recomendacion": "Conte ao EOS que resultado você precisa alcançar para montar um briefing mais preciso."
   }
 }

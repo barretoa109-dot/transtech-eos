@@ -29,6 +29,8 @@
  * navegador, que es donde estaban los errores que importan.
  */
 
+import type { Aviso } from "../regional/aviso.ts";
+
 /**
  * Diez, que es lo que se pidió.
  *
@@ -107,23 +109,20 @@ export function medidaParaModelo(
   };
 }
 
-export type Rechazo = { motivo: string };
-
 /**
  * ¿Entra este conjunto de adjuntos en un mensaje?
  *
- * Devuelve `null` cuando sí. Cuando no, un motivo escrito para que lo lea la
- * persona que acaba de elegir las fotos, no para un log: dice cuántas eligió y
- * cuántas entran, porque "demasiados archivos" obliga a adivinar.
+ * Devuelve `null` cuando sí. Cuando no, el aviso para la persona que acaba de
+ * elegir las fotos: dice cuántas eligió y cuántas entran, porque "demasiados
+ * archivos" obliga a adivinar.
  */
-export function revisarAdjuntos(adjuntos: Adjunto[]): Rechazo | null {
+export function revisarAdjuntos(adjuntos: Adjunto[]): Aviso | null {
   if (adjuntos.length === 0) return null;
 
   if (adjuntos.length > MAX_ADJUNTOS) {
     return {
-      motivo: `Podés mandar hasta ${MAX_ADJUNTOS} archivos por mensaje y elegiste ${adjuntos.length}. Sacá ${
-        adjuntos.length - MAX_ADJUNTOS
-      } y mandá el resto en otro mensaje.`,
+      clave: "archivos_demasiados",
+      datos: { maximo: MAX_ADJUNTOS, cantidad: adjuntos.length, sobran: adjuntos.length - MAX_ADJUNTOS },
     };
   }
 
@@ -134,14 +133,12 @@ export function revisarAdjuntos(adjuntos: Adjunto[]): Rechazo | null {
   const video = adjuntos.find((a) => a.partes && a.partes.length > 1);
 
   if (lugares > MAX_ADJUNTOS && video) {
-    return {
-      motivo: `Un video ocupa ${lugaresQueOcupa(video)} de los ${MAX_ADJUNTOS} lugares de un mensaje (sus cuadros y el audio), y así no entra todo. Mandá el video solo, o con menos fotos.`,
-    };
+    return { clave: "archivos_video_ocupa", datos: { lugares: lugaresQueOcupa(video), maximo: MAX_ADJUNTOS } };
   }
 
   for (const adjunto of adjuntos) {
     if (!adjunto.nombre || !adjunto.tipo || !adjunto.base64) {
-      return { motivo: "Uno de los archivos llegó incompleto. Probá adjuntarlo de nuevo." };
+      return { clave: "archivo_incompleto" };
     }
 
     // El tope por archivo es para lo que viaja tal cual. Un video ya se revisó
@@ -151,9 +148,7 @@ export function revisarAdjuntos(adjuntos: Adjunto[]): Rechazo | null {
       typeof adjunto.tamanio === "number" &&
       adjunto.tamanio > MAX_BYTES_POR_ARCHIVO
     ) {
-      return {
-        motivo: `"${adjunto.nombre}" pesa más de 15 MB, que es el máximo por archivo.`,
-      };
+      return { clave: "archivo_pesado", datos: { nombre: adjunto.nombre } };
     }
   }
 
@@ -164,13 +159,20 @@ export function revisarAdjuntos(adjuntos: Adjunto[]): Rechazo | null {
   );
 
   if (total > MAX_BASE64_TOTAL) {
-    return {
-      motivo:
-        "Todo junto pesa demasiado para un solo mensaje. Mandá menos archivos por vez, o menos pesados.",
-    };
+    return { clave: "archivos_pesados" };
   }
 
   return null;
+}
+
+/** Lo que tienen en común los adjuntos: todas fotos, todos videos, todos audios, o mezclados. */
+export function claseDeAdjuntos(adjuntos: Pick<Adjunto, "tipo">[]): "imagen" | "video" | "audio" | "archivo" {
+  const todos = (familia: string) => adjuntos.every((a) => a.tipo.startsWith(`${familia}/`));
+
+  if (todos("image")) return "imagen";
+  if (todos("video")) return "video";
+  if (todos("audio")) return "audio";
+  return "archivo";
 }
 
 /**
@@ -179,35 +181,26 @@ export function revisarAdjuntos(adjuntos: Adjunto[]): Rechazo | null {
  * Con un archivo se lo nombra —"Analizá esta imagen: factura.jpg"— porque el
  * nombre le dice a la persona cuál mandó. Con varios, nombrarlos a todos deja
  * un mensaje de cuatro renglones que nadie quiso escribir, así que se cuentan.
+ *
+ * Es la versión de WhatsApp, siempre en español. En la app lo escribe `useChat`
+ * en el idioma de la persona, con `chat.pedido`.
  */
 export function textoPorDefecto(adjuntos: Adjunto[]): string {
   if (adjuntos.length === 0) return "";
 
+  const clase = claseDeAdjuntos(adjuntos);
+
   if (adjuntos.length === 1) {
-    const uno = adjuntos[0];
-    const que = uno.tipo.startsWith("image/")
-      ? "esta imagen"
-      : uno.tipo.startsWith("video/")
-        ? "este video"
-        : uno.tipo.startsWith("audio/")
-          ? "este audio"
-          : "este archivo";
-    return `Analizá ${que}: ${uno.nombre}`;
+    const que = { imagen: "esta imagen", video: "este video", audio: "este audio", archivo: "este archivo" }[clase];
+    return `Analizá ${que}: ${adjuntos[0].nombre}`;
   }
 
   // "estas imágenes", "estos audios" y "estos archivos": el género lo decide
   // el sustantivo, y una frase mal concordada en el campo de texto de
   // alguien la escribió el producto, no la persona.
-  const todasImagenes = adjuntos.every((a) => a.tipo.startsWith("image/"));
-  const todosAudios = adjuntos.every((a) => a.tipo.startsWith("audio/"));
+  const cuantos = { imagen: "estas # imágenes", video: "estos # videos", audio: "estos # audios", archivo: "estos # archivos" }[clase];
 
-  const todosVideos = adjuntos.every((a) => a.tipo.startsWith("video/"));
-
-  if (todasImagenes) return `Analizá estas ${adjuntos.length} imágenes`;
-  if (todosVideos) return `Analizá estos ${adjuntos.length} videos`;
-  if (todosAudios) return `Analizá estos ${adjuntos.length} audios`;
-
-  return `Analizá estos ${adjuntos.length} archivos`;
+  return `Analizá ${cuantos.replace("#", String(adjuntos.length))}`;
 }
 
 /*

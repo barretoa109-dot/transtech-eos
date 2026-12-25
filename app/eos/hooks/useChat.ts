@@ -1,15 +1,18 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
+import { useTranslations } from "use-intl";
 
-import { textoPorDefecto } from "@/lib/eos/adjuntos";
+import { claseDeAdjuntos } from "@/lib/eos/adjuntos";
+import { ErrorConAviso } from "@/lib/regional/aviso";
 
 import type {
   ArchivoAdjunto,
   Mensaje,
 } from "../types/chat";
 
-import { enviarMensajeAEOS } from "../services/eosApi";
+import { useErrores } from "../components/regional/useErrores";
+import { enviarMensajeAEOS, ErrorDeEOS } from "../services/eosApi";
 import type { EventoVivo } from "@/lib/eos/stream-eventos";
 import { textoConCita, type Cita } from "@/lib/eos/cita";
 import type { EspacioDelChat } from "@/lib/eos/espacio";
@@ -245,22 +248,44 @@ function construirReferenciaArchivo(
  * El navegador SIEMPRE tira un `TypeError` para un fallo de red del propio
  * `fetch` ("Load failed" en Safari, "Failed to fetch" en Chrome,
  * "NetworkError..." en Firefox) — es la señal para distinguirlo de un
- * `Error` que esta misma app arma a propósito con un texto pensado para
- * leerse (como "EOS respondió vacío", más abajo en eosApi.ts). Ninguno de
+ * `Error` que esta misma app arma a propósito para que se lea
+ * (`ErrorConAviso`, `ErrorDeEOS`, en eosApi.ts). Ninguno de
  * esos es nunca un TypeError, así que la distinción no depende de adivinar
  * palabras del navegador que cambian entre versiones.
  */
-function obtenerMensajeError(error: unknown): string {
-  if (
-    error instanceof Error &&
-    !(error instanceof TypeError) &&
-    error.message.trim()
-  ) {
-    return error.message;
-  }
+function useMensajeError() {
+  const t = useTranslations("chat");
+  const { delServidor } = useErrores();
 
-  return "Ahora mismo no pude conectarme correctamente. Probá nuevamente en unos segundos.";
+  return useCallback(
+    (error: unknown): string => {
+      if (error instanceof ErrorConAviso) return t(`avisos.${error.aviso.clave}`, error.aviso.datos ?? {});
+
+      if (error instanceof ErrorDeEOS) {
+        const conocido = LIMITES.find((codigo) => codigo === error.codigo);
+        const respaldo = conocido
+          ? t(`limite.${conocido}`)
+          : t(error.estado === 402 ? "limite.suscripcion" : "avisos.envio_fallo");
+        return delServidor(error.message, respaldo);
+      }
+
+      if (error instanceof Error && !(error instanceof TypeError) && error.message.trim()) {
+        return delServidor(error.message, t("avisos.envio_fallo"));
+      }
+
+      return t("sin_conexion");
+    },
+    [t, delServidor],
+  );
 }
+
+/** Los rechazos del servidor que tienen su propio texto en `chat.limite`. */
+const LIMITES = [
+  "EOS_MESSAGE_BURST_LIMIT",
+  "EOS_MESSAGE_LIMIT_REACHED",
+  "EOS_MESSAGE_REQUEST_IN_PROGRESS",
+  "EOS_MESSAGE_REQUEST_ALREADY_CONSUMED",
+] as const;
 
 /** Lo que se ve mientras EOS contesta en streaming. Ver `RespuestaEnVivo`. */
 export type EstadoEnVivo = {
@@ -289,6 +314,8 @@ export function useChat({
   alResponder,
   espacio,
 }: UseChatParams) {
+  const t = useTranslations("chat");
+  const mensajeDeError = useMensajeError();
   const [mensaje, setMensaje] = useState("");
   const [cargando, setCargando] = useState(false);
   const [pensando, setPensando] = useState(false);
@@ -408,8 +435,8 @@ export function useChat({
         const textoBase =
           resultadoEOS.respuesta?.trim() ||
           (resultadoEOS.archivo_url
-            ? "Tu archivo ya está listo para descargar."
-            : "Listo.");
+            ? t("archivo_listo")
+            : t("listo"));
 
         /*
          * El enlace del archivo va DENTRO del texto, en su propia línea.
@@ -494,7 +521,7 @@ export function useChat({
         );
 
         const respuestaError =
-          obtenerMensajeError(error);
+          mensajeDeError(error);
 
         const mensajeError: Mensaje = {
           id: crearIdMensaje("error"),
@@ -526,9 +553,11 @@ export function useChat({
       alResponder,
       cargarBriefing,
       espacio,
+      mensajeDeError,
       nombre,
       plan,
       setHistorial,
+      t,
       usuarioId,
     ],
   );
@@ -563,9 +592,7 @@ export function useChat({
         await nuevaConversacion(usuarioId);
 
       if (!nueva) {
-        window.alert(
-          "No se pudo iniciar una nueva conversación.",
-        );
+        window.alert(t("no_inicio"));
         return;
       }
 
@@ -580,7 +607,11 @@ export function useChat({
     };
 
     const textoUsuario =
-      textoFinal.trim() || textoPorDefecto(archivosActuales);
+      textoFinal.trim() ||
+      t(`pedido.${claseDeAdjuntos(archivosActuales)}`, {
+        cantidad: archivosActuales.length,
+        nombre: archivosActuales[0]?.nombre ?? "",
+      });
 
     /*
      * La cita se GUARDA adentro del texto del mensaje del usuario.
@@ -671,9 +702,7 @@ export function useChat({
     }
 
     if (!conversacionId) {
-      window.alert(
-        "Todavía no hay una conversación para regenerar.",
-      );
+      window.alert(t("nada_que_regenerar"));
       return;
     }
 
@@ -681,9 +710,7 @@ export function useChat({
       obtenerUltimoMensajeUsuario(historial);
 
     if (!ultimoUsuario) {
-      window.alert(
-        "No encontré un mensaje anterior para regenerar.",
-      );
+      window.alert(t("nada_que_regenerar"));
       return;
     }
 

@@ -1,3 +1,4 @@
+import { ErrorConAviso } from "@/lib/regional/aviso";
 import { LADO_MAXIMO_IMAGEN, MAX_BYTES_POR_ARCHIVO, medidaParaModelo } from "@/lib/eos/adjuntos";
 import type { ArchivoAdjunto } from "../types/chat";
 import { procesarVideo } from "./video";
@@ -119,7 +120,7 @@ async function achicarImagen(file: File): Promise<File> {
  */
 export async function convertirArchivoABase64(file: File): Promise<ArchivoAdjunto> {
   if (!tipoPermitido(file.type)) {
-    throw new Error("Formato no soportado. EOS acepta imágenes, videos, PDF, Word, Excel, CSV y TXT.");
+    throw new ErrorConAviso("archivo_formato");
   }
 
   // El video tiene su propio tope —duración, no peso— y nunca viaja entero.
@@ -128,7 +129,7 @@ export async function convertirArchivoABase64(file: File): Promise<ArchivoAdjunt
   }
 
   if (file.size > TAMANIO_MAXIMO) {
-    throw new Error(`"${file.name}" supera el tamaño máximo permitido (15 MB).`);
+    throw new ErrorConAviso("archivo_pesado", { nombre: file.name });
   }
 
   return leerComoBase64(await achicarImagen(file));
@@ -154,9 +155,7 @@ function leerComoBase64(
 
     reader.onerror = () => {
       reject(
-        new Error(
-          "No fue posible leer el archivo seleccionado.",
-        ),
+        new ErrorConAviso("archivo_ilegible"),
       );
     };
 

@@ -132,7 +132,9 @@
     "fecha": "Fecha",
     "cuenta": "Cuenta",
     "sin_elegir": "Sin elegir",
-    "transferencias": "Una transferencia entre tus cuentas no es gasto ni ingreso: contásela a EOS en el chat y la anota en las dos."
+    "transferencias": "Una transferencia entre tus cuentas no es gasto ni ingreso: contásela a EOS en el chat y la anota en las dos.",
+    "error_sin_monto": "No entendí cuánto fue. Probá con algo como «gasté 50 mil en nafta».",
+    "error_red": "No pudimos anotarlo. Probá de nuevo."
   },
   "chats": {
     "nuevo": "Nuevo chat",

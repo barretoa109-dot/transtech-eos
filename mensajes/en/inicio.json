@@ -176,5 +176,16 @@
     "se_acaba": "<b>{nombre}</b> runs out in {dias, plural, =1 {# day} other {# days}} at last month's sales pace",
     "sobrepedido": "You sold {cantidad} <b>{nombre}</b> more than you had in stock{n, plural, =0 {} other { (and # more products)}}",
     "bajo_minimo": "<b>{nombre}</b> fell below its minimum stock{n, plural, =0 {} other { (and # more)}}"
+  },
+  "briefing_vacio": {
+    "no_cargo": "We couldn't load your briefing.",
+    "saludo": "Hi {nombre}.",
+    "titulo": "Your focus for today",
+    "resumen": "EOS is gathering your context. Once you record goals, tasks and decisions, you'll find a daily executive overview here.",
+    "enfoque": "Decide on the most important result you want to achieve today.",
+    "prioridad_1": "Decide what you want to improve",
+    "prioridad_2": "Organize the information you have",
+    "prioridad_3": "Take the next concrete step",
+    "recomendacion": "Tell EOS what result you need to achieve so it can build a more precise briefing."
   }
 }

@@ -132,7 +132,9 @@
     "fecha": "Data",
     "cuenta": "Conta",
     "sin_elegir": "Sem escolher",
-    "transferencias": "Uma transferência entre suas contas não é gasto nem entrada: conte para o EOS no chat e ele anota nas duas."
+    "transferencias": "Uma transferência entre suas contas não é gasto nem entrada: conte para o EOS no chat e ele anota nas duas.",
+    "error_sin_monto": "Não entendi quanto foi. Tente algo como “gastei 50 em gasolina”.",
+    "error_red": "Não conseguimos anotar. Tente de novo."
   },
   "chats": {
     "nuevo": "Novo chat",
