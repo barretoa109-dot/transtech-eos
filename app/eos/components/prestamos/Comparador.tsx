@@ -2,10 +2,10 @@
 
 import { Pencil, Trash2 } from "lucide-react";
 
+import type { EntradaPrestamo, ResultadoPrestamo } from "@/lib/finanzas/prestamos";
 import { useEscritura } from "./formato";
-import type { EntradaPrestamo, ResultadoPrestamo } from "./motor";
 
-export type Oferta = { id: number; nombre: string; entrada: EntradaPrestamo; resultado: ResultadoPrestamo };
+export type Oferta = { id: string; version: number; nombre: string; entrada: EntradaPrestamo; resultado: ResultadoPrestamo };
 
 const RENGLONES: { clave: "cuota" | "recibe" | "intereses" | "gastos" | "total" | "costo"; valor: (r: ResultadoPrestamo) => number; esTasa?: boolean }[] = [
   { clave: "cuota", valor: (r) => r.primera_cuota },
@@ -27,9 +27,10 @@ export default function Comparador({
   onQuitar,
 }: {
   ofertas: Oferta[];
-  editando: number | null;
-  onEditar: (oferta: Oferta) => void;
-  onQuitar: (id: number) => void;
+  editando: string | null;
+  /** Sin estos dos, la persona puede mirar pero no cambiar. */
+  onEditar?: (oferta: Oferta) => void;
+  onQuitar?: (oferta: Oferta) => void;
 }) {
   const { t, plata, tasa, meses } = useEscritura();
   const [primera] = ofertas;
@@ -87,19 +88,21 @@ export default function Comparador({
                 </tr>
               );
             })}
-            <tr className="pr-acciones">
-              <td />
-              {ofertas.map((o) => (
-                <td key={o.id}>
-                  <button type="button" aria-label={t("ofertas.editar", { nombre: o.nombre })} onClick={() => onEditar(o)}>
-                    <Pencil size={18} />
-                  </button>
-                  <button type="button" aria-label={t("ofertas.quitar", { nombre: o.nombre })} onClick={() => onQuitar(o.id)}>
-                    <Trash2 size={18} />
-                  </button>
-                </td>
-              ))}
-            </tr>
+            {onEditar && onQuitar ? (
+              <tr className="pr-acciones">
+                <td />
+                {ofertas.map((o) => (
+                  <td key={o.id}>
+                    <button type="button" aria-label={t("ofertas.editar", { nombre: o.nombre })} onClick={() => onEditar(o)}>
+                      <Pencil size={18} />
+                    </button>
+                    <button type="button" aria-label={t("ofertas.quitar", { nombre: o.nombre })} onClick={() => onQuitar(o)}>
+                      <Trash2 size={18} />
+                    </button>
+                  </td>
+                ))}
+              </tr>
+            ) : null}
           </tbody>
         </table>
       </div>

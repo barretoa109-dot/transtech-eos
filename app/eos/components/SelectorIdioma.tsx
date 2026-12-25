@@ -95,7 +95,7 @@ export default function SelectorIdioma({ compacto = false }: { compacto?: boolea
         {t("idioma.formato")}
       </div>
       <div className="card-sub">{t("idioma.formato_ayuda")}</div>
-      <div className="chip-row" role="group" aria-label={t("idioma.formato")} style={{ marginBottom: 0 }}>
+      <div className="chip-row idiomas" role="group" aria-label={t("idioma.formato")} style={{ marginBottom: 0 }}>
         {FORMATOS.map((f) => (
           <button
             key={f.clave}

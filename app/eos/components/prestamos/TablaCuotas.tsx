@@ -2,9 +2,9 @@
 
 import { ChevronDown } from "lucide-react";
 
+import type { ResultadoPrestamo } from "@/lib/finanzas/prestamos";
 import { soloNumero } from "../shell/piezas";
 import { useEscritura } from "./formato";
-import type { ResultadoPrestamo } from "./motor";
 
 /** Cuota por cuota. Empieza cerrada: es para revisar, no para decidir. */
 export default function TablaCuotas({ resultado, moneda }: { resultado: ResultadoPrestamo; moneda: string }) {

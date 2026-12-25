@@ -35,7 +35,9 @@
     "costo": "Costo total por año",
     "costo_ayuda": "Interés y gastos juntos. Sirve para comparar ofertas.",
     "faltan_cargos": "Preguntá si cobran comisión, seguro o gastos. Sin eso, el costo real puede ser más alto.",
-    "no_es_oferta": "Es una estimación: las condiciones las define la entidad. EOS no presta plata ni le manda tus datos a nadie."
+    "no_es_oferta": "Es una estimación: las condiciones las define la entidad. EOS no presta plata ni le manda tus datos a nadie.",
+    "supera_tope": "Esta tasa pasa el tope que publicó el BCP para {mes}: {tope} efectivo por año. Preguntale a la entidad antes de firmar. Fuente: {fuente}.",
+    "tope_viejo": "El último tope del BCP que tenemos es de {mes}, así que no comparamos la tasa."
   },
   "cuotas": {
     "ver": "{n, plural, one {Ver la cuota} other {Ver las # cuotas}}",
@@ -62,6 +64,12 @@
     "distintas": "No son por el mismo monto o plazo. Para compararlas, mirá el costo total por año.",
     "otra_moneda": "Están en monedas distintas, así que no marcamos cuál es menor.",
     "editar": "Cambiar la oferta de {nombre}",
-    "quitar": "Quitar la oferta de {nombre}"
+    "quitar": "Quitar la oferta de {nombre}",
+    "no_cargan": "No pudimos cargar tus ofertas guardadas.",
+    "no_se_guardo": "No pudimos guardar la oferta. Probá de nuevo.",
+    "no_se_quito": "No pudimos quitar la oferta. Probá de nuevo.",
+    "ya_no_esta": "Esa oferta ya no estaba guardada.",
+    "cambio": "Esta oferta cambió mientras la editabas. Te mostramos lo último.",
+    "quitada": "Quitaste la oferta de {nombre}."
   }
 }

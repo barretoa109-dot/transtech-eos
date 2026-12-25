@@ -2,20 +2,29 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
+import { useTranslations } from "use-intl";
 
 import { hoyEnParaguay } from "@/lib/fecha";
 import { leerMonto } from "@/lib/finanzas/gastoRapido";
 import { MONEDAS } from "@/lib/finanzas/monedas";
+import {
+  calcularPrestamo,
+  PLAZO_MAXIMO,
+  sumarMeses,
+  topePara,
+  validarEntradaPrestamo,
+  type EntradaPrestamo,
+  type TopeTasa,
+} from "@/lib/finanzas/prestamos";
 import type { Espacio } from "../espacios";
 import { NumeroGrande } from "../shell/piezas";
 import CampoConBarra from "./CampoConBarra";
 import Comparador, { type Oferta } from "./Comparador";
 import { leerTasa, useEscritura } from "./formato";
-import { calcularPrestamo, sumarMeses, type EntradaPrestamo } from "./motor";
 import TablaCuotas from "./TablaCuotas";
+import { useOfertas, type AvisoOferta } from "./useOfertas";
 
 const MAXIMO_OFERTAS = 3;
-const PLAZO_MAXIMO = 360;
 
 /** Tramos de `[hasta, de a cuánto]`: la barra es fina abajo y rápida arriba. */
 function escala(desde: number, ...tramos: [hasta: number, paso: number][]): number[] {
@@ -40,6 +49,8 @@ type Formulario = {
   gastoInicialTipo: EntradaPrestamo["cargos"][number]["tipo"];
   gastoCuota: number | null;
   iva: boolean;
+  /** La de la oferta que se está cambiando. En una nueva, dentro de un mes. */
+  primeraCuota: string | null;
 };
 
 // La tasa empieza vacía: poner una sería inventar un precio.
@@ -54,16 +65,17 @@ const INICIAL: Formulario = {
   gastoInicialTipo: "porcentaje_capital",
   gastoCuota: null,
   iva: false,
+  primeraCuota: null,
 };
 
-function aEntrada(f: Formulario): EntradaPrestamo | null {
+function aEntrada(f: Formulario, nombres: { inicial: string; cuota: string }): EntradaPrestamo | null {
   if (!f.capital || !f.plazo || f.tasa === null) return null;
   const cargos: EntradaPrestamo["cargos"] = [];
   if (f.gastoInicial) {
-    cargos.push({ nombre: "gasto_inicial", tipo: f.gastoInicialTipo, valor: f.gastoInicial, momento: "al_desembolso" });
+    cargos.push({ nombre: nombres.inicial, tipo: f.gastoInicialTipo, valor: f.gastoInicial, momento: "al_desembolso" });
   }
   if (f.gastoCuota) {
-    cargos.push({ nombre: "gasto_cuota", tipo: "fijo", valor: f.gastoCuota, momento: "cada_cuota" });
+    cargos.push({ nombre: nombres.cuota, tipo: "fijo", valor: f.gastoCuota, momento: "cada_cuota" });
   }
   return {
     moneda: f.moneda,
@@ -73,7 +85,25 @@ function aEntrada(f: Formulario): EntradaPrestamo | null {
     sistema: f.sistema,
     cargos,
     iva_interes_pct: f.iva ? 10 : null,
-    primera_cuota: sumarMeses(hoyEnParaguay(), 1),
+    primera_cuota: f.primeraCuota ?? sumarMeses(hoyEnParaguay(), 1),
+  };
+}
+
+function aFormulario(e: EntradaPrestamo): Formulario {
+  const inicial = e.cargos.find((c) => c.momento === "al_desembolso");
+  const cuota = e.cargos.find((c) => c.momento === "cada_cuota");
+  return {
+    moneda: e.moneda,
+    capital: e.capital,
+    plazo: e.plazo_meses,
+    tasa: e.tasa.valor,
+    tipoTasa: e.tasa.tipo,
+    sistema: e.sistema,
+    gastoInicial: inicial?.valor ?? null,
+    gastoInicialTipo: inicial?.tipo ?? INICIAL.gastoInicialTipo,
+    gastoCuota: cuota?.valor ?? null,
+    iva: e.iva_interes_pct !== null,
+    primeraCuota: e.primera_cuota,
   };
 }
 
@@ -87,24 +117,28 @@ function leerPlazo(texto: string): number | null {
 /** Lo que solo sabe el servidor: cuánto queda en un mes normal, con todo pagado. */
 type Contexto = {
   queda_por_mes: { moneda: string; monto: number } | null;
+  mes_actual: string;
+  topes: TopeTasa[];
 };
 
 /**
  * Cuánto sale un préstamo antes de pedirlo, y cómo queda el mes con esa cuota.
  *
  * EOS no opina si te lo van a dar ni cuál elegir: hace la cuenta con lo que
- * dice la oferta. Las ofertas viven en la pantalla hasta que exista
- * `/api/finanzas/prestamos/ofertas`.
+ * dice la oferta.
  */
 export default function Prestamos({ espacio }: { espacio: Espacio }) {
-  const { t, plata: dinero, tasa: escribirTasa, meses: escribirMeses } = useEscritura();
+  const { t, plata: dinero, tasa: escribirTasa, meses: escribirMeses, mes } = useEscritura();
   const [form, setForm] = useState<Formulario>(INICIAL);
   const [nombre, setNombre] = useState("");
-  const [ofertas, setOfertas] = useState<(Oferta & { form: Formulario })[]>([]);
-  const [editando, setEditando] = useState<number | null>(null);
+  const [editando, setEditando] = useState<Oferta | null>(null);
+  const [aviso, setAviso] = useState<AvisoOferta | null>(null);
+  const [quitada, setQuitada] = useState<Oferta | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const { estado, reintentar, guardar, quitar } = useOfertas(espacio);
+  const comun = useTranslations("common.acciones");
   const [contexto, setContexto] = useState<Contexto | null>(null);
   const arriba = useRef<HTMLDivElement | null>(null);
-  const proximaId = useRef(1);
 
   useEffect(() => {
     const corte = new AbortController();
@@ -119,28 +153,62 @@ export default function Prestamos({ espacio }: { espacio: Espacio }) {
   const cambiar = (cambios: Partial<Formulario>) => setForm((f) => ({ ...f, ...cambios }));
   const plata = (n: number) => dinero(n, form.moneda);
 
-  const entrada = aEntrada(form);
-  const calculado = entrada ? calcularPrestamo(entrada) : null;
-  const resultado = calculado && calculado.recibe > 0 ? calculado : null;
+  const entrada = aEntrada(form, { inicial: t("calculadora.gasto_inicial"), cuota: t("calculadora.gasto_cuota") });
+  const revisada = entrada ? validarEntradaPrestamo(entrada) : null;
+  const valida = revisada && "valor" in revisada ? revisada.valor : null;
+  const resultado = valida ? calcularPrestamo(valida, { topes: contexto?.topes, mes_actual: contexto?.mes_actual }) : null;
+  const tope = valida && contexto ? topePara(contexto.topes, valida, contexto.mes_actual) : null;
   const cambiaLaCuota = form.sistema === "aleman" || form.iva;
 
   const hoyQueda = contexto?.queda_por_mes?.moneda === form.moneda ? contexto.queda_por_mes.monto : null;
   const queda = hoyQueda !== null && resultado ? hoyQueda - resultado.primera_cuota : null;
 
+  const ofertas = estado.tipo === "listo" ? estado.ofertas.slice(-MAXIMO_OFERTAS) : [];
+  const puedeEditar = estado.tipo === "listo" && estado.permiso === "editar";
+  const lleno = editando === null && ofertas.length >= MAXIMO_OFERTAS;
+
   function terminar() {
     setEditando(null);
     setNombre("");
+    cambiar({ primeraCuota: null });
   }
 
-  function guardar() {
-    if (!entrada || !resultado) return;
-    const id = editando ?? proximaId.current++;
-    const oferta = { id, nombre: nombre.trim() || t("ofertas.sin_nombre", { n: id }), entrada, resultado, form };
-    setOfertas((lista) => (editando === null ? [...lista, oferta] : lista.map((o) => (o.id === id ? oferta : o))));
-    terminar();
+  function editar(oferta: Oferta) {
+    setForm(aFormulario(oferta.entrada));
+    setNombre(oferta.nombre);
+    setEditando(oferta);
   }
 
-  const lleno = editando === null && ofertas.length >= MAXIMO_OFERTAS;
+  async function mandar(tarea: () => Promise<void>) {
+    if (ocupado) return;
+    setAviso(null);
+    setQuitada(null);
+    setOcupado(true);
+    await tarea();
+    setOcupado(false);
+  }
+
+  const alGuardar = () =>
+    mandar(async () => {
+      if (!valida) return;
+      const quien = nombre.trim() || editando?.nombre || t("ofertas.sin_nombre", { n: ofertas.length + 1 });
+      const { aviso: falla, actual } = await guardar(quien, valida, editando);
+      setAviso(falla);
+      if (actual) editar(actual);
+      else if (falla !== "no_se_guardo") terminar();
+    });
+
+  const alQuitar = (oferta: Oferta) =>
+    mandar(async () => {
+      const falla = await quitar(oferta);
+      setAviso(falla);
+      if (falla) return;
+      setQuitada(oferta);
+      if (editando?.id === oferta.id) terminar();
+    });
+
+  const deshacer = (oferta: Oferta) =>
+    mandar(async () => setAviso((await guardar(oferta.nombre, oferta.entrada, null)).aviso));
 
   return (
     <div className="pr" ref={arriba}>
@@ -254,9 +322,9 @@ export default function Prestamos({ espacio }: { espacio: Espacio }) {
           {!resultado ? (
             <p className="pr-falta">
               {t(
-                calculado
+                revisada && "codigo" in revisada && revisada.codigo.startsWith("cargos")
                   ? "calculadora.gastos_de_mas"
-                  : form.capital && form.plazo
+                  : !revisada && form.capital && form.plazo
                     ? "calculadora.falta_tasa"
                     : "calculadora.falta_monto",
               )}
@@ -273,12 +341,17 @@ export default function Prestamos({ espacio }: { espacio: Espacio }) {
                     : t("resultado.queda", { monto: plata(queda), hoy: plata(hoyQueda) })}
                 </p>
               ) : null}
+              {tope && resultado.avisos.includes("supera_tope_bcp") ? (
+                <p className="pr-queda no" role="status">
+                  {t("resultado.supera_tope", { mes: mes(tope.mes), tope: escribirTasa(tope.tope_anual), fuente: tope.fuente })}
+                </p>
+              ) : null}
 
               <dl>
                 <Renglon nombre={t("resultado.recibe")} valor={plata(resultado.recibe)} />
                 <Renglon nombre={t("resultado.intereses")} valor={plata(resultado.total_intereses)} />
                 {form.iva ? (
-                  <Renglon nombre={t("resultado.iva")} valor={plata(resultado.cuotas.reduce((s, c) => s + c.iva, 0))} />
+                  <Renglon nombre={t("resultado.iva")} valor={plata(resultado.total_iva)} />
                 ) : null}
                 {resultado.total_cargos > 0 ? (
                   <Renglon nombre={t("resultado.gastos")} valor={plata(resultado.total_cargos)} />
@@ -291,17 +364,20 @@ export default function Prestamos({ espacio }: { espacio: Espacio }) {
                 />
               </dl>
               {resultado.avisos.includes("faltan_cargos") ? <p>{t("resultado.faltan_cargos")}</p> : null}
+              {tope && resultado.avisos.includes("tope_desactualizado") ? (
+                <p>{t("resultado.tope_viejo", { mes: mes(tope.mes) })}</p>
+              ) : null}
 
               <TablaCuotas resultado={resultado} moneda={form.moneda} />
 
-              {lleno ? (
+              {!puedeEditar ? null : lleno ? (
                 <p className="pr-sumar">{t("ofertas.llenas")}</p>
               ) : (
                 <form
                   className="pr-sumar"
                   onSubmit={(e) => {
                     e.preventDefault();
-                    guardar();
+                    void alGuardar();
                   }}
                 >
                   <label>
@@ -316,7 +392,7 @@ export default function Prestamos({ espacio }: { espacio: Espacio }) {
                     />
                   </label>
                   <div className="eo-par-botones">
-                    <button type="submit" className="eo-boton">
+                    <button type="submit" className="eo-boton" disabled={ocupado}>
                       {t(editando === null ? "ofertas.sumar" : "ofertas.guardar")}
                     </button>
                     {editando !== null ? (
@@ -332,22 +408,42 @@ export default function Prestamos({ espacio }: { espacio: Espacio }) {
         </section>
       </div>
 
+      {estado.tipo === "error" ? (
+        <p className="eo-nota" role="alert">
+          {t("ofertas.no_cargan")}{" "}
+          <button type="button" className="pr-enlace" onClick={reintentar}>
+            {comun("reintentar")}
+          </button>
+        </p>
+      ) : null}
+      {aviso ? (
+        <p className="eo-nota" role="alert">
+          {t(`ofertas.${aviso}`)}
+        </p>
+      ) : null}
+      {quitada ? (
+        <p className="eo-nota" role="status">
+          {t("ofertas.quitada", { nombre: quitada.nombre })}{" "}
+          <button type="button" className="pr-enlace" onClick={() => void deshacer(quitada)}>
+            {comun("deshacer")}
+          </button>
+        </p>
+      ) : null}
+
       {ofertas.length > 0 ? (
         <Comparador
           ofertas={ofertas}
-          editando={editando}
-          onEditar={(o) => {
-            const guardada = ofertas.find((x) => x.id === o.id);
-            if (!guardada) return;
-            setForm(guardada.form);
-            setNombre(o.nombre);
-            setEditando(o.id);
-            arriba.current?.scrollIntoView({ block: "start" });
-          }}
-          onQuitar={(id) => {
-            setOfertas((lista) => lista.filter((o) => o.id !== id));
-            if (editando === id) terminar();
-          }}
+          editando={editando?.id ?? null}
+          onEditar={
+            puedeEditar
+              ? (o) => {
+                  setAviso(null);
+                  editar(o);
+                  arriba.current?.scrollIntoView({ block: "start" });
+                }
+              : undefined
+          }
+          onQuitar={puedeEditar ? (o) => void alQuitar(o) : undefined}
         />
       ) : null}
 

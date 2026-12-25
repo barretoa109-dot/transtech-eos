@@ -136,6 +136,8 @@
 .eos-app .pr-sumar input::placeholder { color: var(--muted); }
 .eos-app .pr-sumar .eo-par-botones { margin-top: 12px; }
 
+.eos-app .pr-enlace { min-height: 44px; padding: 0; color: var(--blue); font-weight: 600; }
+
 /*
  * El comparador. En el teléfono, el nombre del renglón va arriba de sus
  * números: con cuatro columnas no entraría ninguno entero.
