@@ -1,11 +1,12 @@
 import { Suspense } from "react";
 import PagoListo from "./PagoListo";
+import Preparando from "../Preparando";
 
 export const dynamic = "force-dynamic";
 
 export default function PagoListoPage() {
   return (
-    <Suspense fallback={<main style={{ minHeight: "100vh", display: "grid", placeItems: "center" }}>Cargando...</main>}>
+    <Suspense fallback={<Preparando />}>
       <PagoListo />
     </Suspense>
   );

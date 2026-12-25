@@ -26,6 +26,17 @@ export function useErrores() {
 }
 
 /**
+ * Un aviso guardado en el estado de una pantalla: se escribe al mostrarlo, así
+ * cambia con el idioma. `delServidor` es la explicación de la API, si vino.
+ */
+export type Dicho<Clave extends string> = { clave: Clave; delServidor?: string };
+
+/** Para un `catch`: la explicación de la API si el error la trae, y si no la clave. */
+export function dichoDe<Clave extends string>(clave: Clave, e: unknown): Dicho<Clave> {
+  return esExplicado(e) ? { clave, delServidor: e.message } : { clave };
+}
+
+/**
  * ¿El error trae un motivo escrito para la persona? Un corte de conexión llega como
  * `TypeError` y una respuesta rota como `SyntaxError`, los dos con el texto del navegador.
  */

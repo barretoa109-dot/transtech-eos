@@ -2,6 +2,7 @@
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useTranslations } from "use-intl";
 import {
   ArrowLeft,
   Building2,
@@ -19,7 +20,9 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { CUENTA } from "@/lib/pagos/cuenta";
 import { planPorCodigo, type Plan as PlanCerrado } from "@/lib/modulos/planes";
-import textosDePlanes from "@/mensajes/es/planes.json";
+import { useFormato } from "@/app/eos/components/regional/ProveedorRegional";
+import { dichoDe, useErrores, type Dicho } from "@/app/eos/components/regional/useErrores";
+import type { Textos } from "@/lib/regional/textos";
 import { formatoUsd, precioUsdCentavos } from "@/lib/suscripciones/precios-usd";
 
 type PlanPago = {
@@ -56,8 +59,26 @@ type PedidoCreado = {
 
 const PLANES_PAGOS = new Set(["personal", "pro", "business"]);
 
+const PASOS = ["datos", "transferencia", "comprobante"] as const;
+
+type ClaveDeError = keyof Textos["pago"]["checkout"]["errores"];
+
+/** Por qué no se pudo abrir el pago: la clave de lo que se le dice a la persona. */
+class PagoNoDisponible extends Error {
+  readonly clave: ClaveDeError;
+  constructor(clave: ClaveDeError) {
+    super(clave);
+    this.clave = clave;
+  }
+}
+
+const negrita = (texto: React.ReactNode) => <strong>{texto}</strong>;
 
 export default function PagoCheckout() {
+  const t = useTranslations("pago.checkout");
+  const formato = useFormato();
+  const errores = useErrores();
+  const decir = (e: Dicho<ClaveDeError>) => errores.delServidor(e.delServidor, t(`errores.${e.clave}`));
   const router = useRouter();
   const searchParams = useSearchParams();
   const supabase = useMemo(() => createClient(), []);
@@ -87,7 +108,9 @@ export default function PagoCheckout() {
   const [cargando, setCargando] = useState(true);
   const [procesando, setProcesando] = useState(false);
   const [subiendo, setSubiendo] = useState(false);
-  const [error, setError] = useState("");
+  /** No se pudo abrir el pago: se muestra en lugar del formulario. */
+  const [errorAlAbrir, setErrorAlAbrir] = useState<ClaveDeError | null>(null);
+  const [error, setError] = useState<Dicho<ClaveDeError> | null>(null);
   const [pedido, setPedido] = useState<PedidoCreado | null>(null);
   const [comprobante, setComprobante] = useState<File | null>(null);
   const [copiado, setCopiado] = useState("");
@@ -101,7 +124,7 @@ export default function PagoCheckout() {
   const paqueteElegido = armado?.paquete ?? null;
   const [polarHabilitado, setPolarHabilitado] = useState(false);
   const [abriendoPolar, setAbriendoPolar] = useState(false);
-  const [errorPolar, setErrorPolar] = useState("");
+  const [errorPolar, setErrorPolar] = useState<Dicho<ClaveDeError> | null>(null);
 
   useEffect(() => {
     if (!paqueteElegido) return;
@@ -123,7 +146,7 @@ export default function PagoCheckout() {
   async function pagarConPolar() {
     if (!paqueteElegido) return;
     setAbriendoPolar(true);
-    setErrorPolar("");
+    setErrorPolar(null);
     try {
       const r = await fetch("/api/suscripciones/polar/checkout", {
         method: "POST",
@@ -131,10 +154,10 @@ export default function PagoCheckout() {
         body: JSON.stringify({ plan: paqueteElegido, periodicidad }),
       });
       const datos = await r.json().catch(() => null);
-      if (!r.ok || !datos?.url) throw new Error(datos?.error || "No pudimos abrir el pago.");
+      if (!r.ok || !datos?.url) throw new Error(datos?.error ?? "");
       window.location.href = datos.url;
     } catch (err) {
-      setErrorPolar(err instanceof Error ? err.message : "No pudimos abrir el pago.");
+      setErrorPolar(dichoDe("no_abrio", err));
       setAbriendoPolar(false);
     }
   }
@@ -156,11 +179,11 @@ export default function PagoCheckout() {
 
     async function cargarCheckout() {
       setCargando(true);
-      setError("");
+      setErrorAlAbrir(null);
 
       try {
         if (!armadoId && !PLANES_PAGOS.has(planCodigo)) {
-          throw new Error("El plan seleccionado no es válido.");
+          throw new PagoNoDisponible("plan_no_valido");
         }
 
         const {
@@ -203,7 +226,7 @@ export default function PagoCheckout() {
             .maybeSingle();
 
           if (armadoError || !armadoData) {
-            throw new Error("No encontramos el plan que elegiste. Volvé a elegirlo.");
+            throw new PagoNoDisponible("armado_no_encontrado");
           }
 
           if (activo) setArmado(armadoData as unknown as ArmadoPago);
@@ -221,15 +244,13 @@ export default function PagoCheckout() {
           .maybeSingle();
 
         if (planError || !planData) {
-          throw new Error("No pudimos cargar el plan seleccionado.");
+          throw new PagoNoDisponible("plan_no_cargo");
         }
 
         if (activo) setPlan(planData as PlanPago);
       } catch (err) {
         if (activo) {
-          setError(
-            err instanceof Error ? err.message : "No pudimos preparar el pago.",
-          );
+          setErrorAlAbrir(err instanceof PagoNoDisponible ? err.clave : "no_preparo");
         }
       } finally {
         if (activo) setCargando(false);
@@ -250,7 +271,7 @@ export default function PagoCheckout() {
   async function crearPedido(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setProcesando(true);
-    setError("");
+    setError(null);
 
     try {
       const respuesta = await fetch("/api/pagos/crear", {
@@ -267,7 +288,7 @@ export default function PagoCheckout() {
       const resultado = await respuesta.json().catch(() => null);
 
       if (!respuesta.ok) {
-        throw new Error(resultado?.error || "No se pudo crear el pedido.");
+        throw new Error(resultado?.error ?? "");
       }
 
       setPedido({
@@ -276,9 +297,7 @@ export default function PagoCheckout() {
         monto: resultado.monto,
       });
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "No se pudo crear el pedido.",
-      );
+      setError(dichoDe("no_creo", err));
     } finally {
       setProcesando(false);
     }
@@ -286,12 +305,12 @@ export default function PagoCheckout() {
 
   async function subirComprobante() {
     if (!pedido || !comprobante) {
-      setError("Seleccioná el comprobante antes de continuar.");
+      setError({ clave: "falta_comprobante" });
       return;
     }
 
     setSubiendo(true);
-    setError("");
+    setError(null);
 
     try {
       const formData = new FormData();
@@ -306,16 +325,14 @@ export default function PagoCheckout() {
       const resultado = await respuesta.json().catch(() => null);
 
       if (!respuesta.ok) {
-        throw new Error(resultado?.error || "No se pudo subir el comprobante.");
+        throw new Error(resultado?.error ?? "");
       }
 
       router.push(
         `/pago/resultado?solicitud=${encodeURIComponent(pedido.solicitud_id)}`,
       );
     } catch (err) {
-      setError(
-        err instanceof Error ? err.message : "No se pudo subir el comprobante.",
-      );
+      setError(dichoDe("no_subio", err));
     } finally {
       setSubiendo(false);
     }
@@ -331,16 +348,16 @@ export default function PagoCheckout() {
     if (!pedido) return;
 
     const datos = [
-      `Banco: ${CUENTA.banco}`,
-      `Titular: ${CUENTA.titular}`,
-      `Número de cuenta: ${CUENTA.numero}`,
-      `RUC: ${CUENTA.ruc}`,
-      `Moneda: ${CUENTA.moneda}`,
-      `Monto: Gs. ${montoFormateado}`,
-      `Referencia: ${pedido.referencia}`,
+      `${t("banco.banco")}: ${CUENTA.banco}`,
+      `${t("banco.titular")}: ${CUENTA.titular}`,
+      `${t("banco.numero")}: ${CUENTA.numero}`,
+      `${t("banco.ruc")}: ${CUENTA.ruc}`,
+      `${t("banco.moneda")}: ${t("banco.guaranies")}`,
+      `${t("banco.monto")}: ${montoFormateado}`,
+      `${t("banco.referencia")}: ${pedido.referencia}`,
     ].join("\n");
 
-    await copiar(datos, "Todos los datos");
+    await copiar(datos, t("todo"));
   }
 
   const monto = armado
@@ -350,9 +367,7 @@ export default function PagoCheckout() {
       : plan?.precio_mensual_pyg;
 
   const montoReal = pedido?.monto ?? monto ?? 0;
-  const montoFormateado = new Intl.NumberFormat("es-PY", {
-    maximumFractionDigits: 0,
-  }).format(montoReal);
+  const montoFormateado = `Gs. ${formato.numero(montoReal, 0)}`;
 
   return (
     <main className="payment-page">
@@ -364,7 +379,7 @@ export default function PagoCheckout() {
             onClick={() => router.push("/planes")}
           >
             <ArrowLeft size={17} />
-            Volver a planes
+            {t("volver")}
           </button>
 
           <div className="brand-lockup">
@@ -374,32 +389,32 @@ export default function PagoCheckout() {
 
           <div className="secure-label">
             <ShieldCheck size={16} />
-            PAGO SEGURO
+            {t("seguro")}
           </div>
         </header>
 
         {cargando ? (
           <section className="state-card">
             <Loader2 className="spin" size={27} />
-            <strong>Preparando tu compra...</strong>
+            <strong>{t("preparando")}</strong>
           </section>
-        ) : error && !plan ? (
+        ) : errorAlAbrir ? (
           <section className="state-card">
-            <strong>No pudimos abrir el pago</strong>
-            <p>{error}</p>
+            <strong>{t("no_abrio")}</strong>
+            <p>{t(`errores.${errorAlAbrir}`)}</p>
           </section>
         ) : !pedido ? (
           <section className="payment-layout">
             <article className="buyer-card">
-              <ol className="eos-pasos" aria-label="Pasos del pago">
-                {["Tus datos", "Transferencia", "Comprobante"].map((nombre, i) => (
+              <ol className="eos-pasos" aria-label={t("pasos")}>
+                {PASOS.map((paso, i) => (
                   <li
-                    key={nombre}
+                    key={paso}
                     className={`eos-paso ${i + 1 < 1 ? "es-hecho" : i + 1 === 1 ? "es-actual" : ""}`}
                     aria-current={i + 1 === 1 ? "step" : undefined}
                   >
                     <span className="eos-paso-num">{i + 1 < 1 ? <Check size={13} /> : i + 1}</span>
-                    {nombre}
+                    {t(`paso.${paso}`)}
                   </li>
                 ))}
               </ol>
@@ -408,37 +423,34 @@ export default function PagoCheckout() {
                 <div className="eos-polar">
                   <div className="eos-cuenta-previa-titulo">
                     <CreditCard size={18} />
-                    Tarjeta, Apple Pay o Google Pay
+                    {t("tarjeta")}
                   </div>
                   <p>
-                    Pagás ahora y tu plan queda activo en segundos. Se renueva solo cada{" "}
-                    {periodicidad === "anual" ? "año" : "mes"} y lo cancelás cuando quieras desde tu perfil.
+                    {t("tarjeta_texto", { periodo: periodicidad })}
                     {usdCentavos !== null && (
                       <>
-                        {" "}Se cobra en dólares: <strong>{formatoUsd(usdCentavos)}</strong>{" "}
-                        {periodicidad === "anual" ? "por año" : "por mes"}.
+                        {" "}
+                        {t.rich("en_dolares", { monto: formatoUsd(usdCentavos), periodo: periodicidad, b: negrita })}
                       </>
                     )}
                   </p>
-                  {errorPolar && <p role="alert" className="payment-error">{errorPolar}</p>}
+                  {errorPolar && <p role="alert" className="payment-error">{decir(errorPolar)}</p>}
                   <button type="button" className="eos-polar-boton" onClick={pagarConPolar} disabled={abriendoPolar}>
                     {abriendoPolar ? <Loader2 className="spin" size={18} /> : <CreditCard size={18} />}
-                    {abriendoPolar ? "Abriendo el pago..." : "Pagar con tarjeta"}
+                    {abriendoPolar ? t("abriendo") : t("pagar_tarjeta")}
                   </button>
                   <p className="eos-polar-nota">
-                    El cobro lo procesa Polar, nuestro procesador de pagos. EOS no ve ni guarda tu tarjeta.
+                    {t("polar")}
                   </p>
                 </div>
               )}
 
               <span className="eyebrow">
-                {ofrecerPolar ? "O PAGÁ POR TRANSFERENCIA BANCARIA" : "PAGO POR TRANSFERENCIA BANCARIA"}
+                {ofrecerPolar ? t("o_transferencia") : t("por_transferencia")}
               </span>
-              <h1>Confirmá tu suscripción.</h1>
+              <h1>{t("titulo")}</h1>
               <p className="intro">
-                {ofrecerPolar ? "Si preferís transferir: confirmá" : "EOS se paga por transferencia. Confirmá"} tus datos, transferí{" "}
-                <strong>Gs. {montoFormateado}</strong> a esta cuenta y subí el comprobante: revisamos los
-                pagos las 24 horas, todos los días, y activamos lo que pediste apenas lo confirmamos.
+                {t.rich("texto", { con_tarjeta: ofrecerPolar ? "si" : "no", monto: montoFormateado, b: negrita })}
               </p>
 
               {/*
@@ -449,23 +461,23 @@ export default function PagoCheckout() {
               <div className="eos-cuenta-previa">
                 <div className="eos-cuenta-previa-titulo">
                   <Landmark size={18} />
-                  Vas a transferir a
+                  {t("vas_a")}
                 </div>
                 <dl>
-                  <div><dt>Banco</dt><dd>{CUENTA.banco}</dd></div>
-                  <div><dt>Titular</dt><dd>{CUENTA.titular}</dd></div>
-                  <div><dt>Cuenta</dt><dd>{CUENTA.numero}</dd></div>
-                  <div><dt>RUC</dt><dd>{CUENTA.ruc}</dd></div>
+                  <div><dt>{t("banco.banco")}</dt><dd>{CUENTA.banco}</dd></div>
+                  <div><dt>{t("banco.titular")}</dt><dd>{CUENTA.titular}</dd></div>
+                  <div><dt>{t("banco.cuenta")}</dt><dd>{CUENTA.numero}</dd></div>
+                  <div><dt>{t("banco.ruc")}</dt><dd>{CUENTA.ruc}</dd></div>
                 </dl>
                 <p>
-                  En el paso siguiente te damos la referencia de tu pedido y los datos listos para copiar.
+                  {t("paso_siguiente")}
                 </p>
               </div>
 
               <form onSubmit={crearPedido}>
                 <div className="fields-grid">
                   <label>
-                    <span>Nombre completo *</span>
+                    <span>{t("campos.nombre")} *</span>
                     <input
                       required
                       maxLength={120}
@@ -476,7 +488,7 @@ export default function PagoCheckout() {
                   </label>
 
                   <label>
-                    <span>Correo de tu cuenta *</span>
+                    <span>{t("campos.correo")} *</span>
                     <input
                       required
                       readOnly
@@ -486,7 +498,7 @@ export default function PagoCheckout() {
                   </label>
 
                   <label>
-                    <span>Teléfono *</span>
+                    <span>{t("campos.telefono")} *</span>
                     <input
                       required
                       maxLength={40}
@@ -499,7 +511,7 @@ export default function PagoCheckout() {
                   </label>
 
                   <label>
-                    <span>Cédula o documento *</span>
+                    <span>{t("campos.documento")} *</span>
                     <input
                       required
                       maxLength={40}
@@ -512,20 +524,20 @@ export default function PagoCheckout() {
                   </label>
 
                   <label>
-                    <span>RUC</span>
+                    <span>{t("campos.ruc")}</span>
                     <input
                       maxLength={40}
-                      placeholder="Opcional"
+                      placeholder={t("campos.opcional")}
                       value={comprador.ruc}
                       onChange={(e) => actualizarCampo("ruc", e.target.value)}
                     />
                   </label>
 
                   <label>
-                    <span>Razón social</span>
+                    <span>{t("campos.razon_social")}</span>
                     <input
                       maxLength={160}
-                      placeholder="Opcional"
+                      placeholder={t("campos.opcional")}
                       value={comprador.razon_social}
                       onChange={(e) =>
                         actualizarCampo("razon_social", e.target.value)
@@ -534,7 +546,7 @@ export default function PagoCheckout() {
                   </label>
                 </div>
 
-                {error && <p role="alert" className="payment-error">{error}</p>}
+                {error && <p role="alert" className="payment-error">{decir(error)}</p>}
 
                 <button
                   type="submit"
@@ -544,12 +556,12 @@ export default function PagoCheckout() {
                   {procesando ? (
                     <>
                       <Loader2 className="spin" size={18} />
-                      Generando pedido...
+                      {t("generando")}
                     </>
                   ) : (
                     <>
                       <Building2 size={18} />
-                      Ver datos para transferir
+                      {t("ver_datos")}
                     </>
                   )}
                 </button>
@@ -568,28 +580,27 @@ export default function PagoCheckout() {
         ) : (
           <section className="transfer-layout">
             <article className="transfer-card">
-              <ol className="eos-pasos" aria-label="Pasos del pago">
-                {["Tus datos", "Transferencia", "Comprobante"].map((nombre, i) => (
+              <ol className="eos-pasos" aria-label={t("pasos")}>
+                {PASOS.map((paso, i) => (
                   <li
-                    key={nombre}
+                    key={paso}
                     className={`eos-paso ${i + 1 < (comprobante ? 3 : 2) ? "es-hecho" : i + 1 === (comprobante ? 3 : 2) ? "es-actual" : ""}`}
                     aria-current={i + 1 === (comprobante ? 3 : 2) ? "step" : undefined}
                   >
                     <span className="eos-paso-num">{i + 1 < (comprobante ? 3 : 2) ? <Check size={13} /> : i + 1}</span>
-                    {nombre}
+                    {t(`paso.${paso}`)}
                   </li>
                 ))}
               </ol>
 
-              <span className="eyebrow">PAGO POR TRANSFERENCIA BANCARIA</span>
-              <h1>Realizá la transferencia.</h1>
+              <span className="eyebrow">{t("por_transferencia")}</span>
+              <h1>{t("realiza")}</h1>
               <p className="intro">
-                Transferí exactamente <strong>Gs. {montoFormateado}</strong> y
-                luego subí el comprobante.
+                {t.rich("realiza_texto", { monto: montoFormateado, b: negrita })}
               </p>
 
               <div className="reference">
-                <span>Referencia del pedido</span>
+                <span>{t("referencia")}</span>
                 <strong>{pedido.referencia}</strong>
               </div>
 
@@ -601,23 +612,22 @@ export default function PagoCheckout() {
 
                   <div>
                     <span className="instructions-label">
-                      INSTRUCCIONES
+                      {t("instrucciones")}
                     </span>
 
-                    <h2>Cómo realizar el pago</h2>
+                    <h2>{t("como")}</h2>
                   </div>
 
                   <ol>
-                    <li>Abrí la aplicación de tu banco.</li>
+                    <li>{t("instruccion.abri")}</li>
                     <li>
-                      Transferí exactamente{" "}
-                      <strong>Gs. {montoFormateado}</strong>.
+                      {t.rich("instruccion.transferi", { monto: montoFormateado, b: negrita })}
                     </li>
                     <li>
-                      Usá los datos bancarios de TRANSTECH E.A.S.
+                      {t("instruccion.usa", { titular: CUENTA.titular })}
                     </li>
                     <li>
-                      Subí el comprobante para solicitar la activación.
+                      {t("instruccion.subi")}
                     </li>
                   </ol>
 
@@ -627,44 +637,44 @@ export default function PagoCheckout() {
                     onClick={copiarTodosLosDatos}
                   >
                     <Clipboard size={16} />
-                    Copiar todos los datos
+                    {t("copiar_todo")}
                   </button>
                 </div>
 
                 <div className="bank-data">
                   <Dato
-                    titulo="Banco"
+                    titulo={t("banco.banco")}
                     valor={CUENTA.banco}
-                    onCopiar={() => copiar(CUENTA.banco, "Banco")}
+                    onCopiar={() => copiar(CUENTA.banco, t("banco.banco"))}
                   />
                   <Dato
-                    titulo="Titular"
+                    titulo={t("banco.titular")}
                     valor={CUENTA.titular}
-                    onCopiar={() => copiar(CUENTA.titular, "Titular")}
+                    onCopiar={() => copiar(CUENTA.titular, t("banco.titular"))}
                   />
                   <Dato
-                    titulo="Número de cuenta"
+                    titulo={t("banco.numero")}
                     valor={CUENTA.numero}
-                    onCopiar={() => copiar(CUENTA.numero, "Cuenta")}
+                    onCopiar={() => copiar(CUENTA.numero, t("banco.cuenta"))}
                   />
                   <Dato
-                    titulo="RUC"
+                    titulo={t("banco.ruc")}
                     valor={CUENTA.ruc}
-                    onCopiar={() => copiar(CUENTA.ruc, "RUC")}
+                    onCopiar={() => copiar(CUENTA.ruc, t("banco.ruc"))}
                   />
-                  <Dato titulo="Moneda" valor={CUENTA.moneda} />
+                  <Dato titulo={t("banco.moneda")} valor={t("banco.guaranies")} />
                 </div>
               </div>
 
               {copiado && (
-                <p className="copied">Copiado: {copiado}</p>
+                <p className="copied">{t("copiado", { que: copiado })}</p>
               )}
 
               <div className="upload-box">
                 <Upload size={24} />
                 <div>
-                  <strong>Subí tu comprobante</strong>
-                  <span>JPG, PNG, WEBP o PDF. Máximo 8 MB.</span>
+                  <strong>{t("subi")}</strong>
+                  <span>{t("formatos")}</span>
                 </div>
 
                 <input
@@ -677,11 +687,11 @@ export default function PagoCheckout() {
               {comprobante && (
                 <p className="selected-file eos-aparece">
                   <Check size={14} style={{ verticalAlign: -2, marginRight: 4 }} />
-                  Comprobante listo: <strong>{comprobante.name}</strong>. Tocá “Enviar para verificación”.
+                  {t.rich("listo", { archivo: comprobante.name, b: negrita })}
                 </p>
               )}
 
-              {error && <p role="alert" className="payment-error">{error}</p>}
+              {error && <p role="alert" className="payment-error">{decir(error)}</p>}
 
               <button
                 type="button"
@@ -692,26 +702,25 @@ export default function PagoCheckout() {
                 {subiendo ? (
                   <>
                     <Loader2 className="spin" size={18} />
-                    Enviando tu comprobante…
+                    {t("enviando")}
                   </>
                 ) : (
                   <>
                     <Check size={18} />
-                    Enviar para verificación
+                    {t("enviar")}
                   </>
                 )}
               </button>
 
               <p className="security-note">
-                <strong>Cómo funciona:</strong> revisamos tu comprobante las 24 horas, todos los días.
-                Si no activamos el plan que pediste, te devolvemos la totalidad de tu dinero en un
-                plazo máximo de 24 horas. El comprobante tiene que mostrar la cuenta de destino, el
-                titular, el monto exacto y la fecha. Más detalle en los{" "}
-                <a href="/terminos#reembolsos">Términos</a>.
+                {t.rich("funciona", {
+                  b: negrita,
+                  terminos: (texto) => <a href="/terminos#reembolsos">{texto}</a>,
+                })}
               </p>
 
               <p className="security-note">
-                El plan se activa después de verificar que el pago ingresó.
+                {t("se_activa")}
               </p>
 
               <div className="support-box">
@@ -720,8 +729,8 @@ export default function PagoCheckout() {
                 </div>
 
                 <div className="support-copy">
-                  <strong>¿Necesitás ayuda?</strong>
-                  <span>Contactá con nuestro equipo de soporte.</span>
+                  <strong>{t("ayuda")}</strong>
+                  <span>{t("ayuda_texto")}</span>
                 </div>
 
                 <a
@@ -735,7 +744,7 @@ export default function PagoCheckout() {
                   <span>
                     <strong>soporte@transtech.com.py</strong>
                     <small>
-                      Respondemos normalmente en menos de 24 horas hábiles.
+                      {t("ayuda_plazo")}
                     </small>
                   </span>
                 </a>
@@ -1467,6 +1476,9 @@ function Resumen({
   /** El plan cerrado que se compró (v263), si fue un plan. */
   paquete: PlanCerrado | null;
 }) {
+  const t = useTranslations("pago.checkout");
+  const tPlan = useTranslations("planes");
+
   return (
     <aside className="summary-card">
       <div className="summary-header">
@@ -1476,26 +1488,26 @@ function Resumen({
 
         <div>
           <span className="summary-eyebrow">
-            RESUMEN DEL PEDIDO
+            {t("resumen.titulo")}
           </span>
 
-          <h2>{paquete ? `EOS ${textosDePlanes[paquete.codigo].nombre}` : modulos ? "Tu EOS" : plan?.nombre || `EOS ${planCodigo}`}</h2>
+          <h2>{paquete ? `EOS ${tPlan(`${paquete.codigo}.nombre`)}` : modulos ? t("resumen.tu_eos") : plan?.nombre || `EOS ${planCodigo}`}</h2>
         </div>
       </div>
 
       <p className="summary-description">
         {paquete
-          ? textosDePlanes[paquete.codigo].para
+          ? tPlan(`${paquete.codigo}.para`)
           : modulos
-          ? `${modulos.length} ${modulos.length === 1 ? "función elegida" : "funciones elegidas"} por vos.`
-          : plan?.descripcion || "Suscripción a TransTech EOS."}
+          ? t("resumen.funciones", { n: modulos.length })
+          : plan?.descripcion || t("resumen.suscripcion")}
       </p>
 
       <div className="summary-price">
-        <strong>Gs. {montoFormateado}</strong>
+        <strong>{montoFormateado}</strong>
 
         <span>
-          Facturación {periodicidad === "anual" ? "anual" : "mensual"}
+          {t("resumen.facturacion", { periodo: periodicidad })}
         </span>
       </div>
 
@@ -1508,13 +1520,9 @@ function Resumen({
           </span>
 
           <div>
-            <strong>Precio validado en la plataforma</strong>
+            <strong>{t("resumen.precio")}</strong>
             <small>
-              {paquete
-                ? "El importe corresponde al plan seleccionado."
-                : modulos
-                ? "El importe lo calculó EOS con las funciones que elegiste."
-                : "El importe corresponde al plan seleccionado."}
+              {modulos && !paquete ? t("resumen.precio_funciones") : t("resumen.precio_plan")}
             </small>
           </div>
         </li>
@@ -1525,9 +1533,9 @@ function Resumen({
           </span>
 
           <div>
-            <strong>Transferencia a cuenta empresarial</strong>
+            <strong>{t("resumen.cuenta")}</strong>
             <small>
-              El pago se realiza a nombre de TRANSTECH E.A.S.
+              {t("resumen.cuenta_texto", { titular: CUENTA.titular })}
             </small>
           </div>
         </li>
@@ -1538,9 +1546,9 @@ function Resumen({
           </span>
 
           <div>
-            <strong>Activación posterior a la verificación</strong>
+            <strong>{t("resumen.activacion")}</strong>
             <small>
-              Tu plan se habilita luego de confirmar el ingreso.
+              {t("resumen.activacion_texto")}
             </small>
           </div>
         </li>
@@ -1552,8 +1560,8 @@ function Resumen({
         </span>
 
         <div>
-          <strong>¿Necesitás ayuda?</strong>
-          <span>Contactá con nuestro equipo de soporte.</span>
+          <strong>{t("ayuda")}</strong>
+          <span>{t("ayuda_texto")}</span>
 
           <a href="mailto:soporte@transtech.com.py?subject=Ayuda con pago de TransTech EOS">
             <Mail size={15} />
@@ -1561,7 +1569,7 @@ function Resumen({
           </a>
 
           <small>
-            Respondemos normalmente en menos de 24 horas hábiles.
+            {t("ayuda_plazo")}
           </small>
         </div>
       </div>

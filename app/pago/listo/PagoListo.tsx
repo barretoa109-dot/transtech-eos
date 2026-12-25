@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useTranslations } from "use-intl";
 import { CheckCircle2, Clock3, Loader2 } from "lucide-react";
 
 import { planPorCodigo } from "@/lib/modulos/planes";
-import textosDePlanes from "@/mensajes/es/planes.json";
 
 /*
  * A dónde vuelve Polar después de cobrar (`success_url`).
@@ -25,6 +25,8 @@ const CADA_MS = 2_500;
 const HASTA_MS = 90_000;
 
 export default function PagoListo() {
+  const t = useTranslations("pago.listo");
+  const tPlan = useTranslations("planes");
   const router = useRouter();
   const [estado, setEstado] = useState<"esperando" | "listo" | "demora">("esperando");
   const [plan, setPlan] = useState<string | null>(null);
@@ -67,7 +69,7 @@ export default function PagoListo() {
   }, [router]);
 
   const elegido = planPorCodigo(plan);
-  const nombrePlan = elegido ? textosDePlanes[elegido.codigo].nombre : undefined;
+  const nombrePlan = elegido ? tPlan(`${elegido.codigo}.nombre`) : undefined;
 
   return (
     <main className="page">
@@ -83,19 +85,21 @@ export default function PagoListo() {
         </div>
         <span className="brand">TRANSTECH EOS</span>
         <h1>
-          {estado === "listo" ? "¡Listo!" : estado === "demora" ? "Ya casi" : "Confirmando tu pago"}
+          {estado === "listo" ? t("listo") : estado === "demora" ? t("casi") : t("confirmando")}
         </h1>
         <p>
           {estado === "listo"
-            ? `Tu plan ${nombrePlan ? `${nombrePlan} ` : ""}ya está activo. Se renueva solo y lo podés cancelar cuando quieras desde tu perfil.`
+            ? nombrePlan
+              ? t("listo_plan", { plan: nombrePlan })
+              : t("listo_texto")
             : estado === "demora"
-              ? "Recibimos tu pago, pero la confirmación está tardando más de lo normal. Se va a activar sola en unos minutos; no hace falta pagar de nuevo. Si en un rato no la ves activa, escribinos."
-              : "Estamos esperando la confirmación del cobro. Suele tardar unos segundos; no cierres esta pantalla."}
+              ? t("demora_texto")
+              : t("espera_texto")}
         </p>
 
         {estado !== "esperando" && (
           <div className="actions">
-            <button onClick={() => router.push("/eos/chat")}>Ir a EOS</button>
+            <button onClick={() => router.push("/eos/chat")}>{t("ir")}</button>
           </div>
         )}
       </section>
