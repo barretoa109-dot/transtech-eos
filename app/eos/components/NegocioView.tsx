@@ -8,6 +8,7 @@ import {
   Plus,
   Search,
 } from "lucide-react";
+import { useTranslations } from "use-intl";
 import { formatearMonto } from "@/lib/finanzas/formato";
 import { useEscape } from "./useEscape";
 import { calcularVenta, tasaValida, type LineaVenta, type TasaIva } from "@/lib/erp/impuestos";
@@ -150,16 +151,16 @@ export default function NegocioView({ parte, indicadores }: NegocioViewProps) {
 
 /** El módulo de gestión no está contratado: no es un error, es una invitación. */
 export function SinGestion() {
+  const t = useTranslations("marco.modulo");
   return (
     <div className="card">
-      <div className="card-title">Todavía no lo tenés activo</div>
+      <div className="card-title">{t("sin_titulo")}</div>
       <p className="prose">
-        El módulo de gestión se contrata aparte. Con él, cada venta que cargues aparece sola en tus números: no hay que
-        anotar la plata dos veces.
+        {t("sin_ayuda")}
       </p>
       <SoloEnWeb>
         <a className="reco-btn" href="/planes" style={{ display: "inline-flex", marginTop: 12 }}>
-          Ver cómo sumarlo
+          {t("sumar")}
         </a>
       </SoloEnWeb>
     </div>
@@ -167,14 +168,15 @@ export function SinGestion() {
 }
 
 export function NegocioSinLeer({ error, onReintentar }: { error: string; onReintentar: () => void }) {
+  const t = useTranslations("marco.modulo");
   return (
     <div className="neg-load-error" role="alert">
       <AlertTriangle size={18} />
       <div>
-        <strong>No mostramos ceros si no pudimos verificar los datos</strong>
+        <strong>{t("sin_leer")}</strong>
         <p>{error}</p>
         <button type="button" className="chip" onClick={onReintentar}>
-          Reintentar
+          {t("reintentar")}
         </button>
       </div>
     </div>

@@ -1,0 +1,13 @@
+{
+  "idioma": {
+    "titulo": "语言和格式",
+    "idioma": "语言",
+    "ayuda": "在你的所有设备上生效，个人和企业通用。",
+    "dispositivo": "跟随手机",
+    "automatico": "自动",
+    "pronto": "{idioma} · 即将推出",
+    "formato": "数字和日期",
+    "formato_ayuda": "与语言分开选择。你的货币不会改变。",
+    "error": "无法保存更改，请重试。"
+  }
+}

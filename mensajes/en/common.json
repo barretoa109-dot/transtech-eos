@@ -1,0 +1,55 @@
+{
+  "acciones": {
+    "guardar": "Save",
+    "guardando": "Saving…",
+    "cancelar": "Cancel",
+    "cerrar": "Close",
+    "volver": "Back",
+    "reintentar": "Try again",
+    "ver": "View",
+    "ver_todos": "See all",
+    "enviar": "Send",
+    "deshacer": "Undo",
+    "anotar": "Add",
+    "anotar_o_subir": "Add or upload"
+  },
+  "monto": {
+    "ilegible": "We couldn't read that amount. Write it like this: {ejemplo}.",
+    "entendido": "Read as {monto}"
+  },
+  "errores": {
+    "sin_sesion": "Your session ended. Please sign in again.",
+    "cuerpo_invalido": "Some information is missing.",
+    "no_disponible": "We couldn't connect. Try again in a while.",
+    "version_vieja": "You changed this on another device. Here is the latest version."
+  },
+  "estados": {
+    "cargando": "Loading…",
+    "un_momento": "One moment…",
+    "vencido": "Overdue",
+    "sin_detalle": "No description"
+  },
+  "espacios": {
+    "grupo": "Space",
+    "personal": "Personal",
+    "negocio": "Business"
+  },
+  "fecha": {
+    "relativa": "{cuando, select, hoy {Today} ayer {Yesterday} other {{fecha}}}"
+  },
+  "categorias": {
+    "vivienda": "Housing",
+    "servicios": "Utilities",
+    "educacion": "Education",
+    "salud": "Health",
+    "mercado": "Groceries",
+    "transporte": "Transport",
+    "comida": "Eating out",
+    "suscripciones": "Subscriptions",
+    "deudas": "Debts and installments",
+    "impuestos": "Taxes and duties",
+    "otros": "To be sorted",
+    "ventas": "Sales",
+    "compras": "Purchases and stock"
+  }
+}

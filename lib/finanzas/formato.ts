@@ -1,4 +1,5 @@
-import { decimalesDe, simboloDe } from "./monedas.ts";
+import { crearFormato } from "../regional/formato.ts";
+import type { FormatoRegional } from "../regional/idiomas.ts";
 
 /**
  * Cómo se escribe la plata en pantalla.
@@ -15,17 +16,11 @@ import { decimalesDe, simboloDe } from "./monedas.ts";
  * SÍ los lleva —un dólar redondeado a la unidad deja de cerrar contra el
  * extracto—, y cuántos lleva cada una lo decide `lib/finanzas/monedas.ts`, que
  * es la única lista de monedas del proyecto.
+ *
+ * Una pantalla nueva usa `useFormato()`, que ya trae el formato de la persona.
  */
-export function formatearMonto(valor: number, moneda: string): string {
-  const codigo = (moneda || "PYG").toUpperCase();
-  const decimales = decimalesDe(codigo);
-
-  const formateado = new Intl.NumberFormat("es-PY", {
-    minimumFractionDigits: decimales,
-    maximumFractionDigits: decimales,
-  }).format(decimales === 0 ? Math.round(valor) : valor);
-
-  return `${simboloDe(codigo)} ${formateado}`.trim();
+export function formatearMonto(valor: number, moneda: string, formato: FormatoRegional = "es-PY"): string {
+  return crearFormato(formato).dinero(valor, moneda);
 }
 
 const MESES_CORTOS = [

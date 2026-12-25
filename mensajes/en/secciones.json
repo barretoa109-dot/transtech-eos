@@ -1,0 +1,345 @@
+{
+  "movimientos": {
+    "etiqueta": "Transactions",
+    "detalle": "Everything that came in and went out",
+    "partes": {
+      "movimientos": {
+        "etiqueta": "All",
+        "explica": "Everything you added. Fix it with the pencil, delete it with the bin.",
+        "busca": "expenses income history"
+      },
+      "fue": {
+        "etiqueta": "Where it went",
+        "explica": "Your spending by category, from biggest to smallest."
+      },
+      "presupuesto": {
+        "etiqueta": "How much is left",
+        "explica": "What you can spend day to day and how this month is going."
+      },
+      "categorias": {
+        "etiqueta": "Categories",
+        "explica": "EOS sorts on its own. You fix it once and it remembers."
+      }
+    }
+  },
+  "pagos": {
+    "etiqueta": "Payments",
+    "detalle": "What's due and when",
+    "partes": {
+      "fijos": {
+        "etiqueta": "Fixed",
+        "explica": "What you pay or get paid every month. Record the payment when you make it.",
+        "busca": "rent utilities bills installments subscriptions"
+      },
+      "calendario": {
+        "etiqueta": "Calendar",
+        "explica": "What's due and what you'll get paid, in order, with the balance left after each one."
+      },
+      "curva": {
+        "etiqueta": "Next 45 days",
+        "explica": "How much money you'll have, counting fixed payments and income."
+      },
+      "vencer": {
+        "etiqueta": "Coming due",
+        "explica": "What's due within 7 days. EOS reminds you a week before, 72 hours before and on the day."
+      }
+    }
+  },
+  "cuentas": {
+    "etiqueta": "Accounts and debts",
+    "detalle": "What you have and what you owe",
+    "partes": {
+      "cuentas": {
+        "etiqueta": "Accounts",
+        "explica": "Banks, wallets, credit unions and cash. If the balance doesn't match, adjust it."
+      },
+      "tarjetas": {
+        "etiqueta": "Cards",
+        "explica": "How much you've used, when it closes and when it's due."
+      },
+      "deudas": {
+        "etiqueta": "Debts",
+        "explica": "Who you owe and the best order to pay them off.",
+        "busca": "loans installments"
+      },
+      "prestamos": {
+        "etiqueta": "Loans",
+        "explica": "See what you'd pay before you apply and compare up to three offers.",
+        "busca": "credit bank interest rate simulate calculator"
+      },
+      "patrimonio": {
+        "etiqueta": "Net worth",
+        "explica": "What's yours minus what you owe."
+      }
+    }
+  },
+  "metas": {
+    "etiqueta": "Goals",
+    "detalle": "What you're saving for",
+    "partes": {
+      "objetivos": {
+        "etiqueta": "Goals",
+        "explica": "Each goal tells you how much to save per month to get there.",
+        "busca": "saving savings objectives"
+      },
+      "fondo": {
+        "etiqueta": "Emergency fund",
+        "explica": "Your cushion for the unexpected: how much you have and how much is missing."
+      },
+      "comprar": {
+        "etiqueta": "Can I buy it?",
+        "explica": "Enter a price and EOS tells you where you'd stand if you buy it.",
+        "busca": "simulate"
+      }
+    }
+  },
+  "informes": {
+    "etiqueta": "Reports",
+    "detalle": "How you're doing and what changed",
+    "partes": {
+      "estoy": {
+        "etiqueta": "How am I doing?",
+        "explica": "Your score, what changed and why."
+      },
+      "progreso": {
+        "etiqueta": "Your progress",
+        "explica": "How your money has been doing since you started."
+      },
+      "impacto": {
+        "etiqueta": "Your impact",
+        "explica": "What EOS did for you this month."
+      },
+      "balance": {
+        "etiqueta": "Your statement",
+        "explica": "Download your transactions as PDF, Excel or Word."
+      }
+    }
+  },
+  "ventas": {
+    "etiqueta": "Sales and collections",
+    "detalle": "What you sold and what you're owed",
+    "partes": {
+      "ventas": {
+        "etiqueta": "Sales",
+        "explica": "Add a sale, fix it, collect it or create its receipt.",
+        "busca": "sell invoice receipt income"
+      },
+      "cobrar": {
+        "etiqueta": "To collect",
+        "explica": "Who owes you, from the oldest delay to the newest.",
+        "busca": "debtors credit accounts receivable"
+      }
+    }
+  },
+  "compras": {
+    "etiqueta": "Purchases and payments",
+    "detalle": "What you bought and what you owe",
+    "partes": {
+      "pagar": {
+        "etiqueta": "To pay",
+        "explica": "What you owe your suppliers and when it's due.",
+        "busca": "debts supplier"
+      },
+      "compras": {
+        "etiqueta": "Purchases",
+        "explica": "Adding a purchase updates your stock and costs. Invoices EOS read from your email also wait here for your yes.",
+        "busca": "buy expenses"
+      },
+      "fijos": {
+        "etiqueta": "Fixed",
+        "explica": "What the business pays every month.",
+        "busca": "rent salaries utilities bills"
+      },
+      "vencer": {
+        "etiqueta": "Coming due",
+        "explica": "Fixed payments and installments due within 7 days. EOS reminds you a week before, 72 hours before and on the day."
+      },
+      "prestamos": {
+        "etiqueta": "Loans",
+        "explica": "Working capital or a business line: see what the business would pay and compare up to three offers.",
+        "busca": "credit bank interest rate simulate calculator"
+      }
+    }
+  },
+  "catalogo": {
+    "etiqueta": "Catalog",
+    "detalle": "Your prices and what's left",
+    "partes": {
+      "productos": {
+        "etiqueta": "Products",
+        "explica": "Price, cost, photo and stock of everything you sell.",
+        "busca": "services items"
+      },
+      "inventario": {
+        "etiqueta": "Inventory",
+        "explica": "How much money you have in stock and what isn't moving.",
+        "busca": "stock warehouse"
+      }
+    }
+  },
+  "clientes": {
+    "etiqueta": "Customers",
+    "detalle": "Who they are and who to write to",
+    "partes": {
+      "seguimientos": {
+        "etiqueta": "To follow up",
+        "explica": "Who it makes sense to write to today."
+      },
+      "oportunidades": {
+        "etiqueta": "Opportunities",
+        "explica": "Sales you haven't closed yet, by stage.",
+        "busca": "quotes"
+      },
+      "contactos": {
+        "etiqueta": "Contacts",
+        "explica": "The file of each customer and supplier."
+      },
+      "conversaciones": {
+        "etiqueta": "WhatsApp",
+        "explica": "Your customers' messages, without leaving EOS."
+      }
+    }
+  },
+  "numeros": {
+    "etiqueta": "Numbers",
+    "detalle": "Whether you're making money and why",
+    "partes": {
+      "resultado": {
+        "etiqueta": "Result",
+        "explica": "What you sold minus what you spent.",
+        "busca": "profit earnings balance"
+      },
+      "caja": {
+        "etiqueta": "Cash",
+        "explica": "Count the money and tell EOS how much there is. Your True Free Balance comes from it.",
+        "busca": "balance till count"
+      },
+      "pronostico": {
+        "etiqueta": "Forecast",
+        "explica": "How your cash may look over the next 90 days."
+      },
+      "rentabilidad": {
+        "etiqueta": "Profitability",
+        "explica": "How much each product leaves you after its cost.",
+        "busca": "margin profit"
+      },
+      "indicadores": {
+        "etiqueta": "Indicators",
+        "explica": "What EOS found in your business and its score."
+      },
+      "briefing": {
+        "etiqueta": "Daily briefing",
+        "explica": "The summary EOS prepares for you every morning."
+      }
+    }
+  },
+  "escudo": {
+    "etiqueta": "Anti‑Fee Shield",
+    "detalle": "Double charges, fees and subscriptions",
+    "partes": {
+      "escudo": {
+        "etiqueta": "Anti‑Fee Shield",
+        "explica": "EOS shows you the charges worth checking. You decide if they're fine.",
+        "busca": "bank debit duplicate repeated charge claim"
+      }
+    }
+  },
+  "agenda": {
+    "etiqueta": "Agenda",
+    "detalle": "Everything with a date, together",
+    "partes": {
+      "agenda": {
+        "etiqueta": "Agenda",
+        "explica": "Payments, collections and events from Personal and the business.",
+        "busca": "calendar due dates"
+      }
+    }
+  },
+  "decisiones": {
+    "etiqueta": "Decisions",
+    "detalle": "What you decided and what EOS learned",
+    "partes": {
+      "decisiones": {
+        "etiqueta": "Decisions",
+        "explica": "What you decided with EOS and how it turned out."
+      },
+      "aprendizajes": {
+        "etiqueta": "Learnings",
+        "explica": "The patterns EOS confirmed with your data."
+      }
+    }
+  },
+  "aprobaciones": {
+    "etiqueta": "Approvals",
+    "detalle": "What EOS wants to do and needs your yes for",
+    "partes": {
+      "aprobaciones": {
+        "etiqueta": "Approvals",
+        "explica": "These actions aren't done until you approve them."
+      }
+    }
+  },
+  "ajustes": {
+    "etiqueta": "Account and settings",
+    "detalle": "Your plan, alerts, connections and business",
+    "partes": {
+      "cuenta": {
+        "etiqueta": "My account",
+        "explica": "Your details, how the app looks and how to sign out.",
+        "busca": "profile dark light sign out log out settings language"
+      },
+      "plan": {
+        "etiqueta": "My plan",
+        "explica": "What you have, how much you've used and how you pay.",
+        "busca": "subscription price"
+      },
+      "avisos": {
+        "etiqueta": "Alerts",
+        "explica": "When you want EOS to write to you.",
+        "busca": "notifications"
+      },
+      "conexiones": {
+        "etiqueta": "Connections",
+        "explica": "WhatsApp and your bank's emails, so EOS adds things on its own."
+      },
+      "base": {
+        "etiqueta": "My basic details",
+        "explica": "What EOS asked you just once: your starting point, your reserve and your savings."
+      },
+      "negocio": {
+        "etiqueta": "My business",
+        "explica": "Team, invoicing and which sections you see. Applies to this business only.",
+        "busca": "employees users tax id"
+      }
+    }
+  },
+  "ayuda": {
+    "etiqueta": "Help",
+    "detalle": "Write to us if something isn't working",
+    "partes": {
+      "ayuda": {
+        "etiqueta": "Help",
+        "explica": "Tell us what happened and we'll reply to your email.",
+        "busca": "support contact"
+      }
+    }
+  },
+  "sin-burocracia": {
+    "etiqueta": "No Red Tape",
+    "detalle": "Your papers, and what you were overcharged",
+    "partes": {
+      "sin-burocracia": {
+        "etiqueta": "No Red Tape"
+      }
+    }
+  },
+  "eos-pay": {
+    "etiqueta": "EOS Pay",
+    "detalle": "Pay what's due, from EOS",
+    "partes": {
+      "eos-pay": {
+        "etiqueta": "EOS Pay"
+      }
+    }
+  }
+}

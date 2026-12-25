@@ -3,6 +3,11 @@
 import { useEffect, useState } from "react";
 import { ArrowLeft, ArrowRight, Check, Loader2, ShieldCheck } from "lucide-react";
 
+import { simboloDe } from "@/lib/finanzas/monedas";
+import { leerCasilla } from "@/lib/regional/formato";
+
+import { useFormato } from "./regional/ProveedorRegional";
+
 type Paso = {
   key: "saldo_inicial" | "reserva_minima" | "porcentaje_ahorro" | "umbral_autorizacion";
   pregunta: string;
@@ -55,6 +60,8 @@ export default function FinanzasSetup({
     porcentaje_ahorro: "",
     umbral_autorizacion: "",
   });
+  const [moneda, setMoneda] = useState("PYG");
+  const formato = useFormato();
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
   const [cargando, setCargando] = useState(true);
@@ -70,11 +77,12 @@ export default function FinanzasSetup({
         if (!activo) return;
         const p = payload?.politica;
         if (p) {
+          setMoneda(p.moneda ?? "PYG");
           setValores({
-            saldo_inicial: String(p.saldo_inicial ?? ""),
-            reserva_minima: String(p.reserva_minima ?? ""),
+            saldo_inicial: formato.paraEditar(p.saldo_inicial, p.moneda),
+            reserva_minima: formato.paraEditar(p.reserva_minima, p.moneda),
             porcentaje_ahorro: String(p.porcentaje_ahorro ?? ""),
-            umbral_autorizacion: p.umbral_autorizacion === null ? "" : String(p.umbral_autorizacion),
+            umbral_autorizacion: formato.paraEditar(p.umbral_autorizacion, p.moneda),
           });
         }
       })
@@ -86,7 +94,7 @@ export default function FinanzasSetup({
     return () => {
       activo = false;
     };
-  }, []);
+  }, [formato]);
 
   const actual = PASOS[paso];
   const esUltimo = paso === PASOS.length - 1;
@@ -94,8 +102,8 @@ export default function FinanzasSetup({
   const puedeAvanzar = actual.opcional || valor.trim() !== "";
 
   function cambiar(v: string) {
-    // Solo dígitos y separador decimal, para no ensuciar el monto.
-    const limpio = v.replace(/[^\d.,]/g, "").replace(",", ".");
+    // Solo dígitos y separadores, para no ensuciar el monto.
+    const limpio = v.replace(/[^\d.,]/g, "");
     setValores((prev) => ({ ...prev, [actual.key]: limpio }));
   }
 
@@ -108,10 +116,12 @@ export default function FinanzasSetup({
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          saldo_inicial: Number(valores.saldo_inicial || 0),
-          reserva_minima: Number(valores.reserva_minima || 0),
-          porcentaje_ahorro: Number(valores.porcentaje_ahorro || 0),
-          umbral_autorizacion: valores.umbral_autorizacion.trim() === "" ? null : Number(valores.umbral_autorizacion),
+          // Sin esto la ruta la devuelve a guaraníes.
+          moneda,
+          saldo_inicial: leerCasilla(formato, valores.saldo_inicial, moneda) ?? 0,
+          reserva_minima: leerCasilla(formato, valores.reserva_minima, moneda) ?? 0,
+          porcentaje_ahorro: Number(valores.porcentaje_ahorro.replace(",", ".") || 0),
+          umbral_autorizacion: leerCasilla(formato, valores.umbral_autorizacion, moneda),
         }),
       });
 
@@ -154,7 +164,7 @@ export default function FinanzasSetup({
       <div className="fin-setup-ayuda">{actual.ayuda}</div>
 
       <div className="fin-setup-input-wrap">
-        {!actual.sufijo && <span className="fin-setup-simbolo">₲</span>}
+        {!actual.sufijo && <span className="fin-setup-simbolo">{simboloDe(moneda)}</span>}
         <input
           className="fin-setup-input"
           inputMode="decimal"

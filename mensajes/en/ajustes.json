@@ -1,0 +1,13 @@
+{
+  "idioma": {
+    "titulo": "Language and format",
+    "idioma": "Language",
+    "ayuda": "Works on all your devices, in Personal and Business.",
+    "dispositivo": "Same as phone",
+    "automatico": "Automatic",
+    "pronto": "{idioma} · Soon",
+    "formato": "Numbers and dates",
+    "formato_ayuda": "Chosen separately from the language. Your currency doesn't change.",
+    "error": "We couldn't save the change. Try again."
+  }
+}

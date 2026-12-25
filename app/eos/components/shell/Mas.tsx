@@ -2,12 +2,11 @@
 
 import { useEffect, useState } from "react";
 import { ArrowUp, X } from "lucide-react";
+import { useTranslations } from "use-intl";
 
 import {
   COMUNES,
   PROXIMAMENTE,
-  SECCIONES,
-  seccionesDe,
   type Espacio,
   type FuncionOcultable,
   type SeccionEOS,
@@ -15,21 +14,11 @@ import {
 import { BuscadorFunciones, Funcion, FuncionesEncontradas } from "./BuscadorFunciones";
 import { FilaChips } from "./piezas";
 import { useShell } from "./ShellContext";
+import { useSecciones } from "./useSecciones";
 
 type Filtro = "todas" | "propias" | "comunes" | "proximamente";
 
-const EJEMPLOS: Record<Espacio, [string, string][]> = {
-  personal: [
-    ["Gasto", "Gasté 35 mil en el almuerzo"],
-    ["Pago", "La luz vence el 29"],
-    ["Pregunta", "¿Me alcanza hasta fin de mes?"],
-  ],
-  negocio: [
-    ["Venta", "Vendí 2 bolsas a 180 mil"],
-    ["Cobro", "Marta me pagó todo"],
-    ["Pregunta", "¿Quién me debe?"],
-  ],
-};
+const EJEMPLOS = ["uno", "dos", "tres"] as const;
 
 const CLAVE_DEMO = "eos-demo-escribir";
 
@@ -49,20 +38,22 @@ export default function Mas({
   avisos: Partial<Record<string, number>>;
   activo: boolean;
 }) {
+  const t = useTranslations("marco");
   const { irA } = useShell();
+  const { seccion, delEspacio } = useSecciones();
   const [filtro, setFiltro] = useState<Filtro>("todas");
 
   const grupos: { clave: Exclude<Filtro, "todas">; titulo: string; lista: SeccionEOS[] }[] = [
-    { clave: "propias", titulo: espacio === "personal" ? "Tu plata" : "Tu negocio", lista: seccionesDe(espacio, ocultas) },
-    { clave: "comunes", titulo: "Los dos espacios", lista: COMUNES.map((id) => SECCIONES[id]) },
-    { clave: "proximamente", titulo: "Próximamente", lista: PROXIMAMENTE.map((id) => SECCIONES[id]) },
+    { clave: "propias", titulo: espacio === "personal" ? t("mas.tu_plata") : t("mas.tu_negocio"), lista: delEspacio(espacio, ocultas) },
+    { clave: "comunes", titulo: t("mas.los_dos"), lista: COMUNES.map(seccion) },
+    { clave: "proximamente", titulo: t("mas.proximamente"), lista: PROXIMAMENTE.map(seccion) },
   ];
 
   // En el mismo lugar en las dos vistas, para que el teclado no se cierre al empezar a escribir.
   if (busqueda.trim()) {
     return (
       <div className="eo-columna">
-        <h1 className="eo-solo-lectores">Más</h1>
+        <h1 className="eo-solo-lectores">{t("lugares.mas")}</h1>
         <BuscadorFunciones valor={busqueda} onCambiar={onBusqueda} />
         <FuncionesEncontradas texto={busqueda} espacio={espacio} ocultas={ocultas} />
       </div>
@@ -71,15 +62,15 @@ export default function Mas({
 
   return (
     <div className="eo-columna">
-      <h1 className="eo-solo-lectores">Más</h1>
+      <h1 className="eo-solo-lectores">{t("lugares.mas")}</h1>
       <BuscadorFunciones valor={busqueda} onCambiar={onBusqueda} />
       <Demo key={espacio} espacio={espacio} activo={activo} />
 
       <FilaChips
-        opciones={[{ clave: "todas" as Filtro, etiqueta: "Todas" }, ...grupos.map((g) => ({ clave: g.clave as Filtro, etiqueta: g.titulo }))]}
+        opciones={[{ clave: "todas" as Filtro, etiqueta: t("mas.todas") }, ...grupos.map((g) => ({ clave: g.clave as Filtro, etiqueta: g.titulo }))]}
         elegida={filtro}
         onElegir={setFiltro}
-        ariaLabel="Qué funciones ver"
+        ariaLabel={t("mas.filtro")}
       />
 
       {grupos
@@ -105,10 +96,12 @@ export default function Mas({
 
 /** Muestra cómo se le escribe a EOS. Se cierra una vez y no vuelve. */
 function Demo({ espacio, activo }: { espacio: Espacio; activo: boolean }) {
+  const t = useTranslations("marco.mas");
   const [cerrada, setCerrada] = useState(true);
   const [paso, setPaso] = useState({ ejemplo: 0, letras: 0 });
-  const ejemplos = EJEMPLOS[espacio];
-  const [tipo, frase] = ejemplos[paso.ejemplo];
+  const ejemplo = EJEMPLOS[paso.ejemplo];
+  const frase = t(`ejemplos.${espacio}.${ejemplo}.frase`);
+  const largo = frase.length;
 
   useEffect(() => {
     const espera = window.setTimeout(() => {
@@ -129,23 +122,23 @@ function Demo({ espacio, activo }: { espacio: Espacio; activo: boolean }) {
     }
     const reloj = window.setInterval(() => {
       setPaso((p) =>
-        p.letras > ejemplos[p.ejemplo][1].length + 26
-          ? { ejemplo: (p.ejemplo + 1) % ejemplos.length, letras: 0 }
+        p.letras > largo + 26
+          ? { ejemplo: (p.ejemplo + 1) % EJEMPLOS.length, letras: 0 }
           : { ...p, letras: p.letras + 1 },
       );
     }, 62);
     return () => window.clearInterval(reloj);
-  }, [cerrada, activo, ejemplos]);
+  }, [cerrada, activo, largo]);
 
   if (cerrada) return null;
 
   return (
     <div className="eo-demo">
-      <p>Escribilo como lo dirías. EOS lo ordena.</p>
+      <p>{t("demo")}</p>
       <button
         type="button"
         className="eo-demo-x"
-        aria-label="Cerrar el ejemplo"
+        aria-label={t("demo_cerrar")}
         onClick={() => {
           setCerrada(true);
           try {
@@ -158,7 +151,7 @@ function Demo({ espacio, activo }: { espacio: Espacio; activo: boolean }) {
         <X size={20} />
       </button>
       <div className="eo-demo-caja" aria-hidden="true">
-        <em>{tipo}</em>
+        <em>{t(`ejemplos.${espacio}.${ejemplo}.tipo`)}</em>
         <span>{frase.slice(0, paso.letras)}</span>
         <i>
           <ArrowUp size={18} />

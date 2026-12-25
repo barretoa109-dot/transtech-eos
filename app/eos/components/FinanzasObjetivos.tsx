@@ -4,6 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import { Plus, Target, X } from "lucide-react";
 
 import { formatearMonto } from "@/lib/finanzas/formato";
+import { leerCasilla, MontoIlegible } from "@/lib/regional/formato";
+
+import { useFormato } from "./regional/ProveedorRegional";
 
 type Objetivo = {
   id: string;
@@ -210,14 +213,25 @@ function Fila({
   moneda: string;
   alRefrescar: () => Promise<void>;
 }) {
+  const formato = useFormato();
   const [editando, setEditando] = useState(false);
-  const [monto, setMonto] = useState(String(o.actual || ""));
+  const [error, setError] = useState("");
+  const [monto, setMonto] = useState(o.actual ? formato.paraEditar(o.actual, moneda) : "");
   const [guardando, setGuardando] = useState(false);
 
   const fmt = (n: number) => formatearMonto(n, moneda);
   const pct = Math.max(0, Math.min(100, o.progreso));
 
   async function guardar() {
+    let llevas: number;
+    try {
+      llevas = leerCasilla(formato, monto, moneda) ?? 0;
+    } catch (e) {
+      setError((e as Error).message);
+      return;
+    }
+
+    setError("");
     setGuardando(true);
     try {
       await fetch("/api/finanzas/objetivos", {
@@ -225,7 +239,7 @@ function Fila({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           id: o.id,
-          valor_actual: Number(monto.replace(/[^\d,.-]/g, "").replace(",", ".")) || 0,
+          valor_actual: llevas,
         }),
       });
       setEditando(false);
@@ -358,6 +372,11 @@ function Fila({
               Actualizar cuánto llevás
             </button>
           )}
+          {error && (
+            <p className="prose" role="alert" style={{ marginTop: 4, fontSize: 12, color: "var(--red)" }}>
+              {error}
+            </p>
+          )}
         </div>
       )}
     </div>
@@ -379,6 +398,7 @@ function Nuevo({
   const [titulo, setTitulo] = useState("");
   const [monto, setMonto] = useState("");
   const [fecha, setFecha] = useState("");
+  const formato = useFormato();
   const [actual, setActual] = useState("");
   const [guardando, setGuardando] = useState(false);
 
@@ -392,8 +412,8 @@ function Nuevo({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           titulo,
-          valor_objetivo: Number(monto.replace(/[^\d,.-]/g, "").replace(",", ".")),
-          valor_actual: actual.trim() === "" ? 0 : Number(actual.replace(/[^\d,.-]/g, "").replace(",", ".")),
+          valor_objetivo: leerCasilla(formato, monto, moneda),
+          valor_actual: leerCasilla(formato, actual, moneda) ?? 0,
           fecha_limite: fecha || null,
           moneda,
         }),
@@ -406,8 +426,8 @@ function Nuevo({
       }
 
       await alGuardar();
-    } catch {
-      alFallar("No pudimos guardarlo. Probá de nuevo.");
+    } catch (e) {
+      alFallar(e instanceof MontoIlegible ? e.message : "No pudimos guardarlo. Probá de nuevo.");
     } finally {
       setGuardando(false);
     }

@@ -9,6 +9,7 @@ import "./escritorio.css";
 import "./prestamos.css";
 
 import { X } from "lucide-react";
+import { useTranslations } from "use-intl";
 import ChatView from "../components/ChatView";
 import BriefingView from "../components/BriefingView";
 import DashboardView from "../components/DashboardView";
@@ -101,6 +102,9 @@ const CLAVE_MONTOS = "eos-montos-ocultos";
 /** Marca las entradas del historial que abrió la app: solo esas se pueden deshacer con "Volver". */
 const MARCA_HISTORIAL = "eosSeccion";
 
+/** Un rol nuevo que no esté en `mensajes/` se muestra tal cual. */
+const claveDeRol = (rol: string) => `menu.roles.${rol}` as "menu.roles.administrador";
+
 type Abierta = { id: SeccionId; parte: string };
 
 type Empresa = {
@@ -132,6 +136,8 @@ export type DatosIniciales = {
 export type Llegada = { vista: string | null; parte: string | null; espacio: Espacio };
 
 export default function EOSPage({ inicial, llegada }: { inicial: DatosIniciales | null; llegada: Llegada }) {
+  const t = useTranslations("marco");
+  const tc = useTranslations("common");
   /*
    * Arranca con lo que resolvió el servidor, así el saludo sale bien en el
    * primer pintado. Antes esto empezaba en "Usuario" y el nombre real llegaba
@@ -539,25 +545,29 @@ export default function EOSPage({ inicial, llegada }: { inicial: DatosIniciales 
     };
   }, [usuarioCargado, version]);
 
-  const primerNombre = nombre.trim().split(/\s+/)[0] || "Personal";
+  const primerNombre = nombre.trim().split(/\s+/)[0] || tc("espacios.personal");
 
   const opcionesEspacio: OpcionEspacio[] = useMemo(
     () => [
-      { clave: "personal", espacio: "personal", nombre: "Personal", detalle: "Tu plata" },
+      { clave: "personal", espacio: "personal", nombre: tc("espacios.personal"), detalle: t("mas.tu_plata") },
       ...(empresas.length > 0
         ? empresas.map((e) => ({
             clave: e.id,
             espacio: "negocio" as const,
             nombre: e.nombre,
-            detalle: e.rol === "propietario" ? "Tu negocio" : `Te invitaron · ${e.rol.replace("_", " ")}`,
+            detalle: e.rol === "propietario"
+                ? t("mas.tu_negocio")
+                : t("menu.invitado", {
+                    rol: t.has(claveDeRol(e.rol)) ? t(claveDeRol(e.rol)) : e.rol.replace("_", " "),
+                  }),
           }))
-        : [{ clave: "negocio", espacio: "negocio" as const, nombre: "Mi negocio", detalle: "Tu negocio" }]),
+        : [{ clave: "negocio", espacio: "negocio" as const, nombre: t("menu.mi_negocio"), detalle: t("mas.tu_negocio") }]),
     ],
-    [empresas],
+    [empresas, t, tc],
   );
 
   const claveEspacioActivo = espacio === "personal" ? "personal" : (empresaActiva?.id ?? "negocio");
-  const nombreEspacio = espacio === "personal" ? primerNombre : (empresaActiva?.nombre ?? "Mi negocio");
+  const nombreEspacio = espacio === "personal" ? primerNombre : (empresaActiva?.nombre ?? t("menu.mi_negocio"));
 
   async function elegirEspacio(opcion: OpcionEspacio) {
     if (opcion.espacio === "negocio" && empresaActiva && opcion.clave !== empresaActiva.id) {
@@ -576,7 +586,7 @@ export default function EOSPage({ inicial, llegada }: { inicial: DatosIniciales 
         if (!r.ok) throw new Error();
         await cargarEmpresas();
       } catch {
-        window.alert("No pudimos cambiar de negocio. Probá de nuevo.");
+        window.alert(t("menu.error_negocio"));
         return;
       }
     }
@@ -633,7 +643,7 @@ export default function EOSPage({ inicial, llegada }: { inicial: DatosIniciales 
     preguntarSobre: (tema) => {
       irA("chat");
       // Lo que ya estaba escrito no se pisa.
-      if (!mensaje.trim()) setMensaje(`Sobre ${tema}: `);
+      if (!mensaje.trim()) setMensaje(`${t("seccion.sobre", { tema })} `);
     },
     capturar: (tipo) => {
       setTipoCaptura(tipo);
@@ -678,7 +688,7 @@ export default function EOSPage({ inicial, llegada }: { inicial: DatosIniciales 
     if (!usuarioCargado) {
       return (
         <div className="neg-loading" role="status">
-          <span /> Cargando…
+          <span /> {tc("estados.cargando")}
         </div>
       );
     }
@@ -922,7 +932,7 @@ export default function EOSPage({ inicial, llegada }: { inicial: DatosIniciales 
               <button
                 type="button"
                 className="eo-tapa"
-                aria-label="Cerrar el menú"
+                aria-label={t("barra.cerrar_menu")}
                 inert={!menuAbierto}
                 onClick={() => setMenuAbierto(false)}
               >
@@ -936,14 +946,18 @@ export default function EOSPage({ inicial, llegada }: { inicial: DatosIniciales 
           <Hoja
             abierta={hoja === "captura"}
             titulo={
-              tipoCaptura === "venta" ? "Anotar una venta" : tipoCaptura === "compra" ? "Anotar una compra" : "¿Qué pasó?"
+              tipoCaptura === "venta"
+                ? t("capturar.titulo_venta")
+                : tipoCaptura === "compra"
+                  ? t("capturar.titulo_compra")
+                  : t("capturar.titulo")
             }
             onCerrar={() => setHoja(null)}
           >
             <Capturar espacio={espacio} tipo={tipoCaptura} onCerrar={() => setHoja(null)} onAnotado={refrescar} />
           </Hoja>
 
-          <Hoja abierta={hoja === "chats"} titulo="Tus conversaciones" onCerrar={() => setHoja(null)}>
+          <Hoja abierta={hoja === "chats"} titulo={t("barra.conversaciones")} onCerrar={() => setHoja(null)}>
             <ListaChats {...chats} />
           </Hoja>
 

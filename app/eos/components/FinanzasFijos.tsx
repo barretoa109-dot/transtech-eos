@@ -4,6 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import { Check, Plus, Repeat, X } from "lucide-react";
 import { formatearMonto } from "@/lib/finanzas/formato";
 import { simboloDe } from "@/lib/finanzas/monedas";
+import { leerCasilla, MontoIlegible } from "@/lib/regional/formato";
+
+import { useFormato } from "./regional/ProveedorRegional";
 
 type Fijo = {
   tipo: "ingreso" | "gasto";
@@ -40,6 +43,7 @@ export default function FinanzasFijos({
    */
   ambito?: "negocio" | "personal";
 }) {
+  const formato = useFormato();
   const [fijos, setFijos] = useState<Fijo[] | null>(null);
   const [editando, setEditando] = useState(false);
   const [guardando, setGuardando] = useState(false);
@@ -53,14 +57,14 @@ export default function FinanzasFijos({
           (f: { tipo: string; descripcion: string; monto: number; dia_del_mes: number }) => ({
             tipo: f.tipo === "ingreso" ? "ingreso" : "gasto",
             descripcion: f.descripcion,
-            monto: String(f.monto),
+            monto: formato.paraEditar(f.monto, moneda),
             dia_del_mes: String(f.dia_del_mes),
           }),
         );
         setFijos(lista);
       })
       .catch(() => setFijos([]));
-  }, [ambito]);
+  }, [ambito, moneda, formato]);
 
   useEffect(() => {
     void cargar();
@@ -108,7 +112,7 @@ export default function FinanzasFijos({
           fijos: (fijos ?? []).map((f) => ({
             tipo: f.tipo,
             descripcion: f.descripcion,
-            monto: Number(f.monto.replace(/[^\d,.-]/g, "").replace(",", ".")),
+            monto: leerCasilla(formato, f.monto, moneda),
             dia_del_mes: Number(f.dia_del_mes),
           })),
         }),
@@ -119,8 +123,8 @@ export default function FinanzasFijos({
       setEditando(false);
       await cargar();
       onGuardado();
-    } catch {
-      setError("No pudimos guardarlo. Probá de nuevo.");
+    } catch (e) {
+      setError(e instanceof MontoIlegible ? e.message : "No pudimos guardarlo. Probá de nuevo.");
     } finally {
       setGuardando(false);
     }

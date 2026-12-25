@@ -1,0 +1,193 @@
+{
+  "lugares": {
+    "inicio": "Home",
+    "chat": "Chat",
+    "mas": "More"
+  },
+  "barra": {
+    "menu": "Open the menu",
+    "cerrar_menu": "Close the menu",
+    "conversaciones": "Your conversations",
+    "mostrar_montos": "Show amounts",
+    "ocultar_montos": "Hide amounts",
+    "donde_estas": "Where you are",
+    "principal": "Main",
+    "escribir_personal": "Add an expense or ask",
+    "escribir_negocio": "Add a sale or ask"
+  },
+  "caja": {
+    "escuchando": "Listening…",
+    "borrar": "Clear the search",
+    "dictar": "Dictate",
+    "dejar_de_dictar": "Stop dictating",
+    "error": "{motivo} You can keep typing."
+  },
+  "buscador": {
+    "buscar": "Search for a feature",
+    "nada": "We couldn't find “{texto}”. Try another word or ask EOS in Chat.",
+    "dentro_de": "In {seccion}",
+    "para_atender": "{n, plural, one {# needs} other {# need}} attention"
+  },
+  "mas": {
+    "tu_plata": "Your money",
+    "tu_negocio": "Your business",
+    "los_dos": "Both spaces",
+    "proximamente": "Coming soon",
+    "todas": "All",
+    "filtro": "Which features to see",
+    "demo": "Write it the way you'd say it. EOS sorts it out.",
+    "demo_cerrar": "Close the example",
+    "ejemplos": {
+      "personal": {
+        "uno": {
+          "tipo": "Expense",
+          "frase": "Spent 35 thousand on lunch"
+        },
+        "dos": {
+          "tipo": "Bill",
+          "frase": "The power bill is due on the 29th"
+        },
+        "tres": {
+          "tipo": "Question",
+          "frase": "Will I make it to the end of the month?"
+        }
+      },
+      "negocio": {
+        "uno": {
+          "tipo": "Sale",
+          "frase": "Sold 2 bags at 180 thousand"
+        },
+        "dos": {
+          "tipo": "Payment in",
+          "frase": "Marta paid me in full"
+        },
+        "tres": {
+          "tipo": "Question",
+          "frase": "Who owes me?"
+        }
+      }
+    }
+  },
+  "menu": {
+    "nombre": "Menu",
+    "pronto": "Soon",
+    "ir_al_inicio": "EOS, go to Home",
+    "tus_negocios": "Your businesses",
+    "mi_negocio": "My business",
+    "invitado": "You were invited · {rol}",
+    "roles": {
+      "administrador": "administrator",
+      "contabilidad": "accounting",
+      "solo_lectura": "read only"
+    },
+    "conversaciones": "Conversations",
+    "tu_cuenta": "Your account",
+    "cuenta_de": "{nombre}. {seccion}",
+    "consejo_titulo": "Your money stays separate",
+    "consejo": "Each space has its own numbers and conversations.",
+    "consejo_cerrar": "Close the tip",
+    "error_negocio": "We couldn't switch businesses. Try again."
+  },
+  "seccion": {
+    "preguntar": "Ask EOS",
+    "preguntar_sobre": "Ask EOS about {tema}",
+    "sobre": "About {tema}:",
+    "partes": "Parts of {seccion}"
+  },
+  "sin_burocracia": {
+    "frase": "Your papers in one place, and the bank's extra charges in plain sight.",
+    "guardar": "Save contracts, invoices and receipts, and find them right away",
+    "ver": "See the fees you were charged that weren't due",
+    "nota": "Have the claim letter already written",
+    "aclaracion": "Not available yet."
+  },
+  "capturar": {
+    "titulo": "What happened?",
+    "titulo_venta": "Add a sale",
+    "titulo_compra": "Add a purchase",
+    "ejemplo_compra": "Bought 10 bags at 145 thousand",
+    "ejemplo_venta": "Sold 2 bags at 180 thousand",
+    "ejemplo_ingreso": "Received my salary {monto}",
+    "ejemplo_gasto": "Spent 35 thousand on lunch",
+    "nota_negocio": "Write it the way you'd say it. EOS adds it and shows you the result.",
+    "nota_personal": "Write it the way you'd say it. EOS fills in the category and date.",
+    "foto": "Take a photo",
+    "foto_ayuda": "Ticket, invoice or receipt",
+    "archivo": "Upload a file",
+    "archivo_ayuda": "Bank statement, spreadsheet or PDF",
+    "formulario": "Use the form",
+    "formulario_compra": "Supplier, products and terms",
+    "formulario_venta": "Customer, products and terms",
+    "al_chat": "Send it to EOS in the chat",
+    "anotando": "Adding…",
+    "entendido": "{tipo, select, ingreso {Money in} other {Money out}} {monto} — {descripcion}",
+    "corregir": "View or fix",
+    "detalles": "Choose category, date or account",
+    "tipo": "Type",
+    "tipo_auto": "Based on what you write",
+    "gasto": "Expense",
+    "ingreso": "Income",
+    "categoria": "Category",
+    "categoria_auto": "EOS chooses it",
+    "fecha": "Date",
+    "cuenta": "Account",
+    "sin_elegir": "Not chosen",
+    "transferencias": "A transfer between your own accounts is neither an expense nor income: tell EOS in the chat and it adds it to both."
+  },
+  "chats": {
+    "nuevo": "New chat",
+    "buscar": "Search your chats",
+    "buscando": "Searching…",
+    "sin_resultados": "No results",
+    "vacio": "No conversations yet",
+    "archivados": "Archived · {n}",
+    "archivado": "Archived",
+    "opciones": "Options for {titulo}",
+    "nuevo_nombre": "New chat name",
+    "compartir": "Share",
+    "renombrar": "Rename",
+    "archivar": "Archive",
+    "desarchivar": "Unarchive",
+    "eliminar": "Delete",
+    "confirmar_eliminar": "Delete \"{titulo}\"?\n\nThe conversation and all its messages will be deleted. This can't be undone.",
+    "copiado": "We copied the conversation. Paste it wherever you want to send it.",
+    "archivado_ok": "Chat archived. You'll find it under Archived, at the end of the list.",
+    "desarchivado_ok": "The chat is back on the list.",
+    "error_leer": "We couldn't read the conversation. Try again.",
+    "error_compartir": "We couldn't share it from this browser.",
+    "error_renombrar": "We couldn't change the name. Try again.",
+    "error_archivar": "We couldn't archive the chat. Try again.",
+    "error_desarchivar": "We couldn't unarchive it.",
+    "error_eliminar": "We couldn't delete the chat. Try again."
+  },
+  "aprobaciones": {
+    "acciones": {
+      "CREAR_OBJETIVO": "Create a goal",
+      "CREAR_TAREA": "Create a task",
+      "GUARDAR_MEMORIA": "Save to memory",
+      "REGISTRAR_VENTA": "Record a sale",
+      "AJUSTAR_STOCK": "Update the stock",
+      "CREAR_CONTACTO": "Create a contact"
+    },
+    "sin_detalle": "An action EOS prepared",
+    "error_cargar": "We couldn't load your approvals.",
+    "error_guardar": "We couldn't save your answer.",
+    "rechazado": "Done, EOS won't do it.",
+    "hecho": "Approved and done.",
+    "aprobado": "Approved.",
+    "nada": "Nothing is waiting for your yes",
+    "nada_ayuda": "When EOS wants to do something important, it will ask you here.",
+    "motivo": "This action needs your approval.",
+    "vence": "{motivo} Expires on {fecha}",
+    "hacer": "Do it now",
+    "aprobar": "Approve",
+    "no": "Don't do it"
+  },
+  "modulo": {
+    "sin_titulo": "You don't have this active yet",
+    "sin_ayuda": "The management module is a separate purchase. With it, every sale you add shows up in your numbers on its own: no need to enter the money twice.",
+    "sumar": "See how to add it",
+    "sin_leer": "We don't show zeros when we couldn't check the data",
+    "reintentar": "Try again"
+  }
+}

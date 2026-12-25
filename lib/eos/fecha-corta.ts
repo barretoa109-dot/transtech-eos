@@ -1,4 +1,6 @@
-import { hoyEnParaguay, sumarDias } from "../fecha.ts";
+import { esFechaISOValida, hoyEnParaguay, sumarDias } from "../fecha.ts";
+import { REGION } from "../regional/formato.ts";
+import type { Idioma } from "../regional/idiomas.ts";
 
 /**
  * Cómo se dice una fecha en el Inicio.
@@ -22,16 +24,32 @@ const MESES = [
   "diciembre",
 ];
 
-/** "31" si es de este mes; "5 de enero" si no: el número solo se entendería mal. */
-export function diaDelMes(iso: string, hoy: string = hoyEnParaguay()): string {
-  const dia = Number(iso.slice(8, 10));
-  return iso.slice(0, 7) === hoy.slice(0, 7) ? String(dia) : `${dia} de ${MESES[Number(iso.slice(5, 7)) - 1]}`;
+/** "5 de enero", "January 5", "5 de janeiro". */
+export function diaYMes(iso: string, idioma: Idioma = "es"): string {
+  const dia = iso.slice(0, 10);
+  if (!esFechaISOValida(dia)) return iso;
+  // En español se dice como en Paraguay ("setiembre"), y no como lo escribe el navegador.
+  if (idioma === "es") return `${Number(dia.slice(8, 10))} de ${MESES[Number(dia.slice(5, 7)) - 1]}`;
+  return nombrar(dia, idioma, { day: "numeric", month: "long" });
 }
 
-/** "Hoy", "Ayer" o "5 de enero". */
-export function relativo(iso: string, hoy: string = hoyEnParaguay()): string {
+/** "31" si es de este mes; "5 de enero" si no: el número solo se entendería mal. En los otros idiomas, siempre con el mes. */
+export function diaDelMes(iso: string, hoy: string = hoyEnParaguay(), idioma: Idioma = "es"): string {
+  return idioma === "es" && iso.slice(0, 7) === hoy.slice(0, 7) ? String(Number(iso.slice(8, 10))) : diaYMes(iso, idioma);
+}
+
+/** Para elegir la palabra en `mensajes/`: "Hoy", "Ayer" o la fecha. */
+export function cercania(iso: string, hoy: string = hoyEnParaguay()): "hoy" | "ayer" | "otro" {
   const fecha = iso.slice(0, 10);
-  if (fecha === hoy) return "Hoy";
-  if (fecha === sumarDias(hoy, -1)) return "Ayer";
-  return `${Number(fecha.slice(8, 10))} de ${MESES[Number(fecha.slice(5, 7)) - 1]}`;
+  if (fecha === hoy) return "hoy";
+  return fecha === sumarDias(hoy, -1) ? "ayer" : "otro";
+}
+
+/** "mar" o "martes". */
+export function diaDeSemana(iso: string, idioma: Idioma, largo: "short" | "long"): string {
+  return nombrar(iso.slice(0, 10), idioma, { weekday: largo }).replace(/\.$/, "");
+}
+
+function nombrar(dia: string, idioma: Idioma, opciones: Intl.DateTimeFormatOptions): string {
+  return new Intl.DateTimeFormat(REGION[idioma], { ...opciones, timeZone: "UTC" }).format(new Date(`${dia}T00:00:00Z`));
 }

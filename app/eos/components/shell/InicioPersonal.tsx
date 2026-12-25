@@ -11,19 +11,21 @@ import {
   ShoppingBag,
   SlidersHorizontal,
 } from "lucide-react";
+import { useLocale, useTranslations } from "use-intl";
 
 import SoloEnWeb from "@/components/app-nativa/SoloEnWeb";
-import { diaDelMes, relativo } from "@/lib/eos/fecha-corta";
-import { formatearMonto } from "@/lib/finanzas/formato";
+import { cercania, diaDelMes, diaYMes } from "@/lib/eos/fecha-corta";
 import type { Escudo } from "@/lib/finanzas/escudo";
 import type { SaldoLibre } from "@/lib/finanzas/saldoLibre";
 import type { Trazado } from "@/lib/finanzas/trazabilidad";
+import { claveDeCategoria } from "@/lib/regional/textos";
 import FinanzasCandidatos from "../FinanzasCandidatos";
 import FinanzasConciliar from "../FinanzasConciliar";
+import { useFormato } from "../regional/ProveedorRegional";
 import Traza from "../Traza";
 import Hoja from "./Hoja";
 import { BarraLibre, PuedoComprarlo, ResumenEscudo } from "./InicioAncho";
-import { Grupo, LineaDeTiempo, NumeroGrande, VerTodos, soloNumero, type EventoLinea } from "./piezas";
+import { Grupo, LineaDeTiempo, NumeroGrande, VerTodos, plata, soloNumero, type EventoLinea } from "./piezas";
 import { useShell } from "./ShellContext";
 import { useAncho } from "./useAncho";
 
@@ -49,6 +51,7 @@ type Movimiento = {
   moneda: string;
   descripcion: string;
   fecha: string;
+  categoria: string;
   etiqueta: string;
 };
 
@@ -86,6 +89,10 @@ export default function InicioPersonal({
   escudo: Escudo | null;
   aprobaciones: number;
 }) {
+  const t = useTranslations("inicio");
+  const tc = useTranslations("common");
+  const idioma = useLocale();
+  const f = useFormato();
   const { irA, capturar, sacarFoto, subirArchivo } = useShell();
   const ancho = useAncho();
   const cobros = escudo?.hallazgos.length ?? 0;
@@ -122,7 +129,7 @@ export default function InicioPersonal({
 
   const libre = estado?.saldo_libre;
   const moneda = estado?.moneda ?? "PYG";
-  const hayTraza = estado?.trazas?.some((t) => t.cifra === "disponible_real") ?? false;
+  const hayTraza = estado?.trazas?.some((x) => x.cifra === "disponible_real") ?? false;
   const otrasMonedas = (estado?.monedas ?? []).filter((m) => !m.principal && !m.sin_datos);
 
   const saldoALaVista = lectura === "lista" && estado !== null && !estado.sin_datos;
@@ -133,14 +140,14 @@ export default function InicioPersonal({
    * descontando: decir que no hay ninguno sería mentira.
    */
   const deLaTraza: EventoCalendario[] = (estado?.trazas ?? [])
-    .flatMap((t) => (t.tipo === "suma" && DE_PAGOS.includes(t.cifra) ? t.partidas : []))
+    .flatMap((x) => (x.tipo === "suma" && DE_PAGOS.includes(x.cifra) ? x.partidas : []))
     .map((p) => ({ ...p, direccion: "sale" as const }))
     .sort((a, b) => a.fecha.localeCompare(b.fecha));
 
   const linea: EventoLinea[] = (eventos.length > 0 ? eventos : deLaTraza).slice(0, 4).map((e, i) => ({
     clave: `${e.fecha}-${e.descripcion}-${i}`,
     fecha: e.fecha,
-    titulo: e.direccion === "entra" ? `Cobrás: ${e.descripcion}` : e.descripcion,
+    titulo: e.direccion === "entra" ? t("cobras", { descripcion: e.descripcion }) : e.descripcion,
     monto: Math.abs(e.monto),
     moneda,
     entra: e.direccion === "entra",
@@ -151,18 +158,18 @@ export default function InicioPersonal({
   const paraAtender = (vencidos > 0 ? 1 : 0) + (cobros > 0 ? 1 : 0) + (aprobaciones > 0 ? 1 : 0) + (faltaBase ? 1 : 0) + (conciliar ? 1 : 0);
 
   const atender = paraAtender > 0 ? (
-      <Grupo titulo="Para atender" cantidad={paraAtender}>
+      <Grupo titulo={t("atender.titulo")} cantidad={paraAtender}>
         {vencidos > 0 ? (
           <div className="eo-fila">
             <span className="eo-icono suelto eo-atencion">
               <CalendarClock size={24} />
             </span>
             <span className="eo-fila-texto">
-              <b>{vencidos === 1 ? "Un pago vencido" : `${vencidos} pagos vencidos`}</b>
-              <small>Si ya lo pagaste, registralo</small>
+              <b>{t("atender.vencidos", { n: vencidos })}</b>
+              <small>{t("atender.vencidos_ayuda")}</small>
             </span>
             <button type="button" className="eo-pildora" onClick={() => irA("pagos", "fijos")}>
-              Ver
+              {tc("acciones.ver")}
             </button>
           </div>
         ) : null}
@@ -174,11 +181,11 @@ export default function InicioPersonal({
               <SlidersHorizontal size={24} />
             </span>
             <span className="eo-fila-texto">
-              <b>Completá tus datos base</b>
-              <small>Tu reserva y tu ahorro. Una sola vez</small>
+              <b>{t("atender.base")}</b>
+              <small>{t("atender.base_ayuda")}</small>
             </span>
             <button type="button" className="eo-pildora" onClick={() => irA("ajustes", "base")}>
-              Completar
+              {t("atender.completar")}
             </button>
           </div>
         ) : null}
@@ -199,26 +206,26 @@ export default function InicioPersonal({
   const candidatos = <FinanzasCandidatos onImportado={() => void cargar()} />;
 
   const pagos = linea.length > 0 ? (
-      <Grupo titulo="Próximos pagos" cantidad={libre?.pagos.cantidad}>
+      <Grupo titulo={t("pagos.titulo")} cantidad={libre?.pagos.cantidad}>
         <LineaDeTiempo eventos={linea} conSimbolo={ancho} />
         <div className="eo-ver-par">
           <VerTodos onClick={() => irA("pagos", "calendario")} />
-          {ancho ? <VerTodos onClick={() => irA("pagos", "fijos")}>Agregar un pago</VerTodos> : null}
+          {ancho ? <VerTodos onClick={() => irA("pagos", "fijos")}>{t("pagos.agregar")}</VerTodos> : null}
         </div>
       </Grupo>
     ) : lectura === "lista" ? (
-      <Grupo titulo="Próximos pagos">
+      <Grupo titulo={t("pagos.titulo")}>
         <p className="eo-vacio">
           {vencidos > 0
-            ? "No hay nada nuevo por vencer. Los vencidos te esperan en Pagos."
-            : "Cargá lo que pagás todos los meses y EOS lo descuenta de tu saldo."}
+            ? t("pagos.solo_vencidos")
+            : t("pagos.vacio")}
         </p>
-        <VerTodos onClick={() => irA("pagos", "fijos")}>{vencidos > 0 ? "Ir a Pagos" : "Cargar mis pagos"}</VerTodos>
+        <VerTodos onClick={() => irA("pagos", "fijos")}>{vencidos > 0 ? t("pagos.ir") : t("pagos.cargar")}</VerTodos>
       </Grupo>
     ) : null;
 
   const ultimos = movimientos.length > 0 ? (
-      <Grupo titulo="Últimos movimientos">
+      <Grupo titulo={t("ultimos")}>
         {movimientos.slice(0, 3).map((m) => {
           // Una devolución es un gasto de monto negativo: entró plata.
           const entra = m.tipo === "ingreso" || m.monto < 0;
@@ -230,14 +237,15 @@ export default function InicioPersonal({
               onClick={() => irA("movimientos", "movimientos")}
             >
               <span className="eo-fila-texto">
-                <b>{m.descripcion || "Sin detalle"}</b>
+                <b>{m.descripcion || tc("estados.sin_detalle")}</b>
                 <small>
-                  {relativo(m.fecha)} · {m.etiqueta}
+                  {tc("fecha.relativa", { cuando: cercania(m.fecha), fecha: diaYMes(m.fecha, idioma) })} ·{" "}
+                  {tc.has(claveDeCategoria(m.categoria)) ? tc(claveDeCategoria(m.categoria)) : m.etiqueta}
                 </small>
               </span>
               <span className="eo-fila-monto eo-plata">
                 {entra ? "+" : ""}
-                {soloNumero(Math.abs(m.monto), m.moneda)}
+                {soloNumero(Math.abs(m.monto), m.moneda, f.dinero)}
               </span>
             </button>
           );
@@ -249,10 +257,10 @@ export default function InicioPersonal({
   return (
     <div className="eo-inicio">
       <div className="eo-protagonista">
-        <h1>Saldo Libre Real</h1>
+        <h1>{t("titulo")}</h1>
 
         {lectura === "cargando" ? (
-          <div className="eo-espera" role="status" aria-label="Calculando tu saldo libre">
+          <div className="eo-espera" role="status" aria-label={t("calculando")}>
             <i />
             <i />
           </div>
@@ -261,20 +269,23 @@ export default function InicioPersonal({
             type="button"
             className="eo-saldo"
             disabled={!hayTraza}
-            aria-label={`${formatearMonto(libre.monto, moneda)}. Ver de dónde sale`}
+            aria-label={t("saldo_abrir", { monto: f.dinero(libre.monto, moneda) })}
             onClick={() => setVerTraza(true)}
           >
             <NumeroGrande valor={libre.monto} moneda={moneda} />
             <span className="eo-saldo-pie">
               {libre.monto < 0 ? (
-                "Te falta para cubrir lo que viene"
+                t("falta")
               ) : libre.hasta_un_ingreso && libre.por_dia !== null ? (
-                <>
-                  <span className="eo-plata">{formatearMonto(Math.floor(libre.por_dia), moneda)}</span> por día hasta
-                  cobrar el {diaDelMes(libre.hasta)}
-                </>
+                <span>
+                  {t.rich("por_dia", {
+                    plata,
+                    monto: f.dinero(Math.floor(libre.por_dia), moneda),
+                    dia: diaDelMes(libre.hasta, undefined, idioma),
+                  })}
+                </span>
               ) : (
-                `Ya descontado lo que vence antes del ${diaDelMes(libre.hasta)}`
+                t("ya_descontado", { dia: diaDelMes(libre.hasta, undefined, idioma) })
               )}
               {hayTraza ? <ChevronRight size={18} /> : null}
             </span>
@@ -283,16 +294,16 @@ export default function InicioPersonal({
           <div className="eo-saldo-vacio">
             {lectura === "sin-modulo" ? (
               <>
-                <p>Con el Panel financiero, EOS te dice cuánto podés gastar sin quedarte corto.</p>
+                <p>{t("sin_modulo")}</p>
                 <SoloEnWeb>
                   <a className="eo-boton" href="/planes">
-                    Ver cómo sumarlo
+                    {t("sumar")}
                   </a>
                 </SoloEnWeb>
               </>
             ) : lectura === "error" ? (
               <>
-                <p>No pudimos leer tus finanzas. Tus datos están; falló la lectura.</p>
+                <p>{t("error")}</p>
                 <button
                   type="button"
                   className="eo-boton"
@@ -301,21 +312,21 @@ export default function InicioPersonal({
                     void cargar();
                   }}
                 >
-                  Probar de nuevo
+                  {tc("acciones.reintentar")}
                 </button>
               </>
             ) : lectura === "sin-configurar" ? (
               <>
-                <p>Decile a EOS cuánta plata tenés hoy y acá vas a ver cuánto podés gastar.</p>
+                <p>{t("sin_configurar")}</p>
                 <button type="button" className="eo-boton" onClick={() => irA("cuentas", "cuentas")}>
-                  Cargar mi saldo
+                  {t("cargar_saldo")}
                 </button>
               </>
             ) : (
               <>
-                <p>Anotá tu primer gasto o ingreso y acá aparece cuánto te queda libre.</p>
+                <p>{t("sin_datos")}</p>
                 <button type="button" className="eo-boton" onClick={() => capturar()}>
-                  Anotar algo
+                  {t("anotar_algo")}
                 </button>
               </>
             )}
@@ -330,7 +341,7 @@ export default function InicioPersonal({
             // Con reserva o ahorro cargados, no todo lo apartado es para pagar algo.
             apartado={
               estado.saldo_estimado - libre.monto - libre.pagos.total >= 1
-                ? "apartados para pagos, reserva y ahorro"
+                ? "pagos_y_ahorro"
                 : "comprometidos"
             }
           />
@@ -338,10 +349,10 @@ export default function InicioPersonal({
 
         {otrasMonedas.length > 0 ? (
           <p className="eo-otras">
-            También:{" "}
-            <span className="eo-plata">
-              {otrasMonedas.map((m) => formatearMonto(m.disponible_real, m.moneda)).join(" · ")}
-            </span>
+            {t.rich("tambien", {
+              plata,
+              montos: otrasMonedas.map((m) => f.dinero(m.disponible_real, m.moneda)).join(" · "),
+            })}
           </p>
         ) : null}
       </div>
@@ -351,13 +362,13 @@ export default function InicioPersonal({
           <span className="eo-redondo">
             <Pencil size={22} />
           </span>
-          Anotar
+          {tc("acciones.anotar")}
         </button>
         <button type="button" onClick={ancho ? subirArchivo : sacarFoto}>
           <span className="eo-redondo">
             <Camera size={22} />
           </span>
-          Foto o extracto
+          {t("foto")}
         </button>
         <button
           type="button"
@@ -366,7 +377,7 @@ export default function InicioPersonal({
           <span className="eo-redondo">
             <ShoppingBag size={22} />
           </span>
-          ¿Puedo comprarlo?
+          {t("comprar")}
         </button>
       </div>
 
@@ -398,7 +409,7 @@ export default function InicioPersonal({
         </div>
       )}
 
-      <Hoja abierta={verTraza} titulo="De dónde sale" onCerrar={() => setVerTraza(false)}>
+      <Hoja abierta={verTraza} titulo={t("de_donde_sale")} onCerrar={() => setVerTraza(false)}>
         {estado ? (
           <Traza trazas={estado.trazas} inicial="disponible_real" moneda={moneda} onCerrar={() => setVerTraza(false)} />
         ) : null}
@@ -409,6 +420,8 @@ export default function InicioPersonal({
 
 /** Lo que el Escudo encontró y nadie miró todavía. */
 export function FilaEscudo({ cantidad }: { cantidad: number }) {
+  const t = useTranslations("inicio.atender");
+  const tc = useTranslations("common");
   const { irA } = useShell();
   if (cantidad === 0) return null;
 
@@ -418,17 +431,19 @@ export function FilaEscudo({ cantidad }: { cantidad: number }) {
         <ShieldCheck size={24} />
       </span>
       <span className="eo-fila-texto">
-        <b>{cantidad === 1 ? "Un cobro para revisar" : `${cantidad} cobros para revisar`}</b>
-        <small>{cantidad === 1 ? "Lo encontró" : "Los encontró"} tu Escudo</small>
+        <b>{t("cobros", { n: cantidad })}</b>
+        <small>{t("cobros_ayuda", { n: cantidad })}</small>
       </span>
       <button type="button" className="eo-pildora" onClick={() => irA("escudo")}>
-        Ver
+        {tc("acciones.ver")}
       </button>
     </div>
   );
 }
 
 export function FilaAprobaciones({ cantidad }: { cantidad: number }) {
+  const t = useTranslations("inicio.atender");
+  const tc = useTranslations("common");
   const { irA } = useShell();
   if (cantidad === 0) return null;
 
@@ -438,11 +453,11 @@ export function FilaAprobaciones({ cantidad }: { cantidad: number }) {
         <BadgeCheck size={24} />
       </span>
       <span className="eo-fila-texto">
-        <b>EOS espera tu sí</b>
-        <small>{cantidad === 1 ? "Una acción por aprobar" : `${cantidad} acciones por aprobar`}</small>
+        <b>{t("aprobar")}</b>
+        <small>{t("aprobar_ayuda", { n: cantidad })}</small>
       </span>
       <button type="button" className="eo-pildora" onClick={() => irA("aprobaciones")}>
-        Ver
+        {tc("acciones.ver")}
       </button>
     </div>
   );

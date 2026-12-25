@@ -2,6 +2,9 @@
 
 import { useState } from "react";
 import { Check, Wallet } from "lucide-react";
+import { useTranslations } from "use-intl";
+
+import { useFormato } from "./regional/ProveedorRegional";
 
 type Props = {
   moneda: string;
@@ -39,6 +42,9 @@ export default function FinanzasConciliar({
   onListo,
   compacto = false,
 }: Props) {
+  const t = useTranslations("inicio.conciliar");
+  const tc = useTranslations("common.acciones");
+  const formato = useFormato();
   const [valor, setValor] = useState("");
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
@@ -47,8 +53,8 @@ export default function FinanzasConciliar({
   if (listo) {
     const texto =
       vecesConciliado === 0
-        ? "Listo, ajusté el cálculo. Una vez más en unos días y ya no necesito preguntarte."
-        : "Listo. Ya aprendí tu ritmo: de acá en más lo descuento solo.";
+        ? t("listo_primera")
+        : t("listo");
 
     if (compacto) {
       return (
@@ -70,13 +76,16 @@ export default function FinanzasConciliar({
   }
 
   async function guardar() {
-    const limpio = valor.replace(/[^\d,-]/g, "").replace(",", ".");
-    const monto = Number(limpio);
+    // Una cuenta en descubierto se escribe con el menos adelante.
+    const escrito = valor.trim();
+    const enRojo = escrito.startsWith("-");
+    const leido = formato.leerDinero(enRojo ? escrito.slice(1) : escrito, moneda);
 
-    if (!Number.isFinite(monto) || limpio === "") {
-      setError("Escribí el monto en números.");
+    if (leido === null) {
+      setError(t("ilegible", { ejemplo: formato.numero(1500000) }));
       return;
     }
+    const monto = enRojo ? -leido : leido;
 
     setGuardando(true);
     setError("");
@@ -93,18 +102,14 @@ export default function FinanzasConciliar({
       setListo(true);
       onListo();
     } catch {
-      setError("No pudimos guardarlo. Probá de nuevo.");
+      setError(t("error"));
     } finally {
       setGuardando(false);
     }
   }
 
   const textoPrincipal =
-    vecesConciliado === 0 ? (
-      <>EOS no ve los pagos con billetera ni efectivo. Decí cuánto tenés hoy y ajusto todo el cálculo.</>
-    ) : (
-      <>Una vez más y listo: con este segundo dato aprendo cuánto se te va en pagos que no veo.</>
-    );
+    vecesConciliado === 0 ? t("primera") : t("segunda");
 
   const campo = (
     <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
@@ -114,7 +119,7 @@ export default function FinanzasConciliar({
         inputMode="numeric"
         value={valor}
         onChange={(e) => setValor(e.target.value)}
-        placeholder="Lo que tenés hoy"
+        placeholder={t("cuanto")}
         style={{
           flex: compacto ? "0 1 140px" : 1,
           padding: compacto ? "7px 10px" : "10px 12px",
@@ -130,7 +135,7 @@ export default function FinanzasConciliar({
         disabled={guardando || valor.trim() === ""}
         style={{ cursor: guardando ? "wait" : "pointer" }}
       >
-        {guardando ? "Guardando…" : "Listo"}
+        {guardando ? tc("guardando") : t("boton")}
       </button>
     </div>
   );
@@ -140,7 +145,7 @@ export default function FinanzasConciliar({
       <div className="fin-aviso-compacto-linea">
         <Wallet size={14} style={{ flexShrink: 0, opacity: 0.7 }} />
         <span style={{ flex: "1 1 220px" }}>
-          <b>Ajustá con la realidad.</b> {textoPrincipal}
+          {t.rich("corto", { b: (texto) => <b>{texto}</b>, texto: textoPrincipal })}
         </span>
         {campo}
         {error && <span style={{ color: "var(--amber)", fontSize: 12 }}>{error}</span>}
@@ -153,7 +158,7 @@ export default function FinanzasConciliar({
       <div className="fin-head">
         <span className="fin-badge fin-badge-neutral">
           <Wallet size={14} />
-          AJUSTAR CON LA REALIDAD
+          {t("titulo")}
         </span>
       </div>
 
@@ -164,7 +169,7 @@ export default function FinanzasConciliar({
       <div style={{ marginTop: 12 }}>{campo}</div>
 
       <p className="prose" style={{ marginTop: 10, fontSize: 13, opacity: 0.7 }}>
-        No hace falta que sea exacto al guaraní. Con el saldo de tu cuenta principal alcanza.
+        {t("sin_exactitud")}
       </p>
 
       {error && (

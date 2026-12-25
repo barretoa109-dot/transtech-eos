@@ -4,6 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import { CreditCard, Plus, X } from "lucide-react";
 
 import { formatearMonto } from "@/lib/finanzas/formato";
+import { leerCasilla, MontoIlegible } from "@/lib/regional/formato";
+
+import { useFormato } from "./regional/ProveedorRegional";
 
 type CompraViva = {
   id: string;
@@ -118,6 +121,7 @@ export default function FinanzasTarjetas({
   /** Avisa si hay alguna tarjeta cargada, para que la pantalla no diga "no hay nada" arriba de ellas. */
   onHayDatos?: (hay: boolean) => void;
 }) {
+  const formato = useFormato();
   const [datos, setDatos] = useState<Respuesta | null>(null);
   const [editables, setEditables] = useState<Editable[]>([]);
   const [editando, setEditando] = useState(false);
@@ -135,18 +139,18 @@ export default function FinanzasTarjetas({
             emisor: t.emisor,
             nombre: t.nombre ?? "",
             moneda: t.moneda,
-            linea_total: t.linea_total === null ? "" : String(t.linea_total),
-            saldo_utilizado: t.saldo_utilizado === null ? "" : String(t.saldo_utilizado),
+            linea_total: formato.paraEditar(t.linea_total, t.moneda),
+            saldo_utilizado: formato.paraEditar(t.saldo_utilizado, t.moneda),
             saldo_anterior: t.saldo_utilizado,
             saldo_al: t.saldo_al,
             dia_cierre: t.dia_cierre === null ? "" : String(t.dia_cierre),
             dia_vencimiento: t.dia_vencimiento === null ? "" : String(t.dia_vencimiento),
-            pago_minimo: t.pago_minimo === null ? "" : String(t.pago_minimo),
-            pago_total: t.pago_total === null ? "" : String(t.pago_total),
+            pago_minimo: formato.paraEditar(t.pago_minimo, t.moneda),
+            pago_total: formato.paraEditar(t.pago_total, t.moneda),
             resumen_al: t.resumen_al ?? "",
             compras: t.compras.map((c) => ({
               descripcion: c.descripcion,
-              monto_cuota: String(c.monto_cuota),
+              monto_cuota: formato.paraEditar(c.monto_cuota, t.moneda),
               cuotas_totales: String(c.cuotas_totales),
               cuotas_pagadas: String(c.cuotas_totales - c.cuotas_restantes),
               primera_cuota: "",
@@ -155,7 +159,7 @@ export default function FinanzasTarjetas({
         );
       })
       .catch(() => setDatos(null));
-  }, [onHayDatos]);
+  }, [onHayDatos, formato]);
 
   useEffect(() => {
     void cargar();
@@ -191,18 +195,18 @@ export default function FinanzasTarjetas({
             emisor: t.emisor,
             nombre: t.nombre,
             moneda: t.moneda,
-            linea_total: numero(t.linea_total),
-            saldo_utilizado: numero(t.saldo_utilizado),
+            linea_total: leerCasilla(formato, t.linea_total, t.moneda),
+            saldo_utilizado: leerCasilla(formato, t.saldo_utilizado, t.moneda),
             saldo_anterior: t.saldo_anterior,
             saldo_al: t.saldo_al,
             dia_cierre: t.dia_cierre,
             dia_vencimiento: t.dia_vencimiento,
-            pago_minimo: numero(t.pago_minimo),
-            pago_total: numero(t.pago_total),
+            pago_minimo: leerCasilla(formato, t.pago_minimo, t.moneda),
+            pago_total: leerCasilla(formato, t.pago_total, t.moneda),
             resumen_al: t.resumen_al || null,
             compras: t.compras.map((c) => ({
               descripcion: c.descripcion,
-              monto_cuota: numero(c.monto_cuota),
+              monto_cuota: leerCasilla(formato, c.monto_cuota, t.moneda),
               cuotas_totales: c.cuotas_totales,
               cuotas_pagadas: c.cuotas_pagadas,
               primera_cuota: c.primera_cuota || null,
@@ -215,8 +219,8 @@ export default function FinanzasTarjetas({
 
       setEditando(false);
       await cargar();
-    } catch {
-      setError("No pudimos guardarlo. Probá de nuevo.");
+    } catch (e) {
+      setError(e instanceof MontoIlegible ? e.message : "No pudimos guardarlo. Probá de nuevo.");
     } finally {
       setGuardando(false);
     }
@@ -644,12 +648,6 @@ export default function FinanzasTarjetas({
       </button>
     </div>
   );
-}
-
-/** Un campo vacío es `null` —no lo sé— y no cero. */
-function numero(valor: string): string | null {
-  const limpio = valor.replace(/[^\d,.-]/g, "").replace(",", ".");
-  return limpio.trim() === "" ? null : limpio;
 }
 
 function campo(ancho: number) {
