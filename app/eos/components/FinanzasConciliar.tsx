@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { Check, Wallet } from "lucide-react";
 
+import { useFormato } from "./regional/ProveedorRegional";
+
 type Props = {
   moneda: string;
   saldoCalculado: number;
@@ -39,6 +41,7 @@ export default function FinanzasConciliar({
   onListo,
   compacto = false,
 }: Props) {
+  const formato = useFormato();
   const [valor, setValor] = useState("");
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
@@ -70,13 +73,16 @@ export default function FinanzasConciliar({
   }
 
   async function guardar() {
-    const limpio = valor.replace(/[^\d,-]/g, "").replace(",", ".");
-    const monto = Number(limpio);
+    // Una cuenta en descubierto se escribe con el menos adelante.
+    const escrito = valor.trim();
+    const enRojo = escrito.startsWith("-");
+    const leido = formato.leerDinero(enRojo ? escrito.slice(1) : escrito, moneda);
 
-    if (!Number.isFinite(monto) || limpio === "") {
-      setError("Escribí el monto en números.");
+    if (leido === null) {
+      setError(`No entendí el monto. Escribilo así: ${formato.numero(1500000)}.`);
       return;
     }
+    const monto = enRojo ? -leido : leido;
 
     setGuardando(true);
     setError("");

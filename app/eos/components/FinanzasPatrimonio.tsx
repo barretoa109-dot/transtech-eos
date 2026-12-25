@@ -4,6 +4,9 @@ import { useCallback, useEffect, useState } from "react";
 import { Plus, Scale, X } from "lucide-react";
 
 import { formatearMonto } from "@/lib/finanzas/formato";
+import { leerCasilla, MontoIlegible } from "@/lib/regional/formato";
+
+import { useFormato } from "./regional/ProveedorRegional";
 
 type Linea = { nombre: string; tipo: string; monto: number; declarado_el: string | null };
 
@@ -79,6 +82,7 @@ export default function FinanzasPatrimonio({ moneda = "PYG" }: { moneda?: string
   const [editando, setEditando] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
+  const formato = useFormato();
   const [verDetalle, setVerDetalle] = useState(false);
 
   const cargar = useCallback(() => {
@@ -91,14 +95,14 @@ export default function FinanzasPatrimonio({ moneda = "PYG" }: { moneda?: string
             nombre: (b.nombre as string) ?? "",
             tipo: (b.tipo as string) ?? "otro",
             moneda: (b.moneda as string) ?? moneda,
-            valor_declarado: String(b.valor ?? ""),
+            valor_declarado: formato.paraEditar(b.valor as number | null, (b.moneda as string) ?? moneda),
             valor_anterior: Number(b.valor ?? 0),
             valor_declarado_el: (b.declarado_el as string | null) ?? null,
           })),
         );
       })
       .catch(() => setDatos(null));
-  }, [moneda]);
+  }, [moneda, formato]);
 
   useEffect(() => {
     void cargar();
@@ -125,7 +129,7 @@ export default function FinanzasPatrimonio({ moneda = "PYG" }: { moneda?: string
             nombre: b.nombre,
             tipo: b.tipo,
             moneda: b.moneda,
-            valor_declarado: Number(b.valor_declarado.replace(/[^\d,.-]/g, "").replace(",", ".")) || 0,
+            valor_declarado: leerCasilla(formato, b.valor_declarado, b.moneda) ?? 0,
             valor_anterior: b.valor_anterior,
             valor_declarado_el: b.valor_declarado_el,
           })),
@@ -136,8 +140,8 @@ export default function FinanzasPatrimonio({ moneda = "PYG" }: { moneda?: string
 
       setEditando(false);
       await cargar();
-    } catch {
-      setError("No pudimos guardarlo. Probá de nuevo.");
+    } catch (e) {
+      setError(e instanceof MontoIlegible ? e.message : "No pudimos guardarlo. Probá de nuevo.");
     } finally {
       setGuardando(false);
     }

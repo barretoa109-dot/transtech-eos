@@ -1,0 +1,20 @@
+{
+  "acciones": {
+    "guardar": "保存",
+    "guardando": "正在保存…",
+    "cancelar": "取消",
+    "cerrar": "关闭",
+    "volver": "返回",
+    "reintentar": "重试"
+  },
+  "monto": {
+    "ilegible": "无法识别该金额。请这样填写：{ejemplo}。",
+    "entendido": "识别为 {monto}"
+  },
+  "errores": {
+    "sin_sesion": "登录已失效，请重新登录。",
+    "cuerpo_invalido": "信息不完整。",
+    "no_disponible": "无法连接，请稍后再试。",
+    "version_vieja": "你已在另一台设备上更改了此项。现在显示的是最新内容。"
+  }
+}

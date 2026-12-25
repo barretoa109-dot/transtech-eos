@@ -2,8 +2,10 @@ import type { Viewport } from "next";
 import { cookies } from "next/headers";
 
 import { viewportConZoomFijoEnApp } from "@/lib/app-nativa/viewport";
+import { regionalInicial } from "@/lib/regional/servidor";
 import { createClient } from "@/lib/supabase/server";
 
+import ProveedorRegional from "../components/regional/ProveedorRegional";
 import ChatPage, { type DatosIniciales, type Llegada } from "./ChatPage";
 
 /** La barra del teléfono del mismo color que la app: `--bg` de `app-tokens.css`. */
@@ -59,13 +61,18 @@ export default async function Page({
    * el cliente tiene su propia red de contención. Se entrega en null y la
    * pantalla se resuelve sola, como antes de este cambio.
    */
-  if (!user) return <ChatPage inicial={null} llegada={llegada} />;
+  if (!user) {
+    return (
+      <ProveedorRegional inicial={await regionalInicial(supabase, null)}>
+        <ChatPage inicial={null} llegada={llegada} />
+      </ProveedorRegional>
+    );
+  }
 
-  const { data: usuario } = await supabase
-    .from("usuarios")
-    .select("nombre, plan, email")
-    .eq("id", user.id)
-    .maybeSingle();
+  const [{ data: usuario }, regional] = await Promise.all([
+    supabase.from("usuarios").select("nombre, plan, email").eq("id", user.id).maybeSingle(),
+    regionalInicial(supabase, user.id),
+  ]);
 
   // El mismo orden de preferencia que usa `iniciarEOS` en el cliente.
   const inicial: DatosIniciales = {
@@ -76,5 +83,9 @@ export default async function Page({
     rubro: typeof user.user_metadata?.rubro === "string" ? user.user_metadata.rubro : null,
   };
 
-  return <ChatPage inicial={inicial} llegada={llegada} />;
+  return (
+    <ProveedorRegional inicial={regional}>
+      <ChatPage inicial={inicial} llegada={llegada} />
+    </ProveedorRegional>
+  );
 }

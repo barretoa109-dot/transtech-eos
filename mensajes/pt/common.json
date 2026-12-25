@@ -1,0 +1,20 @@
+{
+  "acciones": {
+    "guardar": "Salvar",
+    "guardando": "Salvando…",
+    "cancelar": "Cancelar",
+    "cerrar": "Fechar",
+    "volver": "Voltar",
+    "reintentar": "Tentar de novo"
+  },
+  "monto": {
+    "ilegible": "Não entendemos esse valor. Escreva assim: {ejemplo}.",
+    "entendido": "Lido como {monto}"
+  },
+  "errores": {
+    "sin_sesion": "Sua sessão foi encerrada. Entre novamente.",
+    "cuerpo_invalido": "Faltam dados.",
+    "no_disponible": "Não conseguimos conectar. Tente de novo daqui a pouco.",
+    "version_vieja": "Você mudou isso em outro dispositivo. Mostramos a versão mais recente."
+  }
+}

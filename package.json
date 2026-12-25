@@ -13,6 +13,7 @@
     "certificar": "node certificacion/correr.mjs",
     "lint:tope": "node scripts/lint-tope.mjs",
     "migraciones": "node scripts/migraciones-sanas.mjs",
+    "idiomas": "node scripts/idiomas-sanos.mjs",
     "tema": "node scripts/tema-oscuro-sano.mjs",
     "rutas": "node scripts/rutas-con-alcance.mjs",
     "ambito": "node scripts/ambito-declarado.mjs",
@@ -60,10 +61,12 @@
     "sharp": "^0.35.5",
     "three": "^0.185.1",
     "unpdf": "^1.8.1",
+    "use-intl": "4.16.2",
     "web-push": "^3.6.7"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.5.8",
+    "@formatjs/icu-messageformat-parser": "3.5.23",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^20",
     "@types/pdfkit": "^0.17.6",

@@ -73,6 +73,10 @@ jobs:
       # blanca en la pantalla negra de alguien: es exactamente el tipo de bug
       # que nadie encuentra revisando el diff.
       - run: npm run tema
+      # Que a español, inglés y portugués no les falte un texto y que las pantallas no
+      # sumen textos sueltos en español: lo nuevo va en `mensajes/`. La deuda solo
+      # baja, archivo por archivo (`mensajes/sueltos.json`).
+      - run: npm run idiomas
       # Que ninguna ruta lea con service_role sin decir de quién son los datos.
       # `adminSinTipos()` no pasa por RLS: el filtro que escribe cada ruta ES la
       # seguridad, y un `.eq("usuario_id", …)` olvidado devuelve las filas de

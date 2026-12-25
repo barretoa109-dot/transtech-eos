@@ -1,0 +1,13 @@
+{
+  "idioma": {
+    "titulo": "Sprache und Format",
+    "idioma": "Sprache",
+    "ayuda": "Gilt auf allen deinen Geräten, privat und geschäftlich.",
+    "dispositivo": "Wie das Telefon",
+    "automatico": "Automatisch",
+    "pronto": "{idioma} · Bald",
+    "formato": "Zahlen und Datum",
+    "formato_ayuda": "Unabhängig von der Sprache. Deine Währung ändert sich nicht.",
+    "error": "Die Änderung konnte nicht gespeichert werden. Versuch es noch einmal."
+  }
+}
