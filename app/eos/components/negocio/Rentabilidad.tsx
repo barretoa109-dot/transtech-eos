@@ -9,7 +9,9 @@ import { detectarPreciosDesalineados } from "@/lib/erp/precio-sugerido";
 import type { Indicadores } from "@/lib/erp/indicadores";
 import type { ResumenRentabilidad } from "@/lib/erp/rentabilidad";
 import type { Producto } from "./tipos";
+import type { Frase } from "@/lib/regional/frases";
 import { useFormato } from "../regional/ProveedorRegional";
+import { useFrases } from "../regional/useFrases";
 import { useErrores } from "../regional/useErrores";
 
 /*
@@ -35,6 +37,7 @@ function Metrica({ titulo, valor, nota, tono }: {
 }
 
 export default function Rentabilidad({ productos }: { productos: Producto[] }) {
+  const escribir = useFrases();
   const t = useTranslations("negocio.renta");
   const tn = useTranslations("negocio");
   const tc = useTranslations("common.acciones");
@@ -44,7 +47,7 @@ export default function Rentabilidad({ productos }: { productos: Producto[] }) {
   const [resumen, setResumen] = useState<ResumenRentabilidad[]>([]);
   const [indicadores, setIndicadores] = useState<Indicadores[]>([]);
   const [periodo, setPeriodo] = useState<{ desde: string; hasta: string } | null>(null);
-  const [falta, setFalta] = useState<{ indicador: string; necesita: string }[]>([]);
+  const [falta, setFalta] = useState<{ indicador: Frase; necesita: Frase }[]>([]);
   const [ventana, setVentana] = useState<"dia" | "semana" | "mes">("mes");
   const [cargando, setCargando] = useState(true);
   // Sólo la primera carga tapa la pantalla. Cambiar de período no puede
@@ -280,7 +283,7 @@ export default function Rentabilidad({ productos }: { productos: Producto[] }) {
               <summary><Info size={14} /> {t("falta")}</summary>
               <ul>
                 {falta.map((f) => (
-                  <li key={f.indicador}><strong>{f.indicador}.</strong> {f.necesita}</li>
+                  <li key={f.indicador.clave}><strong>{escribir(f.indicador)}.</strong> {escribir(f.necesita)}</li>
                 ))}
               </ul>
             </details>

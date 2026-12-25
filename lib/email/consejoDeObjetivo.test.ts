@@ -33,7 +33,7 @@ const base: EstadoObjetivo = {
   desvio: -4_000_000,
   llegada_estimada: null,
   estado: "atrasado",
-  confianza: { nivel: 1, motivos: [] },
+  confianza: { nivel: 1, motivos: [], frases: [] },
 };
 
 test("atrasado con los dos números dice exactamente cuánto hace falta apartar y cuánto se viene apartando", () => {

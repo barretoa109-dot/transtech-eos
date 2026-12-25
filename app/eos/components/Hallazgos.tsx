@@ -5,7 +5,8 @@ import { AlertTriangle, Info, Lightbulb, TrendingUp } from "lucide-react";
 import { useTranslations } from "use-intl";
 import type { Anomalia, Severidad } from "@/lib/kpi/anomalias";
 import type { BusinessScore } from "@/lib/kpi/score";
-import { useFormato } from "./regional/ProveedorRegional";
+import type { Frase } from "@/lib/regional/frases";
+import { useFrases } from "./regional/useFrases";
 import { useErrores } from "./regional/useErrores";
 
 /**
@@ -20,9 +21,9 @@ import { useErrores } from "./regional/useErrores";
  * entrena a no leer el bloque, y el día que aparezca algo tampoco se va a leer.
  */
 
-type Causa = { moneda: string; cambio: number; producto: string | null; cliente: string | null };
+type Causa = { moneda: string; cambio: number; producto: Frase | null; cliente: Frase | null };
 
-type RiesgoNegocio = { tipo: string; texto: string };
+type RiesgoNegocio = { tipo: string; frases: Frase[] };
 
 type Respuesta = {
   hallazgos: Anomalia[];
@@ -30,7 +31,7 @@ type Respuesta = {
   periodo: { desde: string; hasta: string };
   con_historia: boolean;
   score: BusinessScore | null;
-  aviso_score: string | null;
+  aviso_score: Frase | null;
   riesgos_negocio: RiesgoNegocio[];
 };
 
@@ -43,7 +44,7 @@ const ICONO: Record<Severidad, typeof AlertTriangle> = {
 
 export default function Hallazgos() {
   const t = useTranslations("indicadores");
-  const { porcentaje } = useFormato();
+  const escribir = useFrases();
   const { delServidor } = useErrores();
   const nombreDe = (d: { id: string; nombre: string }) => {
     const clave = `dimension.${d.id}` as "dimension.caja";
@@ -103,7 +104,7 @@ export default function Hallazgos() {
                   </span>
                 ))}
             </div>
-            {datos.aviso_score && <div className="score-aviso">{delServidor(datos.aviso_score, t("hallazgos.cobertura", { porcentaje: porcentaje(datos.score.cobertura * 100, 0) }))}</div>}
+            {datos.aviso_score && <div className="score-aviso">{escribir(datos.aviso_score)}</div>}
             <details className="score-metodo">
               <summary>{t("hallazgos.como")}</summary>
               <p>
@@ -132,8 +133,8 @@ export default function Hallazgos() {
             <li key={h.clave} className={`hallazgo is-${h.severidad}`}>
               <Icono className="hallazgo-icono" size={16} />
               <div>
-                <strong>{h.titulo}</strong>
-                <span className="hallazgo-evidencia">{h.evidencia}</span>
+                <strong>{escribir(h.frases.titulo)}</strong>
+                <span className="hallazgo-evidencia">{delServidor(h.evidencia, escribir(h.frases.evidencia))}</span>
               </div>
             </li>
           );
@@ -145,8 +146,8 @@ export default function Hallazgos() {
           <div className="hallazgo-causas-titulo">{t("hallazgos.de_donde")}</div>
           {datos.causas.map((c) => (
             <div key={c.moneda}>
-              {c.producto && <p>{c.producto}</p>}
-              {c.cliente && <p>{c.cliente}</p>}
+              {c.producto && <p>{escribir(c.producto)}</p>}
+              {c.cliente && <p>{escribir(c.cliente)}</p>}
             </div>
           ))}
           {/* Se dice explícitamente que es aritmética y no una causa: quien lee
@@ -170,7 +171,7 @@ export default function Hallazgos() {
               <li key={r.tipo} className="hallazgo is-atencion">
                 <AlertTriangle className="hallazgo-icono" size={16} />
                 <div>
-                  <span className="hallazgo-evidencia">{r.texto}</span>
+                  <span className="hallazgo-evidencia">{r.frases.map(escribir).join(" ")}</span>
                 </div>
               </li>
             ))}

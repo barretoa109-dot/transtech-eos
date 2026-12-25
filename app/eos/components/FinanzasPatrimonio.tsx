@@ -8,7 +8,9 @@ import { useLocale, useTranslations } from "use-intl";
 import { nombreDeMonedaEn } from "@/lib/finanzas/monedas";
 import { leerCasilla } from "@/lib/regional/formato";
 
+import type { Motivos } from "@/lib/regional/frases";
 import { useFormato } from "./regional/ProveedorRegional";
+import { useFrases } from "./regional/useFrases";
 import { useErrores } from "./regional/useErrores";
 
 type Linea = { nombre: string; tipo: string; monto: number; declarado_el: string | null };
@@ -23,7 +25,7 @@ type Patrimonio = {
   falta: string | null;
   desde_cuando: string | null;
   antiguedad_dias: number | null;
-  confianza: { nivel: number; motivos: string[] };
+  confianza: Motivos;
 };
 
 type Bien = {
@@ -84,6 +86,7 @@ export default function FinanzasPatrimonio({ moneda = "PYG" }: { moneda?: string
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
   const formato = useFormato();
+  const escribir = useFrases();
   const [verDetalle, setVerDetalle] = useState(false);
 
   const cargar = useCallback(() => {
@@ -350,9 +353,9 @@ export default function FinanzasPatrimonio({ moneda = "PYG" }: { moneda?: string
         </p>
       ))}
 
-      {principal.confianza.motivos.length > 0 && (
+      {principal.confianza.frases.length > 0 && (
         <p className="prose" style={{ marginTop: 10, fontSize: 12, opacity: 0.65 }}>
-          {principal.confianza.motivos.join("; ")}.
+          {principal.confianza.frases.map(escribir).join("; ")}.
         </p>
       )}
 

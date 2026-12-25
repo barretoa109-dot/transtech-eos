@@ -48,14 +48,7 @@
     "precio": "Precio de la compra",
     "empezar": "Mové la barra o escribí un precio.",
     "no": "No. Te pasás <plata>{monto}</plata> de lo que tenés libre.",
-    "si": "Sí. Te quedan <plata>{monto}</plata> libres, con tus pagos ya descontados.",
-    "consecuencias": {
-      "reserva": "Te comería la reserva que pediste no tocar",
-      "comprometido": "No te alcanzaría para lo que ya está comprometido",
-      "ahorro": "Saldría del ahorro que apartaste",
-      "objetivos": "Este mes tus objetivos no avanzarían",
-      "imprevisto": "Te quedarías sin margen para un imprevisto"
-    }
+    "si": "Sí. Te quedan <plata>{monto}</plata> libres, con tus pagos ya descontados."
   },
   "escudo": {
     "dobles": "{n, plural, =0 {Sin cobros dobles a la vista} =1 {Un cobro puede estar doble} other {# cobros pueden estar dobles}}",

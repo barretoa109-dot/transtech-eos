@@ -1,3 +1,5 @@
+import { frase, type Frase } from "../regional/frases.ts";
+
 /**
  * Lo que hay que pagarle a los proveedores: lo vencido y lo que vence pronto.
  *
@@ -117,42 +119,32 @@ export function pagosAProveedores(
     .sort((a, b) => a.moneda.localeCompare(b.moneda));
 }
 
-/** "22/09" — sin el año: el aviso habla de esta semana. */
-function diaMes(iso: string): string {
-  const [, m, d] = iso.split("-");
-  return `${d}/${m}`;
-}
-
 /** El texto del aviso. Concreto: sin el monto y la fecha no sirve para decidir a quién pagar primero. */
-export function redactarPagos(g: PagosPorMoneda, formatear: (monto: number, moneda: string) => string): string {
-  const partes: string[] = [];
+export function frasesDePagos(g: PagosPorMoneda): Frase[] {
+  const partes: Frase[] = [];
 
   if (g.vencidos.cantidad > 0) {
-    const cuantos =
-      g.vencidos.cantidad === 1 ? "Tenés 1 pago a un proveedor vencido" : `Tenés ${g.vencidos.cantidad} pagos a proveedores vencidos`;
-    const dias = g.vencidos.dias_de_la_mas_vieja;
     partes.push(
-      `${cuantos}, por ${formatear(g.vencidos.total, g.moneda)}; ` +
-        `el más viejo lleva ${dias === 1 ? "1 día" : `${dias} días`} de atraso.`,
+      frase("riesgos.pagos_vencidos", {
+        cantidad: g.vencidos.cantidad,
+        monto: { monto: g.vencidos.total, moneda: g.moneda },
+        dias: g.vencidos.dias_de_la_mas_vieja,
+      }),
     );
   }
 
   if (g.por_vencer.cantidad > 0) {
-    const cuantos =
-      g.por_vencer.cantidad === 1
-        ? "1 pago vence"
-        : `${g.por_vencer.cantidad} pagos vencen`;
-    const cuando =
-      g.por_vencer.dias_hasta_el_primero === 0
-        ? "hoy"
-        : `el ${diaMes(g.por_vencer.primer_vencimiento)}`;
-    const inicio = g.vencidos.cantidad > 0 ? "Además, " : "";
-
     partes.push(
-      `${inicio}${inicio ? cuantos : cuantos.charAt(0).toUpperCase() + cuantos.slice(1)} en los próximos ${DIAS_POR_VENCER} días, ` +
-        `por ${formatear(g.por_vencer.total, g.moneda)}; el primero, ${cuando}.`,
+      frase("riesgos.pagos_por_vencer", {
+        ademas: g.vencidos.cantidad > 0 ? "si" : "no",
+        cantidad: g.por_vencer.cantidad,
+        ventana: String(DIAS_POR_VENCER),
+        monto: { monto: g.por_vencer.total, moneda: g.moneda },
+        cuando: g.por_vencer.dias_hasta_el_primero === 0 ? "hoy" : "fecha",
+        fecha: { dia: g.por_vencer.primer_vencimiento },
+      }),
     );
   }
 
-  return partes.join(" ");
+  return partes;
 }

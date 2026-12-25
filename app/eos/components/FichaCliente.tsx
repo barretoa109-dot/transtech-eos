@@ -9,6 +9,7 @@ import type { PlantillaWA } from "./PlantillasWA";
 import type { Contacto } from "./negocio/tipos";
 import { useEtapas } from "./negocio/useEtapas";
 import { useFormato } from "./regional/ProveedorRegional";
+import { useFrases } from "./regional/useFrases";
 import { useErrores } from "./regional/useErrores";
 import type { EntradaHistorial, ResumenFicha } from "@/lib/crm/ficha";
 
@@ -225,6 +226,7 @@ function Historial({
   contactoId: string;
   onCambio: () => void;
 }) {
+  const escribir = useFrases();
   const t = useTranslations("crm");
   const tc = useTranslations("common");
   const { delServidor } = useErrores();
@@ -319,8 +321,8 @@ function Historial({
                   {ICONO[e.tipo]}
                 </div>
                 <div className="neg-fila-texto">
-                  <strong>{e.titulo}</strong>
-                  {e.detalle && <small>{e.detalle}</small>}
+                  <strong>{escribir(e.titulo)}</strong>
+                  {e.detalle && <small>{typeof e.detalle === "string" ? e.detalle : escribir(e.detalle)}</small>}
                 </div>
                 <span className="neg-estado">{fecha(e.cuando)}</span>
               </div>

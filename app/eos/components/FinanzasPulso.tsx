@@ -6,10 +6,14 @@ import { Activity, Sparkles } from "lucide-react";
 import { useLocale, useTranslations } from "use-intl";
 
 import { diaYMes } from "@/lib/eos/fecha-corta";
+import type { Textos } from "@/lib/regional/textos";
 import { leerMonto } from "@/lib/finanzas/gastoRapido";
 
+import type { Frase, Motivos } from "@/lib/regional/frases";
 import { useFormato } from "./regional/ProveedorRegional";
+import { useFrases } from "./regional/useFrases";
 import { useErrores } from "./regional/useErrores";
+import { useNombreKPI } from "./useKPI";
 
 type Indicador = {
   id: string;
@@ -28,20 +32,20 @@ type Hallazgo = {
   indicador: string;
   severidad: "critico" | "atencion" | "oportunidad" | "info";
   clase: "hecho" | "hipotesis" | "estimacion";
-  titulo: string;
   evidencia: string;
+  frases: { titulo: Frase; evidencia: Frase };
 };
 
 type Salud = {
   puntaje: number | null;
   antes: number | null;
   cobertura: number;
-  aviso: string | null;
+  aviso: Frase | null;
   dimensiones: { id: string; nombre: string; puntaje: number | null; motivo: string | null }[];
-  cambio: { dimension: string; antes: number; ahora: number; cambio: number }[];
+  cambio: { id: keyof Textos["finanzas"]["pulso"]["dimension"]; dimension: string; antes: number; ahora: number; cambio: number }[];
 };
 
-type Consecuencia = { titulo: string; detalle: string; gravedad: "impide" | "advierte" | "informa" };
+type Consecuencia = { frases: { titulo: Frase; detalle: Frase }; gravedad: "impide" | "advierte" | "informa" };
 
 type Escenario = {
   monto: number;
@@ -52,7 +56,7 @@ type Escenario = {
   consecuencias: Consecuencia[];
   hasta_cuanto: number;
   cuando_si: string | null;
-  confianza: { nivel: number; motivos: string[] };
+  confianza: Motivos;
 };
 
 type Respuesta = {
@@ -104,6 +108,9 @@ export default function FinanzasPulso({
 }) {
   const t = useTranslations("finanzas.pulso");
   const formato = useFormato();
+  const frasear = useFrases();
+  const nombreDe = useNombreKPI();
+  const { delServidor } = useErrores();
   const [datos, setDatos] = useState<Respuesta | null>(null);
 
   const cargar = useCallback(() => {
@@ -180,7 +187,7 @@ export default function FinanzasPulso({
                     <span key={c.dimension}>
                       {i > 0 && ` ${t("y")} `}
                       {t.rich(c.cambio > 0 ? "mejoro" : "empeoro", {
-                        dimension: c.dimension.toLowerCase(),
+                        dimension: t(`dimension.${c.id}`).toLowerCase(),
                         antes: String(c.antes),
                         ahora: String(c.ahora),
                         b: (x) => <strong>{x}</strong>,
@@ -193,7 +200,7 @@ export default function FinanzasPulso({
 
           {salud.aviso && (
             <p className="prose" style={{ fontSize: 12, opacity: 0.65, marginBottom: 10 }}>
-              {salud.aviso}
+              {frasear(salud.aviso)}
             </p>
           )}
         </>
@@ -205,9 +212,9 @@ export default function FinanzasPulso({
           {hallazgos.map((h) => (
             <div className="fin-row" key={h.clave} style={{ alignItems: "flex-start" }}>
               <span className="fin-row-label" style={{ flex: 1 }}>
-                <strong>{h.titulo}</strong>
+                <strong>{frasear(h.frases.titulo)}</strong>
                 <span className="prose" style={{ display: "block", fontSize: 12, opacity: 0.7 }}>
-                  {h.evidencia}
+                  {delServidor(h.evidencia, frasear(h.frases.evidencia))}
                 </span>
               </span>
               <span
@@ -252,7 +259,7 @@ export default function FinanzasPulso({
           {indicadores.map((i) => (
             <div key={i.id} style={{ minWidth: 110 }}>
               <div className="prose" style={{ fontSize: 11, opacity: 0.65 }}>
-                {i.nombre}
+                {nombreDe(i.id, i.nombre)}
               </div>
               <div style={{ fontSize: 15, fontWeight: 600 }}>
                 {escribir(i)}
@@ -296,6 +303,7 @@ function Escenario({ moneda }: { moneda: string }) {
   const idioma = useLocale();
   const formato = useFormato();
   const { delServidor } = useErrores();
+  const frasear = useFrases();
   const [monto, setMonto] = useState("");
   const [cuotas, setCuotas] = useState("1");
   const [resultado, setResultado] = useState<Escenario | null>(null);
@@ -419,19 +427,19 @@ function Escenario({ moneda }: { moneda: string }) {
                       opacity: c.gravedad === "informa" ? 0.75 : 1,
                     }}
                   >
-                    {c.titulo}
+                    {frasear(c.frases.titulo)}
                   </strong>
                   <span className="prose" style={{ display: "block", fontSize: 12, opacity: 0.7 }}>
-                    {c.detalle}
+                    {frasear(c.frases.detalle)}
                   </span>
                 </span>
               </div>
             ))}
           </div>
 
-          {resultado.confianza.motivos.length > 0 && (
+          {resultado.confianza.frases.length > 0 && (
             <p className="prose" style={{ marginTop: 8, fontSize: 12, opacity: 0.6 }}>
-              {resultado.confianza.motivos.join("; ")}.
+              {resultado.confianza.frases.map(frasear).join("; ")}.
             </p>
           )}
         </div>

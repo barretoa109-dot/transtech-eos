@@ -48,14 +48,7 @@
     "precio": "Purchase price",
     "empezar": "Move the slider or type a price.",
     "no": "No. That's <plata>{monto}</plata> more than you have free.",
-    "si": "Yes. You'd have <plata>{monto}</plata> left free, with your payments already taken out.",
-    "consecuencias": {
-      "reserva": "It would eat into the reserve you asked not to touch",
-      "comprometido": "You wouldn't have enough for what's already committed",
-      "ahorro": "It would come out of the savings you set aside",
-      "objetivos": "Your goals wouldn't move forward this month",
-      "imprevisto": "You'd have no room for the unexpected"
-    }
+    "si": "Yes. You'd have <plata>{monto}</plata> left free, with your payments already taken out."
   },
   "escudo": {
     "dobles": "{n, plural, =0 {No double charges in sight} =1 {One charge may be doubled} other {# charges may be doubled}}",

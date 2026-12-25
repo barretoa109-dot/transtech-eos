@@ -5,9 +5,9 @@ import { PiggyBank } from "lucide-react";
 
 import { useTranslations } from "use-intl";
 
-import type { Nombrado } from "@/lib/regional/frases";
+import type { Motivos, Nombrado } from "@/lib/regional/frases";
 import { useFormato } from "./regional/ProveedorRegional";
-import { useNombre } from "./regional/useFrases";
+import { useFrases, useNombre } from "./regional/useFrases";
 
 type Presupuesto = {
   ingreso_esperado: number;
@@ -24,7 +24,7 @@ type Presupuesto = {
   ritmo_diario: number;
   proyeccion_cierre: number;
   alcanza: boolean;
-  confianza: { nivel: number; motivos: string[] };
+  confianza: Motivos;
 };
 
 type Respuesta = { configurado?: boolean; moneda?: string; presupuesto?: Presupuesto };
@@ -59,6 +59,7 @@ type Respuesta = { configurado?: boolean; moneda?: string; presupuesto?: Presupu
  * escrito al lado, porque un número sin contexto se lee como un veredicto.
  */
 export default function FinanzasPresupuesto({ moneda = "PYG" }: { moneda?: string }) {
+  const escribir = useFrases();
   const t = useTranslations("finanzas.presupuesto");
   const tc = useTranslations("common");
   const formato = useFormato();
@@ -185,9 +186,9 @@ export default function FinanzasPresupuesto({ moneda = "PYG" }: { moneda?: strin
       </div>
 
       {/* Lo que EOS todavía no sabe, dicho. */}
-      {p.confianza.motivos.length > 0 && (
+      {p.confianza.frases.length > 0 && (
         <p className="prose" style={{ marginTop: 10, fontSize: 12, opacity: 0.7 }}>
-          {t("con_lo_que_tengo", { motivos: p.confianza.motivos.join("; ") })}
+          {t("con_lo_que_tengo", { motivos: p.confianza.frases.map(escribir).join("; ") })}
         </p>
       )}
     </div>

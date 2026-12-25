@@ -5,7 +5,9 @@ import { AlertTriangle, CalendarClock, HelpCircle } from "lucide-react";
 import { useLocale, useTranslations } from "use-intl";
 import { diaYMesCorto } from "@/lib/eos/fecha-corta";
 
+import type { Frase } from "@/lib/regional/frases";
 import { useFormato } from "../regional/ProveedorRegional";
+import { useFrases } from "../regional/useFrases";
 import { useErrores } from "../regional/useErrores";
 
 /**
@@ -43,7 +45,7 @@ import { useErrores } from "../regional/useErrores";
 type Partida = {
   fecha: string;
   monto: number;
-  concepto: string;
+  concepto: Frase;
   certeza: "comprometido" | "esperado" | "estimado";
   origen: "venta" | "compra" | "fijo";
   documento_id: string | null;
@@ -66,15 +68,15 @@ type Moneda = {
   vencido_sin_cobrar: number;
   vencido_documentos: number;
   vencido_sin_pagar: number;
-  supuestos: string[];
-  faltantes: string[];
+  supuestos: Frase[];
+  faltantes: Frase[];
   rojo: { fecha: string; saldo: number } | null;
 };
 
 type Escenario = {
-  pregunta: string;
+  pregunta: Frase;
   diferencia: { moneda: string; neto: number; saldo: number | null }[];
-  supuestos: string[];
+  supuestos: Frase[];
 };
 
 type Respuesta = { hoy: string; monedas: Moneda[]; escenarios: Escenario[] };
@@ -84,6 +86,7 @@ export default function Pronostico() {
   const tn = useTranslations("negocio.comun");
   const idioma = useLocale();
   const { dinero } = useFormato();
+  const escribir = useFrases();
   const { delServidor } = useErrores();
   const [datos, setDatos] = useState<Respuesta | null>(null);
   const [cargando, setCargando] = useState(true);
@@ -184,7 +187,7 @@ export default function Pronostico() {
                 <span className="pron-supuestos-titulo">{t("supuestos")}</span>
                 <ul>
                   {m.supuestos.map((s) => (
-                    <li key={s}>{s}</li>
+                    <li key={s.clave}>{escribir(s)}</li>
                   ))}
                 </ul>
               </div>
@@ -193,7 +196,7 @@ export default function Pronostico() {
             {m.faltantes.length > 0 && (
               <div className="pron-faltantes">
                 {m.faltantes.map((f) => (
-                  <p key={f}>{f}</p>
+                  <p key={f.clave}>{escribir(f)}</p>
                 ))}
               </div>
             )}
@@ -205,9 +208,9 @@ export default function Pronostico() {
                 </div>
                 <div className="neg-lista">
                   {tramo.partidas.map((p, i) => (
-                    <div key={`${p.documento_id ?? p.concepto}-${p.fecha}-${i}`} className="neg-fila">
+                    <div key={`${p.documento_id ?? p.concepto.clave}-${p.fecha}-${i}`} className="neg-fila">
                       <div className="neg-fila-texto">
-                        <strong>{p.concepto}</strong>
+                        <strong>{escribir(p.concepto)}</strong>
                         <small>
                           {diaYMesCorto(p.fecha, idioma)}
                           {p.certeza === "esperado" && ` · ${t("se_repite")}`}
@@ -259,8 +262,8 @@ export default function Pronostico() {
 
           <div className="neg-lista">
             {datos.escenarios.map((e) => (
-              <div key={e.pregunta} className="pron-escenario">
-                <strong>{e.pregunta}</strong>
+              <div key={e.pregunta.clave} className="pron-escenario">
+                <strong>{escribir(e.pregunta)}</strong>
                 <div className="pron-escenario-cifras">
                   {e.diferencia
                     .filter((d) => d.neto !== 0)
@@ -274,7 +277,7 @@ export default function Pronostico() {
                   )}
                 </div>
                 {e.supuestos.map((s) => (
-                  <small key={s}>{s}</small>
+                  <small key={s.clave}>{escribir(s)}</small>
                 ))}
               </div>
             ))}

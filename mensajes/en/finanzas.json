@@ -463,7 +463,14 @@
       "dato": "INFO"
     },
     "nada": "Nothing needs your attention today.",
-    "dias": "{dias, plural, one {# day} other {# days}}"
+    "dias": "{dias, plural, one {# day} other {# days}}",
+    "dimension": {
+      "colchon": "Cushion",
+      "deuda": "Debt",
+      "ahorro": "Savings",
+      "gasto": "Spending",
+      "tarjetas": "Cards"
+    }
   },
   "comprar": {
     "titulo": "CAN I BUY IT?",

@@ -1,3 +1,4 @@
+import { enEspanol, frase, type Frase } from "../regional/frases.ts";
 import type { Estado, ResultadoKPI } from "./tipos.ts";
 
 /**
@@ -239,7 +240,7 @@ export function calcularScore(
 export function explicarCambio(
   actual: BusinessScore,
   anterior: BusinessScore,
-): { dimension: string; antes: number; ahora: number; cambio: number }[] {
+): { id: string; dimension: string; antes: number; ahora: number; cambio: number }[] {
   const previas = new Map(anterior.dimensiones.map((d) => [d.id, d]));
 
   return actual.dimensiones
@@ -250,6 +251,7 @@ export function explicarCambio(
 
       return [
         {
+          id: d.id,
           dimension: d.nombre,
           antes: prev.puntaje,
           ahora: d.puntaje,
@@ -266,12 +268,22 @@ export function explicarCambio(
  * Null cuando no hace falta. Que aparezca solo cuando importa es lo que hace
  * que se lea el día que aparece.
  */
-export function avisoDeCobertura(score: BusinessScore, sujeto = "del negocio"): string | null {
+export function fraseDeCobertura(score: BusinessScore, ambito: "negocio" | "personal" = "negocio"): Frase | null {
   if (score.cobertura >= 0.7) return null;
 
   // El total sale del propio score y no de la constante del negocio: desde la
   // v147 las dimensiones son un parámetro, y usar la constante haría que el
   // aviso de Personal hablara de siete dimensiones que no miró.
   const puntuadas = score.dimensiones.filter((d) => d.puntaje !== null).length;
-  return `Calculado sobre ${puntuadas} de ${score.dimensiones.length} dimensiones. Todavía no es una foto completa ${sujeto}.`;
+  return frase("hallazgos.cobertura", {
+    puntuadas: String(puntuadas),
+    total: String(score.dimensiones.length),
+    ambito,
+  });
+}
+
+/** Lo mismo, en español. */
+export function avisoDeCobertura(score: BusinessScore): string | null {
+  const f = fraseDeCobertura(score);
+  return f && enEspanol(f);
 }

@@ -3,6 +3,7 @@ import test from "node:test";
 
 import en from "../../mensajes/en/servidor.json" with { type: "json" };
 import { formatearMonto } from "../finanzas/formato.ts";
+import { crearFormato } from "./formato.ts";
 import { conFrase, enEspanol, escribirFrase, frase } from "./frases.ts";
 import { crearTraductor, type Textos } from "./textos.ts";
 
@@ -29,7 +30,7 @@ test("el monto y la fecha viajan sin escribir, y cada idioma los pone como los d
     `«Local 3» (${formatearMonto(1500000, "PYG")}) tenía cierre estimado el 04/12, hace 1 día, y sigue abierta.`,
   );
   assert.equal(
-    escribirFrase(cierre, enIngles, { dinero: (n, m) => `${m} ${n}`, dia: () => "December 4" }),
+    escribirFrase(cierre, enIngles, { ...crearFormato("en-US"), dinero: (n, m) => `${m} ${n}`, dia: () => "December 4", fecha: String }),
     "“Local 3” (PYG 1500000) was expected to close on December 4, 1 day ago, and is still open.",
   );
 });

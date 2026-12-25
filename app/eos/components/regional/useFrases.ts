@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { useLocale, useTranslations } from "use-intl";
 
-import { diaYMes } from "@/lib/eos/fecha-corta";
+import { diaConAnio, diaYMes } from "@/lib/eos/fecha-corta";
 import { escribirFrase, type Frase, type Nombrado } from "@/lib/regional/frases";
 import { useFormato } from "./ProveedorRegional";
 
@@ -11,12 +11,12 @@ import { useFormato } from "./ProveedorRegional";
 export function useFrases(): (f: Frase) => string {
   const t = useTranslations("servidor");
   const idioma = useLocale();
-  const { dinero } = useFormato();
+  const formato = useFormato();
 
   return useMemo(() => {
     const traducir = t as unknown as Parameters<typeof escribirFrase>[1];
-    return (f) => escribirFrase(f, traducir, { dinero, dia: (iso) => diaYMes(iso, idioma) });
-  }, [t, idioma, dinero]);
+    return (f) => escribirFrase(f, traducir, { ...formato, dia: (iso) => diaYMes(iso, idioma), fecha: (iso) => diaConAnio(iso, idioma) });
+  }, [t, idioma, formato]);
 }
 
 /** El nombre de algo: lo que escribió la persona queda como está. */

@@ -1,3 +1,5 @@
+import { conMotivos, frase, type Frase, type Motivos } from "../regional/frases.ts";
+
 /**
  * Un objetivo financiero, convertido en plata por mes.
  *
@@ -131,7 +133,7 @@ export type EstadoObjetivo = {
   llegada_estimada: string | null;
 
   estado: "cumplido" | "vencido" | "en_ritmo" | "atrasado" | "sin_fecha";
-  confianza: { nivel: number; motivos: string[] };
+  confianza: Motivos;
 };
 
 export function evaluarObjetivo(o: ObjetivoFinanciero, hoy: string): EstadoObjetivo {
@@ -229,31 +231,31 @@ function confianzaDe(
   o: ObjetivoFinanciero,
   hoy: string,
   cumplido: boolean,
-): { nivel: number; motivos: string[] } {
-  const motivos: string[] = [];
+): Motivos {
+  const motivos: Frase[] = [];
   let nivel = 1;
 
   if (o.hasta === null) {
     nivel -= 0.3;
-    motivos.push("no me dijiste para cuándo lo querés, así que no puedo decirte cuánto apartar por mes");
+    motivos.push(frase("motivos.objetivo_sin_fecha"));
   }
 
   if (!cumplido && o.actual_al !== null && diasEntre(o.actual_al, hoy) > DIAS_HASTA_QUE_EL_MONTO_ENVEJECE) {
     nivel -= 0.3;
-    motivos.push(`el monto que tengo guardado es del ${o.actual_al}`);
+    motivos.push(frase("motivos.monto_viejo", { fecha: { fecha: o.actual_al } }));
   }
 
   if (o.actual === 0 && !cumplido) {
     nivel -= 0.2;
-    motivos.push("todavía no sé cuánto llevás juntado");
+    motivos.push(frase("motivos.sin_juntado"));
   }
 
   if (o.origen === "declarado" && o.actual > 0) {
     nivel -= 0.1;
-    motivos.push("el monto lo declaraste vos; si lo atás a una cuenta lo actualizo solo");
+    motivos.push(frase("motivos.monto_declarado"));
   }
 
-  return { nivel: Math.max(0, redondear(nivel)), motivos };
+  return conMotivos(Math.max(0, redondear(nivel)), motivos);
 }
 
 export type ContrasteConElAhorro = {

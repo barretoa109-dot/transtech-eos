@@ -8,11 +8,14 @@ import { useLocale, useTranslations } from "use-intl";
 import { diaYMes } from "@/lib/eos/fecha-corta";
 import { correrSaldo, primerApriete } from "@/lib/finanzas/calendario";
 
+import type { Frase } from "@/lib/regional/frases";
 import { useFormato } from "./regional/ProveedorRegional";
+import { useNombre } from "./regional/useFrases";
 
 type Evento = {
   fecha: string;
   descripcion: string;
+  frase?: Frase;
   monto: number;
   direccion: "entra" | "sale";
   fuente: "anotado" | "previsible" | "cuota";
@@ -67,6 +70,7 @@ const HORIZONTES = [7, 30, 90];
  * panel tiene prohibida.
  */
 export default function FinanzasCalendario({ moneda = "PYG" }: { moneda?: string }) {
+  const nombrar = useNombre();
   const t = useTranslations("finanzas.calendario");
   const idioma = useLocale();
   const { dinero } = useFormato();
@@ -140,7 +144,7 @@ export default function FinanzasCalendario({ moneda = "PYG" }: { moneda?: string
           <AlertTriangle size={13} style={{ display: "inline", marginRight: 5, verticalAlign: -2 }} />
           {t.rich(reserva > 0 ? "aprieta_reserva" : "aprieta_rojo", {
             fecha: diaYMes(primerRojo.fecha, idioma),
-            que: primerRojo.descripcion,
+            que: nombrar(primerRojo),
             monto: dinero(primerRojo.saldo, moneda),
             reserva: dinero(reserva, moneda),
             b: (x) => <strong>{x}</strong>,
@@ -166,7 +170,7 @@ export default function FinanzasCalendario({ moneda = "PYG" }: { moneda?: string
                 ) : (
                   <ArrowDownLeft size={12} style={{ display: "inline", marginRight: 5, verticalAlign: -1 }} />
                 )}
-                <strong>{diaYMes(f.fecha, idioma)}</strong> · {f.descripcion}
+                <strong>{diaYMes(f.fecha, idioma)}</strong> · {nombrar(f)}
                 {/* Lo deducido se dice, no se disimula. */}
                 {f.fuente === "previsible" && (
                   <span className="prose" style={{ display: "block", fontSize: 12, opacity: 0.65 }}>

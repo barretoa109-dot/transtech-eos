@@ -9,11 +9,11 @@ import { useFormato } from "./regional/ProveedorRegional";
 
 /** El nombre de un indicador en el idioma de la persona; el del servidor si es uno nuevo sin traducir. */
 export function useNombreKPI() {
-  const t = useTranslations("indicadores");
+  const t = useTranslations("servidor");
 
   return useCallback(
     (id: string, delServidor: string) => {
-      const clave = `nombre.${id}` as "nombre.ganancia";
+      const clave = `kpi.${id}` as "kpi.ganancia";
       return t.has(clave) ? t(clave) : delServidor;
     },
     [t],

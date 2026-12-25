@@ -463,7 +463,14 @@
       "dato": "DADO"
     },
     "nada": "Não há nada que precise da sua atenção hoje.",
-    "dias": "{dias, plural, one {# dia} other {# dias}}"
+    "dias": "{dias, plural, one {# dia} other {# dias}}",
+    "dimension": {
+      "colchon": "Reserva",
+      "deuda": "Dívida",
+      "ahorro": "Poupança",
+      "gasto": "Gastos",
+      "tarjetas": "Cartões"
+    }
   },
   "comprar": {
     "titulo": "POSSO COMPRAR?",

@@ -31,6 +31,7 @@
  * sale.
  */
 
+import { frase, type Frase } from "../regional/frases.ts";
 import { proyectarCaja, type ProyeccionCaja } from "./caja.ts";
 import type { CompraHecho, FijoHecho, VentaHecho } from "../kpi/tipos.ts";
 
@@ -58,21 +59,19 @@ export type Palanca =
 
 export type Escenario = {
   /** La palanca dicha como la diría el dueño. */
-  pregunta: string;
+  pregunta: Frase;
   proyeccion: ProyeccionCaja[];
   /** Qué cambia respecto de no hacer nada, por moneda y a 90 días. */
   diferencia: { moneda: string; neto: number; saldo: number | null }[];
   /** Lo que este escenario da por cierto y no se puede verificar. */
-  supuestos: string[];
+  supuestos: Frase[];
 };
 
 function sumarDias(fecha: string, dias: number): string {
   return new Date(Date.parse(`${fecha}T00:00:00Z`) + dias * 86_400_000).toISOString().slice(0, 10);
 }
 
-function pct(parte: number): string {
-  return `${Math.round(parte * 100)}%`;
-}
+const pct = (parte: number) => ({ porcentaje: parte * 100, decimales: 0 });
 
 /**
  * Aplica la palanca sobre copias de los hechos.
@@ -82,7 +81,7 @@ function pct(parte: number): string {
  * en que se pidieron, que es la clase de error que nadie encuentra mirando la
  * pantalla.
  */
-function aplicar(e: Entrada, p: Palanca): { entrada: Entrada; pregunta: string; supuestos: string[] } {
+function aplicar(e: Entrada, p: Palanca): { entrada: Entrada; pregunta: Frase; supuestos: Frase[] } {
   switch (p.tipo) {
     case "cobrar_vencido": {
       const parte = Math.min(1, Math.max(0, p.parte));
@@ -103,10 +102,10 @@ function aplicar(e: Entrada, p: Palanca): { entrada: Entrada; pregunta: string; 
 
       return {
         entrada: { ...e, ventas },
-        pregunta: `¿Y si cobro el ${pct(parte)} de lo que está vencido, dentro de ${p.en_dias} días?`,
+        pregunta: frase("pronostico.cobrar_vencido", { parte: pct(parte), dias: String(p.en_dias) }),
         supuestos: [
-          `Se da por hecho que ese ${pct(parte)} entra, y no hay nada en los datos que lo respalde: es la pregunta, no una previsión.`,
-          "Los clientes que no pagaron a tiempo son los mismos que tendrían que pagar ahora.",
+          frase("pronostico.cobrar_vencido_1", { parte: pct(parte) }),
+          frase("pronostico.cobrar_vencido_2"),
         ],
       };
     }
@@ -117,11 +116,8 @@ function aplicar(e: Entrada, p: Palanca): { entrada: Entrada; pregunta: string; 
       );
       return {
         entrada: { ...e, compras },
-        pregunta: `¿Y si le pido ${p.dias} días más a los proveedores?`,
-        supuestos: [
-          "Se asume que todos los proveedores aceptan, sin recargo ni pérdida de crédito.",
-          "Estirar no reduce lo que se debe: la plata sale igual, más tarde.",
-        ],
+        pregunta: frase("pronostico.estirar", { dias: String(p.dias) }),
+        supuestos: [frase("pronostico.estirar_1"), frase("pronostico.estirar_2")],
       };
     }
 
@@ -132,11 +128,8 @@ function aplicar(e: Entrada, p: Palanca): { entrada: Entrada; pregunta: string; 
       );
       return {
         entrada: { ...e, fijos },
-        pregunta: `¿Y si recorto el ${pct(parte)} de los gastos fijos?`,
-        supuestos: [
-          "Se recorta parejo sobre todos los fijos. En la vida real algunos no se pueden tocar.",
-          "El recorte arranca este mes y no cuesta nada hacerlo.",
-        ],
+        pregunta: frase("pronostico.recortar", { parte: pct(parte) }),
+        supuestos: [frase("pronostico.recortar_1"), frase("pronostico.recortar_2")],
       };
     }
 
@@ -146,15 +139,8 @@ function aplicar(e: Entrada, p: Palanca): { entrada: Entrada; pregunta: string; 
       );
       return {
         entrada: { ...e, ventas },
-        pregunta:
-          p.dias >= 0
-            ? `¿Y si me pagan ${p.dias} días antes?`
-            : `¿Y si me pagan ${-p.dias} días más tarde?`,
-        supuestos: [
-          p.dias >= 0
-            ? "Se asume que los clientes aceptan adelantar sin pedir descuento por pronto pago."
-            : "Se asume que el atraso es parejo y que ningún cliente deja de pagar.",
-        ],
+        pregunta: frase(p.dias >= 0 ? "pronostico.antes" : "pronostico.despues", { dias: String(Math.abs(p.dias)) }),
+        supuestos: [frase(p.dias >= 0 ? "pronostico.antes_1" : "pronostico.despues_1")],
       };
     }
   }

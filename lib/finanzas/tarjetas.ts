@@ -1,4 +1,4 @@
-import { conFrase, frase } from "../regional/frases.ts";
+import { conFrase, conMotivos, frase, type Frase, type Motivos } from "../regional/frases.ts";
 import type { MovimientoProyectado } from "./recurrencia.ts";
 
 /**
@@ -156,7 +156,7 @@ export type EstadoTarjeta = {
   /** El mes en que se libera la última cuota. `null` si no hay compras. */
   libre_desde: string | null;
 
-  confianza: { nivel: number; motivos: string[] };
+  confianza: Motivos;
 };
 
 export function estadoDeTarjeta(
@@ -346,37 +346,35 @@ function confianzaDe(
   hoy: string,
   resumenFresco: boolean,
   comprasVivas: number,
-): { nivel: number; motivos: string[] } {
-  const motivos: string[] = [];
+): Motivos {
+  const motivos: Frase[] = [];
   let nivel = 1;
 
   if (t.dia_vencimiento === null) {
     nivel -= 0.3;
-    motivos.push("no sé qué día se vence, así que no puedo ponerla en el calendario");
+    motivos.push(frase("motivos.sin_vencimiento"));
   }
 
   if (t.linea_total === null) {
     nivel -= 0.2;
-    motivos.push("no sé cuál es tu línea, así que no puedo decirte cuánto te queda disponible");
+    motivos.push(frase("motivos.sin_linea"));
   }
 
   if (!resumenFresco) {
     nivel -= 0.2;
     motivos.push(
-      t.resumen_al === null
-        ? comprasVivas > 0
-          ? "todavía no me pasaste un resumen: lo que ves es lo que suman tus cuotas, y en el mes seguro hubo más"
-          : "todavía no me pasaste un resumen ni cargaste compras en cuotas"
-        : `el último resumen que tengo es del ${t.resumen_al}`,
+      t.resumen_al !== null
+        ? frase("motivos.resumen_viejo", { fecha: { fecha: t.resumen_al } })
+        : frase(comprasVivas > 0 ? "motivos.sin_resumen_con_cuotas" : "motivos.sin_resumen"),
     );
   }
 
   if (t.saldo_utilizado !== null && t.saldo_al !== null && diasEntre(t.saldo_al, hoy) > 45) {
     nivel -= 0.2;
-    motivos.push(`el saldo que tengo es del ${t.saldo_al}`);
+    motivos.push(frase("motivos.saldo_viejo", { fecha: { fecha: t.saldo_al } }));
   }
 
-  return { nivel: Math.max(0, redondear(nivel, 2)), motivos };
+  return conMotivos(Math.max(0, redondear(nivel, 2)), motivos);
 }
 
 /** El próximo día `dia` del mes que sea igual o posterior a `desde`. */

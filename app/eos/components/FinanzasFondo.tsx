@@ -5,14 +5,16 @@ import { LifeBuoy } from "lucide-react";
 
 import { useTranslations } from "use-intl";
 
+import type { Frase, Motivos } from "@/lib/regional/frases";
 import { useFormato } from "./regional/ProveedorRegional";
+import { useFrases } from "./regional/useFrases";
 
 type Opcion = { meses: number; meta: number; falta: number; aporte_mensual: number };
 
 type Fondo = {
   gasto_esencial: number;
   base: "observado" | "declarado";
-  detalle: { etiqueta: string; monto: number }[];
+  detalle: { etiqueta: string; frase?: Frase; monto: number }[];
   sin_reconocer: number;
   fondo_actual: number;
   meses_cubiertos: number | null;
@@ -21,8 +23,8 @@ type Fondo = {
   falta: number | null;
   aporte_mensual: number | null;
   opciones: Opcion[];
-  sugerencia: { meses: number; porque: string } | null;
-  confianza: { nivel: number; motivos: string[] };
+  sugerencia: { meses: number; porque: Frase } | null;
+  confianza: Motivos;
 };
 
 type Respuesta = {
@@ -58,6 +60,7 @@ export default function FinanzasFondo({ moneda = "PYG" }: { moneda?: string }) {
   const t = useTranslations("finanzas.fondo");
   const tc = useTranslations("common");
   const formato = useFormato();
+  const escribir = useFrases();
   const [datos, setDatos] = useState<Respuesta | null>(null);
   const [guardando, setGuardando] = useState(false);
 
@@ -83,7 +86,7 @@ export default function FinanzasFondo({ moneda = "PYG" }: { moneda?: string }) {
   const cubiertos = fondo.meses_cubiertos ?? 0;
   const primeros = fondo.detalle
     .slice(0, 3)
-    .map((d) => d.etiqueta)
+    .map((d) => (d.frase ? escribir(d.frase) : d.etiqueta))
     .join(", ");
 
   /** "1,2 meses" se lee peor que "poco más de un mes" cuando el número es chico. */
@@ -202,7 +205,7 @@ export default function FinanzasFondo({ moneda = "PYG" }: { moneda?: string }) {
       {/* La sugerencia, siempre con su motivo. */}
       {fondo.sugerencia && fondo.meses_elegidos === null && (
         <p className="prose" style={{ marginTop: 10, fontSize: 13 }}>
-          {t("sugerencia", { meses: String(fondo.sugerencia.meses), porque: fondo.sugerencia.porque })}
+          {t("sugerencia", { meses: String(fondo.sugerencia.meses), porque: escribir(fondo.sugerencia.porque) })}
         </p>
       )}
 
@@ -221,9 +224,9 @@ export default function FinanzasFondo({ moneda = "PYG" }: { moneda?: string }) {
         )}
       </p>
 
-      {fondo.confianza.motivos.length > 0 && (
+      {fondo.confianza.frases.length > 0 && (
         <p className="prose" style={{ marginTop: 6, fontSize: 12, opacity: 0.6 }}>
-          {fondo.confianza.motivos.join("; ")}.
+          {fondo.confianza.frases.map(escribir).join("; ")}.
         </p>
       )}
     </div>

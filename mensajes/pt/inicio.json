@@ -48,14 +48,7 @@
     "precio": "Preço da compra",
     "empezar": "Mova a barra ou digite um preço.",
     "no": "Não. Passa <plata>{monto}</plata> do que você tem livre.",
-    "si": "Sim. Sobram <plata>{monto}</plata> livres, com seus pagamentos já descontados.",
-    "consecuencias": {
-      "reserva": "Comeria a reserva que você pediu para não tocar",
-      "comprometido": "Não daria para o que já está comprometido",
-      "ahorro": "Sairia da poupança que você separou",
-      "objetivos": "Este mês seus objetivos não avançariam",
-      "imprevisto": "Você ficaria sem margem para um imprevisto"
-    }
+    "si": "Sim. Sobram <plata>{monto}</plata> livres, com seus pagamentos já descontados."
   },
   "escudo": {
     "dobles": "{n, plural, =0 {Nenhuma cobrança em dobro à vista} =1 {Uma cobrança pode estar em dobro} other {# cobranças podem estar em dobro}}",

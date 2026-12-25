@@ -1,10 +1,11 @@
+import { enEspanol, frase, type Frase } from "../regional/frases.ts";
 import { monedaConocida } from "../finanzas/monedas.ts";
 import { enlaceDeCobro, numeroParaWhatsApp, type Deudor } from "./cobro-whatsapp.ts";
 
 export { enlaceDeCobro, numeroParaWhatsApp, type Deudor };
 import {
   detectarGastosAnormales,
-  redactarGastoAnormal,
+  fraseDeGastoAnormal,
   type FijoDeclarado,
   type GastoAnormal,
   type GastoHistorico,
@@ -13,7 +14,7 @@ import {
 import { proyectarAgotamiento, type SalidaDeStock } from "./agotamiento.ts";
 import {
   pagosAProveedores,
-  redactarPagos,
+  frasesDePagos,
   type CompraAPagar,
   type PagosPorMoneda,
 } from "./pagos-proveedores.ts";
@@ -347,62 +348,47 @@ export function detectarRiesgosNegocio(datos: {
 }
 
 /** El texto del aviso. Concreto: sin el nombre y el número no sirve para nada. */
-export function redactarRiesgoNegocio(
-  riesgo: RiesgoNegocio,
-  formatear: (monto: number, moneda: string) => string,
-): string {
+export function frasesDeRiesgo(riesgo: RiesgoNegocio): Frase[] {
   if (riesgo.tipo === "inventario_bajo") {
-    const lista = riesgo.productos
-      .map((p) => `${p.nombre} (${p.stock} de ${p.minimo})`)
-      .join(", ");
-
-    return riesgo.productos.length === 1
-      ? `Te estás quedando sin ${lista}.`
-      : `Te estás quedando sin: ${lista}.`;
+    const productos = riesgo.productos.map((p) =>
+      frase("riesgos.de_minimo", { nombre: p.nombre, stock: String(p.stock), minimo: String(p.minimo) }),
+    );
+    return [
+      productos.length === 1
+        ? frase("riesgos.sin_stock", { producto: productos[0] })
+        : frase("riesgos.sin_stock_varios", { productos }),
+    ];
   }
 
   if (riesgo.tipo === "stock_por_agotarse") {
-    const dias = (n: number) => (n === 1 ? "1 día" : `${n} días`);
-
-    if (riesgo.productos.length === 1) {
-      const p = riesgo.productos[0];
-      return (
-        `${p.nombre} tiene ${p.stock} unidades y, al ritmo de tus ventas de las últimas semanas, ` +
-        `se agotaría en unos ${dias(p.dias)}. Decime y te dejo la reposición como tarea.`
-      );
-    }
-
-    const lista = riesgo.productos
-      .map((p) => `${p.nombre} (${p.stock}, unos ${dias(p.dias)})`)
-      .join(", ");
-
-    return (
-      `Al ritmo de tus ventas de las últimas semanas, se te podrían acabar pronto: ${lista}. ` +
-      "Decime y te dejo la reposición como tarea."
-    );
+    const datos = riesgo.productos.map((p) => ({ nombre: p.nombre, stock: String(p.stock), dias: p.dias }));
+    return [
+      datos.length === 1
+        ? frase("riesgos.se_agota", datos[0])
+        : frase("riesgos.se_agotan", { productos: datos.map((d) => frase("riesgos.se_agota_item", d)) }),
+    ];
   }
 
-  if (riesgo.tipo === "pagos_a_proveedores") {
-    return riesgo.grupos.map((g) => redactarPagos(g, formatear)).join(" ");
-  }
+  if (riesgo.tipo === "pagos_a_proveedores") return riesgo.grupos.flatMap(frasesDePagos);
 
-  if (riesgo.tipo === "gasto_anormal") {
-    // Cada uno con su comparación: sin eso el aviso obliga a ir a buscar el
-    // historial a mano, que es justo lo que se quiere evitar.
-    return riesgo.gastos.map((g) => redactarGastoAnormal(g, formatear)).join(" ");
-  }
+  // Cada uno con su comparación: sin eso el aviso obliga a ir a buscar el
+  // historial a mano, que es justo lo que se quiere evitar.
+  if (riesgo.tipo === "gasto_anormal") return riesgo.gastos.map(fraseDeGastoAnormal);
 
   // "Con atraso" y no "más de 30 días": desde la v168 algunas llegan acá por
   // vencimiento real, no por el plazo de respaldo, y ese número ya no es
   // siempre 30. `dias_de_la_mas_vieja` es exacto en los dos casos.
-  const cuantas =
-    riesgo.cantidad === 1 ? "Una venta a crédito lleva" : `${riesgo.cantidad} ventas a crédito llevan`;
-
-  return (
-    `${cuantas} atraso sin cobrarse, por ${formatear(riesgo.total, riesgo.moneda)}. ` +
-    `La más vieja, ${riesgo.dias_de_la_mas_vieja} días.`
-  );
+  return [
+    frase("riesgos.cobros", {
+      cantidad: riesgo.cantidad,
+      monto: { monto: riesgo.total, moneda: riesgo.moneda },
+      dias: riesgo.dias_de_la_mas_vieja,
+    }),
+  ];
 }
+
+/** Lo mismo, en español: para el push, el correo y el chat. */
+export const redactarRiesgoNegocio = (riesgo: RiesgoNegocio): string => frasesDeRiesgo(riesgo).map(enEspanol).join(" ");
 
 /**
  * Quién debe y, si hay teléfono, un toque para cobrarle con el mensaje listo.

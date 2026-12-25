@@ -9,7 +9,9 @@ import { nombreDelMes } from "@/lib/finanzas/formato";
 import { leerCasilla } from "@/lib/regional/formato";
 import { enumerar } from "@/lib/regional/idiomas";
 
+import type { Motivos } from "@/lib/regional/frases";
 import { useFormato } from "./regional/ProveedorRegional";
+import { useFrases } from "./regional/useFrases";
 import { useErrores } from "./regional/useErrores";
 
 type Objetivo = {
@@ -29,7 +31,7 @@ type Objetivo = {
   aporte_real: number | null;
   llegada_estimada: string | null;
   estado: "cumplido" | "vencido" | "en_ritmo" | "atrasado" | "sin_fecha";
-  confianza: { nivel: number; motivos: string[] };
+  confianza: Motivos;
 };
 
 type Contraste = {
@@ -208,6 +210,7 @@ function Fila({
   moneda: string;
   alRefrescar: () => Promise<void>;
 }) {
+  const escribir = useFrases();
   const t = useTranslations("finanzas.objetivos");
   const tc = useTranslations("common");
   const formato = useFormato();
@@ -312,9 +315,9 @@ function Fila({
         </p>
       )}
 
-      {o.confianza.motivos.length > 0 && (
+      {o.confianza.frases.length > 0 && (
         <p className="prose" style={{ marginTop: 3, fontSize: 12, opacity: 0.6 }}>
-          {o.confianza.motivos.join("; ")}.
+          {o.confianza.frases.map(escribir).join("; ")}.
         </p>
       )}
 

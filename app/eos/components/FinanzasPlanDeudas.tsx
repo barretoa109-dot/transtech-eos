@@ -7,9 +7,11 @@ import { useLocale, useTranslations } from "use-intl";
 
 import { diaMesCorto } from "@/lib/eos/fecha-corta";
 
+import type { Frase } from "@/lib/regional/frases";
 import { useFormato } from "./regional/ProveedorRegional";
+import { useFrases } from "./regional/useFrases";
 
-type PasoPlan = { acreedor: string; monto: number; fecha: string | null; motivo: string };
+type PasoPlan = { acreedor: string; monto: number; fecha: string | null; motivo: Frase };
 
 type Plan = {
   capacidad_mensual: number;
@@ -19,7 +21,7 @@ type Plan = {
   orden: PasoPlan[];
   a_negociar: string[];
   excedente: number;
-  destino_excedente: { acreedor: string; motivo: string } | null;
+  destino_excedente: { acreedor: string; motivo: Frase } | null;
   meses_para_salir: number | null;
 };
 
@@ -29,7 +31,7 @@ type Negociacion = {
   asunto: string;
   mensaje: string;
   /** Por qué EOS eligió esta estrategia. Es para el usuario, no para el acreedor. */
-  porque?: string;
+  porque?: Frase;
 };
 
 type Respuesta = {
@@ -37,7 +39,7 @@ type Respuesta = {
   sin_deudas?: boolean;
   plan: Plan | null;
   negociaciones: Negociacion[];
-  advertencia?: string;
+  advertencia?: Frase;
   eos_no_paga?: boolean;
 };
 
@@ -81,6 +83,7 @@ const ESTRATEGIAS = ["prorroga", "pago_parcial", "refinanciacion"] as const;
  * quede esperando un pago que nunca va a salir.
  */
 export default function FinanzasPlanDeudas({ moneda = "PYG" }: { moneda?: string }) {
+  const escribir = useFrases();
   const t = useTranslations("finanzas.plan");
   const tc = useTranslations("common");
   const idioma = useLocale();
@@ -177,7 +180,7 @@ export default function FinanzasPlanDeudas({ moneda = "PYG" }: { moneda?: string
                   {paso.fecha ? ` · ${t("vence", { fecha: diaMesCorto(paso.fecha, idioma) })}` : ""}
                   {/* El motivo es lo que convierte una orden en un consejo. */}
                   <span className="prose" style={{ display: "block", fontSize: 12, opacity: 0.7 }}>
-                    {paso.motivo}
+                    {escribir(paso.motivo)}
                   </span>
                 </span>
                 <span className="fin-row-value">{dinero(paso.monto, moneda)}</span>
@@ -193,7 +196,7 @@ export default function FinanzasPlanDeudas({ moneda = "PYG" }: { moneda?: string
           {t.rich("sobran", {
             monto: dinero(plan.excedente, moneda),
             acreedor: plan.destino_excedente.acreedor,
-            motivo: plan.destino_excedente.motivo,
+            motivo: escribir(plan.destino_excedente.motivo),
             b: (x) => <strong>{x}</strong>,
           })}
         </p>
@@ -251,7 +254,7 @@ export default function FinanzasPlanDeudas({ moneda = "PYG" }: { moneda?: string
                 <div style={{ marginTop: 8 }}>
                   {n.porque && (
                     <p className="prose" style={{ fontSize: 12, opacity: 0.7, marginBottom: 6 }}>
-                      {n.porque}
+                      {escribir(n.porque)}
                     </p>
                   )}
                   <p className="prose" style={{ fontSize: 13, whiteSpace: "pre-wrap" }}>
@@ -281,7 +284,7 @@ export default function FinanzasPlanDeudas({ moneda = "PYG" }: { moneda?: string
           {datos.advertencia && (
             <p className="prose" style={{ marginTop: 12, fontSize: 12, opacity: 0.75 }}>
               <AlertTriangle size={12} style={{ display: "inline", marginRight: 4, verticalAlign: -1 }} />
-              {datos.advertencia}
+              {escribir(datos.advertencia)}
             </p>
           )}
         </div>

@@ -1,3 +1,4 @@
+import type { Frase } from "@/lib/regional/frases";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { adminSinTipos } from "@/lib/supabase/sin-tipos";
@@ -9,14 +10,13 @@ import { leerHechos } from "@/lib/kpi/leer";
 import { detectarAnomalias, type EntradaAnomalias } from "@/lib/kpi/anomalias";
 import { descomponerVentas, redactar } from "@/lib/kpi/causa";
 import { scorePrincipal } from "@/lib/kpi/twin";
-import { avisoDeCobertura } from "@/lib/kpi/score";
-import { formatearMonto } from "@/lib/finanzas/formato";
+import { fraseDeCobertura } from "@/lib/kpi/score";
 import { hoyEnParaguay } from "@/lib/fecha";
 import { leerComprasAPagar } from "@/lib/erp/compras-a-pagar";
 import type { PuntoHistoria } from "@/lib/kpi/historia";
 import {
   detectarRiesgosNegocio,
-  redactarRiesgoNegocio,
+  frasesDeRiesgo,
   type FijoDeclarado,
   type GastoHistorico,
   type ProductoStock,
@@ -122,13 +122,12 @@ export async function GET() {
     .map((moneda) => {
       const porProducto = descomponerVentas(hechos, periodo, anterior, "producto", moneda);
       const porCliente = descomponerVentas(hechos, periodo, anterior, "cliente", moneda);
-      const fmt = (n: number) => formatearMonto(n, moneda);
 
       return {
         moneda,
         cambio: porProducto.cambio,
-        producto: redactar(porProducto, fmt),
-        cliente: redactar(porCliente, fmt),
+        producto: redactar(porProducto),
+        cliente: redactar(porCliente),
       };
     })
     .filter((c) => c.producto !== null || c.cliente !== null);
@@ -156,7 +155,7 @@ export async function GET() {
    * `hechos` porque el gasto anormal necesita 400 días de historial y
    * `hechos` solo trae el período actual y el anterior.
    */
-  let riesgosNegocio: { tipo: string; texto: string }[] = [];
+  let riesgosNegocio: { tipo: string; frases: Frase[] }[] = [];
 
   if (erp.permitido) {
     const [productosRiesgo, ventasRiesgo, gastosRiesgo, fijosRiesgo] = await Promise.all([
@@ -235,7 +234,7 @@ export async function GET() {
 
     riesgosNegocio = riesgos.map((r) => ({
       tipo: r.tipo,
-      texto: redactarRiesgoNegocio(r, formatearMonto),
+      frases: frasesDeRiesgo(r),
     }));
   }
 
@@ -246,7 +245,7 @@ export async function GET() {
       periodo,
       con_historia: series.size > 0,
       score,
-      aviso_score: score ? avisoDeCobertura(score) : null,
+      aviso_score: score ? fraseDeCobertura(score) : null,
       riesgos_negocio: riesgosNegocio,
     },
     { headers: noStore() },

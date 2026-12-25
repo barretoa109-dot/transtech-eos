@@ -83,7 +83,7 @@ type Respuesta = {
   periodo: { desde: string; hasta: string };
   resultados: Resultado[];
   posiciones: Posicion[];
-  aviso?: string;
+  aviso?: Frase;
 };
 
 export default function ResultadoView() {
@@ -161,7 +161,7 @@ export default function ResultadoView() {
     <div className="neg-resultado">
       {/* Los fijos van al final cuando ya hay resultado: primero lo que quedó, después de qué se compone. */}
 
-      {datos.aviso && <p className="neg-error" role="alert">{datos.aviso}</p>}
+      {datos.aviso && <p className="neg-error" role="alert">{escribir(datos.aviso)}</p>}
 
       {/*
         El libro para el contador (negocio-03): ventas, compras, IVA por tasa,

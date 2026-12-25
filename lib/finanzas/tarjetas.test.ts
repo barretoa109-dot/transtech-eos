@@ -141,7 +141,7 @@ test("un resumen viejo no se usa como si fuera el de este ciclo", () => {
 
   assert.equal(e.a_pagar, 500_000);
   assert.equal(e.a_pagar_origen, "cuotas");
-  assert.match(e.confianza.motivos.join(" "), /2026-06-01/);
+  assert.match(e.confianza.motivos.join(" "), /01\/06\/2026/);
 });
 
 /* ============================================================

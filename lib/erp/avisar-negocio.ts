@@ -237,7 +237,7 @@ export async function avisarRiesgosNegocio(
           continue;
         }
 
-        const texto = redactarRiesgoNegocio(riesgo, formatearMonto);
+        const texto = redactarRiesgoNegocio(riesgo);
         const entregado = await entregarAviso(
           admin,
           uid,

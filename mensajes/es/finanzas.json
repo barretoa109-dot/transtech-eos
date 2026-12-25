@@ -463,7 +463,14 @@
       "dato": "DATO"
     },
     "nada": "No hay nada que necesite tu atención hoy.",
-    "dias": "{dias, plural, one {# día} other {# días}}"
+    "dias": "{dias, plural, one {# día} other {# días}}",
+    "dimension": {
+      "colchon": "Colchón",
+      "deuda": "Deuda",
+      "ahorro": "Ahorro",
+      "gasto": "Gasto",
+      "tarjetas": "Tarjetas"
+    }
   },
   "comprar": {
     "titulo": "¿PUEDO COMPRARLO?",

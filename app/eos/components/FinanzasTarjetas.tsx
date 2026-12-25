@@ -8,7 +8,9 @@ import { useLocale, useTranslations } from "use-intl";
 import { diaYMes } from "@/lib/eos/fecha-corta";
 import { leerCasilla } from "@/lib/regional/formato";
 
+import type { Motivos } from "@/lib/regional/frases";
 import { useFormato } from "./regional/ProveedorRegional";
+import { useFrases } from "./regional/useFrases";
 import { useErrores } from "./regional/useErrores";
 
 type CompraViva = {
@@ -47,7 +49,7 @@ type Tarjeta = {
   compras: CompraViva[];
   cuotas_por_mes: number;
   libre_desde: string | null;
-  confianza: { nivel: number; motivos: string[] };
+  confianza: Motivos;
 };
 
 type Respuesta = {
@@ -128,6 +130,7 @@ export default function FinanzasTarjetas({
   const tc = useTranslations("common");
   const idioma = useLocale();
   const formato = useFormato();
+  const escribir = useFrases();
   const { deGuardado } = useErrores();
   const [datos, setDatos] = useState<Respuesta | null>(null);
   const [editables, setEditables] = useState<Editable[]>([]);
@@ -603,9 +606,9 @@ export default function FinanzasTarjetas({
                 </p>
               )}
 
-              {x.confianza.motivos.length > 0 && (
+              {x.confianza.frases.length > 0 && (
                 <p className="prose" style={{ marginTop: 5, fontSize: 12, opacity: 0.6 }}>
-                  {x.confianza.motivos.join("; ")}.
+                  {x.confianza.frases.map(escribir).join("; ")}.
                 </p>
               )}
             </div>

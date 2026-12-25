@@ -1,3 +1,4 @@
+import { frase, type Frase } from "../regional/frases.ts";
 import { cuotasRestantes, type Deuda } from "./deudas.ts";
 
 /**
@@ -34,7 +35,7 @@ export type PasoPlan = {
   monto: number;
   fecha: string | null;
   /** Por qué está en esta posición. El usuario tiene derecho a entenderlo. */
-  motivo: string;
+  motivo: Frase;
 };
 
 export type PlanPago = {
@@ -52,7 +53,7 @@ export type PlanPago = {
   /** Lo que sobra después de cubrir todas las cuotas. */
   excedente: number;
   /** A qué deuda conviene aplicar el excedente. */
-  destino_excedente: { acreedor: string; motivo: string } | null;
+  destino_excedente: { acreedor: string; motivo: Frase } | null;
   /** En cuántos meses quedaría sin deudas, al ritmo actual. */
   meses_para_salir: number | null;
 };
@@ -99,15 +100,15 @@ export function ordenarPorConsecuencia(deudas: Deuda[]): Deuda[] {
   });
 }
 
-function motivoDe(deuda: Deuda): string {
-  if (deuda.estado === "atrasada") return "ya está atrasada y el daño corre";
-  if (deuda.tipo === "impuesto") return "un impuesto impago suma multa e intereses";
+function motivoDe(deuda: Deuda): Frase {
+  if (deuda.estado === "atrasada") return frase("deudas.atrasada");
+  if (deuda.tipo === "impuesto") return frase("deudas.impuesto");
   if (deuda.tipo === "prestamo" || deuda.tipo === "tarjeta") {
-    return "caer en mora te deja reportado y te cierra el crédito";
+    return frase("deudas.mora");
   }
-  if (deuda.tipo === "proveedor") return "sin proveedor no hay mercadería que vender";
-  if (deuda.tipo === "familiar") return "es la que más margen de conversación tiene";
-  return "queda dentro de lo que podés cubrir";
+  if (deuda.tipo === "proveedor") return frase("deudas.proveedor");
+  if (deuda.tipo === "familiar") return frase("deudas.familiar");
+  return frase("deudas.cubrible");
 }
 
 /**
@@ -118,7 +119,7 @@ function motivoDe(deuda: Deuda): string {
  */
 export function destinoDelExcedente(
   deudas: Deuda[],
-): { acreedor: string; motivo: string } | null {
+): { acreedor: string; motivo: Frase } | null {
   const vivas = deudas.filter((d) => d.estado !== "saldada" && d.saldo_declarado > 0);
   if (vivas.length === 0) return null;
 
@@ -126,7 +127,7 @@ export function destinoDelExcedente(
   if (preocupa) {
     return {
       acreedor: preocupa.acreedor,
-      motivo: "es la que me dijiste que más te preocupa",
+      motivo: frase("deudas.preocupa"),
     };
   }
 
@@ -137,7 +138,7 @@ export function destinoDelExcedente(
     );
     return {
       acreedor: cara.acreedor,
-      motivo: `es la que más interés te cobra (${cara.tasa_anual}% anual)`,
+      motivo: frase("deudas.mas_cara", { tasa: { numero: cara.tasa_anual ?? 0, decimales: 2 } }),
     };
   }
 
@@ -147,7 +148,7 @@ export function destinoDelExcedente(
     d.saldo_declarado < menor.saldo_declarado ? d : menor,
   );
 
-  return { acreedor: chica.acreedor, motivo: "es la que podés terminar de pagar antes" };
+  return { acreedor: chica.acreedor, motivo: frase("deudas.mas_chica") };
 }
 
 /**
