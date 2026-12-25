@@ -214,6 +214,8 @@ async function guardarFijos(
       tipo,
       descripcion: (descripcion || (tipo === "ingreso" ? "Ingreso" : "Gasto fijo")).slice(0, 120),
       monto: importe.monto,
+      // Sin esto "alquiler 300 dólares" quedaba como ₲ 300.
+      moneda: importe.moneda,
       dia_del_mes: extraerDia(resto),
     });
   }

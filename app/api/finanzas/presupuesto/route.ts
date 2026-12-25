@@ -6,7 +6,8 @@ import { hoyEnParaguay, sumarDias } from "@/lib/fecha";
 import { leerTarjetas } from "@/lib/finanzas/leerTarjetas";
 import { armarPanorama } from "@/lib/finanzas/panorama";
 import { armarPresupuesto, diasDelMes, type Obligacion } from "@/lib/finanzas/presupuesto";
-import { codigoMoneda } from "@/lib/finanzas/monedas";
+import { codigoMoneda, soloDe } from "@/lib/finanzas/monedas";
+import { reconocerObligaciones } from "@/lib/finanzas/ritmo";
 import { exigirModulo } from "@/lib/modulos/acceso";
 import type { Deuda } from "@/lib/finanzas/deudas";
 import type { Fijo } from "@/lib/finanzas/fijos";
@@ -62,10 +63,9 @@ export async function GET() {
     leerTodas((a, b) =>
       supabase
         .from("eos_movimientos_financieros")
-        .select("tipo,monto,fecha,descripcion")
+        .select("tipo,monto,moneda,fecha,descripcion,fijo_id")
         .eq("usuario_id", usuarioId)
         .eq("ambito", "personal")
-        .gte("fecha", desdeHistoria)
         .order("fecha", { ascending: true })
         .order("id")
         .range(a, b),
@@ -76,13 +76,13 @@ export async function GET() {
       .eq("usuario_id", usuarioId),
     supabase
       .from("eos_finanzas_fijos")
-      .select("tipo,descripcion,monto,dia_del_mes,pagado_hasta")
+      .select("tipo,descripcion,monto,moneda,dia_del_mes,pagado_hasta")
       .eq("usuario_id", usuarioId)
       .eq("ambito", "personal")
       .eq("activo", true),
     supabase
       .from("eos_finanzas_deudas")
-      .select("acreedor,tipo,moneda,saldo_declarado,cuota_monto,cuota_dia,cuotas_totales,cuotas_pagadas,estado")
+      .select("acreedor,tipo,moneda,saldo_declarado,cuota_monto,cuota_dia,cuotas_totales,cuotas_pagadas,vence_el,estado")
       .eq("ambito", "personal")
       .eq("usuario_id", usuarioId)
       .neq("estado", "saldada"),
@@ -94,11 +94,26 @@ export async function GET() {
 
   const principal = codigoMoneda(politica.moneda, "PYG");
 
-  const movimientos = ((movimientosRes.data ?? []) as Record<string, unknown>[]).map((m) => ({
+  const movimientos = soloDe((movimientosRes.data ?? []) as Record<string, unknown>[], principal).map((m) => ({
     tipo: m.tipo as "ingreso" | "gasto" | "compromiso",
     monto: num(m.monto),
     fecha: m.fecha as string,
     descripcion: (m.descripcion as string | null) ?? null,
+    esPagoDeFijo: Boolean(m.fijo_id),
+  }));
+
+  const fijos = soloDe((fijosRes.data ?? []) as Record<string, unknown>[], principal).map<Fijo>((f) => ({
+    tipo: f.tipo === "ingreso" ? "ingreso" : "gasto",
+    descripcion: f.descripcion as string,
+    monto: num(f.monto),
+    dia_del_mes: f.dia_del_mes as number,
+    pagado_hasta: (f.pagado_hasta as string | null | undefined) ?? null,
+  }));
+
+  const deudas = soloDe((deudasRes.data ?? []) as unknown as Deuda[], principal).map((d) => ({
+    ...d,
+    saldo_declarado: num(d.saldo_declarado),
+    cuota_monto: d.cuota_monto === null ? null : num(d.cuota_monto),
   }));
 
   /*
@@ -109,7 +124,7 @@ export async function GET() {
    * resuelve en un solo lugar para las cinco pantallas, y `armarPanorama` las
    * pasa por el mismo filtro de duplicados que las cuotas de deuda.
    */
-  const { obligaciones: deTarjetas } = await leerTarjetas(supabase, usuarioId, {
+  const { obligaciones: deTarjetas, tarjetas } = await leerTarjetas(supabase, usuarioId, {
     desde: hoy,
     hasta: finDeMes,
   });
@@ -117,7 +132,7 @@ export async function GET() {
   const panorama = armarPanorama({
     hoy,
     hasta: finDeMes,
-    obligacionesTarjeta: deTarjetas,
+    obligacionesTarjeta: soloDe(deTarjetas, principal),
     saldoInicial: num(politica.saldo_inicial),
     saldoInicialFecha: politica.saldo_inicial_fecha,
     reservaMinima: num(politica.reserva_minima),
@@ -126,18 +141,8 @@ export async function GET() {
       fecha: c.fecha as string,
       saldo_declarado: num(c.saldo_declarado),
     })),
-    fijos: ((fijosRes.data ?? []) as Record<string, unknown>[]).map<Fijo>((f) => ({
-      tipo: f.tipo === "ingreso" ? "ingreso" : "gasto",
-      descripcion: f.descripcion as string,
-      monto: num(f.monto),
-      dia_del_mes: f.dia_del_mes as number,
-      pagado_hasta: (f.pagado_hasta as string | null | undefined) ?? null,
-    })),
-    deudas: ((deudasRes.data ?? []) as unknown as Deuda[]).map((d) => ({
-      ...d,
-      saldo_declarado: num(d.saldo_declarado),
-      cuota_monto: d.cuota_monto === null ? null : num(d.cuota_monto),
-    })),
+    fijos,
+    deudas,
   });
 
   /*
@@ -153,21 +158,44 @@ export async function GET() {
 
   const porCobrar = panorama.ingresos.reduce((t, i) => t + i.monto, 0);
 
-  const obligaciones: Obligacion[] = panorama.egresos
-    .filter((e) => e.fuente !== "anotado")
-    .map((e) => ({ descripcion: e.descripcion, monto: e.monto }));
+  /*
+   * Las obligaciones del mes: las que ya se pagaron y las que faltan.
+   *
+   * Con solo las que faltan, el alquiler desaparecía de acá el día que se
+   * pagaba y pasaba a contar como gasto diario: el ritmo lo proyectaba de nuevo
+   * todos los días y el cierre salía muy por encima del real.
+   */
+  const reconocer = reconocerObligaciones({
+    previstos: [
+      ...panorama.series.filter((s) => s.tipo !== "ingreso").map((s) => s.descripcion),
+      ...fijos.filter((f) => f.tipo === "gasto").map((f) => f.descripcion),
+    ],
+    acreedores: [...deudas.map((d) => d.acreedor), ...tarjetas.map((t) => t.nombre ?? t.emisor)],
+  });
+  const esObligacion = (m: (typeof movimientos)[number]) => m.esPagoDeFijo || reconocer(m);
 
-  const gastosDelMes = movimientos
-    .filter((m) => m.tipo === "gasto" && m.fecha >= inicioDelMes && m.fecha <= hoy)
-    .map((m) => m.monto);
+  const gastos = movimientos.filter((m) => m.tipo === "gasto" && m.fecha >= inicioDelMes && m.fecha <= hoy);
+  const pagadas = gastos.filter(esObligacion);
+  const pendientes = panorama.egresos;
 
+  const obligaciones: Obligacion[] = [...pagadas, ...pendientes].map((o) => ({
+    descripcion: o.descripcion ?? "Pago",
+    monto: o.monto,
+  }));
   const presupuesto = armarPresupuesto({
     hoy,
     ingresoEsperado: yaCobrado + porCobrar,
     obligaciones,
     porcentajeAhorro: num(politica.porcentaje_ahorro),
-    gastosDelMes,
-    totalesPorMes: totalesDeMesesCompletos(movimientos, inicioDelMes),
+    gastosDelMes: gastos.map((m) => m.monto),
+    obligacionesPagadas: pagadas.reduce((t, m) => t + m.monto, 0),
+    obligacionesPendientes: pendientes.reduce((t, e) => t + e.monto, 0),
+    // Sin las obligaciones: el margen se compara contra lo que queda DESPUÉS de
+    // ellas, y contarlas en los dos lados las restaba dos veces.
+    totalesPorMes: totalesDeMesesCompletos(
+      movimientos.filter((m) => m.fecha >= desdeHistoria && !esObligacion(m)),
+      inicioDelMes,
+    ),
   });
 
   return NextResponse.json(

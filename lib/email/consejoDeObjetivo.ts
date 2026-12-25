@@ -1,6 +1,6 @@
 import { evaluarObjetivo, type EstadoObjetivo, type ObjetivoFinanciero } from "../finanzas/objetivos.ts";
 import { formatearMonto } from "../finanzas/formato.ts";
-import { codigoMoneda } from "../finanzas/monedas.ts";
+import { codigoMoneda, soloDe } from "../finanzas/monedas.ts";
 import type { ClienteSinTipos } from "../supabase/sin-tipos.ts";
 
 /**
@@ -212,7 +212,7 @@ export async function leerSituacionDeCaja(
 ): Promise<SituacionDeCaja | null> {
   try {
     const [fijos, deudas, ventas] = await Promise.all([
-      admin.from("eos_finanzas_fijos").select("tipo,monto").eq("usuario_id", usuarioId).eq("ambito", "personal").eq("activo", true).limit(500),
+      admin.from("eos_finanzas_fijos").select("tipo,monto,moneda").eq("usuario_id", usuarioId).eq("ambito", "personal").eq("activo", true).limit(500),
       admin
         .from("eos_finanzas_deudas")
         .select("estado,moneda,saldo_declarado,cuota_monto")
@@ -231,7 +231,7 @@ export async function leerSituacionDeCaja(
     ]);
     if (fijos.error || deudas.error || ventas.error) return null;
 
-    const filasF = (fijos.data ?? []) as { tipo: string; monto: unknown }[];
+    const filasF = soloDe((fijos.data ?? []) as { tipo: string; monto: unknown; moneda: string | null }[], "PYG");
     const filasD = ((deudas.data ?? []) as { estado: string; moneda: string | null; saldo_declarado: unknown; cuota_monto: unknown }[]).filter(
       (d) => (d.moneda ?? "PYG").toUpperCase() === "PYG",
     );

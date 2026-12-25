@@ -12,6 +12,8 @@
  * no se consulta ni se guarda nada.
  */
 
+import { leerNumeroLocal } from "./numeroLocal.ts";
+
 export type Cotizacion = {
   moneda_desde: string;
   moneda_hasta: string;
@@ -37,10 +39,10 @@ export function leerNumeroDeCsv(texto: string): number | null {
   const coincidencia = texto.match(/-?\d[\d.,]*\d|-?\d/);
   if (!coincidencia) return null;
 
-  // Google separa miles con coma y decimales con punto en el CSV publicado
-  // en inglés, que es el formato por defecto de un Sheet nuevo.
-  const numero = Number(coincidencia[0].replace(/,/g, ""));
-  return Number.isFinite(numero) && numero > 0 ? numero : null;
+  // Un Sheet en inglés escribe "7,350.50" y uno en español "7350,5": leído
+  // siempre como inglés, el segundo daba una cotización diez veces mayor.
+  const numero = leerNumeroLocal(coincidencia[0]);
+  return numero !== null && numero > 0 ? numero : null;
 }
 
 /** Trae el valor crudo del Sheet publicado. `null` si falla o no da un número válido. */

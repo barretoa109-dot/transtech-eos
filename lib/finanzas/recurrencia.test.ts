@@ -175,3 +175,31 @@ test("sin ingresos recurrentes no inventa un próximo ingreso", () => {
 
   assert.equal(proximoIngreso(series, "2026-08-20"), null);
 });
+
+test("lo semanal se proyecta todas las semanas, no una vez por mes", () => {
+  const series = detectarSeries([
+    g("Combustible", 100_000, "2026-08-03"),
+    g("Combustible", 100_000, "2026-08-10"),
+    g("Combustible", 100_000, "2026-08-17"),
+    g("Combustible", 100_000, "2026-08-24"),
+  ]);
+  const opciones = { desde: "2026-08-25", hasta: "2026-09-25" };
+  const fechas = (yaRegistrados: MovimientoBase[] = []) =>
+    proyectar(series, { ...opciones, yaRegistrados }).map((p) => p.fecha);
+
+  assert.deepEqual(fechas(), ["2026-08-31", "2026-09-07", "2026-09-14", "2026-09-21"]);
+  // El que ya está anotado no se duplica, y no tapa a los demás.
+  assert.deepEqual(fechas([g("Combustible", 100_000, "2026-09-08")]), ["2026-08-31", "2026-09-14", "2026-09-21"]);
+});
+
+test("lo del 31 vuelve al 31 después de febrero", () => {
+  const series = detectarSeries([
+    g("Alquiler", 2_000_000, "2026-10-31"),
+    g("Alquiler", 2_000_000, "2026-11-30"),
+    g("Alquiler", 2_000_000, "2026-12-31"),
+  ]);
+  assert.deepEqual(
+    proyectar(series, { desde: "2027-01-01", hasta: "2027-04-30" }).map((p) => p.fecha),
+    ["2027-01-31", "2027-02-28", "2027-03-31", "2027-04-30"],
+  );
+});

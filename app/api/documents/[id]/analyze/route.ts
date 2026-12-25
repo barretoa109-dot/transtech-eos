@@ -127,8 +127,8 @@ function addFinding(
 
 function detectMoney(sentence: string, findings: Finding[], seen: Set<string>) {
   const patterns = [
-    /(?:USD|US\$|Gs\.?|PYG|₲|\$)\s?\d[\d.,]*/gi,
-    /\d[\d.,]*\s?(?:USD|dólares?|guaraníes?|Gs\.?|PYG)/gi,
+    /(?<![A-Za-z])(?:USD|US\$|Gs\.?|PYG|₲|\$)\s?\d[\d.,]*(?:\s?(?:mil|mill[oó]n(?:es)?)\b)?/gi,
+    /\d[\d.,]*\s?(?:(?:mil|mill[oó]n(?:es)?)\s(?:de\s)?)?(?:USD|dólares?|guaraníes?|Gs\.?|PYG)/gi,
   ];
 
   for (const pattern of patterns) {

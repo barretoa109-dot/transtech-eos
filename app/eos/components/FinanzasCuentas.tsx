@@ -6,6 +6,7 @@ import { Eye, EyeOff, Landmark, Plus, X } from "lucide-react";
 import { useLocale, useTranslations } from "use-intl";
 
 import { diaConAnio } from "@/lib/eos/fecha-corta";
+import { monedaConocida, redondearMonto } from "@/lib/finanzas/monedas";
 import { leerCasilla } from "@/lib/regional/formato";
 
 import { useFormato } from "./regional/ProveedorRegional";
@@ -17,6 +18,10 @@ type Cuenta = {
   tipo: string;
   institucion: string;
   saldo_declarado: string;
+  /** La de la cuenta, no la del panel. Vacía en una recién agregada. */
+  moneda?: string;
+  /** El saldo tal como vino y su fecha: si no se tocó, se guarda con la misma fecha. */
+  original?: { saldo: string; el: string | null };
   recibe_avisos: boolean;
   /** Declarado + lo anotado después (v240/PR E). null = sin punto de partida para calcularlo. */
   segunMovimientos?: number | null;
@@ -126,7 +131,9 @@ export default function FinanzasCuentas({ moneda }: { moneda: string }) {
             nombre: string;
             tipo: string;
             institucion: string | null;
+            moneda: string | null;
             saldo_declarado: number | null;
+            saldo_declarado_el: string | null;
             recibe_avisos: boolean;
             segun_movimientos?: number | null;
           }) => ({
@@ -134,7 +141,12 @@ export default function FinanzasCuentas({ moneda }: { moneda: string }) {
             nombre: c.nombre,
             tipo: c.tipo,
             institucion: c.institucion ?? "",
-            saldo_declarado: formato.paraEditar(c.saldo_declarado, moneda),
+            saldo_declarado: formato.paraEditar(c.saldo_declarado, monedaConocida(c.moneda)),
+            moneda: monedaConocida(c.moneda),
+            original: {
+              saldo: formato.paraEditar(c.saldo_declarado, monedaConocida(c.moneda)),
+              el: c.saldo_declarado_el,
+            },
             recibe_avisos: Boolean(c.recibe_avisos),
             segunMovimientos: c.segun_movimientos ?? null,
           }),
@@ -143,6 +155,7 @@ export default function FinanzasCuentas({ moneda }: { moneda: string }) {
         // La más vieja manda: el total vale lo que vale el saldo más
         // desactualizado que lo compone.
         const fechas = (payload.cuentas ?? [])
+          .filter((c: { moneda: string | null }) => monedaConocida(c.moneda) === monedaConocida(moneda))
           .map((c: { saldo_declarado_el: string | null }) => c.saldo_declarado_el)
           .filter((f: string | null): f is string => Boolean(f))
           .sort();
@@ -170,11 +183,13 @@ export default function FinanzasCuentas({ moneda }: { moneda: string }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           cuentas: (cuentas ?? []).map((c) => ({
+            id: c.id,
             nombre: c.nombre,
             tipo: c.tipo,
             institucion: c.institucion,
-            moneda,
-            saldo_declarado: leerCasilla(formato, c.saldo_declarado, moneda),
+            moneda: c.moneda ?? moneda,
+            saldo_declarado: leerCasilla(formato, c.saldo_declarado, c.moneda ?? moneda),
+            saldo_declarado_el: c.saldo_declarado === c.original?.saldo ? c.original.el : undefined,
             recibe_avisos: c.recibe_avisos,
           })),
         }),
@@ -195,10 +210,13 @@ export default function FinanzasCuentas({ moneda }: { moneda: string }) {
     setCuentas((prev) => (prev ?? []).map((c, j) => (j === i ? { ...c, [campo]: valor } : c)));
 
   /** Para sumar y mostrar. Lo que no se entiende se avisa al guardar. */
-  const montoDe = (texto: string) => formato.leerDinero(texto, moneda) ?? 0;
+  const montoDe = (c: Cuenta) => formato.leerDinero(c.saldo_declarado, c.moneda ?? moneda) ?? 0;
 
-  const conSaldo = cuentas.filter((c) => c.saldo_declarado.trim() !== "");
-  const total = conSaldo.reduce((suma, c) => suma + (montoDe(c.saldo_declarado)), 0);
+  // El total es de una sola moneda: dólares y guaraníes nunca se suman.
+  const conSaldo = cuentas.filter(
+    (c) => c.saldo_declarado.trim() !== "" && monedaConocida(c.moneda, moneda) === monedaConocida(moneda),
+  );
+  const total = conSaldo.reduce((suma, c) => suma + montoDe(c), 0);
 
   /* ---------- vista compacta ---------- */
   if (!editando) {
@@ -247,7 +265,7 @@ export default function FinanzasCuentas({ moneda }: { moneda: string }) {
                  */
                 const difiere =
                   c.segunMovimientos != null &&
-                  Math.round(c.segunMovimientos) !== Math.round(montoDe(c.saldo_declarado));
+                  redondearMonto(c.segunMovimientos, c.moneda ?? moneda) !== redondearMonto(montoDe(c), c.moneda ?? moneda);
 
                 return (
                   <div className="fin-row" key={`${c.nombre}-${i}`}>
@@ -267,11 +285,11 @@ export default function FinanzasCuentas({ moneda }: { moneda: string }) {
                       <div>
                         {c.saldo_declarado.trim() === ""
                           ? "—"
-                          : formato.dinero(montoDe(c.saldo_declarado), moneda)}
+                          : formato.dinero(montoDe(c), c.moneda ?? moneda)}
                       </div>
                       {difiere && (
                         <div style={{ fontSize: 11, opacity: 0.65, fontWeight: 400 }}>
-                          {t("segun_movimientos", { monto: formato.dinero(c.segunMovimientos as number, moneda) })}
+                          {t("segun_movimientos", { monto: formato.dinero(c.segunMovimientos as number, c.moneda ?? moneda) })}
                         </div>
                       )}
                     </span>

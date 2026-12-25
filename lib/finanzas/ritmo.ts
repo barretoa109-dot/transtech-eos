@@ -33,6 +33,23 @@ export type Ritmo = {
   apartado: number | null;
 };
 
+/**
+ * ¿Este gasto es el pago de algo que ya estaba previsto? Lo usan el ritmo y el
+ * presupuesto: el alquiler no es gasto del día a día en ninguno de los dos.
+ */
+export function reconocerObligaciones(datos: {
+  previstos: string[];
+  acreedores: string[];
+}): (gasto: { descripcion: string | null }) => boolean {
+  const previstos = new Set(datos.previstos.map(normalizarDescripcion).filter(Boolean));
+  const acreedores = datos.acreedores.map(normalizarDescripcion).filter((a) => a.length >= 3);
+
+  return (gasto) => {
+    const nombre = normalizarDescripcion(gasto.descripcion);
+    return previstos.has(nombre) || acreedores.some((a) => ` ${nombre} `.includes(` ${a} `));
+  };
+}
+
 export function medirRitmo(datos: {
   hoy: string;
   movimientos: MovimientoBase[];
@@ -55,12 +72,7 @@ export function medirRitmo(datos: {
     apartado: null,
   };
 
-  const previstos = new Set(datos.previstos.map(normalizarDescripcion).filter(Boolean));
-  const acreedores = datos.acreedores.map(normalizarDescripcion).filter((a) => a.length >= 3);
-  const yaDescontado = (g: MovimientoBase) => {
-    const nombre = normalizarDescripcion(g.descripcion);
-    return previstos.has(nombre) || acreedores.some((a) => ` ${nombre} `.includes(` ${a} `));
-  };
+  const yaDescontado = reconocerObligaciones(datos);
   const gastos = movimientos.filter((m) => m.tipo === "gasto");
 
   // Hoy no entra: el día recién empieza y bajaría el promedio.

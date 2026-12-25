@@ -16,6 +16,7 @@ import {
   codigoMoneda,
   ordenarMonedas,
   puntosDePartida,
+  soloDe,
   volumenPorMoneda,
   type PuntoDePartida,
 } from "@/lib/finanzas/monedas";
@@ -308,13 +309,6 @@ export async function GET() {
     { desde: hoyISO, hasta: sumarDias(hoyISO, HORIZONTE_ARMADO_DIAS) },
   );
 
-  const monedaDeTarjeta = new Map(estadoTarjetas.map((t) => [t.id, codigoMoneda(t.moneda, principal)]));
-  // La descripción que arma `obligacionesDe`. Se compara contra ella en vez de
-  // llevar el id adentro del movimiento proyectado, que es un tipo compartido
-  // con los fijos y las series y no tiene por qué saber de tarjetas.
-  const tarjetaDe = (descripcion: string) =>
-    estadoTarjetas.find((t) => descripcion === `Tarjeta — ${t.nombre ?? t.emisor}`);
-
   const acreedores = [...deudas.map((d) => d.acreedor), ...estadoTarjetas.map((t) => t.nombre ?? t.emisor)];
 
   const bloques = monedas.map((moneda) =>
@@ -335,10 +329,9 @@ export async function GET() {
       cuentas: cuentas.filter((c) => c.moneda === moneda),
       objetivosEnRitmo: moneda === principal ? objetivosEnRitmo : true,
       acreedores,
-      obligacionesTarjeta: deTarjetas.filter((o) => {
-        const t = tarjetaDe(o.descripcion);
-        return t !== undefined && monedaDeTarjeta.get(t.id) === moneda;
-      }),
+      // Por su moneda y no por su nombre: con dos "Visa", una en cada moneda,
+      // las dos caían en la primera.
+      obligacionesTarjeta: soloDe(deTarjetas, moneda, principal),
     }),
   );
 

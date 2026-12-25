@@ -201,11 +201,12 @@ export function filasAProductos(
 
     /*
      * El IVA se toma sólo si es una de las tres tasas paraguayas. Cualquier otra
-     * cosa —un 21 copiado de una planilla argentina, un 0.1 escrito como
-     * fracción— se trata como 10, que es la tasa general, y no se inventa una
+     * cosa —un 21 copiado de una planilla argentina— se trata como 10, que es la tasa general, y no se inventa una
      * tasa que no existe en Paraguay.
      */
-    const iva: 0 | 5 | 10 = ivaCrudo === 0 || ivaCrudo === 5 || ivaCrudo === 10 ? ivaCrudo : 10;
+    // Excel guarda "5%" como 0,05: sin esto un producto al 5 entraba al 10.
+    const tasa = ivaCrudo !== null && ivaCrudo > 0 && ivaCrudo < 1 ? Math.round(ivaCrudo * 100) : ivaCrudo;
+    const iva: 0 | 5 | 10 = tasa === 0 || tasa === 5 || tasa === 10 ? tasa : 10;
 
     productos.push({
       fila: numeroFila,

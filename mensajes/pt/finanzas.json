@@ -444,8 +444,8 @@
     "comprometido": "Comprometido",
     "ahorro": "Para sua economia",
     "dia_a_dia": "Sobra para o dia a dia",
-    "margen_bien": "Normalmente você gasta <b>{habitual}</b> por mês, então sobrariam <b>{margen}</b>.",
-    "margen_mal": "Normalmente você gasta <b>{habitual}</b> por mês, que é <b>{margen}</b> a mais do que sobra. É isso que precisa ser resolvido neste mês.",
+    "margen_bien": "No dia a dia, você normalmente gasta <b>{habitual}</b> por mês, então sobrariam <b>{margen}</b>.",
+    "margen_mal": "No dia a dia, você normalmente gasta <b>{habitual}</b> por mês, que é <b>{margen}</b> a mais do que sobra. É isso que precisa ser resolvido neste mês.",
     "barra": "Você já consumiu {porcentaje} do que tem para gastar neste mês",
     "consumido": "{porcentaje} consumido · sobram {monto}",
     "con_lo_que_tengo": "Com o que tenho até agora: {motivos}."
