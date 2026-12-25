@@ -61,6 +61,13 @@ export type MovimientoCaja = {
   monto: number;
   /** Solo la de los directos: el resto se explica por su documento. */
   descripcion?: string | null;
+  /**
+   * Si es plata de ingresos o de gastos. No sale del signo: la devolución de un
+   * gasto entra a la caja y sigue siendo un gasto, en negativo.
+   */
+  clase?: "ingreso" | "gasto";
+  /** "ventas", "compras" o la que tenga el movimiento directo. */
+  categoria?: string | null;
 };
 
 /** Una venta o compra, con lo que hace falta para saber si movió la caja. */
@@ -97,7 +104,14 @@ export function movimientosDeCaja(datos: {
   const alContado = (docs: DocumentoDeCaja[], signo: 1 | -1) =>
     docs
       .filter((d) => d.condicion === "contado" && d.movimiento_id !== null && d.cobros === 0)
-      .map((d) => ({ fecha: d.fecha, moneda: d.moneda, monto: signo * d.total }));
+      .map((d) => ({
+        fecha: d.fecha,
+        moneda: d.moneda,
+        monto: signo * d.total,
+        ...(signo === 1
+          ? { clase: "ingreso" as const, categoria: "ventas" }
+          : { clase: "gasto" as const, categoria: "compras" }),
+      }));
 
   return [
     ...datos.cuentaCorriente,
