@@ -1,7 +1,7 @@
 "use client";
 
 import { createContext, use, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
-import { IntlProvider } from "use-intl";
+import { IntlProvider, useMessages } from "use-intl";
 
 import { cargarTextos } from "@/lib/regional/cargar";
 import { crearFormato, type Formato } from "@/lib/regional/formato";
@@ -26,8 +26,6 @@ type Regional = {
   idioma: Idioma;
   preferencias: PreferenciasRegionales;
   cambiar: (cambio: CambioRegional) => Promise<ResultadoDeCambio>;
-  /** Los de `ARCHIVOS_BASE`, para que `TextosDe` los siga ofreciendo adentro. */
-  textos: Partial<Textos>;
 };
 
 const Contexto = createContext<Regional | null>(null);
@@ -84,7 +82,7 @@ export default function ProveedorRegional({ inicial, children }: { inicial: Regi
     [version],
   );
 
-  const regional = useMemo(() => ({ idioma, preferencias, cambiar, textos }), [idioma, preferencias, cambiar, textos]);
+  const regional = useMemo(() => ({ idioma, preferencias, cambiar }), [idioma, preferencias, cambiar]);
   const formato = useMemo(() => crearFormato(preferencias.formato, idioma), [preferencias.formato, idioma]);
 
   return (
@@ -138,13 +136,14 @@ function pedir(idioma: Idioma, archivo: Archivo): Promise<Partial<Textos>> {
 
 /**
  * Los textos de una sección, que se bajan recién al abrirla. Adentro valen
- * los de siempre y ese archivo. Va dentro de un `<Suspense>`, que decide qué se ve
+ * los que ya había (se pueden anidar) y ese archivo. Va dentro de un `<Suspense>`, que decide qué se ve
  * mientras tanto.
  */
 export function TextosDe({ archivo, children }: { archivo: Archivo; children: ReactNode }) {
-  const { idioma, preferencias, textos } = useRegional();
+  const { idioma, preferencias } = useRegional();
+  const deAfuera = useMessages();
   const propios = use(pedir(idioma, archivo));
-  const todos = useMemo(() => ({ ...textos, ...propios }), [textos, propios]);
+  const todos = useMemo(() => ({ ...deAfuera, ...propios }), [deAfuera, propios]);
   return (
     <Mensajes idioma={idioma} zona={preferencias.zona_horaria} textos={todos}>
       {children}

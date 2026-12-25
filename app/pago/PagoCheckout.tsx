@@ -19,6 +19,7 @@ import {
 import { createClient } from "@/lib/supabase/client";
 import { CUENTA } from "@/lib/pagos/cuenta";
 import { planPorCodigo, type Plan as PlanCerrado } from "@/lib/modulos/planes";
+import textosDePlanes from "@/mensajes/es/planes.json";
 import { formatoUsd, precioUsdCentavos } from "@/lib/suscripciones/precios-usd";
 
 type PlanPago = {
@@ -1478,13 +1479,13 @@ function Resumen({
             RESUMEN DEL PEDIDO
           </span>
 
-          <h2>{paquete ? `EOS ${paquete.nombre}` : modulos ? "Tu EOS" : plan?.nombre || `EOS ${planCodigo}`}</h2>
+          <h2>{paquete ? `EOS ${textosDePlanes[paquete.codigo].nombre}` : modulos ? "Tu EOS" : plan?.nombre || `EOS ${planCodigo}`}</h2>
         </div>
       </div>
 
       <p className="summary-description">
         {paquete
-          ? paquete.para
+          ? textosDePlanes[paquete.codigo].para
           : modulos
           ? `${modulos.length} ${modulos.length === 1 ? "función elegida" : "funciones elegidas"} por vos.`
           : plan?.descripcion || "Suscripción a TransTech EOS."}

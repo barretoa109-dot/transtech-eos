@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { CheckCircle2, Clock3, Loader2 } from "lucide-react";
 
 import { planPorCodigo } from "@/lib/modulos/planes";
+import textosDePlanes from "@/mensajes/es/planes.json";
 
 /*
  * A dónde vuelve Polar después de cobrar (`success_url`).
@@ -65,7 +66,8 @@ export default function PagoListo() {
     };
   }, [router]);
 
-  const nombrePlan = planPorCodigo(plan)?.nombre;
+  const elegido = planPorCodigo(plan);
+  const nombrePlan = elegido ? textosDePlanes[elegido.codigo].nombre : undefined;
 
   return (
     <main className="page">

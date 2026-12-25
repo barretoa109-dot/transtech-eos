@@ -2,6 +2,10 @@
 
 import { useState } from "react";
 import { LifeBuoy } from "lucide-react";
+import { useTranslations } from "use-intl";
+
+import TextosDeSeccion from "./regional/TextosDeSeccion";
+import { useErrores } from "./regional/useErrores";
 
 /**
  * Pedir ayuda sin salir de EOS.
@@ -26,17 +30,27 @@ import { LifeBuoy } from "lucide-react";
 
 const CORREO = "soporte@transtech.com.py";
 
-export default function Soporte({
-  pantalla,
-  abiertoInicial = false,
-  onCerrar,
-}: {
+type Props = {
   pantalla?: string;
   /** Arranca con el formulario abierto (el botón "Ayuda" de la barra de arriba). */
   abiertoInicial?: boolean;
   /** Se llama al cerrar o cancelar, para que quien lo contiene se cierre también. */
   onCerrar?: () => void;
-}) {
+};
+
+export default function Soporte(props: Props) {
+  return (
+    <TextosDeSeccion archivo="cuenta">
+      <Formulario {...props} />
+    </TextosDeSeccion>
+  );
+}
+
+function Formulario({ pantalla, abiertoInicial = false, onCerrar }: Props) {
+  const t = useTranslations("cuenta");
+  const tc = useTranslations("common");
+  const { delServidor } = useErrores();
+
   const [abierto, setAbierto] = useState(abiertoInicial);
   const [mensaje, setMensaje] = useState("");
   const [enviando, setEnviando] = useState(false);
@@ -45,7 +59,7 @@ export default function Soporte({
 
   async function enviar() {
     if (mensaje.trim().length < 10) {
-      setError("Contanos un poco más, así te podemos ayudar de una.");
+      setError(t("soporte.poco"));
       return;
     }
 
@@ -64,14 +78,14 @@ export default function Soporte({
       if (!respuesta.ok) {
         // El servidor devuelve la dirección cuando no puede mandar el correo:
         // nadie se queda sin forma de pedir ayuda.
-        setError(datos?.error || `No pudimos enviarlo. Escribinos a ${CORREO}.`);
+        setError(delServidor(datos?.error, t("soporte.no_envio", { correo: CORREO })));
         return;
       }
 
       setEnviado(true);
       setMensaje("");
     } catch {
-      setError(`No pudimos enviarlo. Escribinos a ${CORREO}.`);
+      setError(t("soporte.no_envio", { correo: CORREO }));
     } finally {
       setEnviando(false);
     }
@@ -81,7 +95,7 @@ export default function Soporte({
     return (
       <button type="button" className="soporte-abrir" onClick={() => setAbierto(true)}>
         <LifeBuoy size={15} />
-        ¿Necesitás ayuda?
+        {t("soporte.abrir")}
       </button>
     );
   }
@@ -91,8 +105,7 @@ export default function Soporte({
       {enviado ? (
         <>
           <p className="soporte-listo">
-            <strong>Listo, lo recibimos.</strong> Te respondemos a tu correo. Si es urgente,
-            escribinos también a {CORREO}.
+            {t.rich("soporte.listo", { correo: CORREO, b: (x) => <strong>{x}</strong> })}
           </p>
 
           <button
@@ -104,14 +117,14 @@ export default function Soporte({
               onCerrar?.();
             }}
           >
-            Cerrar
+            {tc("acciones.cerrar")}
           </button>
         </>
       ) : (
         <>
-          <p className="soporte-titulo">Contanos qué pasa</p>
+          <p className="soporte-titulo">{t("soporte.titulo")}</p>
           <p className="soporte-sub">
-            No hace falta que expliques quién sos ni qué plan tenés: eso ya lo sabemos.
+            {t("soporte.detalle")}
           </p>
 
           <textarea
@@ -119,7 +132,7 @@ export default function Soporte({
             rows={4}
             maxLength={4000}
             autoFocus
-            placeholder="Por ejemplo: cargué una venta con el cliente equivocado y no sé cómo corregirla."
+            placeholder={t("soporte.ejemplo")}
             value={mensaje}
             onChange={(e) => {
               setMensaje(e.target.value);
@@ -131,7 +144,7 @@ export default function Soporte({
 
           <div className="soporte-acciones">
             <button type="button" className="chip active" disabled={enviando} onClick={enviar}>
-              {enviando ? "Enviando…" : "Enviar"}
+              {enviando ? t("soporte.enviando") : tc("acciones.enviar")}
             </button>
 
             <button
@@ -144,12 +157,12 @@ export default function Soporte({
                 onCerrar?.();
               }}
             >
-              Cancelar
+              {tc("acciones.cancelar")}
             </button>
           </div>
 
           <p className="soporte-alternativa">
-            O escribinos directo a <a href={`mailto:${CORREO}`}>{CORREO}</a>.
+            {t.rich("soporte.directo", { correo: CORREO, a: (x) => <a href={`mailto:${CORREO}`}>{x}</a> })}
           </p>
         </>
       )}

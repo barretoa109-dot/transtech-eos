@@ -21,6 +21,8 @@ export type Textos = {
   indicadores: typeof import("../../mensajes/es/indicadores.json");
   aprendizaje: typeof import("../../mensajes/es/aprendizaje.json");
   chat: typeof import("../../mensajes/es/chat.json");
+  cuenta: typeof import("../../mensajes/es/cuenta.json");
+  planes: typeof import("../../mensajes/es/planes.json");
 };
 
 declare module "use-intl" {

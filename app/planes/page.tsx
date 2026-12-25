@@ -16,6 +16,7 @@ import {
   precioDelPlan,
   type CodigoPlan,
 } from "@/lib/modulos/planes";
+import textosDePlanes from "@/mensajes/es/planes.json";
 
 /**
  * Planes y precios.
@@ -328,8 +329,8 @@ export default function PlanesPage() {
                   <Icono />
                 </div>
                 <div className="plan-tag">{ETIQUETAS[plan.codigo]}</div>
-                <h2 className="plan-name">{plan.nombre}</h2>
-                <p className="plan-desc">{plan.para}</p>
+                <h2 className="plan-name">{textosDePlanes[plan.codigo].nombre}</h2>
+                <p className="plan-desc">{textosDePlanes[plan.codigo].para}</p>
                 <div className="plan-price">
                   {formatearGs(precio)}{" "}
                   <span className="per">{periodicidad === "anual" ? "/ año" : "/ mes"}</span>
@@ -344,7 +345,7 @@ export default function PlanesPage() {
                   className={`plan-btn ${actual ? "current" : "primary"}`}
                   disabled={actual || enviando !== null}
                   onClick={() => contratar(plan.codigo)}
-                  aria-label={`${actual ? "Tu plan actual" : "Elegir"} ${plan.nombre}, ${formatearGs(precio)} ${
+                  aria-label={`${actual ? "Tu plan actual" : "Elegir"} ${textosDePlanes[plan.codigo].nombre}, ${formatearGs(precio)} ${
                     periodicidad === "anual" ? "por año" : "por mes"
                   }`}
                 >
@@ -363,7 +364,7 @@ export default function PlanesPage() {
                 {plan.incluye.map((item) => (
                   <div className="plan-feat" key={item}>
                     <Check />
-                    {item}
+                    {textosDePlanes.incluye[item]}
                   </div>
                 ))}
               </article>

@@ -3,9 +3,11 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { LogOut } from "lucide-react";
+import { useTranslations } from "use-intl";
 import { createClient } from "@/lib/supabase/client";
 import { desactivarPushNativo } from "@/lib/push/cliente";
 import { borrarCache } from "@/lib/offline/cache";
+import TextosDeSeccion from "./regional/TextosDeSeccion";
 
 /**
  * Salir de la cuenta.
@@ -39,6 +41,15 @@ import { borrarCache } from "@/lib/offline/cache";
  * de servidor siguen sirviendo lo que habían renderizado con la sesión vieja.
  */
 export default function CerrarSesion() {
+  return (
+    <TextosDeSeccion archivo="cuenta">
+      <Boton />
+    </TextosDeSeccion>
+  );
+}
+
+function Boton() {
+  const t = useTranslations("cuenta");
   const router = useRouter();
   const [saliendo, setSaliendo] = useState(false);
 
@@ -79,7 +90,7 @@ export default function CerrarSesion() {
       className="cerrar-sesion-btn"
     >
       <LogOut size={15} />
-      {saliendo ? "Cerrando sesión…" : "Cerrar sesión"}
+      {t(saliendo ? "sesion.cerrando" : "sesion.cerrar")}
     </button>
   );
 }

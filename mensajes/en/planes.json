@@ -1,0 +1,35 @@
+{
+  "finanzas_personales": {
+    "nombre": "Personal Finance",
+    "para": "To get your personal money in order."
+  },
+  "inicial": {
+    "nombre": "Starter Business",
+    "para": "For your business, if you run it on your own."
+  },
+  "emprendedor": {
+    "nombre": "Business",
+    "para": "To run your business by talking, with no spreadsheets."
+  },
+  "full": {
+    "nombre": "Full",
+    "para": "Your business and your personal money, each in its place."
+  },
+  "incluye": {
+    "hablar": "Talk to EOS every day",
+    "panel": "A dashboard of your money, in each currency",
+    "lectura": "Automatic reading of your bank alerts",
+    "avisos": "Alerts before you run short",
+    "ventas": "Sales, purchases and stock by chat or voice",
+    "clientes": "Your customers and who owes you",
+    "contador": "Your accountant can see your numbers",
+    "resumen": "Daily summary in your email",
+    "documentos": "Documents on request: Excel, PDF or Word",
+    "todo_inicial": "Everything in Starter Business",
+    "equipo": "Users for your team, with roles",
+    "oportunidades": "Opportunities and customer follow-up",
+    "comprobantes": "Sales receipts (beta)",
+    "todo_personales": "Everything in Personal Finance",
+    "todo_emprendedor": "Everything in Business"
+  }
+}
