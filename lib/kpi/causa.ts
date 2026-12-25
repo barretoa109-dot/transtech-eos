@@ -63,7 +63,7 @@ export type Descomposicion = {
 
 /** El neto de IVA de una venta, línea por línea (una venta puede mezclar tasas). */
 function netoDe(v: VentaHecho): number {
-  return v.items.reduce((s, it) => s + sinIva(it.total, it.iva), 0);
+  return v.items.reduce((s, it) => s + sinIva(it.total, it.iva, monedaConocida(v.moneda)), 0);
 }
 
 function claveYNombre(v: VentaHecho, dimension: Dimension): { clave: string; nombre: string } {
@@ -128,7 +128,7 @@ export function descomponerVentas(
       const nombre = it.producto_id
         ? (nombres.get(it.producto_id) ?? "Producto sin nombre")
         : "Sin producto asociado";
-      acumular(mapa, clave, nombre, sinIva(it.total, it.iva), esActual);
+      acumular(mapa, clave, nombre, sinIva(it.total, it.iva, moneda), esActual);
     }
   }
 

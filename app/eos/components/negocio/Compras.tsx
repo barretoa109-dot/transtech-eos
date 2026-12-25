@@ -145,7 +145,6 @@ export default function Compras({
     void cargar();
   }, [cargar]);
 
-  const totales = useMemo(() => calcularVenta(lineas), [lineas]);
   const proveedores = useMemo(
     () => proveedorNuevo && !contactos.some((c) => c.id === proveedorNuevo.id)
       ? [...contactos, proveedorNuevo]
@@ -184,6 +183,10 @@ export default function Compras({
 
   const moneda = monedaDocumento.ok ? monedaDocumento.moneda : "PYG";
   const mezclaMonedas = !monedaDocumento.ok;
+  // Con dos monedas mezcladas no hay total: se calcula con centavos para que
+  // cada línea se vea bien en la suya.
+  const monedaDeLaCuenta = mezclaMonedas ? "USD" : moneda;
+  const totales = useMemo(() => calcularVenta(lineas, monedaDeLaCuenta), [lineas, monedaDeLaCuenta]);
 
   /** Cada línea se muestra en la moneda de SU producto, mezcladas o no. */
   function monedaDeLinea(productoId: string | null | undefined) {

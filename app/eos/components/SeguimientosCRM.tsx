@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { BellRing, Check, Clock, MessageCircle, Send, X } from "lucide-react";
+import { decimalesDe } from "@/lib/finanzas/monedas";
 import type { Seguimiento } from "@/lib/crm/seguimientos";
 
 /**
@@ -40,7 +41,7 @@ const PRIORIDAD: Record<Seguimiento["prioridad"], string> = {
 
 function dinero(m: Seguimiento["monto"]): string {
   if (!m) return "";
-  const n = new Intl.NumberFormat("es-PY", { maximumFractionDigits: 0 }).format(m.valor);
+  const n = new Intl.NumberFormat("es-PY", { maximumFractionDigits: decimalesDe(m.moneda) }).format(m.valor);
   return m.moneda === "PYG" ? `₲ ${n}` : `${m.moneda} ${n}`;
 }
 

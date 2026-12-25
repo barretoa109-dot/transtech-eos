@@ -137,6 +137,7 @@ export default function PasarAlCatalogo({
               costo: c.costo,
               precio_venta: Number(f.precio) || 0,
               iva: c.iva,
+              moneda: c.moneda,
             });
 
             return (
