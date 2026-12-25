@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { NO_ES_PARA_LA_SET, estadoDeResultados, margenOperativo } from "./resultado.ts";
+import { estadoDeResultados, margenOperativo } from "./resultado.ts";
 import type {
   FijoHecho,
   Hechos,
@@ -183,7 +183,7 @@ test("un gasto de otro mes no entra", () => {
 
 test("siempre avisa que esto no sirve para la SET", () => {
   const r = uno({ ventas: [venta()] });
-  assert.ok(r.advertencias.includes(NO_ES_PARA_LA_SET));
+  assert.ok(r.advertencias.some((a) => a.includes("No sirve para presentar ante la SET")));
 });
 
 test("siempre dice dónde se corta y por qué", () => {

@@ -1,9 +1,11 @@
 import { suma, cuenta, type Trazado } from "../finanzas/trazabilidad.ts";
+import { conFrase, frase } from "../regional/frases.ts";
 import { sinIva } from "../erp/margen.ts";
 import { monedaConocida } from "../finanzas/monedas.ts";
 import { dentroDe } from "../kpi/periodo.ts";
 import { VENTAS_VIVAS, type Resultado } from "./resultado.ts";
 import type { Hechos, Periodo } from "../kpi/tipos.ts";
+
 
 /**
  * De dónde sale cada línea del resultado del ERP.
@@ -31,7 +33,7 @@ export function trazarResultado(hechos: Hechos, periodo: Periodo, resultado: Res
     .filter((v) => v.items.length > 0)
     .map((v) => ({
       fecha: v.fecha,
-      descripcion: v.contacto_nombre ? `Venta — ${v.contacto_nombre}` : "Venta",
+      ...conFrase(v.contacto_nombre ? frase("resultado.venta_a", { nombre: v.contacto_nombre }) : frase("resultado.venta")),
       monto: v.items.reduce((s, item) => s + sinIva(item.total, item.iva), 0),
     }));
 
@@ -40,7 +42,7 @@ export function trazarResultado(hechos: Hechos, periodo: Periodo, resultado: Res
   );
   const partidasGastosAnotados = movimientos.map((m) => ({
     fecha: m.fecha,
-    descripcion: m.descripcion?.trim() || "Gasto",
+    ...(m.descripcion?.trim() ? { descripcion: m.descripcion.trim() } : conFrase(frase("resultado.gasto"))),
     monto: m.monto,
   }));
   const totalGastosAnotados = partidasGastosAnotados.reduce((s, p) => s + p.monto, 0);
@@ -53,7 +55,7 @@ export function trazarResultado(hechos: Hechos, periodo: Periodo, resultado: Res
   );
   const partidasGastosFijos = fijos.map((f) => ({
     fecha: periodo.hasta,
-    descripcion: f.descripcion?.trim() || "Gasto fijo",
+    ...(f.descripcion?.trim() ? { descripcion: f.descripcion.trim() } : conFrase(frase("resultado.gasto_fijo"))),
     monto: f.monto,
   }));
   const totalGastosFijos = partidasGastosFijos.reduce((s, p) => s + p.monto, 0);
@@ -66,11 +68,14 @@ export function trazarResultado(hechos: Hechos, periodo: Periodo, resultado: Res
       m.costo_unitario !== null &&
       dentroDe(m.fecha, periodo),
   );
-  const partidasCosto = salidas.map((m) => ({
-    fecha: m.fecha,
-    descripcion: nombreProducto.get(m.producto_id) ?? "Producto dado de baja",
-    monto: m.cantidad * (m.costo_unitario as number),
-  }));
+  const partidasCosto = salidas.map((m) => {
+    const nombre = nombreProducto.get(m.producto_id);
+    return {
+      fecha: m.fecha,
+      ...(nombre === undefined ? conFrase(frase("resultado.producto_de_baja")) : { descripcion: nombre }),
+      monto: m.cantidad * (m.costo_unitario as number),
+    };
+  });
 
   const trazas: Trazado[] = [
     suma("ventas_netas", "Ventas netas", resultado.ventas_netas, periodo, partidasVentas),

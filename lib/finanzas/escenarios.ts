@@ -58,6 +58,8 @@ export type Antes = {
 };
 
 export type Consecuencia = {
+  /** Con qué nombre está en `mensajes/` (`inicio.simulador.consecuencias`). Lo que solo informa no se muestra ahí. */
+  clave: "reserva" | "comprometido" | "ahorro" | "objetivos" | "imprevisto" | "cobro" | "cuotas";
   /** Qué pasa, en una línea. */
   titulo: string;
   /** El número que lo sostiene. */
@@ -129,6 +131,7 @@ export function simularCompra(datos: {
    */
   if (saldoDespues < antes.reserva) {
     consecuencias.push({
+      clave: "reserva",
       titulo: "Te comería la reserva que pediste no tocar",
       detalle: `Quedarías con ${moneda(saldoDespues)} y tu reserva es ${moneda(antes.reserva)}.`,
       gravedad: "impide",
@@ -137,6 +140,7 @@ export function simularCompra(datos: {
 
   if (saldoDespues < antes.comprometido + antes.reserva && antes.comprometido > 0) {
     consecuencias.push({
+      clave: "comprometido",
       titulo: "No te alcanzaría para lo que ya está comprometido",
       detalle: `Antes del próximo cobro salen ${moneda(antes.comprometido)} y te quedarían ${moneda(saldoDespues)}.`,
       gravedad: "impide",
@@ -145,6 +149,7 @@ export function simularCompra(datos: {
 
   if (disponibleDespues < 0 && saldoDespues >= antes.reserva) {
     consecuencias.push({
+      clave: "ahorro",
       titulo: "Saldría del ahorro que apartaste",
       detalle: `Te pasarías ${moneda(Math.abs(disponibleDespues))} de lo que tenías libre este mes.`,
       gravedad: "advierte",
@@ -153,6 +158,7 @@ export function simularCompra(datos: {
 
   if (antes.aporte_objetivos > 0 && disponibleDespues < antes.aporte_objetivos) {
     consecuencias.push({
+      clave: "objetivos",
       titulo: "Este mes tus objetivos no avanzarían",
       detalle: `Necesitan ${moneda(antes.aporte_objetivos)} por mes y te quedarían ${moneda(Math.max(0, disponibleDespues))}.`,
       gravedad: "advierte",
@@ -165,6 +171,7 @@ export function simularCompra(datos: {
     disponibleDespues < antes.disponible_real * MARGEN_QUE_INCOMODA
   ) {
     consecuencias.push({
+      clave: "imprevisto",
       titulo: "Te quedarías sin margen para un imprevisto",
       detalle: `Te sobrarían ${moneda(disponibleDespues)} hasta ${antes.proximo_ingreso?.fecha ?? "tu próximo cobro"}.`,
       gravedad: "advierte",
@@ -173,6 +180,7 @@ export function simularCompra(datos: {
 
   if (antes.proximo_ingreso !== null) {
     consecuencias.push({
+      clave: "cobro",
       titulo: `Volvés a cobrar el ${antes.proximo_ingreso.fecha}`,
       detalle: `Entran ${moneda(antes.proximo_ingreso.monto)}.`,
       gravedad: "informa",
@@ -181,6 +189,7 @@ export function simularCompra(datos: {
 
   if (cuotas > 1) {
     consecuencias.push({
+      clave: "cuotas",
       titulo: `Quedarías comprometido ${cuotas} meses`,
       detalle: `${moneda(saleAhora)} por mes. No sé si tu financiación tiene interés: eso lo dice tu contrato.`,
       gravedad: "informa",

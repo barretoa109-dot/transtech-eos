@@ -7,8 +7,10 @@ import { diaYMesCorto } from "@/lib/eos/fecha-corta";
 import type { ClaveCifra, Trazado } from "@/lib/finanzas/trazabilidad";
 import Traza, { Cifra } from "../Traza";
 import FinanzasFijos from "../FinanzasFijos";
+import type { Frase } from "@/lib/regional/frases";
 import { useFormato } from "../regional/ProveedorRegional";
 import { useErrores } from "../regional/useErrores";
+import { useFrases } from "../regional/useFrases";
 
 /**
  * El resultado del período y con qué cuenta el negocio.
@@ -44,8 +46,7 @@ type Resultado = {
   resultado_operativo: number | null;
   margen_operativo: number | null;
   lineas: Linea[];
-  faltantes: string[];
-  advertencias: string[];
+  frases: Avisos;
   confianza: number;
   trazas: Trazado[];
 };
@@ -58,6 +59,8 @@ const CIFRA_DE_LINEA = {
   "Gastos operativos": "gastos_operativos",
   "Resultado operativo": "resultado_operativo",
 } as const satisfies Record<string, ClaveCifra>;
+
+type Avisos = { faltantes: Frase[]; advertencias: Frase[] };
 
 type Posicion = {
   moneda: string;
@@ -72,9 +75,8 @@ type Posicion = {
   liquidez: number | null;
   /** Si `liquidez` es exacta o solo un piso, porque falta la caja. */
   liquidez_es_piso: boolean;
-  faltantes: string[];
-  advertencias: string[];
-  lectura: string;
+  frases: Avisos;
+  lectura: Frase;
 };
 
 type Respuesta = {
@@ -89,6 +91,7 @@ export default function ResultadoView() {
   const idioma = useLocale();
   const { dinero, numero, porcentaje } = useFormato();
   const { delServidor } = useErrores();
+  const escribir = useFrases();
   const [datos, setDatos] = useState<Respuesta | null>(null);
   const [cargando, setCargando] = useState(true);
   /** Lo que explicó el servidor, o "" si no dijo nada. */
@@ -252,7 +255,7 @@ export default function ResultadoView() {
             </p>
           )}
 
-          <Notas advertencias={r.advertencias} faltantes={r.faltantes} />
+          <Notas {...r.frases} />
         </div>
       ))}
 
@@ -284,9 +287,9 @@ export default function ResultadoView() {
             </div>
           </div>
           <p className="neg-posicion-lectura">
-            <Scale size={13} /> {p.lectura}
+            <Scale size={13} /> {escribir(p.lectura)}
           </p>
-          <Notas advertencias={p.advertencias} faltantes={p.faltantes} />
+          <Notas {...p.frases} />
         </section>
       ))}
 
@@ -296,18 +299,19 @@ export default function ResultadoView() {
 }
 
 /** Lo que hay que leer antes de usar estos números, y lo que no se pudo calcular. */
-function Notas({ advertencias, faltantes }: { advertencias: string[]; faltantes: string[] }) {
+function Notas({ advertencias, faltantes }: Avisos) {
+  const escribir = useFrases();
   return (
     <>
       {advertencias.map((a) => (
-        <p key={a} className="res-advertencia">
-          {a}
+        <p key={a.clave} className="res-advertencia">
+          {escribir(a)}
         </p>
       ))}
       {faltantes.length > 0 && (
         <div className="pron-faltantes">
           {faltantes.map((f) => (
-            <p key={f}>{f}</p>
+            <p key={f.clave}>{escribir(f)}</p>
           ))}
         </div>
       )}

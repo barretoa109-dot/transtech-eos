@@ -1,6 +1,7 @@
 import test, { describe } from "node:test";
 import assert from "node:assert/strict";
 
+import { enEspanol } from "../regional/frases.ts";
 import { decidirAja, esAccionDeAja, type ProductoAja, type VentaAja } from "./primer-aja.ts";
 
 const ahora = new Date("2026-12-04T15:00:00Z");
@@ -28,9 +29,9 @@ describe("primer ajá: venta", () => {
     const t = decidirAja({ accion: "REGISTRAR_VENTA", ventas: [venta()], productos: [remera], ahora });
     assert.equal(t?.tipo, "venta");
     if (t?.tipo !== "venta") return;
-    const etiquetas = t.filas.map((f) => f.etiqueta);
+    const etiquetas = t.filas.map((f) => enEspanol(f.etiqueta));
     assert.deepEqual(etiquetas, ["Esta venta", "Entró a tu caja", "Stock de Remera"]);
-    assert.equal(t.filas[2].valor, "quedan 44");
+    assert.equal(enEspanol(t.filas[2].valor), "quedan 44");
   });
 
   test("a crédito: dice Te deben y nunca Entró a tu caja", () => {
@@ -42,8 +43,8 @@ describe("primer ajá: venta", () => {
     });
     assert.ok(t?.tipo === "venta");
     if (t?.tipo !== "venta") return;
-    assert.ok(t.filas.some((f) => f.etiqueta === "Te deben"));
-    assert.ok(!t.filas.some((f) => f.etiqueta === "Entró a tu caja"));
+    assert.ok(t.filas.some((f) => enEspanol(f.etiqueta) === "Te deben"));
+    assert.ok(!t.filas.some((f) => enEspanol(f.etiqueta) === "Entró a tu caja"));
   });
 
   test("contado sin movimiento: no afirma que entró plata", () => {
@@ -55,7 +56,7 @@ describe("primer ajá: venta", () => {
     });
     assert.ok(t?.tipo === "venta");
     if (t?.tipo !== "venta") return;
-    assert.deepEqual(t.filas.map((f) => f.etiqueta), ["Esta venta"]);
+    assert.deepEqual(t.filas.map((f) => enEspanol(f.etiqueta)), ["Esta venta"]);
   });
 
   test("producto sin control de stock: sin línea de stock", () => {
@@ -67,7 +68,7 @@ describe("primer ajá: venta", () => {
     });
     assert.ok(t?.tipo === "venta");
     if (t?.tipo !== "venta") return;
-    assert.ok(!t.filas.some((f) => f.etiqueta.startsWith("Stock")));
+    assert.ok(!t.filas.some((f) => enEspanol(f.etiqueta).startsWith("Stock")));
   });
 
   test("stock negativo: se avisa, no se muestra como 'quedan -3'", () => {
@@ -80,7 +81,7 @@ describe("primer ajá: venta", () => {
     if (t?.tipo !== "venta") return assert.fail("debía haber tarjeta");
     const fila = t.filas[t.filas.length - 1];
     assert.equal(fila.tono, "alerta");
-    assert.ok(!fila.valor.includes("quedan"));
+    assert.ok(!enEspanol(fila.valor).includes("quedan"));
   });
 
   test("no es la primera: más de una venta vigente → nada", () => {

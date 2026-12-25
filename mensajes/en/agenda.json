@@ -11,7 +11,23 @@
   "falta": {
     "titulo": "Your calendar is missing information",
     "explica": "We couldn't read: {fuentes}. What you see may be incomplete; it doesn't mean there's nothing there.",
-    "sin_nombre": "some sections"
+    "fuentes": {
+      "agenda": "your calendar",
+      "tareas": "your tasks",
+      "tareas_sin_fecha": "your undated tasks",
+      "crm_actividades": "CRM activities",
+      "crm_oportunidades": "CRM opportunities",
+      "crm_ganadas": "won opportunities",
+      "pagos_registrados": "recorded collections and payments",
+      "cobros": "upcoming collections",
+      "pagos": "upcoming payments",
+      "ventas": "completed sales",
+      "metas": "goals",
+      "metas_cumplidas": "reached goals",
+      "decisiones": "decisions to review",
+      "otra": "one source",
+      "crm_erp": "your CRM and ERP"
+    }
   },
   "resumen": {
     "titulo": "Summary of your calendar",

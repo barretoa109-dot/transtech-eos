@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from "use-intl";
 import { diaCompleto, diaDeSemana, diaYMesCorto } from "@/lib/eos/fecha-corta";
 import { hoyEnParaguay, sumarDias } from "@/lib/fecha";
 import { nombreDelMes } from "@/lib/finanzas/formato";
+import { enumerar } from "@/lib/regional/idiomas";
 import {
   agruparPorDia,
   diasDeGrilla,
@@ -16,7 +17,7 @@ import {
   type EventoAgenda,
   type ResumenAgenda,
 } from "@/lib/calendario/agenda";
-import type { TareaSinFecha } from "@/lib/calendario/fuentes";
+import type { FuenteAgenda, TareaSinFecha } from "@/lib/calendario/fuentes";
 import Confirmar from "./negocio/Confirmar";
 import AvisosAgenda from "./calendario/AvisosAgenda";
 import FormularioEvento, { type BorradorEvento } from "./calendario/FormularioEvento";
@@ -24,6 +25,7 @@ import SinFecha from "./calendario/SinFecha";
 import { useFormato } from "./regional/ProveedorRegional";
 import TextosDeSeccion from "./regional/TextosDeSeccion";
 import { useErrores } from "./regional/useErrores";
+import { useFrases } from "./regional/useFrases";
 
 /**
  * El calendario: todo lo que tiene fecha, en un solo lugar.
@@ -74,7 +76,7 @@ type Respuesta = {
   proximos: EventoAgenda[];
   sin_fecha: TareaSinFecha[];
   resumen: ResumenAgenda;
-  fuentes_caidas: string[];
+  fuentes_caidas: FuenteAgenda[];
 };
 
 /**
@@ -109,6 +111,7 @@ export default function CalendarioView(props: Props) {
 
 function Calendario({ onOpenChat }: Props) {
   const t = useTranslations("agenda");
+  const rotular = useRotulo();
   const tc = useTranslations("common.acciones");
   const idioma = useLocale();
   const { delServidor } = useErrores();
@@ -377,8 +380,7 @@ function Calendario({ onOpenChat }: Props) {
               <strong>{t("falta.titulo")}</strong>
               <p>
                 {t("falta.explica", {
-                  // El servidor las nombra en español.
-                  fuentes: idioma === "es" ? datos.fuentes_caidas.join(", ") : t("falta.sin_nombre"),
+                  fuentes: enumerar(datos.fuentes_caidas.map((f) => t(`falta.fuentes.${f}`)), idioma),
                 })}
               </p>
             </div>
@@ -516,7 +518,7 @@ function Calendario({ onOpenChat }: Props) {
                               atrasoEnElDia && e.estado === "pendiente" ? " atrasado" : ""
                             }`}
                           >
-                            {e.titulo}
+                            {rotular(e).titulo}
                           </span>
                         ))}
                         {lista.length > POR_CELDA && <span className="cal-mas">+{lista.length - POR_CELDA}</span>}
@@ -597,7 +599,7 @@ function Calendario({ onOpenChat }: Props) {
                     <li key={e.id}>
                       <button type="button" className="cal-salto" onClick={() => irAlDia(e.fecha)}>
                         <span className={`cal-punto cat-${e.categoria}`} aria-hidden="true" />
-                        <span className="cal-salto-titulo">{e.titulo}</span>
+                        <span className="cal-salto-titulo">{rotular(e).titulo}</span>
                         <small>{diaYMesCorto(e.fecha, idioma)}</small>
                       </button>
                     </li>
@@ -618,7 +620,7 @@ function Calendario({ onOpenChat }: Props) {
                     <li key={e.id}>
                       <button type="button" className="cal-salto" onClick={() => irAlDia(e.fecha)}>
                         <span className={`cal-punto cat-${e.categoria}`} aria-hidden="true" />
-                        <span className="cal-salto-titulo">{e.titulo}</span>
+                        <span className="cal-salto-titulo">{rotular(e).titulo}</span>
                         <small>{e.fecha === hoy ? t("resumen.hoy") : diaYMesCorto(e.fecha, idioma)}</small>
                       </button>
                     </li>
@@ -637,6 +639,15 @@ function Calendario({ onOpenChat }: Props) {
   );
 }
 
+/** Cómo se llama un evento en el idioma de la persona. Lo que escribió ella queda como está. */
+function useRotulo() {
+  const escribir = useFrases();
+  return (e: EventoAgenda) => ({
+    titulo: e.frases?.titulo ? escribir(e.frases.titulo) : e.titulo,
+    detalle: e.frases?.detalle ? e.frases.detalle.map(escribir).join(" · ") : e.detalle,
+  });
+}
+
 function FilaEvento({
   evento: e,
   hoy,
@@ -652,6 +663,7 @@ function FilaEvento({
   onEditar: (e: EventoAgenda) => void;
   onBorrar: (e: EventoAgenda) => void;
 }) {
+  const { titulo, detalle } = useRotulo()(e);
   const t = useTranslations("agenda");
   const tc = useTranslations("common.acciones");
   const { dinero } = useFormato();
@@ -674,7 +686,7 @@ function FilaEvento({
           {e.estado === "cancelado" && <span>{t("evento.cancelado")}</span>}
         </div>
 
-        <div className="cal-item-titulo">{e.titulo}</div>
+        <div className="cal-item-titulo">{titulo}</div>
 
         {(e.contacto || e.monto !== null) && (
           <div className="cal-item-sub">
@@ -683,7 +695,7 @@ function FilaEvento({
           </div>
         )}
 
-        {e.detalle && <div className="cal-item-detalle">{e.detalle}</div>}
+        {detalle && <div className="cal-item-detalle">{detalle}</div>}
       </div>
 
       <div className="cal-item-acciones">
@@ -708,8 +720,8 @@ function FilaEvento({
               etiqueta={tc("borrar")}
               consecuencia={
                 e.repite
-                  ? t("evento.borra_serie", { titulo: e.titulo })
-                  : t("evento.borra", { titulo: e.titulo })
+                  ? t("evento.borra_serie", { titulo })
+                  : t("evento.borra", { titulo })
               }
               confirmar={t("evento.borrar")}
               peligro

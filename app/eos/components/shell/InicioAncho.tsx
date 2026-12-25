@@ -10,6 +10,7 @@ import { leerMonto } from "@/lib/finanzas/gastoRapido";
 import type { Escenario } from "@/lib/finanzas/escenarios";
 import { useFormato } from "../regional/ProveedorRegional";
 import { Grupo, VerTodos, plata } from "./piezas";
+import type { Textos } from "@/lib/regional/textos";
 import { useShell } from "./ShellContext";
 import { useSecciones } from "./useSecciones";
 
@@ -57,6 +58,9 @@ function pasoPara(libre: number): number {
   return 10 ** Math.max(0, Math.floor(Math.log10(libre)) - 2);
 }
 
+/** Las que cambian la decisión. Las que solo informan se leen en Metas. */
+type ClaveGrave = keyof Textos["inicio"]["simulador"]["consecuencias"];
+
 /**
  * "¿Puedo comprarlo?" sin salir del Inicio. No guarda nada.
  *
@@ -69,7 +73,7 @@ export function PuedoComprarlo({ libre, moneda, campo }: { libre: number; moneda
   const t = useTranslations("inicio");
   const { irA } = useShell();
   const [texto, setTexto] = useState("");
-  const [advertencia, setAdvertencia] = useState<{ monto: number; titulo: string } | null>(null);
+  const [advertencia, setAdvertencia] = useState<{ monto: number; clave: ClaveGrave } | null>(null);
 
   const monto = leerMonto(texto)?.monto ?? 0;
   const queda = libre - monto;
@@ -90,8 +94,8 @@ export function PuedoComprarlo({ libre, moneda, campo }: { libre: number; moneda
       })
         .then((r) => (r.ok ? r.json() : null))
         .then((d: { escenario?: Escenario } | null) => {
-          const grave = d?.escenario?.consecuencias.find((c) => c.gravedad !== "informa");
-          setAdvertencia(grave ? { monto, titulo: grave.titulo } : null);
+          const grave = d?.escenario?.consecuencias.map((c) => c.clave).find((c) => t.has(`simulador.consecuencias.${c as ClaveGrave}`));
+          setAdvertencia(grave ? { monto, clave: grave as ClaveGrave } : null);
         })
         .catch(() => undefined);
     }, 450);
@@ -99,9 +103,9 @@ export function PuedoComprarlo({ libre, moneda, campo }: { libre: number; moneda
       window.clearTimeout(espera);
       corte.abort();
     };
-  }, [monto, libre]);
+  }, [monto, libre, t]);
 
-  const aviso = advertencia?.monto === monto ? advertencia.titulo : null;
+  const aviso = advertencia?.monto === monto ? t(`simulador.consecuencias.${advertencia.clave}`) : null;
 
   return (
     <section className="eo-simulador" aria-labelledby="eo-simulador-titulo">

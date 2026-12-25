@@ -25,6 +25,7 @@ export type Textos = {
   planes: typeof import("../../mensajes/es/planes.json");
   entrada: typeof import("../../mensajes/es/entrada.json");
   pago: typeof import("../../mensajes/es/pago.json");
+  servidor: typeof import("../../mensajes/es/servidor.json");
 };
 
 declare module "use-intl" {

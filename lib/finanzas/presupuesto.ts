@@ -1,3 +1,5 @@
+import type { Nombrado } from "../regional/frases.ts";
+
 /**
  * El presupuesto del mes, armado por EOS.
  *
@@ -40,7 +42,7 @@
  * viene entra.
  */
 
-export type Obligacion = { descripcion: string; monto: number };
+export type Obligacion = Nombrado & { monto: number };
 
 export type Presupuesto = {
   ingreso_esperado: number;

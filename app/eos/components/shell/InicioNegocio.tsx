@@ -10,6 +10,7 @@ import { NegocioSinLeer, SinGestion } from "../NegocioView";
 import { useNegocio } from "../negocio/useNegocio";
 import { seccionDeParte } from "../espacios";
 import { useFormato } from "../regional/ProveedorRegional";
+import { useFrases, useNombre } from "../regional/useFrases";
 import Hoja from "./Hoja";
 import { BarraLibre, ResumenEscudo } from "./InicioAncho";
 import { FilaAprobaciones, FilaEscudo } from "./InicioPersonal";
@@ -49,6 +50,8 @@ export default function InicioNegocio({
   const ancho = useAncho();
   const cobros = escudo?.hallazgos.length ?? 0;
   const { pulso, avisos, vencidas, sinModulo, error, cargando, cargar, reintentar } = useNegocio();
+  const escribir = useFrases();
+  const nombrar = useNombre();
   const [monedas, setMonedas] = useState<SaldoLibreNegocio[] | null>(null);
   const [fallo, setFallo] = useState(false);
   const [verDetalle, setVerDetalle] = useState(false);
@@ -94,7 +97,7 @@ export default function InicioNegocio({
   const linea: EventoLinea[] = pagos.slice(0, 4).map((p, i) => ({
     clave: `${p.fecha}-${p.descripcion}-${i}`,
     fecha: p.fecha,
-    titulo: p.descripcion,
+    titulo: nombrar(p),
     monto: p.monto,
     moneda,
     vencido: p.vencido,
@@ -297,7 +300,7 @@ export default function InicioNegocio({
               {pagos.map((p, i) => (
                 <li key={`${p.fecha}-${i}`}>
                   <span>
-                    {p.descripcion}
+                    {nombrar(p)}
                     <small className={p.vencido ? "eo-atencion" : undefined}>
                       {p.vencido
                         ? tc("estados.vencido")
@@ -312,9 +315,9 @@ export default function InicioNegocio({
                 <b>{f.dinero(principal.monto, moneda)}</b>
               </li>
             </ul>
-            {principal.faltantes.map((f) => (
-              <p className="eo-nota" key={f}>
-                {f}
+            {principal.frases.map((falta) => (
+              <p className="eo-nota" key={falta.clave}>
+                {escribir(falta)}
               </p>
             ))}
             <VerTodos

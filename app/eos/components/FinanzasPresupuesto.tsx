@@ -5,12 +5,14 @@ import { PiggyBank } from "lucide-react";
 
 import { useTranslations } from "use-intl";
 
+import type { Nombrado } from "@/lib/regional/frases";
 import { useFormato } from "./regional/ProveedorRegional";
+import { useNombre } from "./regional/useFrases";
 
 type Presupuesto = {
   ingreso_esperado: number;
   obligaciones: number;
-  detalle_obligaciones: { descripcion: string; monto: number }[];
+  detalle_obligaciones: (Nombrado & { monto: number })[];
   ahorro: number;
   para_el_dia_a_dia: number;
   gasto_habitual: number | null;
@@ -60,6 +62,7 @@ export default function FinanzasPresupuesto({ moneda = "PYG" }: { moneda?: strin
   const t = useTranslations("finanzas.presupuesto");
   const tc = useTranslations("common");
   const formato = useFormato();
+  const nombrar = useNombre();
   const [datos, setDatos] = useState<Respuesta | null>(null);
 
   const cargar = useCallback(() => {
@@ -83,7 +86,7 @@ export default function FinanzasPresupuesto({ moneda = "PYG" }: { moneda?: strin
   const fmt = (n: number) => formato.dinero(n, moneda);
   const primeras = p.detalle_obligaciones
     .slice(0, 3)
-    .map((o) => o.descripcion)
+    .map(nombrar)
     .join(", ");
   const consumidoPct =
     p.ingreso_esperado - p.ahorro > 0

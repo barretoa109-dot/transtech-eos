@@ -2,13 +2,15 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  FALTA_LA_CAJA,
-  NO_HAY_PATRIMONIO,
   leerCapitalDeTrabajo,
   posicion,
   type CuotaDeuda,
 } from "./posicion.ts";
 import type { DocumentoCartera } from "../erp/cartera.ts";
+import { enEspanol, frase as armar } from "../regional/frases.ts";
+
+const FALTA_LA_CAJA = enEspanol(armar("resultado.sin_caja"));
+const NO_HAY_PATRIMONIO = enEspanol(armar("resultado.sin_patrimonio"));
 
 function doc(p: Partial<DocumentoCartera> = {}): DocumentoCartera {
   return {
@@ -98,7 +100,7 @@ test("el capital de trabajo es la diferencia", () => {
 test("el capital de trabajo puede dar negativo y se informa como tal", () => {
   const p = una({ ...VACIO, comprasPendientes: [doc({ total: 5_000_000 })] });
   assert.equal(p.capital_de_trabajo, -5_000_000);
-  assert.ok(leerCapitalDeTrabajo(p).includes("Debés más"));
+  assert.ok(enEspanol(leerCapitalDeTrabajo(p)).includes("Debés más"));
 });
 
 // ---------------------------------------------------------------------------
@@ -255,7 +257,7 @@ test("la lectura describe la situación, no dictamina si está sano", () => {
     ventasPendientes: [doc({ total: 5_000_000 })],
     comprasPendientes: [doc({ id: "c", total: 1_000_000 })],
   });
-  const frase = leerCapitalDeTrabajo(bien).toLowerCase();
+  const frase = enEspanol(leerCapitalDeTrabajo(bien)).toLowerCase();
   for (const juicio of ["sano", "saludable", "excelente", "peligro", "grave", "mal"]) {
     assert.ok(!frase.includes(juicio), `la frase dictamina "${juicio}" sin saber de qué rubro es el negocio`);
   }
@@ -263,5 +265,5 @@ test("la lectura describe la situación, no dictamina si está sano", () => {
 
 test("sin deudas la lectura lo dice sin alarmar", () => {
   const p = una({ ...VACIO, ventasPendientes: [doc()] });
-  assert.ok(leerCapitalDeTrabajo(p).includes("No tenés deudas registradas"));
+  assert.ok(enEspanol(leerCapitalDeTrabajo(p)).includes("No tenés deudas registradas"));
 });

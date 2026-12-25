@@ -48,7 +48,14 @@
     "precio": "Preço da compra",
     "empezar": "Mova a barra ou digite um preço.",
     "no": "Não. Passa <plata>{monto}</plata> do que você tem livre.",
-    "si": "Sim. Sobram <plata>{monto}</plata> livres, com seus pagamentos já descontados."
+    "si": "Sim. Sobram <plata>{monto}</plata> livres, com seus pagamentos já descontados.",
+    "consecuencias": {
+      "reserva": "Comeria a reserva que você pediu para não tocar",
+      "comprometido": "Não daria para o que já está comprometido",
+      "ahorro": "Sairia da poupança que você separou",
+      "objetivos": "Este mês seus objetivos não avançariam",
+      "imprevisto": "Você ficaria sem margem para um imprevisto"
+    }
   },
   "escudo": {
     "dobles": "{n, plural, =0 {Nenhuma cobrança em dobro à vista} =1 {Uma cobrança pode estar em dobro} other {# cobranças podem estar em dobro}}",
@@ -112,7 +119,14 @@
       "punto_de_partida": "Ponto de partida",
       "gasto_no_visto": "Gasto que o EOS não vê",
       "reserva": "Sua reserva mínima",
-      "ahorro": "O que você separa para poupar"
+      "ahorro": "O que você separa para poupar",
+      "gastos_anotados": "Gastos anotados",
+      "gastos_fijos": "Gastos fixos (contados uma vez)",
+      "ventas_netas": "Vendas líquidas",
+      "costo_vendido": "Custo do que foi vendido",
+      "resultado_bruto": "Resultado bruto",
+      "gastos_operativos": "Despesas operacionais",
+      "resultado_operativo": "Resultado operacional"
     }
   },
   "candidatos": {

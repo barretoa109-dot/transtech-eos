@@ -42,11 +42,11 @@ export const NOMBRE_DE_IDIOMA: Record<Idioma, string> = {
 };
 
 /** Los archivos de `mensajes/<idioma>/`. Cada pantalla carga solo el suyo. */
-export const ARCHIVOS = ["common", "ajustes", "loans", "marco", "secciones", "inicio", "finanzas", "agenda", "negocio", "crm", "empresa", "indicadores", "aprendizaje", "chat", "cuenta", "planes", "entrada", "pago"] as const;
+export const ARCHIVOS = ["common", "ajustes", "loans", "marco", "secciones", "inicio", "finanzas", "agenda", "negocio", "crm", "empresa", "indicadores", "aprendizaje", "chat", "cuenta", "planes", "entrada", "pago", "servidor"] as const;
 export type Archivo = (typeof ARCHIVOS)[number];
 
 /** Los que se cargan siempre: lo que se ve sin abrir ninguna sección. */
-export const ARCHIVOS_BASE = ["common", "ajustes", "marco", "secciones", "inicio", "chat"] as const satisfies readonly Archivo[];
+export const ARCHIVOS_BASE = ["common", "ajustes", "marco", "secciones", "inicio", "chat", "servidor"] as const satisfies readonly Archivo[];
 
 export function esIdiomaPrendido(valor: unknown): valor is Idioma {
   return (IDIOMAS_PRENDIDOS as readonly unknown[]).includes(valor);

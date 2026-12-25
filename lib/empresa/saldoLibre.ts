@@ -26,6 +26,7 @@
  * Cada moneda va por separado, sin convertir. Todo acá es puro.
  */
 
+import { conFrase, enEspanol, frase, type Frase, type Nombrado } from "../regional/frases.ts";
 import { sumarDias } from "../fecha.ts";
 import { estaPendiente, saldoDe, type DocumentoCartera } from "../erp/cartera.ts";
 import { cuotasPendientes, estaViva, sinDuplicar, type Deuda } from "../finanzas/deudas.ts";
@@ -43,9 +44,8 @@ export type FijoNegocio = {
   pagado_hasta: string | null;
 };
 
-export type PagoNegocio = {
+export type PagoNegocio = Nombrado & {
   fecha: string;
-  descripcion: string;
   monto: number;
   origen: "compra" | "fijo" | "cuota";
   vencido: boolean;
@@ -69,6 +69,8 @@ export type SaldoLibreNegocio = {
   sin_fecha: { total: number; cantidad: number };
   /** Lo que hace falta para que el número sea completo, listo para mostrar. */
   faltantes: string[];
+  /** Lo mismo que `faltantes`, para escribirlo en el idioma de la persona. */
+  frases: Frase[];
 };
 
 export function saldoLibreDelNegocio(datos: {
@@ -105,7 +107,7 @@ export function saldoLibreDelNegocio(datos: {
         .filter((c): c is DocumentoCartera & { vence_el: string } => c.vence_el !== null && c.vence_el < hasta)
         .map((c) => ({
           fecha: c.vence_el,
-          descripcion: c.contacto_nombre ? `Compra a ${c.contacto_nombre}` : "Compra a pagar",
+          ...conFrase(c.contacto_nombre ? frase("caja.compra_a", { nombre: c.contacto_nombre }) : frase("caja.compra")),
           monto: saldoDe(c),
           origen: "compra" as const,
           vencido: c.vence_el < hoy,
@@ -125,23 +127,11 @@ export function saldoLibreDelNegocio(datos: {
       (d) => !estaViva(d) && (d.cuota_monto === null || d.cuota_dia === null),
     ).length;
 
-    const faltantes: string[] = [];
-    if (!filaCaja) faltantes.push("Falta cargar cuánta plata hay en la caja.");
-    if (sinFecha.length > 0) {
-      faltantes.push(
-        sinFecha.length === 1
-          ? "Hay 1 compra sin pagar que no tiene vencimiento y no se restó."
-          : `Hay ${sinFecha.length} compras sin pagar que no tienen vencimiento y no se restaron.`,
-      );
-    }
-    if (cuotasSinDatos > 0) {
-      faltantes.push(
-        cuotasSinDatos === 1
-          ? "Hay 1 deuda sin cuota o sin día de pago y no se restó."
-          : `Hay ${cuotasSinDatos} deudas sin cuota o sin día de pago y no se restaron.`,
-      );
-    }
-    if (filaCaja) faltantes.push(...filaCaja.avisos);
+    const frases: Frase[] = [];
+    if (!filaCaja) frases.push(frase("caja.falta"));
+    if (sinFecha.length > 0) frases.push(frase("caja.compras_sin_fecha", { n: sinFecha.length }));
+    if (cuotasSinDatos > 0) frases.push(frase("caja.deudas_sin_cuota", { n: cuotasSinDatos }));
+    if (filaCaja) frases.push(...filaCaja.frases);
 
     return {
       moneda,
@@ -161,7 +151,8 @@ export function saldoLibreDelNegocio(datos: {
         total: redondear(sinFecha.reduce((t, c) => t + saldoDe(c), 0)),
         cantidad: sinFecha.length,
       },
-      faltantes,
+      faltantes: frases.map(enEspanol),
+      frases,
     };
   });
 }
@@ -174,7 +165,9 @@ function vencimientosDelFijo(fijo: FijoNegocio, hoy: string, hasta: string): Mov
   while (fecha < hasta) {
     salida.push({
       tipo: "gasto",
-      descripcion: fijo.descripcion.trim() || "Gasto fijo",
+      ...(fijo.descripcion.trim()
+        ? { descripcion: fijo.descripcion.trim() }
+        : conFrase(frase("resultado.gasto_fijo"))),
       monto: fijo.monto,
       fecha,
       periodicidad: "mensual",
@@ -187,7 +180,7 @@ function vencimientosDelFijo(fijo: FijoNegocio, hoy: string, hasta: string): Mov
 }
 
 function comoPago(m: MovimientoProyectado, origen: "fijo" | "cuota"): PagoNegocio {
-  return { fecha: m.fecha, descripcion: m.descripcion, monto: m.monto, origen, vencido: false };
+  return { fecha: m.fecha, descripcion: m.descripcion, frase: m.frase, monto: m.monto, origen, vencido: false };
 }
 
 function sumar(pagos: PagoNegocio[]): number {

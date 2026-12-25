@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { decidirAja, esAccionDeAja, type TarjetaAja } from "@/lib/erp/primer-aja";
+import { useFrases } from "../regional/useFrases";
 
 /**
  * La tarjeta del primer "ajá" del negocio, debajo de la respuesta de EOS.
@@ -29,6 +30,7 @@ function marcarVisto(clave: string) {
 }
 
 export default function PrimerAja({ accion }: { accion: string | undefined }) {
+  const escribir = useFrases();
   const [tarjeta, setTarjeta] = useState<TarjetaAja | null>(null);
 
   useEffect(() => {
@@ -70,21 +72,21 @@ export default function PrimerAja({ accion }: { accion: string | undefined }) {
 
   return (
     <div className="aja-card" role="status">
-      <b className="aja-titulo">{tarjeta.titulo}</b>
+      <b className="aja-titulo">{escribir(tarjeta.titulo)}</b>
       {tarjeta.tipo === "venta" ? (
         <>
           <dl className="aja-filas">
             {tarjeta.filas.map((f) => (
-              <div key={f.etiqueta} className={f.tono === "alerta" ? "aja-fila is-alerta" : "aja-fila"}>
-                <dt>{f.etiqueta}</dt>
-                <dd>{f.valor}</dd>
+              <div key={escribir(f.etiqueta)} className={f.tono === "alerta" ? "aja-fila is-alerta" : "aja-fila"}>
+                <dt>{escribir(f.etiqueta)}</dt>
+                <dd>{escribir(f.valor)}</dd>
               </div>
             ))}
           </dl>
-          <p className="aja-cierre">{tarjeta.cierre}</p>
+          <p className="aja-cierre">{escribir(tarjeta.cierre)}</p>
         </>
       ) : (
-        <p className="aja-cierre">{tarjeta.texto}</p>
+        <p className="aja-cierre">{escribir(tarjeta.texto)}</p>
       )}
     </div>
   );

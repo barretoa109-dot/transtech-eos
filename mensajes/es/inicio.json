@@ -48,7 +48,14 @@
     "precio": "Precio de la compra",
     "empezar": "Mové la barra o escribí un precio.",
     "no": "No. Te pasás <plata>{monto}</plata> de lo que tenés libre.",
-    "si": "Sí. Te quedan <plata>{monto}</plata> libres, con tus pagos ya descontados."
+    "si": "Sí. Te quedan <plata>{monto}</plata> libres, con tus pagos ya descontados.",
+    "consecuencias": {
+      "reserva": "Te comería la reserva que pediste no tocar",
+      "comprometido": "No te alcanzaría para lo que ya está comprometido",
+      "ahorro": "Saldría del ahorro que apartaste",
+      "objetivos": "Este mes tus objetivos no avanzarían",
+      "imprevisto": "Te quedarías sin margen para un imprevisto"
+    }
   },
   "escudo": {
     "dobles": "{n, plural, =0 {Sin cobros dobles a la vista} =1 {Un cobro puede estar doble} other {# cobros pueden estar dobles}}",
@@ -112,7 +119,14 @@
       "punto_de_partida": "Punto de partida",
       "gasto_no_visto": "Gasto que EOS no ve",
       "reserva": "Tu reserva mínima",
-      "ahorro": "Lo que apartás para ahorrar"
+      "ahorro": "Lo que apartás para ahorrar",
+      "gastos_anotados": "Gastos anotados",
+      "gastos_fijos": "Gastos fijos (contados una vez)",
+      "ventas_netas": "Ventas netas",
+      "costo_vendido": "Costo de lo vendido",
+      "resultado_bruto": "Resultado bruto",
+      "gastos_operativos": "Gastos operativos",
+      "resultado_operativo": "Resultado operativo"
     }
   },
   "candidatos": {

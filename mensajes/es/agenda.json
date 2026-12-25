@@ -11,7 +11,23 @@
   "falta": {
     "titulo": "Falta información en tu calendario",
     "explica": "No pudimos leer: {fuentes}. Lo que ves puede estar incompleto; no significa que no haya nada.",
-    "sin_nombre": "algunas secciones"
+    "fuentes": {
+      "agenda": "tu agenda",
+      "tareas": "tus tareas",
+      "tareas_sin_fecha": "tus tareas sin fecha",
+      "crm_actividades": "las actividades del CRM",
+      "crm_oportunidades": "las oportunidades del CRM",
+      "crm_ganadas": "las oportunidades ganadas",
+      "pagos_registrados": "los cobros y pagos registrados",
+      "cobros": "los cobros por vencer",
+      "pagos": "los pagos por vencer",
+      "ventas": "las ventas realizadas",
+      "metas": "las metas",
+      "metas_cumplidas": "las metas cumplidas",
+      "decisiones": "las decisiones a revisar",
+      "otra": "una fuente",
+      "crm_erp": "tu CRM y tu ERP"
+    }
   },
   "resumen": {
     "titulo": "Resumen de tu agenda",

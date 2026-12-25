@@ -1,3 +1,4 @@
+import { conFrase, frase } from "../regional/frases.ts";
 import type { MovimientoProyectado } from "./recurrencia.ts";
 
 /**
@@ -275,7 +276,7 @@ export function obligacionesDe(
         if (monto > 0) {
           salida.push({
             tipo: "gasto",
-            descripcion: `Tarjeta — ${t.nombre ?? t.emisor}`,
+            ...conFrase(frase("pagos.tarjeta", { nombre: t.nombre ?? t.emisor })),
             monto,
             fecha,
             periodicidad: "mensual",

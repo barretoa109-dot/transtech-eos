@@ -5,9 +5,11 @@ import { Wallet } from "lucide-react";
 import { useLocale, useTranslations } from "use-intl";
 import { diaYMesCorto } from "@/lib/eos/fecha-corta";
 import { leerCasilla, MontoIlegible } from "@/lib/regional/formato";
+import type { Frase } from "@/lib/regional/frases";
 import { useFormato } from "../regional/ProveedorRegional";
 import TextosDeSeccion from "../regional/TextosDeSeccion";
 import { useErrores } from "../regional/useErrores";
+import { useFrases } from "../regional/useFrases";
 import { useEscape } from "../useEscape";
 
 /**
@@ -53,7 +55,7 @@ type Saldo = {
   cajas: number;
   dias_del_mas_viejo: number;
   confianza: number;
-  avisos: string[];
+  frases: Frase[];
 };
 
 type Respuesta = { hoy: string; cajas: Caja[]; saldos: Saldo[] };
@@ -73,6 +75,7 @@ function ListaDeCajas() {
   const tc = useTranslations("common");
   const idioma = useLocale();
   const formato = useFormato();
+  const escribir = useFrases();
   const { dinero, paraEditar } = formato;
   const { deGuardado, delServidor } = useErrores();
   const nombreDeTipo = (tipo: string) => {
@@ -200,9 +203,9 @@ function ListaDeCajas() {
         Los avisos van con el número y no escondidos: un saldo de hace tres
         meses se lee igual de firme que uno de ayer si nadie dice cuál es cuál.
       */}
-      {datos.saldos.flatMap((s) => s.avisos).length > 0 && (
+      {datos.saldos.flatMap((s) => s.frases).length > 0 && (
         <div className="pron-faltantes">
-          {[...new Set(datos.saldos.flatMap((s) => s.avisos))].map((a) => (
+          {[...new Set(datos.saldos.flatMap((s) => s.frases.map(escribir)))].map((a) => (
             <p key={a}>{a}</p>
           ))}
         </div>

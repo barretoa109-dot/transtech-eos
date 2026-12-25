@@ -4,8 +4,10 @@ import { useCallback, useEffect, useState } from "react";
 import { BellRing, Check, Clock, MessageCircle, Send, X } from "lucide-react";
 import { useTranslations } from "use-intl";
 import type { Seguimiento } from "@/lib/crm/seguimientos";
+import type { Frase } from "@/lib/regional/frases";
 import { useFormato } from "./regional/ProveedorRegional";
 import { useErrores } from "./regional/useErrores";
+import { useFrases } from "./regional/useFrases";
 
 /**
  * A quién hay que retomar hoy, y con qué mensaje.
@@ -23,11 +25,12 @@ import { useErrores } from "./regional/useErrores";
  * existe para evitar. Se dice que falló y se deja reintentar.
  */
 
-type Respuesta = { hoy: string; titular: string; seguimientos: Seguimiento[] };
+type Respuesta = { hoy: string; titular: Frase | null; seguimientos: Seguimiento[] };
 
 export default function SeguimientosCRM({ onIrAConversaciones }: { onIrAConversaciones?: () => void }) {
   const t = useTranslations("crm");
   const tc = useTranslations("common");
+  const escribir = useFrases();
   const { delServidor } = useErrores();
   const [datos, setDatos] = useState<Respuesta | null>(null);
   // Vacío si no falló; si no, lo que explicó el servidor (puede no haber explicado nada).
@@ -41,7 +44,7 @@ export default function SeguimientosCRM({ onIrAConversaciones }: { onIrAConversa
         const cuerpo = await r.json().catch(() => null);
 
         if (r.status === 403) {
-          setDatos({ hoy: "", titular: "", seguimientos: [] });
+          setDatos({ hoy: "", titular: null, seguimientos: [] });
           setFalla(null);
           return;
         }
@@ -96,7 +99,7 @@ export default function SeguimientosCRM({ onIrAConversaciones }: { onIrAConversa
         <div className="card-title" style={{ display: "flex", alignItems: "center", gap: 8 }}>
           <BellRing size={16} /> {t("retomar.titulo")}
         </div>
-        <div className="card-sub">{datos?.titular}</div>
+        <div className="card-sub">{datos?.titular ? escribir(datos.titular) : null}</div>
       </div>
 
       {lista.map((s) => (
@@ -128,6 +131,7 @@ function Fila({
 }) {
   const t = useTranslations("crm");
   const tc = useTranslations("common");
+  const escribir = useFrases();
   const { dinero } = useFormato();
   const { delServidor } = useErrores();
   const [texto, setTexto] = useState(s.borrador ?? "");
@@ -208,8 +212,8 @@ function Fila({
         </div>
       </div>
 
-      <p className="prose" style={{ margin: "4px 0" }}>{s.texto}</p>
-      <p className="prose" style={{ margin: "0 0 8px", color: "var(--muted)" }}>{s.recomendacion}</p>
+      <p className="prose" style={{ margin: "4px 0" }}>{escribir(s.frases.texto)}</p>
+      <p className="prose" style={{ margin: "0 0 8px", color: "var(--muted)" }}>{escribir(s.frases.recomendacion)}</p>
 
       {abierto && s.borrador !== null && (
         <div style={{ borderTop: "1px solid var(--line-soft)", paddingTop: 10, marginTop: 4 }}>

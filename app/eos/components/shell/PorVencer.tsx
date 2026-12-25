@@ -9,6 +9,7 @@ import type { Etapa, Vencimiento } from "@/lib/finanzas/vencimientos";
 import type { Espacio, SeccionId } from "../espacios";
 import { NegocioSinLeer, SinGestion } from "../NegocioView";
 import { useFormato } from "../regional/ProveedorRegional";
+import { useNombre } from "../regional/useFrases";
 import { Grupo, VerTodos } from "./piezas";
 import { useShell } from "./ShellContext";
 
@@ -31,6 +32,7 @@ export default function PorVencer({ espacio }: { espacio: Espacio }) {
   const tc = useTranslations("common");
   const idioma = useLocale();
   const f = useFormato();
+  const nombrar = useNombre();
   const { irA } = useShell();
   const [lista, setLista] = useState<Vencimiento[] | null>(null);
   const [error, setError] = useState("");
@@ -81,7 +83,7 @@ export default function PorVencer({ espacio }: { espacio: Espacio }) {
               {deLaEtapa.map((v) => (
                 <button key={v.clave} type="button" className="eo-fila" onClick={() => irA(...dondeEsta(v, espacio))}>
                   <span className="eo-fila-texto">
-                    <b>{v.descripcion}</b>
+                    <b>{nombrar(v)}</b>
                     <small className={v.dias === 0 ? "eo-atencion" : undefined}>{t("vence", {
                         dias: v.dias,
                         dia: `${diaDeSemana(v.vence_el, idioma, "long")} ${Number(v.vence_el.slice(8, 10))}`,
