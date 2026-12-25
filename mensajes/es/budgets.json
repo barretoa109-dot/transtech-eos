@@ -1,0 +1,79 @@
+{
+  "numero": {
+    "queda": "Te queda del presupuesto",
+    "pasado": "Te pasaste del presupuesto",
+    "sin_topes": "Gastaste este mes",
+    "gastaste": "Gastaste <plata>{real}</plata> de <plata>{previsto}</plata>",
+    "dias": "{n, plural, =0 {Hoy termina el mes} one {Falta # día} other {Faltan # días}}",
+    "cerrado": "Mes cerrado"
+  },
+  "mes": {
+    "anterior": "Ver {mes}",
+    "siguiente": "Ver {mes}"
+  },
+  "negocio": "Presupuesto del negocio",
+  "grupos": {
+    "gastos": "Gastos",
+    "ingresos": "Ingresos"
+  },
+  "fila": {
+    "de": "{real} de {previsto}",
+    "queda": "Te quedan {monto}",
+    "justo": "Llegaste al tope",
+    "pasado": "Te pasaste por {monto}",
+    "cerca": "Ya usaste el {pct}. Te quedan {monto}",
+    "falta_entrar": "Falta que entren {monto}",
+    "entro": "Ya entró todo lo previsto",
+    "entro_de_mas": "Entraron {monto} de más",
+    "barra": "Usaste el {pct} de {nombre}",
+    "barra_ingreso": "Entró el {pct} de {nombre}"
+  },
+  "sin_presupuestar": {
+    "titulo": "Sin presupuestar",
+    "gasto": "Gastos que no están en ninguna categoría de este presupuesto. Ya se restan de lo que te queda."
+  },
+  "propuesta": {
+    "titulo": "EOS armó esta propuesta",
+    "ayuda": "Sale de lo que ya gastaste en los últimos meses. Tocá una categoría para corregirla.",
+    "usar": "Usar este presupuesto"
+  },
+  "vacio": {
+    "titulo": "Todavía no hay presupuesto para {mes}",
+    "ayuda": "EOS puede proponerte cuánto gastar en cada categoría, según lo que ya gastaste. Después lo corregís.",
+    "ayuda_ver": "Cuando alguien con permiso lo arme, lo vas a ver acá.",
+    "proponer": "Que EOS lo proponga",
+    "copiar": "Copiar el de {mes}",
+    "cero": "Empezar de cero",
+    "sin_historial": "Todavía no hay un mes completo anotado, así que EOS no puede proponerte montos. Podés empezar de cero."
+  },
+  "cero": {
+    "titulo": "Sumá tu primera categoría",
+    "ayuda": "Poné cuánto querés gastar por mes. EOS suma solo lo que vas anotando."
+  },
+  "editar": {
+    "sumar": "Sumar categoría",
+    "nombre": "Categoría",
+    "nombre_ejemplo": "Alquiler, sueldos, comida",
+    "sugeridas": "Categorías sugeridas",
+    "tope": "Cuánto por mes",
+    "espera": "Cuánto esperás por mes",
+    "avisar": "Avisarme al llegar al",
+    "gastado": "Este mes gastaste {monto}.",
+    "entrado": "Este mes entraron {monto}.",
+    "propuesto": "El monto lo propuso EOS por lo que gastaste en los últimos meses.",
+    "con_detalle": "El total sale de sumar sus partidas.",
+    "quitar": "Quitar del presupuesto",
+    "falta_nombre": "Poné el nombre de la categoría.",
+    "repetida": "Esa categoría ya está en el presupuesto.",
+    "falta_monto": "Escribí un monto mayor que cero."
+  },
+  "estados": {
+    "error": "No pudimos cargar tu presupuesto.",
+    "sin_conexion": "No hay conexión. Tu presupuesto aparece cuando vuelva.",
+    "viejo": "Sin conexión. Estos son los datos de las {hora}.",
+    "no_actualizo": "No pudimos actualizar. Estos son los datos de las {hora}.",
+    "sin_permiso": "Tu rol en este negocio no ve los presupuestos.",
+    "no_se_guardo": "No pudimos guardar el cambio. Probá de nuevo.",
+    "solo_ver": "Tu rol puede ver este presupuesto, pero no cambiarlo."
+  }
+}

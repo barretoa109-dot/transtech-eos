@@ -1,0 +1,79 @@
+{
+  "numero": {
+    "queda": "Left in your budget",
+    "pasado": "You went over budget",
+    "sin_topes": "You spent this month",
+    "gastaste": "You spent <plata>{real}</plata> of <plata>{previsto}</plata>",
+    "dias": "{n, plural, =0 {The month ends today} one {# day left} other {# days left}}",
+    "cerrado": "Month closed"
+  },
+  "mes": {
+    "anterior": "See {mes}",
+    "siguiente": "See {mes}"
+  },
+  "negocio": "Business budget",
+  "grupos": {
+    "gastos": "Expenses",
+    "ingresos": "Income"
+  },
+  "fila": {
+    "de": "{real} of {previsto}",
+    "queda": "You have {monto} left",
+    "justo": "You reached the limit",
+    "pasado": "You went over by {monto}",
+    "cerca": "You've used {pct}. You have {monto} left",
+    "falta_entrar": "{monto} still to come in",
+    "entro": "All the expected income came in",
+    "entro_de_mas": "{monto} more than expected came in",
+    "barra": "You used {pct} of {nombre}",
+    "barra_ingreso": "{pct} of {nombre} came in"
+  },
+  "sin_presupuestar": {
+    "titulo": "Not in the budget",
+    "gasto": "Expenses that aren't in any category of this budget. They're already taken out of what you have left."
+  },
+  "propuesta": {
+    "titulo": "EOS put together this proposal",
+    "ayuda": "It comes from what you already spent in recent months. Tap a category to correct it.",
+    "usar": "Use this budget"
+  },
+  "vacio": {
+    "titulo": "There's no budget for {mes} yet",
+    "ayuda": "EOS can suggest how much to spend in each category, based on what you already spent. Then you correct it.",
+    "ayuda_ver": "When someone with permission sets it up, you'll see it here.",
+    "proponer": "Let EOS suggest it",
+    "copiar": "Copy the one from {mes}",
+    "cero": "Start from scratch",
+    "sin_historial": "There isn't a full month recorded yet, so EOS can't suggest amounts. You can start from scratch."
+  },
+  "cero": {
+    "titulo": "Add your first category",
+    "ayuda": "Set how much you want to spend per month. EOS adds up what you record."
+  },
+  "editar": {
+    "sumar": "Add category",
+    "nombre": "Category",
+    "nombre_ejemplo": "Rent, salaries, food",
+    "sugeridas": "Suggested categories",
+    "tope": "How much per month",
+    "espera": "How much you expect per month",
+    "avisar": "Warn me at",
+    "gastado": "You spent {monto} this month.",
+    "entrado": "{monto} came in this month.",
+    "propuesto": "EOS suggested this amount based on what you spent in recent months.",
+    "con_detalle": "The total is the sum of its items.",
+    "quitar": "Remove from the budget",
+    "falta_nombre": "Enter the name of the category.",
+    "repetida": "That category is already in the budget.",
+    "falta_monto": "Enter an amount greater than zero."
+  },
+  "estados": {
+    "error": "We couldn't load your budget.",
+    "sin_conexion": "You're offline. Your budget will appear when you're back.",
+    "viejo": "You're offline. This is the data from {hora}.",
+    "no_actualizo": "We couldn't update. This is the data from {hora}.",
+    "sin_permiso": "Your role in this business can't see budgets.",
+    "no_se_guardo": "We couldn't save the change. Try again.",
+    "solo_ver": "Your role can see this budget but not change it."
+  }
+}

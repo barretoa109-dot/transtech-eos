@@ -10,5 +10,10 @@
   "ajustes.idioma.automatico": 14,
   "loans.ofertas.sumar": 26,
   "loans.ofertas.guardar": 22,
-  "loans.ofertas.cancelar": 14
+  "loans.ofertas.cancelar": 14,
+  "budgets.propuesta.usar": 26,
+  "budgets.vacio.proponer": 26,
+  "budgets.vacio.cero": 26,
+  "budgets.editar.sumar": 26,
+  "budgets.editar.quitar": 28
 }

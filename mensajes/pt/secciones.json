@@ -233,6 +233,17 @@
       }
     }
   },
+  "presupuestos": {
+    "etiqueta": "Orçamentos",
+    "detalle": "Quanto você pensa gastar e como está indo",
+    "partes": {
+      "general": {
+        "etiqueta": "Geral",
+        "explica": "O previsto contra o que você já gastou, por categoria.",
+        "busca": "limite teto categoria gastar plano mensal"
+      }
+    }
+  },
   "escudo": {
     "etiqueta": "Escudo Antitarifas",
     "detalle": "Cobranças em dobro, tarifas e assinaturas",

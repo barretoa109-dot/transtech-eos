@@ -1,0 +1,79 @@
+{
+  "numero": {
+    "queda": "Sobra do seu orçamento",
+    "pasado": "Você passou do orçamento",
+    "sin_topes": "Você gastou este mês",
+    "gastaste": "Você gastou <plata>{real}</plata> de <plata>{previsto}</plata>",
+    "dias": "{n, plural, =0 {O mês termina hoje} one {Falta # dia} other {Faltam # dias}}",
+    "cerrado": "Mês fechado"
+  },
+  "mes": {
+    "anterior": "Ver {mes}",
+    "siguiente": "Ver {mes}"
+  },
+  "negocio": "Orçamento do negócio",
+  "grupos": {
+    "gastos": "Gastos",
+    "ingresos": "Receitas"
+  },
+  "fila": {
+    "de": "{real} de {previsto}",
+    "queda": "Sobram {monto}",
+    "justo": "Você chegou ao limite",
+    "pasado": "Você passou {monto}",
+    "cerca": "Você já usou {pct}. Sobram {monto}",
+    "falta_entrar": "Faltam entrar {monto}",
+    "entro": "Já entrou tudo o previsto",
+    "entro_de_mas": "Entraram {monto} a mais",
+    "barra": "Você usou {pct} de {nombre}",
+    "barra_ingreso": "Entrou {pct} de {nombre}"
+  },
+  "sin_presupuestar": {
+    "titulo": "Fora do orçamento",
+    "gasto": "Gastos que não estão em nenhuma categoria deste orçamento. Já são descontados do que sobra."
+  },
+  "propuesta": {
+    "titulo": "O EOS montou esta proposta",
+    "ayuda": "Vem do que você já gastou nos últimos meses. Toque em uma categoria para corrigir.",
+    "usar": "Usar este orçamento"
+  },
+  "vacio": {
+    "titulo": "Ainda não há orçamento para {mes}",
+    "ayuda": "O EOS pode propor quanto gastar em cada categoria, com base no que você já gastou. Depois você corrige.",
+    "ayuda_ver": "Quando alguém com permissão montar, você vai ver aqui.",
+    "proponer": "Deixar o EOS propor",
+    "copiar": "Copiar o de {mes}",
+    "cero": "Começar do zero",
+    "sin_historial": "Ainda não há um mês completo anotado, então o EOS não pode propor valores. Você pode começar do zero."
+  },
+  "cero": {
+    "titulo": "Adicione sua primeira categoria",
+    "ayuda": "Defina quanto quer gastar por mês. O EOS soma sozinho o que você vai anotando."
+  },
+  "editar": {
+    "sumar": "Adicionar categoria",
+    "nombre": "Categoria",
+    "nombre_ejemplo": "Aluguel, salários, comida",
+    "sugeridas": "Categorias sugeridas",
+    "tope": "Quanto por mês",
+    "espera": "Quanto você espera por mês",
+    "avisar": "Me avisar ao chegar a",
+    "gastado": "Este mês você gastou {monto}.",
+    "entrado": "Este mês entraram {monto}.",
+    "propuesto": "O EOS propôs este valor pelo que você gastou nos últimos meses.",
+    "con_detalle": "O total é a soma dos seus itens.",
+    "quitar": "Tirar do orçamento",
+    "falta_nombre": "Escreva o nome da categoria.",
+    "repetida": "Essa categoria já está no orçamento.",
+    "falta_monto": "Escreva um valor maior que zero."
+  },
+  "estados": {
+    "error": "Não conseguimos carregar seu orçamento.",
+    "sin_conexion": "Sem conexão. Seu orçamento aparece quando ela voltar.",
+    "viejo": "Sem conexão. Estes são os dados das {hora}.",
+    "no_actualizo": "Não conseguimos atualizar. Estes são os dados das {hora}.",
+    "sin_permiso": "Sua função neste negócio não vê os orçamentos.",
+    "no_se_guardo": "Não conseguimos salvar a mudança. Tente de novo.",
+    "solo_ver": "Sua função pode ver este orçamento, mas não mudar."
+  }
+}

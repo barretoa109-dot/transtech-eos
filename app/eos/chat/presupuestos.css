@@ -1,0 +1,109 @@
+/*
+ * Presupuestos, vista General: cuánto queda, y en qué categoría hay que mirar.
+ * Los colores salen de `eos-design/app-tokens.css`.
+ */
+.eos-app .ps-negocio { font-size: 17px; font-weight: 600; text-align: center; }
+.eos-app .ps-viejo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: var(--radio-campo);
+  background: var(--panel-suave);
+  font-size: 15px;
+}
+.eos-app .ps-viejo svg { flex: none; color: var(--muted); }
+
+.eos-app .ps-mes { display: flex; align-items: center; justify-content: space-between; }
+.eos-app .ps-mes b { font-size: 17px; font-weight: 600; }
+.eos-app .ps-mes b::first-letter { text-transform: uppercase; }
+.eos-app .ps-mes button { display: grid; width: 44px; height: 44px; place-items: center; color: var(--blue); }
+.eos-app .ps-mes button:disabled { visibility: hidden; }
+
+.eos-app .ps-total {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radio);
+  background: var(--panel);
+}
+.eos-app .ps-total h2 { color: var(--muted); font-size: 15px; font-weight: 400; }
+.eos-app .ps-total .eo-numero { font-size: clamp(36px, 11vw, 48px); }
+.eos-app .ps-total .ps-barra { height: 8px; margin: 14px 0 10px; }
+.eos-app .ps-total p {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 2px 16px;
+  color: var(--muted);
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+
+.eos-app .ps-barra {
+  display: block;
+  height: 6px;
+  overflow: hidden;
+  border-radius: var(--redondo);
+  background: var(--relleno);
+}
+.eos-app .ps-barra i {
+  display: block;
+  width: var(--lleno);
+  height: 100%;
+  border-radius: inherit;
+  background: var(--blue-solido);
+  transition: width 0.3s var(--ease);
+}
+.eos-app .ps-barra.cerca i { background: var(--amber); }
+.eos-app .ps-barra.pasado i { background: var(--red); }
+
+.eos-app .ps-propuesta { margin-top: 14px; padding: 16px; border-radius: var(--radio); background: var(--blue-light); }
+.eos-app .ps-propuesta b { font-weight: 600; }
+.eos-app .ps-propuesta p { margin: 4px 0 14px; font-size: 15px; }
+
+.eos-app .ps-fila { display: grid; gap: 8px; width: 100%; padding: 14px 0; border-radius: 0; text-align: left; }
+.eos-app .ps-fila + .ps-fila { border-top: 1px solid var(--line); }
+.eos-app button.ps-fila { transition: opacity 0.15s; }
+.eos-app button.ps-fila:active { opacity: 0.55; }
+.eos-app .ps-renglon { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; }
+.eos-app .ps-renglon b { font-size: 17px; font-weight: 500; overflow-wrap: anywhere; }
+.eos-app .ps-renglon > span { margin-left: auto; font-size: 15px; font-variant-numeric: tabular-nums; }
+.eos-app .ps-fila small { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
+.eos-app .ps-fila.cerca small { color: var(--amber); }
+.eos-app .ps-fila.pasado small { color: var(--red); }
+.eos-app .ps-sumar { width: 100%; margin-top: 16px; }
+
+.eos-app .ps-empezar { display: grid; justify-items: center; gap: 8px; width: 100%; max-width: 340px; margin-top: 14px; }
+.eos-app .ps-empezar .eo-boton { width: 100%; }
+.eos-app .ps-empezar .eo-ver { font-size: 17px; }
+
+.eos-app .ps-editar .chip-row { margin-bottom: 4px; }
+.eos-app .ps-editar .eo-campos { margin-top: 12px; }
+.eos-app .ps-editar .eo-campos input { flex: 0 1 170px; min-width: 0; padding: 0; outline: 0; font-variant-numeric: tabular-nums; }
+.eos-app .ps-editar .eo-campos input:focus-visible { box-shadow: 0 2px 0 var(--blue); }
+.eos-app .ps-editar .eo-par-botones .eo-boton { width: 100%; }
+.eos-app .ps-quitar { width: 100%; min-height: 48px; margin-top: 4px; color: var(--red); font-size: 16px; font-weight: 500; }
+
+.eos-app .ps-cargando { display: grid; gap: 14px; }
+.eos-app .ps-hueco { height: 24px; border-radius: 12px; background: var(--relleno); animation: ps-late 1.4s ease-in-out infinite; }
+.eos-app .ps-hueco.grande { height: 148px; border-radius: var(--radio); }
+.eos-app .ps-hueco:not(.grande, .fila) { width: 40%; }
+.eos-app .ps-hueco.fila { height: 56px; }
+@keyframes ps-late { 50% { opacity: 0.5; } }
+@media (prefers-reduced-motion: reduce) {
+  .eos-app .ps-hueco { animation: none; }
+  .eos-app .ps-barra i { transition: none; }
+}
+
+@media (min-width: 1000px) {
+  .eos-app .ps-negocio { text-align: left; }
+  .eos-app .ps-mes { justify-content: flex-start; gap: 4px; margin-left: -12px; }
+  .eos-app .ps-mes:has(button:first-child:disabled) { margin-left: -48px; }
+  .eos-app .ps-total { padding: 20px 24px; }
+  .eos-app .ps-propuesta { display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 24px; }
+  .eos-app .ps-propuesta p { margin: 2px 0 0; }
+  .eos-app .ps-propuesta .eo-boton { grid-area: 1 / 2 / span 2; }
+  .eos-app .ps-grupos { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; gap: 32px; }
+  .eos-app .ps-grupos > :only-child { grid-column: 1 / -1; }
+  .eos-app .ps-sumar { width: auto; }
+}
