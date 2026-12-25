@@ -90,7 +90,7 @@ export default function Rentabilidad({ productos }: { productos: Producto[] }) {
      * pantallas que muestran dos márgenes del mismo producto no se discuten:
      * se deja de creer en las dos.
      */
-    const cuenta = calcularMargen({ costo, precio_venta: precio, iva: producto.iva });
+    const cuenta = calcularMargen({ costo, precio_venta: precio, iva: producto.iva, moneda: producto.moneda });
     return {
       ...producto,
       margen: cuenta.conocido ? cuenta.ganancia : null,

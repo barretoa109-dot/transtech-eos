@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Wallet } from "lucide-react";
 import { formatearMonto } from "@/lib/finanzas/formato";
+import { redondearMonto } from "@/lib/finanzas/monedas";
 import { useEscape } from "../useEscape";
 
 /**
@@ -253,7 +254,7 @@ export default function Cajas() {
                   </div>
                   {c.segun_movimientos != null &&
                     c.saldo_declarado != null &&
-                    Math.round(c.segun_movimientos) !== Math.round(c.saldo_declarado) && (
+                    redondearMonto(c.segun_movimientos, c.moneda) !== redondearMonto(c.saldo_declarado, c.moneda) && (
                       <small className="neg-metrica-nota">
                         según sus movimientos: {formatearMonto(c.segun_movimientos, c.moneda)}
                       </small>

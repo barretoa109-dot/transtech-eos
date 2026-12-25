@@ -64,7 +64,7 @@ export async function GET(request: Request) {
       precio_venta: precio,
       iva,
       /** El impuesto contenido en el precio, para no derivarlo en pantalla. */
-      iva_monto: ivaIncluido(precio, iva),
+      iva_monto: ivaIncluido(precio, iva, String(p.moneda ?? "PYG")),
       stock_actual: Number(p.stock_actual ?? 0),
       stock_minimo: Number(p.stock_minimo ?? 0),
       /** Que la lista pueda gritar antes de que se acabe. */

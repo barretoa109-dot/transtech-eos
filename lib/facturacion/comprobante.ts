@@ -1,4 +1,5 @@
 import { calcularVenta, tasaValida, type LineaVenta } from "../erp/impuestos.ts";
+import { decimalesDe } from "../finanzas/monedas.ts";
 import type { Documento } from "../documentos/especificacion.ts";
 
 /**
@@ -82,8 +83,14 @@ export function armarComprobante(datos: {
   // coinciden, el que vale es el que sale de las líneas que están impresas
   // arriba. Un papel donde el total no es la suma de sus líneas no lo firma
   // nadie.
-  const totales = calcularVenta(items);
   const moneda = texto(venta.moneda) || "PYG";
+  const conCentavos = calcularVenta(items, moneda);
+  const alEntero = calcularVenta(items);
+  // Antes de la v288 una venta en dólares se guardaba y se cobraba sin los
+  // centavos. Su papel tiene que decir lo mismo que lo registrado.
+  const guardado = numero(venta.total);
+  const totales =
+    guardado !== conCentavos.total && guardado === alEntero.total ? alEntero : conCentavos;
 
   const emisor = texto(config.razon_social);
   const fantasia = texto(config.nombre_fantasia);
@@ -96,7 +103,10 @@ export function armarComprobante(datos: {
         { etiqueta: "Fecha", valor: datos.fechaEmision },
         {
           etiqueta: "Total",
-          valor: new Intl.NumberFormat("es-PY", { maximumFractionDigits: 0 }).format(totales.total),
+          valor: new Intl.NumberFormat("es-PY", {
+            minimumFractionDigits: decimalesDe(moneda),
+            maximumFractionDigits: decimalesDe(moneda),
+          }).format(totales.total),
           detalle: moneda,
         },
       ],

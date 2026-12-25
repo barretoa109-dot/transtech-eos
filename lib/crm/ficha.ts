@@ -1,3 +1,5 @@
+import { decimalesDe } from "../finanzas/monedas.ts";
+
 /**
  * La ficha de un cliente: lo que se le puede cargar, y su historia.
  *
@@ -124,7 +126,7 @@ const ACTIVIDAD: Record<string, string> = {
 };
 
 function monto(valor: number, moneda: string): string {
-  const n = new Intl.NumberFormat("es-PY", { maximumFractionDigits: 0 }).format(valor);
+  const n = new Intl.NumberFormat("es-PY", { maximumFractionDigits: decimalesDe(moneda) }).format(valor);
   return moneda === "PYG" ? `₲ ${n}` : `${moneda} ${n}`;
 }
 

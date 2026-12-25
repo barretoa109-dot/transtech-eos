@@ -138,3 +138,17 @@ test("los nombres repetidos se detectan antes de importar", () => {
 
   assert.deepEqual(repetidos(productos), ["pan casero"]);
 });
+
+test("un catálogo en dólares conserva los centavos y la moneda", () => {
+  const { productos, problemas } = filasAProductos(
+    ["Producto", "Precio", "Costo", "Moneda"],
+    [
+      ["Cable", "13,75", "8.40", "USD"],
+      ["Pan", "5.500", "3.000", ""],
+      ["Raro", "10", "5", "yenes"],
+    ],
+  );
+
+  assert.deepEqual(productos.map((p) => [p.moneda, p.precio_venta, p.costo]), [["USD", 13.75, 8.4], ["PYG", 5500, 3000]]);
+  assert.equal(problemas.length, 1);
+});

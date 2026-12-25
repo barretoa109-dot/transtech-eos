@@ -220,7 +220,6 @@ function Ventas({
   const [editandoId, setEditandoId] = useState<string | null>(null);
   const [motivoEdicion, setMotivoEdicion] = useState("");
 
-  const totales = useMemo(() => calcularVenta(lineas), [lineas]);
 
   /*
    * Lo que ya se vendió de más.
@@ -276,6 +275,10 @@ function Ventas({
 
   const moneda = monedaDocumento.ok ? monedaDocumento.moneda : "PYG";
   const mezclaMonedas = !monedaDocumento.ok;
+  // Con dos monedas mezcladas no hay total: se calcula con centavos para que
+  // cada línea se vea bien en la suya.
+  const monedaDeLaCuenta = mezclaMonedas ? "USD" : moneda;
+  const totales = useMemo(() => calcularVenta(lineas, monedaDeLaCuenta), [lineas, monedaDeLaCuenta]);
 
   /** Cada línea se muestra en la moneda de SU producto, mezcladas o no. */
   function monedaDeLinea(productoId: string | null | undefined) {
@@ -965,6 +968,7 @@ function Productos({
     costo: costo.trim() === "" ? null : Number(costo),
     precio_venta: Number(precio) || 0,
     iva,
+    moneda: "PYG",
   });
 
   /** Qué nombres van a salir, para que se vea antes de guardar y no después. */

@@ -1,3 +1,4 @@
+import { redondearMonto } from "../finanzas/monedas.ts";
 import { calcularMargen } from "./margen.ts";
 import type { TasaIva } from "./impuestos.ts";
 
@@ -95,7 +96,7 @@ export function detectarPreciosDesalineados(productos: ProductoConPrecio[]): Pre
   const conMargen = productos
     .map((producto) => ({
       producto,
-      margen: calcularMargen({ costo: producto.costo, precio_venta: producto.precio_venta, iva: producto.iva }),
+      margen: calcularMargen({ costo: producto.costo, precio_venta: producto.precio_venta, iva: producto.iva, moneda: producto.moneda }),
     }))
     .filter(
       (x): x is { producto: ProductoConPrecio; margen: Extract<typeof x.margen, { conocido: true }> } =>
@@ -115,7 +116,7 @@ export function detectarPreciosDesalineados(productos: ProductoConPrecio[]): Pre
       // margenTipico% = (precioNeto - costoNeto) / precioNeto
       // → precioNeto = costoNeto / (1 - margenTipico/100)
       const precioNetoSugerido = x.margen.costo_neto / (1 - margenTipico / 100);
-      const precioSugerido = Math.round(conIva(precioNetoSugerido, x.producto.iva));
+      const precioSugerido = redondearMonto(conIva(precioNetoSugerido, x.producto.iva), x.producto.moneda);
 
       return {
         id: x.producto.id,
