@@ -1,4 +1,5 @@
 import { numero } from "../documentos/especificacion.ts";
+import { redondearMonto } from "../finanzas/monedas.ts";
 
 /**
  * Traer un catálogo desde la planilla que la persona ya tiene.
@@ -29,7 +30,7 @@ import { numero } from "../documentos/especificacion.ts";
  * nada toque su catálogo.
  */
 
-export type CampoProducto = "nombre" | "codigo" | "precio" | "costo" | "stock" | "iva" | "unidad";
+export type CampoProducto = "nombre" | "codigo" | "precio" | "costo" | "stock" | "iva" | "unidad" | "moneda";
 
 /*
  * Los sinónimos, en el orden en que se prueban.
@@ -47,6 +48,7 @@ const SINONIMOS: Record<CampoProducto, string[]> = {
   stock: ["stock actual", "existencia", "existencias", "cantidad", "stock", "saldo"],
   iva: ["iva", "impuesto", "tasa"],
   unidad: ["unidad de medida", "unidad", "medida", "um"],
+  moneda: ["moneda", "divisa"],
 };
 
 /** Sin acentos, sin puntuación y sin espacios de más. */
@@ -78,7 +80,7 @@ export function detectarColumnas(encabezados: unknown[]): Record<CampoProducto, 
    * `nombre` va último porque "descripcion" y "detalle" son tan genéricos que
    * se comerían columnas de otros campos si eligiera primero.
    */
-  const orden: CampoProducto[] = ["codigo", "precio", "costo", "stock", "iva", "unidad", "nombre"];
+  const orden: CampoProducto[] = ["moneda", "codigo", "precio", "costo", "stock", "iva", "unidad", "nombre"];
 
   for (const campo of orden) {
     mapa[campo] = null;
@@ -106,6 +108,7 @@ export type ProductoImportado = {
   fila: number;
   nombre: string;
   codigo: string | null;
+  moneda: "PYG" | "USD";
   precio_venta: number;
   costo: number | null;
   stock_actual: number;
@@ -113,6 +116,18 @@ export type ProductoImportado = {
   unidad: string;
   controla_stock: boolean;
 };
+
+/**
+ * La moneda escrita en la planilla. Vacía son guaraníes; una que no se entiende
+ * da `null`: guardar dólares como guaraníes es peor que no importar la fila.
+ */
+export function leerMonedaDePlanilla(crudo: unknown): "PYG" | "USD" | null {
+  const escrito = String(crudo ?? "").trim().toLowerCase();
+  if (escrito === "") return "PYG";
+  if (/^(pyg|gs\.?|₲|guaran[ií](es)?)$/.test(escrito)) return "PYG";
+  if (/^(usd|us\$|u\$s|u\$d|\$us|d[oó]lar(es)?( americanos?)?)$/.test(escrito)) return "USD";
+  return null;
+}
 
 export type Problema = { fila: number; motivo: string };
 
@@ -173,6 +188,13 @@ export function filasAProductos(
       return;
     }
 
+    const moneda = leerMonedaDePlanilla(leer(fila, "moneda"));
+
+    if (moneda === null) {
+      problemas.push({ fila: numeroFila, motivo: `"${nombre}" tiene una moneda que no reconocemos. Usá PYG o USD.` });
+      return;
+    }
+
     const stock = numero(leer(fila, "stock"));
     const costo = numero(leer(fila, "costo"));
     const ivaCrudo = numero(leer(fila, "iva"));
@@ -190,8 +212,9 @@ export function filasAProductos(
       fila: numeroFila,
       nombre,
       codigo: String(leer(fila, "codigo") ?? "").trim().slice(0, 60) || null,
-      precio_venta: Math.round(precio),
-      costo: costo === null || costo < 0 ? null : Math.round(costo),
+      moneda,
+      precio_venta: redondearMonto(precio, moneda),
+      costo: costo === null || costo < 0 ? null : redondearMonto(costo, moneda),
       stock_actual: stock === null || stock < 0 ? 0 : stock,
       iva,
       unidad: String(leer(fila, "unidad") ?? "").trim().slice(0, 20) || "unidad",
