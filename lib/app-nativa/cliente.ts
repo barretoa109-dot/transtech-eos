@@ -162,7 +162,7 @@ export function puedeAbrirNavegadorDelSistema(): boolean {
 /**
  * Lo que devuelve `empezar()` al intentar abrir el micrófono: sin `error`
  * quedó escuchando, y con `error` trae uno de los códigos que entiende
- * `mensajeDeErrorDeVoz` (`lib/eos/dictado.ts`) — los plugins nativos
+ * `fallaDeVoz` (`lib/eos/dictado.ts`) — los plugins nativos
  * (`DictadoPlugin.swift`, `DictadoPlugin.java`) traducen ahí sus propios
  * errores para no duplicar esa traducción del lado de JavaScript.
  */

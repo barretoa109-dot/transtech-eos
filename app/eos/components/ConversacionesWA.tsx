@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { ArrowLeft, Check, CheckCheck, Clock, MessageCircle, Settings, ShieldAlert } from "lucide-react";
+import { useLocale, useTranslations } from "use-intl";
 import type { Conversacion, MensajeVisible } from "@/lib/whatsapp-crm/conversaciones";
 import AjustesCanalWA, { type CanalWA } from "./AjustesCanalWA";
 import ConectarWhatsApp from "./ConectarWhatsApp";
@@ -31,52 +32,42 @@ type Respuesta = {
   conversaciones: Conversacion[];
 };
 
-const INTENCIONES: Record<string, string> = {
-  consulta_precio: "Consultó el precio",
-  interes: "Muestra interés",
-  confirma_compra: "Confirmó la compra",
-  lo_pensara: "Lo va a pensar",
-  pide_persona: "Pidió una persona",
-  baja: "Pidió la baja",
-};
+const INTENCIONES = ["consulta_precio", "interes", "confirma_compra", "lo_pensara", "pide_persona", "baja"] as const;
 
-const ESTADOS_CANAL: Record<string, string> = {
-  pendiente: "Pendiente de conexión",
-  activo: "Activo",
-  pausado: "Pausado",
-  desconectado: "Desconectado",
-};
+const ESTADOS_CANAL = ["pendiente", "activo", "pausado", "desconectado"] as const;
 
-function cuando(iso: string): string {
-  const t = Date.parse(iso);
-  if (!Number.isFinite(t)) return "";
-  const min = Math.round((Date.now() - t) / 60_000);
-  if (min < 1) return "ahora";
-  if (min < 60) return `hace ${min} min`;
-  const h = Math.round(min / 60);
-  if (h < 24) return `hace ${h} h`;
-  const d = Math.round(h / 24);
-  return d === 1 ? "ayer" : `hace ${d} días`;
-}
+function useCuando() {
+  const t = useTranslations("crm.chat.cuando");
 
-function resumenDe(m: MensajeVisible): string {
-  if (m.texto) return m.texto;
-  return m.tipo === "texto" ? "" : `(${m.tipo})`;
+  return (iso: string): string => {
+    const momento = Date.parse(iso);
+    if (!Number.isFinite(momento)) return "";
+    const min = Math.round((Date.now() - momento) / 60_000);
+    if (min < 1) return t("ahora");
+    if (min < 60) return t("minutos", { n: min });
+    const h = Math.round(min / 60);
+    return h < 24 ? t("horas", { n: h }) : t("dias", { n: Math.round(h / 24) });
+  };
 }
 
 function Estado({ m }: { m: MensajeVisible }) {
+  const t = useTranslations("crm.chat");
   if (m.direccion !== "saliente") return null;
   const estilo = { verticalAlign: "-2px", marginLeft: 4 } as const;
-  if (m.estado === "leido") return <CheckCheck size={13} style={{ ...estilo, color: "var(--blue)" }} aria-label="Leído" />;
-  if (m.estado === "entregado") return <CheckCheck size={13} style={estilo} aria-label="Entregado" />;
-  if (m.estado === "enviado") return <Check size={13} style={estilo} aria-label="Enviado" />;
-  if (m.estado === "en_cola" || m.estado === "pendiente_aprobacion") return <Clock size={13} style={estilo} aria-label="Pendiente" />;
+  if (m.estado === "leido") return <CheckCheck size={13} style={{ ...estilo, color: "var(--blue)" }} aria-label={t("estado", { estado: "leido" })} />;
+  if (m.estado === "entregado") return <CheckCheck size={13} style={estilo} aria-label={t("estado", { estado: "entregado" })} />;
+  if (m.estado === "enviado") return <Check size={13} style={estilo} aria-label={t("estado", { estado: "enviado" })} />;
+  if (m.estado === "en_cola" || m.estado === "pendiente_aprobacion") return <Clock size={13} style={estilo} aria-label={t("estado", { estado: "pendiente" })} />;
   return null;
 }
 
 export default function ConversacionesWA() {
+  const t = useTranslations("crm");
+  const tc = useTranslations("common");
+  const idioma = useLocale();
+  const cuando = useCuando();
   const [datos, setDatos] = useState<Respuesta | null>(null);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<"" | "sesion" | "no_cargo">("");
   const [cargando, setCargando] = useState(true);
   const [abierta, setAbierta] = useState<string | null>(null);
   const [ajustes, setAjustes] = useState(false);
@@ -93,8 +84,8 @@ export default function ConversacionesWA() {
         console.error("No se pudieron cargar las conversaciones:", err);
         setError(
           err instanceof Error && err.message === "SESSION_EXPIRED"
-            ? "Tu sesión venció. Volvé a iniciar sesión."
-            : "No pudimos cargar las conversaciones. No las mostramos vacías porque podrían existir: reintentá.",
+            ? "sesion"
+            : "no_cargo",
         );
       })
       .finally(() => setCargando(false));
@@ -104,16 +95,16 @@ export default function ConversacionesWA() {
     void cargar();
   }, [cargar]);
 
-  if (cargando) return <p className="empty-note">Cargando conversaciones…</p>;
+  if (cargando) return <p className="empty-note">{t("chat.cargando")}</p>;
 
   if (error) {
     return (
       <div className="neg-load-error" role="alert">
         <div>
-          <strong>No mostramos vacío si no pudimos verificar los datos</strong>
-          <p>{error}</p>
+          <strong>{t("sin_verificar")}</strong>
+          <p>{t(`chat.${error}`)}</p>
           <button type="button" className="chip" onClick={() => { setError(""); setCargando(true); void cargar(); }}>
-            Reintentar
+            {tc("acciones.otro_intento")}
           </button>
         </div>
       </div>
@@ -124,9 +115,9 @@ export default function ConversacionesWA() {
   if (!datos || !datos.disponible) {
     return (
       <div className="card">
-        <div className="card-title">El WhatsApp de la empresa todavía no está disponible</div>
+        <div className="card-title">{t("chat.no_disponible")}</div>
         <p className="prose">
-          Estamos terminando de habilitarlo. En cuanto esté, vas a poder conectar tu número desde acá.
+          {t("chat.no_disponible_detalle")}
         </p>
       </div>
     );
@@ -140,6 +131,9 @@ export default function ConversacionesWA() {
   const { canal, conversaciones } = datos;
   const plantillas = datos.plantillas ?? [];
   const esperando = conversaciones.filter((c) => c.esperando).length;
+  const estado = ESTADOS_CANAL.find((e) => e === canal.estado);
+  const estadoCanal = estado ? t(`chat.canal.${estado}`) : canal.estado;
+  const resumenDe = (m: MensajeVisible) => m.texto || (m.tipo === "texto" ? "" : t("chat.adjunto", { tipo: m.tipo }));
   const seleccionada = conversaciones.find((c) => c.clave === abierta) ?? null;
 
   return (
@@ -148,21 +142,20 @@ export default function ConversacionesWA() {
         <MessageCircle size={18} />
         <div style={{ flex: 1, minWidth: 200 }}>
           <div className="card-title" style={{ marginBottom: 2 }}>
-            {canal.nombre || "WhatsApp de la empresa"}
+            {canal.nombre || t("chat.de_la_empresa")}
             {canal.telefono ? ` · +${canal.telefono}` : ""}
           </div>
           <div className="card-sub" style={{ margin: 0 }}>
-            {ESTADOS_CANAL[canal.estado] ?? canal.estado}
-            {canal.respuesta_automatica ? " · EOS responde solo cuando el cliente escribe" : " · EOS solo registra: vos respondés"}
+            {t(canal.respuesta_automatica ? "chat.responde" : "chat.registra", { estado: estadoCanal })}
           </div>
         </div>
         {esperando > 0 && (
           <span className="chip" style={{ color: "var(--amber)", borderColor: "var(--amber)" }}>
-            {esperando} {esperando === 1 ? "cliente espera" : "clientes esperan"} tu respuesta
+            {t("chat.esperan", { cantidad: esperando })}
           </span>
         )}
         <button type="button" className="ghost-btn" onClick={() => setAjustes((a) => !a)} aria-expanded={ajustes}>
-          <Settings size={14} /> {ajustes ? "Cerrar ajustes" : "Ajustes"}
+          <Settings size={14} /> {t(ajustes ? "chat.cerrar_ajustes" : "chat.ajustes")}
         </button>
       </div>
 
@@ -171,13 +164,13 @@ export default function ConversacionesWA() {
       {!canal.puede_enviar && (
         <p className="prose" style={{ color: "var(--muted)", fontSize: 13 }}>
           {canal.estado === "pausado"
-            ? "El canal está pausado: EOS sigue registrando lo que tus clientes escriben, pero no sale ningún mensaje."
-            : "Falta el acceso de envío de tu WhatsApp Business: EOS registra lo que tus clientes escriben, pero no puede contestar. Volvé a conectar el canal desde Ajustes."}
+            ? t("chat.pausado")
+            : t("chat.sin_envio")}
         </p>
       )}
 
       {conversaciones.length === 0 ? (
-        <p className="empty-note">Todavía no te escribió ningún cliente en los últimos 60 días.</p>
+        <p className="empty-note">{t("chat.vacio")}</p>
       ) : (
         <div
           style={{
@@ -213,12 +206,13 @@ export default function ConversacionesWA() {
                   <small style={{ color: "var(--muted)", whiteSpace: "nowrap" }}>{cuando(c.ultimo.ocurrio_en)}</small>
                 </div>
                 <div style={{ color: "var(--muted)", fontSize: 13, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>
-                  {c.ultimo.direccion === "saliente" ? "Vos: " : ""}
-                  {resumenDe(c.ultimo)}
+                  {c.ultimo.direccion === "saliente"
+                    ? t("chat.vos", { texto: resumenDe(c.ultimo) })
+                    : resumenDe(c.ultimo)}
                 </div>
                 <div style={{ display: "flex", gap: 6, marginTop: 4, flexWrap: "wrap" }}>
-                  {c.esperando && <small style={{ color: "var(--amber)" }}>● Espera tu respuesta</small>}
-                  {c.consentimiento === "revocado" && <small style={{ color: "var(--red)" }}>Pidió no recibir mensajes</small>}
+                  {c.esperando && <small style={{ color: "var(--amber)" }}>{t("chat.espera")}</small>}
+                  {c.consentimiento === "revocado" && <small style={{ color: "var(--red)" }}>{t("chat.pidio_baja")}</small>}
                 </div>
               </button>
             ))}
@@ -227,26 +221,26 @@ export default function ConversacionesWA() {
           {seleccionada && (
             <div className="card">
               <button type="button" className="ghost-btn" onClick={() => setAbierta(null)} style={{ marginBottom: 10 }}>
-                <ArrowLeft size={14} /> Volver a la lista
+                <ArrowLeft size={14} /> {t("chat.volver")}
               </button>
 
               <div className="card-title">{seleccionada.nombre}</div>
               <div className="card-sub">
-                +{seleccionada.telefono}
                 {seleccionada.consentimiento === "revocado"
-                  ? " · pidió no recibir más mensajes: EOS no le escribe"
-                  : ""}
+                  ? t("chat.baja", { telefono: seleccionada.telefono })
+                  : `+${seleccionada.telefono}`}
               </div>
 
               {seleccionada.consentimiento === "revocado" && (
                 <p className="neg-error" role="note" style={{ display: "flex", gap: 6, alignItems: "center" }}>
-                  <ShieldAlert size={15} /> Este cliente pidió la baja. Respetarla protege la calidad del número de tu empresa.
+                  <ShieldAlert size={15} /> {t("chat.baja_nota")}
                 </p>
               )}
 
               <div style={{ display: "flex", flexDirection: "column", gap: 8, marginTop: 10 }}>
                 {seleccionada.mensajes.map((m) => {
                   const mio = m.direccion === "saliente";
+                  const intencion = INTENCIONES.find((i) => i === m.intencion);
                   return (
                     <div key={m.id} style={{ alignSelf: mio ? "flex-end" : "flex-start", maxWidth: "85%" }}>
                       <div
@@ -259,17 +253,17 @@ export default function ConversacionesWA() {
                           overflowWrap: "anywhere",
                         }}
                       >
-                        {resumenDe(m) || <em style={{ color: "var(--muted)" }}>(sin texto)</em>}
+                        {resumenDe(m) || <em style={{ color: "var(--muted)" }}>{t("chat.sin_texto")}</em>}
                       </div>
                       <small style={{ color: "var(--muted)", display: "block", textAlign: mio ? "right" : "left" }}>
                         {cuando(m.ocurrio_en)}
-                        {m.intencion && INTENCIONES[m.intencion] ? ` · ${INTENCIONES[m.intencion]}` : ""}
-                        {m.estado === "bloqueado" ? " · no salió" : ""}
+                        {intencion ? ` · ${t(`chat.intencion.${intencion}`)}` : ""}
+                        {m.estado === "bloqueado" ? ` · ${t("chat.no_salio")}` : ""}
                         <Estado m={m} />
                       </small>
                       {m.motivo && (m.estado === "bloqueado" || m.estado === "fallido") && (
                         <small style={{ color: "var(--red)", display: "block", textAlign: mio ? "right" : "left" }}>
-                          {m.motivo}
+                          {idioma === "es" ? m.motivo : t("chat.no_salio_detalle")}
                         </small>
                       )}
                     </div>
@@ -288,9 +282,9 @@ export default function ConversacionesWA() {
                   plantillas={plantillas}
                   bloqueado={
                     !seleccionada.contacto_id
-                      ? "Este número todavía no tiene ficha de cliente: no se le puede escribir desde acá."
+                      ? t("chat.sin_ficha")
                       : seleccionada.consentimiento === "revocado"
-                        ? "Este cliente pidió no recibir más mensajes. Respetarlo protege la calidad del número de tu empresa."
+                        ? t("chat.baja_no_escribir")
                         : undefined
                   }
                   onEnviado={() => void cargar()}

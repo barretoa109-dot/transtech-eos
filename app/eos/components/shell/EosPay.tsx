@@ -2,8 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Check, Copy, Share2 } from "lucide-react";
+import { useTranslations } from "use-intl";
 
 import { codigoValido } from "@/lib/eos-pay/invitacion";
+import { useFormato } from "../regional/ProveedorRegional";
 import { useShell } from "./ShellContext";
 
 type Lista = {
@@ -16,9 +18,7 @@ type Lista = {
   enlace: string | null;
 };
 
-const QUE_VA_A_HACER = ["Pagar lo que vence sin salir de EOS", "Que el pago quede anotado solo"];
-
-const cuantas = (n: number) => `${n.toLocaleString("es-PY")} ${n === 1 ? "persona" : "personas"}`;
+const QUE_VA_A_HACER = ["pagar", "anotado_solo"] as const;
 
 /**
  * EOS Pay todavía no existe: lo que funciona es la lista de espera.
@@ -27,6 +27,9 @@ const cuantas = (n: number) => `${n.toLocaleString("es-PY")} ${n === 1 ? "person
  * qué va a ser y se ofrece probar de nuevo.
  */
 export default function EosPay() {
+  const t = useTranslations("marco.pay");
+  const tc = useTranslations("common");
+  const { numero } = useFormato();
   const { avisar } = useShell();
   const [lista, setLista] = useState<Lista | null>(null);
   const [error, setError] = useState("");
@@ -44,16 +47,16 @@ export default function EosPay() {
       })
         .then(async (r) => {
           const datos = await r.json().catch(() => null);
-          if (!r.ok || !datos) throw new Error(datos?.error || "No pudimos abrir la lista de espera.");
+          if (!r.ok || !datos) throw new Error(datos?.error || t("error"));
           setLista(datos);
           setError("");
           return true;
         })
         .catch((e) => {
-          setError(e instanceof Error ? e.message : "No pudimos abrir la lista de espera.");
+          setError(e instanceof Error ? e.message : t("error"));
           return false;
         }),
-    [],
+    [t],
   );
 
   useEffect(() => {
@@ -63,7 +66,7 @@ export default function EosPay() {
   async function anotarme() {
     const escrito = codigo.trim();
     if (conCodigo && escrito && !codigoValido(escrito)) {
-      setError("Ese código no es válido. Tiene 8 letras y números.");
+      setError(t("codigo_malo"));
       return;
     }
     setOcupada(true);
@@ -82,14 +85,14 @@ export default function EosPay() {
       await navigator.clipboard.writeText(texto);
       avisar(listo);
     } catch {
-      avisar("No pudimos copiarlo. Mantené apretado el código para copiarlo.");
+      avisar(t("error_copiar"));
     }
   }
 
   async function compartir(enlace: string) {
-    if (typeof navigator.share !== "function") return copiar(enlace, "Enlace copiado");
+    if (typeof navigator.share !== "function") return copiar(enlace, t("enlace_copiado"));
     try {
-      await navigator.share({ title: "EOS Pay", text: "Sumate conmigo a la lista de espera de EOS Pay.", url: enlace });
+      await navigator.share({ title: "EOS Pay", text: t("invitacion"), url: enlace });
     } catch {
       // Cerró la hoja de compartir: no hay nada que avisar.
     }
@@ -100,7 +103,7 @@ export default function EosPay() {
       {error}{" "}
       {lista ? null : (
         <button type="button" className="eo-ver" onClick={() => void pedir("GET")}>
-          Probar de nuevo
+          {tc("acciones.reintentar")}
         </button>
       )}
     </p>
@@ -110,9 +113,9 @@ export default function EosPay() {
     return (
       <>
         <div className="eo-dato">
-          <h2>Tu puesto en la lista</h2>
-          <span className="eo-numero">{lista.posicion.toLocaleString("es-PY")}</span>
-          <p>De {cuantas(lista.total)}</p>
+          <h2>{t("tu_puesto")}</h2>
+          <span className="eo-numero">{numero(lista.posicion)}</span>
+          <p>{t("de_total", { n: lista.total, total: numero(lista.total) })}</p>
         </div>
 
         {aviso}
@@ -120,22 +123,22 @@ export default function EosPay() {
         {lista.enlace && lista.codigo ? (
           <div className="eo-invitar">
             <p>
-              Subís {lista.puestos_por_invitado} puestos por cada persona que se anote con tu enlace y confirme su correo.
-              {lista.invitados > 0 ? ` Ya sumaste ${cuantas(lista.invitados)}.` : ""}
+              {t("subis", { puestos: lista.puestos_por_invitado })}
+              {lista.invitados > 0 ? ` ${t("sumaste", { n: lista.invitados, total: numero(lista.invitados) })}` : ""}
             </p>
             <button type="button" className="eo-boton" onClick={() => void compartir(lista.enlace as string)}>
-              <Share2 size={20} /> Compartir mi enlace
+              <Share2 size={20} /> {t("compartir")}
             </button>
             <div className="eo-fila">
               <span className="eo-fila-texto">
-                <small>Tu código</small>
+                <small>{t("tu_codigo")}</small>
                 <b className="eo-codigo">{lista.codigo}</b>
               </span>
               <button
                 type="button"
                 className="eo-redondo"
-                aria-label="Copiar mi código"
-                onClick={() => void copiar(lista.codigo as string, "Código copiado")}
+                aria-label={t("copiar_codigo")}
+                onClick={() => void copiar(lista.codigo as string, t("codigo_copiado"))}
               >
                 <Copy size={20} />
               </button>
@@ -143,19 +146,19 @@ export default function EosPay() {
           </div>
         ) : null}
 
-        <p className="eo-nota">EOS Pay todavía no se puede usar. Hoy EOS no guarda ni mueve tu plata.</p>
+        <p className="eo-nota">{t("nota")}</p>
         {porSalir ? (
           <div className="eo-par-botones">
             <button type="button" className="eo-boton segundo" disabled={ocupada} onClick={() => void salir()}>
-              Salir y perder mi puesto
+              {t("salir_y_perder")}
             </button>
             <button type="button" className="eo-boton segundo" onClick={() => setPorSalir(false)}>
-              Quedarme
+              {t("quedarme")}
             </button>
           </div>
         ) : (
           <button type="button" className="eo-ver eo-salir" onClick={() => setPorSalir(true)}>
-            Salir de la lista
+            {t("salir")}
           </button>
         )}
       </>
@@ -166,22 +169,22 @@ export default function EosPay() {
     <>
       {lista && lista.total > 0 ? (
         <div className="eo-dato">
-          <h2>En la lista de espera</h2>
-          <span className="eo-numero">{lista.total.toLocaleString("es-PY")}</span>
-          <p>{lista.total === 1 ? "persona anotada" : "personas anotadas"}</p>
+          <h2>{t("en_lista")}</h2>
+          <span className="eo-numero">{numero(lista.total)}</span>
+          <p>{t("anotadas", { n: lista.total })}</p>
         </div>
       ) : null}
 
       <div className="eo-pronto-caja">
-        <p>Hoy EOS te avisa qué vence. Con EOS Pay lo vas a pagar desde acá.</p>
+        <p>{t("que_es")}</p>
         <ul>
-          {QUE_VA_A_HACER.map((t) => (
-            <li key={t}>
-              <Check size={20} /> {t}
+          {QUE_VA_A_HACER.map((clave) => (
+            <li key={clave}>
+              <Check size={20} /> {t(clave)}
             </li>
           ))}
         </ul>
-        <small>Todavía no se puede usar. EOS no guarda ni mueve tu plata.</small>
+        <small>{t("todavia_no")}</small>
       </div>
 
       {aviso}
@@ -196,20 +199,20 @@ export default function EosPay() {
               autoCapitalize="characters"
               autoComplete="off"
               spellCheck={false}
-              placeholder="Código de quien te invitó"
-              aria-label="Código de quien te invitó"
+              placeholder={t("codigo_ajeno")}
+              aria-label={t("codigo_ajeno")}
               onChange={(e) => setCodigo(e.target.value.toUpperCase())}
             />
           ) : null}
           <button type="button" className="eo-boton" disabled={ocupada} onClick={() => void anotarme()}>
-            {ocupada ? "Un momento…" : "Sumarme a la lista"}
+            {ocupada ? tc("estados.un_momento") : t("sumarme")}
           </button>
           {conCodigo ? null : (
             <button type="button" className="eo-ver" onClick={() => setConCodigo(true)}>
-              Tengo un código de invitación
+              {t("tengo_codigo")}
             </button>
           )}
-          <p className="eo-nota">Es gratis y no te pedimos tarjeta ni datos del banco.</p>
+          <p className="eo-nota">{t("gratis")}</p>
         </div>
       ) : null}
     </>

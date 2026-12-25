@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { avisoMonedasMezcladas, monedaDelDocumento } from "./moneda-documento.ts";
+import { monedaDelDocumento } from "./moneda-documento.ts";
 
 test("un documento vacío se muestra en la moneda por defecto", () => {
   assert.deepEqual(monedaDelDocumento([]), { ok: true, moneda: "PYG" });
@@ -30,13 +30,6 @@ test("mezclar monedas no devuelve una moneda: devuelve el problema", () => {
 test("la mezcla se detecta aunque la moneda venga escrita distinto", () => {
   assert.equal(monedaDelDocumento(["usd", "USD"]).ok, true);
   assert.equal(monedaDelDocumento([" usd ", "PYG"]).ok, false);
-});
-
-test("el aviso nombra las monedas y dice qué hacer", () => {
-  const texto = avisoMonedasMezcladas(["PYG", "USD"]);
-
-  assert.match(texto, /PYG y USD/);
-  assert.match(texto, /dos documentos/);
 });
 
 // El caso que motivó todo esto: el catálogo tenía un producto en dólares y la

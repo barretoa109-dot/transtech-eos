@@ -2,6 +2,11 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { useTranslations } from "use-intl";
+
+import { useFormato } from "@/app/eos/components/regional/ProveedorRegional";
+import { dichoDe, useErrores, type Dicho } from "@/app/eos/components/regional/useErrores";
+import type { Textos } from "@/lib/regional/textos";
 
 type Tarjeta = {
   id: string;
@@ -34,17 +39,24 @@ const ESTILOS_IFRAME = {
   "input-placeholder-color": "#94a3b8",
 };
 
-function guaranies(monto: number) {
-  return `Gs. ${monto.toLocaleString("es-PY")}`;
-}
-
 declare global {
   interface Window {
     Bancard?: any;
   }
 }
 
+type EnTarjeta = Textos["pago"]["tarjeta"];
+type ClaveDeError = `errores.${keyof EnTarjeta["errores"]}`;
+type ClaveDeAviso = `avisos.${keyof EnTarjeta["avisos"]}`;
+
 export default function PagoTarjeta() {
+  const t = useTranslations("pago.tarjeta");
+  const tPago = useTranslations("pago");
+  const comun = useTranslations("common.acciones");
+  const formato = useFormato();
+  const errores = useErrores();
+  const decir = (d: Dicho<ClaveDeError | ClaveDeAviso>) => errores.delServidor(d.delServidor, t(d.clave));
+  const guaranies = (monto: number) => `Gs. ${formato.numero(monto, 0)}`;
   const router = useRouter();
   const params = useSearchParams();
 
@@ -68,7 +80,7 @@ export default function PagoTarjeta() {
   const [cargando, setCargando] = useState(true);
   const [registrando, setRegistrando] = useState(false);
   const [pagando, setPagando] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState<Dicho<ClaveDeError> | null>(null);
   /*
    * El aviso de la vuelta de Bancard nace del estado inicial, no de un efecto.
    *
@@ -78,12 +90,10 @@ export default function PagoTarjeta() {
    * alguien se pregunta si perdió la plata. Calculado acá, el mensaje está en
    * la primera pintura.
    */
-  const [aviso, setAviso] = useState(() => {
-    if (!params.get("ref")) return "";
+  const [aviso, setAviso] = useState<Dicho<ClaveDeAviso> | null>(() => {
+    if (!params.get("ref")) return null;
 
-    return params.get("cancelado")
-      ? "Cancelaste el pago. Podés intentarlo de nuevo cuando quieras."
-      : "Confirmando tu pago...";
+    return { clave: params.get("cancelado") ? "avisos.cancelaste" : "avisos.confirmando" };
   });
   const [exito, setExito] = useState<null | { plan: string; dias: number | null }>(null);
 
@@ -109,7 +119,7 @@ export default function PagoTarjeta() {
   const plan: Plan = armado
     ? {
         codigo: "armado",
-        nombre: "Tu EOS",
+        nombre: tPago("checkout.resumen.tu_eos"),
         precio: armado.monto,
       }
     : {
@@ -134,7 +144,7 @@ export default function PagoTarjeta() {
          */
         if (yaVolvioDelLogin) {
           setCargando(false);
-          setError("Tu sesión no está activa. Iniciá sesión de nuevo para pagar.");
+          setError({ clave: "errores.sin_sesion" });
           return;
         }
 
@@ -152,7 +162,7 @@ export default function PagoTarjeta() {
 
       const data = await res.json();
 
-      if (!res.ok) throw new Error(data?.error || "No pudimos cargar tus tarjetas.");
+      if (!res.ok) throw new Error(data?.error ?? "");
 
       // Mientras Bancard no esté en producción, el pago va por transferencia.
       if (data?.habilitada === false) {
@@ -173,7 +183,7 @@ export default function PagoTarjeta() {
         return principal ? principal.id : "";
       });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No pudimos cargar tus tarjetas.");
+      setError(dichoDe("errores.no_cargo", err));
     } finally {
       setCargando(false);
     }
@@ -218,7 +228,7 @@ export default function PagoTarjeta() {
 
 
   const sincronizar = useCallback(async () => {
-    setAviso("Confirmando la tarjeta con Bancard...");
+    setAviso({ clave: "avisos.confirmando_tarjeta" });
 
     try {
       const res = await fetch("/api/pagos/bancard/tarjetas/sincronizar", {
@@ -226,17 +236,17 @@ export default function PagoTarjeta() {
       });
       const data = await res.json();
 
-      if (!res.ok) throw new Error(data?.error || "No pudimos confirmar la tarjeta.");
+      if (!res.ok) throw new Error(data?.error ?? "");
 
       const lista: Tarjeta[] = data.tarjetas || [];
 
       setTarjetas(lista);
       setSeleccionada(lista.find((t) => t.es_principal)?.id || lista[0]?.id || "");
       setIframeActivo(false);
-      setAviso("Tarjeta registrada correctamente.");
+      setAviso({ clave: "avisos.registrada" });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No pudimos confirmar la tarjeta.");
-      setAviso("");
+      setError(dichoDe("errores.no_confirmo", err));
+      setAviso(null);
     }
   }, []);
 
@@ -266,11 +276,8 @@ export default function PagoTarjeta() {
 
       if (estado === "add_new_card_fail") {
         setIframeActivo(false);
-        setAviso("");
-        setError(
-          dato?.description ||
-            "Bancard no pudo registrar la tarjeta. Verificá los datos e intentá otra vez.",
-        );
+        setAviso(null);
+        setError({ clave: "errores.no_registro", delServidor: dato?.description });
       }
     }
 
@@ -328,8 +335,8 @@ export default function PagoTarjeta() {
         }
 
         if (data?.estado === "rechazado") {
-          setAviso("");
-          setError("El pago no pudo completarse. Probá con otra tarjeta.");
+          setAviso(null);
+          setError({ clave: "errores.no_completo" });
           return;
         }
 
@@ -337,9 +344,7 @@ export default function PagoTarjeta() {
       }
 
       if (!cancelada) {
-        setAviso(
-          "Estamos confirmando tu pago con Bancard. Si no se actualiza en unos minutos, escribinos.",
-        );
+        setAviso({ clave: "avisos.tarda" });
       }
     })();
 
@@ -355,14 +360,14 @@ export default function PagoTarjeta() {
       const script = document.createElement("script");
       script.src = `${baseUrl}/checkout/javascript/dist/bancard-checkout-4.0.0.js`;
       script.onload = () => resolve();
-      script.onerror = () => reject(new Error("No se pudo cargar el formulario de Bancard."));
+      script.onerror = () => reject(new TypeError("Bancard: no cargó el formulario."));
       document.body.appendChild(script);
     });
   }
 
   async function registrarTarjeta() {
-    setError("");
-    setAviso("");
+    setError(null);
+    setAviso(null);
     setRegistrando(true);
 
     try {
@@ -380,11 +385,11 @@ export default function PagoTarjeta() {
       // Bancard exige el teléfono y la cuenta puede no tenerlo cargado.
       if (res.status === 400 && data?.code === "telefono_requerido") {
         setPideTelefono(true);
-        setError("Ingresá tu número de teléfono para continuar.");
+        setError({ clave: "errores.falta_telefono" });
         return;
       }
 
-      if (!res.ok) throw new Error(data?.error || "No pudimos iniciar el registro.");
+      if (!res.ok) throw new Error(data?.error ?? "");
 
       setPideTelefono(false);
 
@@ -396,7 +401,7 @@ export default function PagoTarjeta() {
       // El contenedor recién existe después de renderizar.
       setTimeout(() => {
         if (!window.Bancard?.Cards?.createForm) {
-          setError("No se pudo cargar el formulario de Bancard.");
+          setError({ clave: "errores.formulario" });
           setIframeActivo(false);
           return;
         }
@@ -408,7 +413,7 @@ export default function PagoTarjeta() {
         );
       }, 60);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No pudimos iniciar el registro.");
+      setError(dichoDe("errores.no_inicio_registro", err));
     } finally {
       setRegistrando(false);
     }
@@ -420,8 +425,8 @@ export default function PagoTarjeta() {
    * volver se consulta el estado de la solicitud.
    */
   async function pagarSinGuardar() {
-    setError("");
-    setAviso("");
+    setError(null);
+    setAviso(null);
     setPagando(true);
 
     try {
@@ -435,7 +440,7 @@ export default function PagoTarjeta() {
 
       const data = await res.json();
 
-      if (!res.ok) throw new Error(data?.error || "No pudimos iniciar el pago.");
+      if (!res.ok) throw new Error(data?.error ?? "");
 
       await cargarScriptBancard(data.iframe_base_url);
 
@@ -444,7 +449,7 @@ export default function PagoTarjeta() {
 
       setTimeout(() => {
         if (!window.Bancard?.Checkout?.createForm) {
-          setError("No se pudo cargar el formulario de Bancard.");
+          setError({ clave: "errores.formulario" });
           setIframeActivo(false);
           return;
         }
@@ -456,7 +461,7 @@ export default function PagoTarjeta() {
         );
       }, 60);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No pudimos iniciar el pago.");
+      setError(dichoDe("errores.no_inicio_pago", err));
     } finally {
       setPagando(false);
     }
@@ -464,12 +469,12 @@ export default function PagoTarjeta() {
 
   async function pagar() {
     if (!seleccionada) {
-      setError("Elegí una tarjeta para pagar.");
+      setError({ clave: "errores.elegi" });
       return;
     }
 
-    setError("");
-    setAviso("");
+    setError(null);
+    setAviso(null);
     setPagando(true);
 
     try {
@@ -499,24 +504,24 @@ export default function PagoTarjeta() {
           );
         }, 60);
 
-        setAviso("Tu banco pide una verificación adicional.");
+        setAviso({ clave: "avisos.pide_verificacion" });
         return;
       }
 
       // El banco no contestó a tiempo: el cobro pudo haber salido. No es un
       // error para reintentar; el servidor lo concilia y bloquea un segundo cobro.
       if (data?.verificando) {
-        setAviso(data.error || "Estamos verificando el pago con el banco.");
+        setAviso({ clave: "avisos.verificando", delServidor: data.error });
         return;
       }
 
       if (!res.ok || data?.ok === false) {
-        throw new Error(data?.error || "No pudimos procesar el pago.");
+        throw new Error(data?.error ?? "");
       }
 
       setExito({ plan: data.plan || plan.codigo, dias: data.dias_acreditados ?? null });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No pudimos procesar el pago.");
+      setError(dichoDe("errores.no_proceso", err));
     } finally {
       setPagando(false);
     }
@@ -527,16 +532,21 @@ export default function PagoTarjeta() {
       <main className="pago-tarjeta">
         <div className="tarjeta-panel exito">
           <div className="check">✓</div>
-          <h1>Pago confirmado</h1>
+          <h1>{t("confirmado")}</h1>
           <p>
             {/* Un armado no tiene nombre de plan: decir "tu plan armado" sería
                 mostrarle al usuario un código interno en el momento en que
                 acaba de pagar. */}
-            {armadoId ? "Tu EOS" : <>Tu plan <strong>{exito.plan}</strong></>} quedó activo
-            {exito.dias ? ` por ${exito.dias} días` : ""}.
+            {armadoId
+              ? t("activo_eos", { dias: exito.dias ?? 0 })
+              : t.rich("activo_plan", {
+                  plan: exito.plan,
+                  dias: exito.dias ?? 0,
+                  b: (texto) => <strong>{texto}</strong>,
+                })}
           </p>
           <button type="button" onClick={() => router.push("/eos/chat")}>
-            Ir a EOS
+            {tPago("listo.ir")}
           </button>
         </div>
         <EstilosPago />
@@ -547,18 +557,18 @@ export default function PagoTarjeta() {
   return (
     <main className="pago-tarjeta">
       <div className="tarjeta-panel">
-        <p className="eyebrow">PAGO CON TARJETA</p>
+        <p className="eyebrow">{t("sobre")}</p>
         <h1>{plan.nombre}</h1>
         <p className="monto">
           {guaranies(plan.precio)}
-          <span> / {periodicidad === "anual" ? "año" : "mes"}</span>
+          <span> {periodicidad === "anual" ? tPago("planes.por_ano_corto") : tPago("planes.por_mes_corto")}</span>
         </p>
 
-        {error && <div className="alerta error">{error}</div>}
-        {aviso && <div className="alerta info">{aviso}</div>}
+        {error && <div className="alerta error">{decir(error)}</div>}
+        {aviso && <div className="alerta info">{decir(aviso)}</div>}
 
         {cargando ? (
-          <p className="cargando">Cargando tus tarjetas...</p>
+          <p className="cargando">{t("cargando")}</p>
         ) : (
           <>
             {tarjetas.length > 0 && !iframeActivo && (
@@ -574,7 +584,7 @@ export default function PagoTarjeta() {
                       checked={seleccionada === tarjeta.id}
                       onChange={() => setSeleccionada(tarjeta.id)}
                     />
-                    <span className="marca">{tarjeta.card_brand || "Tarjeta"}</span>
+                    <span className="marca">{tarjeta.card_brand || t("tarjeta")}</span>
                     <span className="numero">
                       {tarjeta.card_masked_number || "•••• ••••"}
                     </span>
@@ -598,17 +608,17 @@ export default function PagoTarjeta() {
                   className="secundario"
                   onClick={() => {
                     setIframeActivo(false);
-                    setAviso("");
+                    setAviso(null);
                   }}
                 >
-                  Cancelar
+                  {comun("cancelar")}
                 </button>
               </div>
             )}
 
             {pideTelefono && !iframeActivo && (
               <div className="campo-telefono">
-                <label htmlFor="telefono-bancard">Teléfono</label>
+                <label htmlFor="telefono-bancard">{t("telefono")}</label>
                 <input
                   id="telefono-bancard"
                   type="tel"
@@ -629,7 +639,7 @@ export default function PagoTarjeta() {
                     onClick={pagar}
                     disabled={pagando || !seleccionada}
                   >
-                    {pagando ? "Procesando..." : `Pagar ${guaranies(plan.precio)}`}
+                    {pagando ? t("procesando") : t("pagar", { monto: guaranies(plan.precio) })}
                   </button>
                 )}
 
@@ -640,10 +650,10 @@ export default function PagoTarjeta() {
                   disabled={registrando || (pideTelefono && !telefono.trim())}
                 >
                   {registrando
-                    ? "Abriendo formulario..."
+                    ? t("abriendo")
                     : tarjetas.length > 0
-                      ? "Usar otra tarjeta"
-                      : "Registrar mi tarjeta"}
+                      ? t("otra")
+                      : t("registrar")}
                 </button>
 
                 <button
@@ -652,14 +662,13 @@ export default function PagoTarjeta() {
                   onClick={pagarSinGuardar}
                   disabled={pagando}
                 >
-                  Pagar sin guardar mi tarjeta
+                  {t("sin_guardar")}
                 </button>
               </div>
             )}
 
             <p className="nota">
-              Tus datos de tarjeta los procesa Bancard en su entorno seguro (PCI).
-              TransTech nunca los ve ni los guarda.
+              {t("nota")}
             </p>
 
             <a
@@ -670,7 +679,7 @@ export default function PagoTarjeta() {
                   : `/pago?plan=${plan.codigo}&periodicidad=${periodicidad}`
               }
             >
-              Prefiero pagar por transferencia
+              {t("transferencia")}
             </a>
           </>
         )}

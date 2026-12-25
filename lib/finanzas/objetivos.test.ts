@@ -143,7 +143,7 @@ test("un monto declarado hace meses baja la confianza y lo dice con la fecha", (
   const e = evaluarObjetivo(objetivo({ actual: 5_000_000, actual_al: "2026-03-15" }), HOY);
 
   assert.ok(e.confianza.nivel < 1);
-  assert.match(e.confianza.motivos.join(" "), /2026-03-15/);
+  assert.match(e.confianza.motivos.join(" "), /15\/03\/2026/);
 });
 
 test("los días cruzando meses de distinto largo se cuentan bien", () => {

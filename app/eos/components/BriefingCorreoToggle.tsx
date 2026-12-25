@@ -2,6 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { Check, Mail } from "lucide-react";
+import { useTranslations } from "use-intl";
+
+import TextosDeSeccion from "./regional/TextosDeSeccion";
 
 type Campo = "canal_email" | "correos_motivacionales";
 
@@ -18,6 +21,16 @@ type Campo = "canal_email" | "correos_motivacionales";
  * enlace de baja; este interruptor es el camino de vuelta.
  */
 export default function BriefingCorreoToggle() {
+  return (
+    <TextosDeSeccion archivo="aprendizaje">
+      <Interruptores />
+    </TextosDeSeccion>
+  );
+}
+
+function Interruptores() {
+  const t = useTranslations("aprendizaje");
+  const tc = useTranslations("common");
   const [prefs, setPrefs] = useState<Record<Campo, boolean> | null>(null);
   const [guardando, setGuardando] = useState<Campo | null>(null);
   const [error, setError] = useState("");
@@ -53,7 +66,7 @@ export default function BriefingCorreoToggle() {
       if (!res.ok) throw new Error("fallo");
     } catch {
       setPrefs((actual) => (actual ? { ...actual, [campo]: !valor } : actual));
-      setError("No pudimos guardar el cambio. Probá de nuevo.");
+      setError(t("correo.no_guardo"));
     } finally {
       setGuardando(null);
     }
@@ -78,7 +91,7 @@ export default function BriefingCorreoToggle() {
         }}
       >
         {activo && <Check size={12} />}
-        {ocupado ? "Guardando…" : activo ? "Activado" : "Activar"}
+        {ocupado ? tc("acciones.guardando") : t("correo.boton", { estado: activo ? "activo" : "apagado" })}
       </button>
     );
   }
@@ -88,12 +101,10 @@ export default function BriefingCorreoToggle() {
       <div className="card">
         <div className="card-title">
           <Mail size={14} style={{ display: "inline", marginRight: 6, verticalAlign: -2 }} />
-          Briefing del día por correo
+          {t("correo.briefing")}
         </div>
         <p className="prose">
-          {prefs.canal_email
-            ? "Cada mañana te llega el briefing por correo. No hace falta que entres a buscarlo."
-            : "Podés recibir el briefing por correo cada mañana, sin tener que entrar a buscarlo."}
+          {t(prefs.canal_email ? "correo.briefing_si" : "correo.briefing_no")}
         </p>
         {boton("canal_email")}
       </div>
@@ -101,12 +112,10 @@ export default function BriefingCorreoToggle() {
       <div className="card">
         <div className="card-title">
           <Mail size={14} style={{ display: "inline", marginRight: 6, verticalAlign: -2 }} />
-          Un empujón cada 3 días
+          {t("correo.empujon")}
         </div>
         <p className="prose">
-          {prefs.correos_motivacionales
-            ? "Cada 3 días te llega un correo corto para animarte a seguir con tu hábito. Podés apagarlo cuando quieras."
-            : "Podés recibir un correo corto cada 3 días para animarte a seguir con tu hábito."}
+          {t(prefs.correos_motivacionales ? "correo.empujon_si" : "correo.empujon_no")}
         </p>
         {boton("correos_motivacionales")}
       </div>

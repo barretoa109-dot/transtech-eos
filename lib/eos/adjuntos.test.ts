@@ -59,8 +59,7 @@ test("once no pasan, y el motivo dice cuántos sobran", () => {
   const rechazo = revisarAdjuntos(once)!;
 
   assert.ok(rechazo);
-  assert.match(rechazo.motivo, /11/);
-  assert.match(rechazo.motivo, /Sacá 1/);
+  assert.deepEqual(rechazo, { clave: "archivos_demasiados", datos: { maximo: 10, cantidad: 11, sobran: 1 } });
 });
 
 test("sin adjuntos no hay nada que rechazar", () => {
@@ -77,7 +76,7 @@ test("el archivo de más de 15 MB se rechaza con su nombre", () => {
   const rechazo = revisarAdjuntos([foto({ nombre: "video.jpg", tamanio: 20 * 1024 * 1024 })])!;
 
   assert.ok(rechazo);
-  assert.match(rechazo.motivo, /video\.jpg/);
+  assert.deepEqual(rechazo, { clave: "archivo_pesado", datos: { nombre: "video.jpg" } });
 });
 
 test("diez archivos chicos pasan aunque uno solo grande no pasaría", () => {
@@ -99,7 +98,7 @@ test("diez archivos pesados sí se frenan por el total", () => {
   const rechazo = revisarAdjuntos(diez)!;
 
   assert.ok(rechazo);
-  assert.match(rechazo.motivo, /demasiado/i);
+  assert.equal(rechazo.clave, "archivos_pesados");
 });
 
 test("con un adjunto el texto por defecto lo nombra", () => {

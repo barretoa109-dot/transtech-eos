@@ -3,12 +3,16 @@
 import { useCallback, useEffect, useState } from "react";
 import { PiggyBank } from "lucide-react";
 
-import { formatearMonto } from "@/lib/finanzas/formato";
+import { useTranslations } from "use-intl";
+
+import type { Motivos, Nombrado } from "@/lib/regional/frases";
+import { useFormato } from "./regional/ProveedorRegional";
+import { useFrases, useNombre } from "./regional/useFrases";
 
 type Presupuesto = {
   ingreso_esperado: number;
   obligaciones: number;
-  detalle_obligaciones: { descripcion: string; monto: number }[];
+  detalle_obligaciones: (Nombrado & { monto: number })[];
   ahorro: number;
   para_el_dia_a_dia: number;
   gasto_habitual: number | null;
@@ -20,7 +24,7 @@ type Presupuesto = {
   ritmo_diario: number;
   proyeccion_cierre: number;
   alcanza: boolean;
-  confianza: { nivel: number; motivos: string[] };
+  confianza: Motivos;
 };
 
 type Respuesta = { configurado?: boolean; moneda?: string; presupuesto?: Presupuesto };
@@ -55,6 +59,11 @@ type Respuesta = { configurado?: boolean; moneda?: string; presupuesto?: Presupu
  * escrito al lado, porque un número sin contexto se lee como un veredicto.
  */
 export default function FinanzasPresupuesto({ moneda = "PYG" }: { moneda?: string }) {
+  const escribir = useFrases();
+  const t = useTranslations("finanzas.presupuesto");
+  const tc = useTranslations("common");
+  const formato = useFormato();
+  const nombrar = useNombre();
   const [datos, setDatos] = useState<Respuesta | null>(null);
 
   const cargar = useCallback(() => {
@@ -75,7 +84,11 @@ export default function FinanzasPresupuesto({ moneda = "PYG" }: { moneda?: strin
   // Sin ingreso no hay presupuesto que mostrar, solo una cuenta sobre ceros.
   if (p.ingreso_esperado <= 0) return null;
 
-  const fmt = (n: number) => formatearMonto(n, moneda);
+  const fmt = (n: number) => formato.dinero(n, moneda);
+  const primeras = p.detalle_obligaciones
+    .slice(0, 3)
+    .map(nombrar)
+    .join(", ");
   const consumidoPct =
     p.ingreso_esperado - p.ahorro > 0
       ? Math.min(100, Math.round((p.consumido / (p.ingreso_esperado - p.ahorro)) * 100))
@@ -86,61 +99,49 @@ export default function FinanzasPresupuesto({ moneda = "PYG" }: { moneda?: strin
       <div className="fin-head">
         <span className={`fin-badge ${p.alcanza ? "fin-badge-seguro" : "fin-badge-atencion"}`}>
           <PiggyBank size={14} />
-          TU MES
+          {t("titulo")}
         </span>
       </div>
 
       {/* La conclusión primero. */}
       <p className="prose" style={{ marginTop: 8, marginBottom: 14, fontSize: 14 }}>
-        Llevás gastados <strong>{fmt(p.consumido)}</strong> en {p.dias_transcurridos}{" "}
-        {p.dias_transcurridos === 1 ? "día" : "días"}
-        {p.dias_restantes > 0 ? (
-          <>
-            {" "}
-            y quedan {p.dias_restantes}. A este ritmo cerrás el mes en{" "}
-            <strong>{fmt(p.proyeccion_cierre)}</strong>
-            {p.alcanza ? (
-              <>, dentro de lo que hay.</>
-            ) : (
-              <>
-                , que es {fmt(p.proyeccion_cierre - (p.ingreso_esperado - p.ahorro))} más de lo que
-                tenés para gastar.
-              </>
-            )}
-          </>
-        ) : (
-          <>. El mes ya cerró.</>
-        )}
+        {t.rich("llevas", { gastado: fmt(p.consumido), dias: p.dias_transcurridos, b: (x) => <strong>{x}</strong> })}
+        {p.dias_restantes > 0
+          ? t.rich(p.alcanza ? "quedan_bien" : "quedan_mal", {
+              dias: p.dias_restantes,
+              cierre: fmt(p.proyeccion_cierre),
+              exceso: fmt(p.proyeccion_cierre - (p.ingreso_esperado - p.ahorro)),
+              b: (x) => <strong>{x}</strong>,
+            })
+          : t("cerrado")}
       </p>
 
       {/* Las cinco líneas: el respaldo de la conclusión de arriba. */}
       <div className="fin-rows">
         <div className="fin-row">
-          <span className="fin-row-label">Esperás cobrar</span>
+          <span className="fin-row-label">{t("esperas")}</span>
           <span className="fin-row-value is-ok">{fmt(p.ingreso_esperado)}</span>
         </div>
         <div className="fin-row">
           <span className="fin-row-label">
-            Comprometido
+            {t("comprometido")}
             {p.detalle_obligaciones.length > 0 && (
               <span className="prose" style={{ display: "block", fontSize: 12, opacity: 0.65 }}>
-                {p.detalle_obligaciones
-                  .slice(0, 3)
-                  .map((o) => o.descripcion)
-                  .join(", ")}
-                {p.detalle_obligaciones.length > 3 ? ` y ${p.detalle_obligaciones.length - 3} más` : ""}
+                {p.detalle_obligaciones.length > 3
+                  ? tc("enumerar.y_mas", { lista: primeras, cantidad: String(p.detalle_obligaciones.length - 3) })
+                  : primeras}
               </span>
             )}
           </span>
           <span className="fin-row-value">− {fmt(p.obligaciones)}</span>
         </div>
         <div className="fin-row">
-          <span className="fin-row-label">Para tu ahorro</span>
+          <span className="fin-row-label">{t("ahorro")}</span>
           <span className="fin-row-value">− {fmt(p.ahorro)}</span>
         </div>
         <div className="fin-row">
           <span className="fin-row-label">
-            <strong>Te queda para el día a día</strong>
+            <strong>{t("dia_a_dia")}</strong>
           </span>
           <span className="fin-row-value">
             <strong>{fmt(p.para_el_dia_a_dia)}</strong>
@@ -151,18 +152,11 @@ export default function FinanzasPresupuesto({ moneda = "PYG" }: { moneda?: strin
       {/* El margen, que sale de la persona y no de un porcentaje inventado. */}
       {p.margen !== null && p.gasto_habitual !== null && (
         <p className="prose" style={{ marginTop: 12, fontSize: 13 }}>
-          {p.margen >= 0 ? (
-            <>
-              En el día a día normalmente gastás <strong>{fmt(p.gasto_habitual)}</strong> por mes, así
-              que te sobrarían <strong>{fmt(p.margen)}</strong>.
-            </>
-          ) : (
-            <>
-              En el día a día normalmente gastás <strong>{fmt(p.gasto_habitual)}</strong> por mes, que es{" "}
-              <strong>{fmt(Math.abs(p.margen))}</strong> más de lo que te queda. Eso es lo que hay
-              que resolver este mes.
-            </>
-          )}
+          {t.rich(p.margen >= 0 ? "margen_bien" : "margen_mal", {
+            habitual: fmt(p.gasto_habitual),
+            margen: fmt(Math.abs(p.margen)),
+            b: (x) => <strong>{x}</strong>,
+          })}
         </p>
       )}
 
@@ -176,7 +170,7 @@ export default function FinanzasPresupuesto({ moneda = "PYG" }: { moneda?: strin
             overflow: "hidden",
           }}
           role="img"
-          aria-label={`Llevás consumido el ${consumidoPct}% de lo que tenés para gastar este mes`}
+          aria-label={t("barra", { porcentaje: formato.porcentaje(consumidoPct) })}
         >
           <div
             style={{
@@ -187,14 +181,14 @@ export default function FinanzasPresupuesto({ moneda = "PYG" }: { moneda?: strin
           />
         </div>
         <p className="prose" style={{ fontSize: 12, opacity: 0.7, marginTop: 6 }}>
-          {consumidoPct}% consumido · quedan {fmt(p.restante)}
+          {t("consumido", { porcentaje: formato.porcentaje(consumidoPct), monto: fmt(p.restante) })}
         </p>
       </div>
 
       {/* Lo que EOS todavía no sabe, dicho. */}
-      {p.confianza.motivos.length > 0 && (
+      {p.confianza.frases.length > 0 && (
         <p className="prose" style={{ marginTop: 10, fontSize: 12, opacity: 0.7 }}>
-          Con lo que tengo hasta ahora: {p.confianza.motivos.join("; ")}.
+          {t("con_lo_que_tengo", { motivos: p.confianza.frases.map(escribir).join("; ") })}
         </p>
       )}
     </div>

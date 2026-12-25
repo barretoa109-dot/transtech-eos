@@ -7,7 +7,7 @@ import { hoyEnParaguay, sumarDias } from "@/lib/fecha";
 import { armarPanorama, tramoHastaElProximoIngreso } from "@/lib/finanzas/panorama";
 import { codigoMoneda, soloDe } from "@/lib/finanzas/monedas";
 import { detectarAnomalias, ordenar, type Anomalia } from "@/lib/kpi/anomalias";
-import { calcularScore, explicarCambio, avisoDeCobertura } from "@/lib/kpi/score";
+import { calcularScore, explicarCambio, fraseDeCobertura } from "@/lib/kpi/score";
 import { exigirModulo } from "@/lib/modulos/acceso";
 import { leerTarjetas } from "@/lib/finanzas/leerTarjetas";
 import { simularCompra, type Antes } from "@/lib/finanzas/escenarios";
@@ -107,7 +107,7 @@ export async function GET() {
       hallazgos,
       salud: {
         ...score,
-        aviso: avisoDeCobertura(score, "de tu situación"),
+        aviso: fraseDeCobertura(score, "personal"),
         cambio: scoreAntes === null ? [] : explicarCambio(score, scoreAntes),
         antes: scoreAntes?.puntaje ?? null,
       },

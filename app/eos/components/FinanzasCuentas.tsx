@@ -3,9 +3,14 @@
 import { useCallback, useEffect, useState } from "react";
 import { Eye, EyeOff, Landmark, Plus, X } from "lucide-react";
 
-import { aTextoEditable, leerMontoEscrito } from "@/lib/eos/onboarding-datos";
-import { formatearMonto } from "@/lib/finanzas/formato";
+import { useLocale, useTranslations } from "use-intl";
+
+import { diaConAnio } from "@/lib/eos/fecha-corta";
 import { monedaConocida, redondearMonto } from "@/lib/finanzas/monedas";
+import { leerCasilla } from "@/lib/regional/formato";
+
+import { useFormato } from "./regional/ProveedorRegional";
+import { useErrores } from "./regional/useErrores";
 
 type Cuenta = {
   id?: string;
@@ -32,15 +37,6 @@ const VACIA: Cuenta = {
   recibe_avisos: false,
 };
 
-/** Lo escrito como número, para sumar y mostrar. Lo que no se entiende se avisa al guardar. */
-function montoDe(texto: string): number {
-  try {
-    return leerMontoEscrito(texto, "") ?? 0;
-  } catch {
-    return 0;
-  }
-}
-
 /**
  * Los mismos siete que acepta la ruta. Si se agrega uno allá, va acá también.
  *
@@ -50,15 +46,7 @@ function montoDe(texto: string): number {
  * desplegable mostraría "Banco" sobre una cuenta que no lo es, y el primer
  * guardado de esta pantalla convertiría la suposición en un dato.
  */
-const TIPOS: { valor: string; etiqueta: string }[] = [
-  { valor: "banco", etiqueta: "Banco" },
-  { valor: "cooperativa", etiqueta: "Cooperativa" },
-  { valor: "financiera", etiqueta: "Financiera" },
-  { valor: "billetera", etiqueta: "Billetera" },
-  { valor: "efectivo", etiqueta: "Efectivo" },
-  { valor: "tarjeta_credito", etiqueta: "Tarjeta de crédito" },
-  { valor: "otro", etiqueta: "Sin clasificar" },
-];
+const TIPOS = ["banco", "cooperativa", "financiera", "billetera", "efectivo", "tarjeta_credito", "otro"] as const;
 
 /**
  * Dónde vive la plata, y cuánto hay en total.
@@ -104,6 +92,11 @@ const TIPOS: { valor: string; etiqueta: string }[] = [
  * persona. La tarjeta lo declara: cuántas ve y cuántas no.
  */
 export default function FinanzasCuentas({ moneda }: { moneda: string }) {
+  const t = useTranslations("finanzas.cuentas");
+  const tc = useTranslations("common");
+  const formato = useFormato();
+  const idioma = useLocale();
+  const { deGuardado } = useErrores();
   const [cuentas, setCuentas] = useState<Cuenta[] | null>(null);
   const [cobertura, setCobertura] = useState<Cobertura | null>(null);
   const [desdeCuando, setDesdeCuando] = useState<string | null>(null);
@@ -148,9 +141,12 @@ export default function FinanzasCuentas({ moneda }: { moneda: string }) {
             nombre: c.nombre,
             tipo: c.tipo,
             institucion: c.institucion ?? "",
-            saldo_declarado: aTextoEditable(c.saldo_declarado),
+            saldo_declarado: formato.paraEditar(c.saldo_declarado, monedaConocida(c.moneda)),
             moneda: monedaConocida(c.moneda),
-            original: { saldo: aTextoEditable(c.saldo_declarado), el: c.saldo_declarado_el },
+            original: {
+              saldo: formato.paraEditar(c.saldo_declarado, monedaConocida(c.moneda)),
+              el: c.saldo_declarado_el,
+            },
             recibe_avisos: Boolean(c.recibe_avisos),
             segunMovimientos: c.segun_movimientos ?? null,
           }),
@@ -169,7 +165,7 @@ export default function FinanzasCuentas({ moneda }: { moneda: string }) {
         setDesdeCuando(fechas[0] ?? null);
       })
       .catch(() => setCuentas([]));
-  }, [moneda]);
+  }, [moneda, formato]);
 
   useEffect(() => {
     void cargar();
@@ -192,7 +188,7 @@ export default function FinanzasCuentas({ moneda }: { moneda: string }) {
             tipo: c.tipo,
             institucion: c.institucion,
             moneda: c.moneda ?? moneda,
-            saldo_declarado: leerMontoEscrito(c.saldo_declarado, c.nombre || "esa cuenta"),
+            saldo_declarado: leerCasilla(formato, c.saldo_declarado, c.moneda ?? moneda),
             saldo_declarado_el: c.saldo_declarado === c.original?.saldo ? c.original.el : undefined,
             recibe_avisos: c.recibe_avisos,
           })),
@@ -204,7 +200,7 @@ export default function FinanzasCuentas({ moneda }: { moneda: string }) {
       setEditando(false);
       await cargar();
     } catch (e) {
-      setError(e instanceof Error && e.message !== "fallo" ? e.message : "No pudimos guardarlo. Probá de nuevo.");
+      setError(deGuardado(e));
     } finally {
       setGuardando(false);
     }
@@ -213,11 +209,14 @@ export default function FinanzasCuentas({ moneda }: { moneda: string }) {
   const actualizar = (i: number, campo: keyof Cuenta, valor: string | boolean) =>
     setCuentas((prev) => (prev ?? []).map((c, j) => (j === i ? { ...c, [campo]: valor } : c)));
 
+  /** Para sumar y mostrar. Lo que no se entiende se avisa al guardar. */
+  const montoDe = (c: Cuenta) => formato.leerDinero(c.saldo_declarado, c.moneda ?? moneda) ?? 0;
+
   // El total es de una sola moneda: dólares y guaraníes nunca se suman.
   const conSaldo = cuentas.filter(
     (c) => c.saldo_declarado.trim() !== "" && monedaConocida(c.moneda, moneda) === monedaConocida(moneda),
   );
-  const total = conSaldo.reduce((suma, c) => suma + (montoDe(c.saldo_declarado)), 0);
+  const total = conSaldo.reduce((suma, c) => suma + montoDe(c), 0);
 
   /* ---------- vista compacta ---------- */
   if (!editando) {
@@ -226,35 +225,32 @@ export default function FinanzasCuentas({ moneda }: { moneda: string }) {
         <div className="fin-head">
           <span className="fin-badge fin-badge-neutral">
             <Landmark size={14} />
-            DÓNDE ESTÁ TU PLATA
+            {t("titulo")}
           </span>
         </div>
 
         {cuentas.length === 0 ? (
           <p className="prose" style={{ marginTop: 10 }}>
-            Banco, cooperativa, billetera, el efectivo del cajón. Decile a EOS dónde tenés plata y
-            cuánto hay, y vas a ver el total en un solo lugar. Podés poner solo los nombres si no
-            querés cargar montos.
+            {t("nada")}
           </p>
         ) : (
           <>
             {conSaldo.length > 0 && (
               <div style={{ marginTop: 6, marginBottom: 12 }}>
                 <div className="fin-row-label" style={{ opacity: 0.75 }}>
-                  Total declarado
+                  {t("total")}
                 </div>
                 <div style={{ fontSize: 26, fontWeight: 600, letterSpacing: "-0.02em" }}>
-                  {formatearMonto(total, moneda)}
+                  {formato.dinero(total, moneda)}
                 </div>
                 {desdeCuando && (
                   <div className="prose" style={{ fontSize: 12, opacity: 0.6, marginTop: 2 }}>
-                    Según lo que cargaste, lo más viejo del {desdeCuando}. No es una lectura del
-                    banco.
+                    {t("segun", { fecha: diaConAnio(desdeCuando, idioma) })}
                   </div>
                 )}
                 {estimadoHoy && (
                   <div className="fin-estimado-hoy">
-                    Hoy, restando lo que anotaste: <strong>{formatearMonto(estimadoHoy.monto, estimadoHoy.moneda)}</strong>
+                    {t.rich("hoy", { monto: formato.dinero(estimadoHoy.monto, estimadoHoy.moneda), b: (x) => <strong>{x}</strong> })}
                   </div>
                 )}
               </div>
@@ -269,8 +265,7 @@ export default function FinanzasCuentas({ moneda }: { moneda: string }) {
                  */
                 const difiere =
                   c.segunMovimientos != null &&
-                  redondearMonto(c.segunMovimientos, c.moneda ?? moneda) !==
-                    redondearMonto(montoDe(c.saldo_declarado), c.moneda ?? moneda);
+                  redondearMonto(c.segunMovimientos, c.moneda ?? moneda) !== redondearMonto(montoDe(c), c.moneda ?? moneda);
 
                 return (
                   <div className="fin-row" key={`${c.nombre}-${i}`}>
@@ -290,11 +285,11 @@ export default function FinanzasCuentas({ moneda }: { moneda: string }) {
                       <div>
                         {c.saldo_declarado.trim() === ""
                           ? "—"
-                          : formatearMonto(montoDe(c.saldo_declarado), c.moneda ?? moneda)}
+                          : formato.dinero(montoDe(c), c.moneda ?? moneda)}
                       </div>
                       {difiere && (
                         <div style={{ fontSize: 11, opacity: 0.65, fontWeight: 400 }}>
-                          según tus movimientos: {formatearMonto(c.segunMovimientos as number, c.moneda ?? moneda)}
+                          {t("segun_movimientos", { monto: formato.dinero(c.segunMovimientos as number, c.moneda ?? moneda) })}
                         </div>
                       )}
                     </span>
@@ -311,9 +306,7 @@ export default function FinanzasCuentas({ moneda }: { moneda: string }) {
             */}
             {cobertura && cobertura.ciegas > 0 && (
               <p className="prose" style={{ marginTop: 10, fontSize: 13, opacity: 0.75 }}>
-                EOS ve movimientos de {cobertura.con_avisos} de tus {cobertura.total} cuentas. De
-                {cobertura.ciegas === 1 ? " la otra" : ` las otras ${cobertura.ciegas}`} solo sabe
-                lo que le cuentes.
+                {t("cobertura", { ve: String(cobertura.con_avisos), total: String(cobertura.total), ciegas: cobertura.ciegas })}
               </p>
             )}
           </>
@@ -328,7 +321,7 @@ export default function FinanzasCuentas({ moneda }: { moneda: string }) {
             if (cuentas.length === 0) setCuentas([{ ...VACIA }]);
           }}
         >
-          {cuentas.length === 0 ? "Decirle a EOS" : "Editar"}
+          {cuentas.length === 0 ? t("decirle") : tc("acciones.editar")}
         </button>
       </div>
     );
@@ -340,13 +333,12 @@ export default function FinanzasCuentas({ moneda }: { moneda: string }) {
       <div className="fin-head">
         <span className="fin-badge fin-badge-neutral">
           <Landmark size={14} />
-          DÓNDE ESTÁ TU PLATA
+          {t("titulo")}
         </span>
       </div>
 
       <p className="prose" style={{ marginTop: 10, fontSize: 13, opacity: 0.8 }}>
-        El saldo es opcional: sin él la cuenta igual sirve para saber qué ve EOS y qué no. Marcá el
-        ojo en las cuentas cuyos avisos te llegan por correo — son las que EOS puede seguir solo.
+        {t("ayuda")}
       </p>
 
       <div style={{ display: "grid", gap: 8, marginTop: 12 }}>
@@ -356,11 +348,11 @@ export default function FinanzasCuentas({ moneda }: { moneda: string }) {
               value={c.tipo}
               onChange={(e) => actualizar(i, "tipo", e.target.value)}
               style={campo(120)}
-              aria-label="Tipo de cuenta"
+              aria-label={t("tipo")}
             >
-              {TIPOS.map((t) => (
-                <option key={t.valor} value={t.valor}>
-                  {t.etiqueta}
+              {TIPOS.map((tipo) => (
+                <option key={tipo} value={tipo}>
+                  {t(`tipos.${tipo}`)}
                 </option>
               ))}
             </select>
@@ -368,31 +360,31 @@ export default function FinanzasCuentas({ moneda }: { moneda: string }) {
               type="text"
               value={c.nombre}
               onChange={(e) => actualizar(i, "nombre", e.target.value)}
-              placeholder="Cuenta sueldo"
+              placeholder={t("ej_nombre")}
               style={{ ...campo(0), flex: 2, minWidth: 110 }}
-              aria-label="Nombre de la cuenta"
+              aria-label={t("nombre")}
             />
             <input
               type="text"
               value={c.institucion}
               onChange={(e) => actualizar(i, "institucion", e.target.value)}
-              placeholder="Institución"
+              placeholder={t("institucion")}
               style={{ ...campo(0), flex: 1, minWidth: 100 }}
-              aria-label="Institución"
+              aria-label={t("institucion")}
             />
             <input
               type="text"
               inputMode="numeric"
               value={c.saldo_declarado}
               onChange={(e) => actualizar(i, "saldo_declarado", e.target.value)}
-              placeholder="saldo"
+              placeholder={t("saldo_corto")}
               style={{ ...campo(0), flex: 1, minWidth: 90 }}
-              aria-label="Saldo declarado"
+              aria-label={t("saldo")}
             />
             <button
               type="button"
               onClick={() => actualizar(i, "recibe_avisos", !c.recibe_avisos)}
-              aria-label={c.recibe_avisos ? "EOS ve esta cuenta" : "EOS no ve esta cuenta"}
+              aria-label={c.recibe_avisos ? t("la_ve") : t("no_la_ve")}
               aria-pressed={c.recibe_avisos}
               style={{
                 background: "none",
@@ -406,7 +398,7 @@ export default function FinanzasCuentas({ moneda }: { moneda: string }) {
             <button
               type="button"
               onClick={() => setCuentas((prev) => (prev ?? []).filter((_, j) => j !== i))}
-              aria-label="Quitar"
+              aria-label={tc("acciones.quitar")}
               style={{ background: "none", border: "none", cursor: "pointer", opacity: 0.5 }}
             >
               <X size={15} />
@@ -421,7 +413,7 @@ export default function FinanzasCuentas({ moneda }: { moneda: string }) {
         style={{ marginTop: 10, cursor: "pointer" }}
         onClick={() => setCuentas((prev) => [...(prev ?? []), { ...VACIA }])}
       >
-        <Plus size={12} /> Agregar
+        <Plus size={12} /> {tc("acciones.agregar")}
       </button>
 
       {error && (
@@ -440,7 +432,7 @@ export default function FinanzasCuentas({ moneda }: { moneda: string }) {
           }}
           disabled={guardando}
         >
-          Cancelar
+          {tc("acciones.cancelar")}
         </button>
         <button
           type="button"
@@ -449,7 +441,7 @@ export default function FinanzasCuentas({ moneda }: { moneda: string }) {
           disabled={guardando}
           style={{ cursor: guardando ? "wait" : "pointer" }}
         >
-          {guardando ? "Guardando…" : "Guardar"}
+          {guardando ? tc("acciones.guardando") : tc("acciones.guardar")}
         </button>
       </div>
     </div>

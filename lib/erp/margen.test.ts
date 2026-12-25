@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { calcularMargen, sinIva, textoMargen } from "./margen.ts";
+import { calcularMargen, sinIva } from "./margen.ts";
 
 // ============================================================
 // Lo que este archivo existe para no equivocar
@@ -76,15 +76,11 @@ test("sin precio tampoco hay margen, y lo dice distinto", () => {
   if (!m.conocido) assert.equal(m.motivo, "sin-precio");
 });
 
-test("y el texto dice qué falta cargar, no un error", () => {
-  assert.match(
-    textoMargen(calcularMargen({ costo: null, precio_venta: 100_000, iva: 10 })),
-    /Cargá el costo/,
-  );
-  assert.match(
-    textoMargen(calcularMargen({ costo: 50_000, precio_venta: null, iva: 10 })),
-    /Cargá el precio/,
-  );
+test("y dice qué falta cargar, no un error", () => {
+  const sinCosto = calcularMargen({ costo: null, precio_venta: 100_000, iva: 10 });
+  const sinPrecio = calcularMargen({ costo: 50_000, precio_venta: null, iva: 10 });
+  assert.equal(!sinCosto.conocido && sinCosto.motivo, "sin-costo");
+  assert.equal(!sinPrecio.conocido && sinPrecio.motivo, "sin-precio");
 });
 
 // ============================================================
@@ -99,7 +95,6 @@ test("vender por debajo del costo se marca como pérdida", () => {
 
   assert.equal(m.pierde, true);
   assert.ok(m.ganancia < 0);
-  assert.match(textoMargen(m), /Pierde/);
 });
 
 test("vender justo al costo no es pérdida, pero no gana nada", () => {
@@ -158,12 +153,4 @@ test("un monto grande no pierde precisión", () => {
   assert.ok(Number.isSafeInteger(m.precio_neto));
   assert.ok(Number.isSafeInteger(m.costo_neto));
   assert.equal(m.ganancia, m.precio_neto - m.costo_neto);
-});
-
-test("el texto usa coma decimal y un solo decimal", () => {
-  const m = calcularMargen({ costo: 70_000, precio_venta: 100_000, iva: 10 });
-  const texto = textoMargen(m);
-
-  assert.ok(!texto.includes("."), `usó punto decimal: ${texto}`);
-  assert.match(texto, /% de margen/);
 });

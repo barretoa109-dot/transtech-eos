@@ -1,0 +1,143 @@
+{
+  "sin_red": "No pudimos comunicarnos con el servidor. Reintentá en un momento.",
+  "briefing": {
+    "eyebrow": "{espacio} · Briefing",
+    "resumen_ejecutivo": "Resumen ejecutivo",
+    "preparando": "Preparando tu briefing…",
+    "sin_hoy": "Sin briefing de hoy",
+    "desactualizado": "desactualizado",
+    "recientes": "{cantidad} briefings recientes",
+    "actualizando": "Actualizando…",
+    "actualizar": "Actualizar briefing",
+    "del_dia": "Resumen del día",
+    "foco": "Foco del día: {foco}",
+    "pendientes": "Decisiones pendientes",
+    "cargando": "Cargando decisiones…",
+    "sin_pendientes": "No tenés decisiones pendientes de resultado en este momento.",
+    "esperan": "{cantidad, plural, one {# decisión espera su resultado} other {# decisiones esperan su resultado}}: {titulos}{mas, plural, =0 {} other { y # más}}.",
+    "revisalas": "Revisalas en la sección Decisiones."
+  },
+  "correo": {
+    "no_guardo": "No pudimos guardar el cambio. Probá de nuevo.",
+    "boton": "{estado, select, activo {Activado} activos {Activados} other {Activar}}",
+    "briefing": "Briefing del día por correo",
+    "briefing_si": "Cada mañana te llega el briefing por correo. No hace falta que entres a buscarlo.",
+    "briefing_no": "Podés recibir el briefing por correo cada mañana, sin tener que entrar a buscarlo.",
+    "empujon": "Un empujón cada 3 días",
+    "empujon_si": "Cada 3 días te llega un correo corto para animarte a seguir con tu hábito. Podés apagarlo cuando quieras.",
+    "empujon_no": "Podés recibir un correo corto cada 3 días para animarte a seguir con tu hábito.",
+    "avisos": "Avisos importantes por correo",
+    "avisos_si": "Si algo puede afectar tu plata o tu negocio (un pago que no te alcanza, un producto que se acaba, un cobro demorado), te lo mandamos por correo. Sale una sola vez por cada situación.",
+    "avisos_no": "Están apagados. Seguís viendo estos avisos acá, pero no te llegan al correo."
+  },
+  "decisiones": {
+    "eyebrow": "Decisiones",
+    "titulo": "Resultados y aprendizaje",
+    "detalle": "Historial de decisiones tomadas junto con EOS y su resultado.",
+    "filtro": {
+      "todas": "Todas",
+      "implementadas": "Implementadas",
+      "curso": "En curso",
+      "pendientes": "Pendientes"
+    },
+    "estado": {
+      "implementada": "Implementada ✓",
+      "cancelada": "Cancelada",
+      "curso": "En curso",
+      "pendiente": "Pendiente de resultado"
+    },
+    "no_cargo": "No pudimos cargar las decisiones.",
+    "no_guardo": "No pudimos guardar la decisión.",
+    "no_guardo_resultado": "No pudimos guardar el resultado.",
+    "nueva": "Nueva decisión",
+    "registrar": "Registrar una decisión",
+    "campo_titulo": "Título",
+    "titulo_ejemplo": "Ej. Cambiar el canal principal de ventas",
+    "revision": "Fecha de revisión",
+    "decision": "Decisión",
+    "decision_ejemplo": "Qué se decidió exactamente",
+    "razon": "Razón",
+    "razon_ejemplo": "Por qué se eligió",
+    "esperado": "Resultado esperado",
+    "esperado_ejemplo": "Qué debería ocurrir",
+    "guardar": "Guardar decisión",
+    "cargando": "Cargando registro…",
+    "vacio": "Todavía no hay decisiones registradas",
+    "vacio_detalle": "Creá la primera para comenzar a medir resultados reales.",
+    "sin_categoria": "No hay decisiones en esta categoría.",
+    "criterio": "<b>Criterio:</b> {texto}",
+    "se_esperaba": "<b>Resultado esperado:</b> {texto}",
+    "ultimo": "<b>Último resultado ({tipo}):</b> {texto}",
+    "aprendizaje": "Aprendizaje: {texto}",
+    "tipo": {
+      "positivo": "Positivo",
+      "neutral": "Neutral",
+      "negativo": "Negativo",
+      "inconcluso": "Inconcluso",
+      "observacion": "Observación"
+    },
+    "que_ocurrio": "Qué ocurrió",
+    "que_aprendimos": "Qué aprendimos",
+    "registrar_resultado": "Registrar",
+    "agregar_resultado": "Añadir resultado"
+  },
+  "patrones": {
+    "eyebrow": "Aprendizajes",
+    "titulo": "Patrones comprobados",
+    "detalle": "Lo que EOS fue detectando sobre tu negocio a partir de los datos reales.",
+    "no_cargo": "No pudimos cargar los aprendizajes.",
+    "no_guardo": "No pudimos guardar el cambio.",
+    "confirmar": "Se borra \"{patron}\" y no se puede recuperar.\n\nSi solo querés que EOS deje de usarlo, descartalo: eso se puede deshacer.",
+    "actualizando": "Actualizando…",
+    "aprendidos": "Patrones aprendidos",
+    "validas": "Evidencias válidas",
+    "confianza_media": "Confianza media",
+    "tipos": "Tipos de evidencia",
+    "recopilando": "Recopilando evidencia",
+    "faltan": "EOS todavía no tiene resultados suficientes para aprender. Necesita al menos {minimo} resultados verificables; actualmente hay {hay}. Las decisiones sin resultado no se usan para inferir patrones.",
+    "avance": "{hay} de {minimo} evidencias mínimas",
+    "descartados": "{viendo, select, si {Ocultar} other {Ver}} {cantidad, plural, one {el que descartaste} other {los # que descartaste}}",
+    "corregido": "lo corregiste vos",
+    "escribilo": "Escribilo como tendría que decirlo EOS",
+    "confianza": "{porcentaje} confianza",
+    "evidencias": "{cantidad, plural, one {# evidencia} other {# evidencias}} ({positivas, plural, one {# positiva} other {# positivas}} · {negativas, plural, one {# negativa} other {# negativas}})",
+    "observado": "Observado {fecha}",
+    "descartado": "Descartado",
+    "descartado_el": "Descartado el {fecha}",
+    "restaurar": "Volver a usarlo",
+    "eliminar": "Eliminar",
+    "no_es_asi": "No es así",
+    "no_representa": "Ya no me representa"
+  },
+  "telefono": {
+    "manana": {
+      "titulo": "Tu objetivo o un consejo",
+      "cuando": "A la mañana",
+      "detalle": "Cómo va tu objetivo, o un consejo corto sobre tu plata. Los lunes, el resumen de tu semana."
+    },
+    "mediodia": {
+      "titulo": "Seguimiento y rachas",
+      "cuando": "Al mediodía",
+      "detalle": "Un recordatorio si hace días que no anotás nada, y el festejo cuando llegás a varios días seguidos."
+    },
+    "noche": {
+      "titulo": "Cierre del día",
+      "cuando": "A la noche",
+      "detalle": "Un repaso antes de terminar el día, o el aviso de que tu racha se corta si hoy no anotás nada."
+    },
+    "agenda": {
+      "titulo": "Tu agenda",
+      "cuando": "A la mañana, si tenés algo",
+      "detalle": "Lo que anotaste para hoy y para mañana en tu Calendario."
+    },
+    "riesgos": {
+      "titulo": "Avisos importantes",
+      "cuando": "Solo cuando pasa algo",
+      "detalle": "Si la plata no va a alcanzar, un cobro que se demora o un producto que se termina. Como mucho dos por día."
+    },
+    "titulo": "Notificaciones",
+    "ninguna": "Tenés todas apagadas. EOS no te va a escribir al teléfono; cuando quieras, volvé a encender las que te sirvan.",
+    "elegi": "Elegí qué querés que EOS te avise en el teléfono. Podés cambiarlo cuando quieras.",
+    "estado": "{titulo}: {activa, select, si {activada} other {apagada}}"
+  }
+}

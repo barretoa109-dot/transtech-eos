@@ -228,8 +228,9 @@ Pendiente, y necesita un teléfono real:
 
 ## Subir a las tiendas sin tener una Mac (16/10/2026)
 
-El `ios` del workflow `app-nativa` corre en `macos-15`: una Mac real, prestada
-por GitHub solo durante la corrida. No hace falta comprar ni alquilar una
+El `ios` del workflow `app-nativa` corre en `xcode-27` (Xcode 27, SDK de
+iOS 27, que Apple exige desde abril de 2027): una Mac real, prestada por
+GitHub solo durante la corrida. No hace falta comprar ni alquilar una
 propia — Apple exige que el build se compile con Xcode, no que sea tu Mac.
 
 El lane de Fastlane (`ios/App/fastlane/Fastfile`, lane `release`) archiva,
@@ -243,6 +244,11 @@ compilando para el simulador sin firmar, como hoy.** No hay que tocar nada
 más del código para que arranque: en cuanto los secrets existan, la próxima
 corrida del workflow (`workflow_dispatch` o un cambio en `ios/`) ya firma y
 sube solo.
+
+**Ojo: con los secrets cargados, sube el PR, no el merge.** Cada push a un PR
+que toque los archivos que vigila el workflow (también `package.json`) manda
+un build a TestFlight. Para probar sin subir, poner `[sin subir]` en el título
+del PR **antes** de abrirlo: archiva y firma igual, pero no sube.
 
 ### Lo que hay que generar en el portal de Apple Developer (con la membresía activa)
 

@@ -1,3 +1,4 @@
+import { frase } from "@/lib/regional/frases";
 import { NextResponse } from "next/server";
 
 import { createClient } from "@/lib/supabase/server";
@@ -166,7 +167,7 @@ export async function GET(request: Request) {
       caja,
       // Si la lectura de deudas falló, el pasivo está corto y hay que decirlo
       // acá: la posición no puede saber que la consulta se cayó.
-      ...(error ? { aviso: "No se pudieron leer las deudas: el pasivo puede estar incompleto." } : {}),
+      ...(error ? { aviso: frase("faltan.deudas") } : {}),
     },
     { headers: noStore() },
   );

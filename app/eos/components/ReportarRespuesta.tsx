@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Check, Flag } from "lucide-react";
+import { useTranslations } from "use-intl";
 
 import { estaEnAppNativa } from "@/lib/app-nativa/cliente";
 import { MOTIVOS, type Motivo } from "@/lib/eos/reporte-respuesta";
@@ -15,6 +16,8 @@ import { MOTIVOS, type Motivo } from "@/lib/eos/reporte-respuesta";
  * styled-jsx de MessageBubble no llegan a un componente propio.
  */
 export default function ReportarRespuesta({ mensajeId, texto }: { mensajeId: string; texto: string }) {
+  const t = useTranslations("chat");
+  const tc = useTranslations("common");
   const [abierto, setAbierto] = useState(false);
   const [motivo, setMotivo] = useState<Motivo | null>(null);
   const [comentario, setComentario] = useState("");
@@ -45,7 +48,7 @@ export default function ReportarRespuesta({ mensajeId, texto }: { mensajeId: str
   if (estado === "enviado") {
     return (
       <span className="reportar-gracias" role="status">
-        <Check size={13} aria-hidden="true" /> Gracias, lo vamos a revisar
+        <Check size={13} aria-hidden="true" /> {t("reportar.gracias")}
       </span>
     );
   }
@@ -57,15 +60,15 @@ export default function ReportarRespuesta({ mensajeId, texto }: { mensajeId: str
         className="reportar-boton"
         onClick={() => setAbierto((v) => !v)}
         aria-expanded={abierto}
-        title="Reportar"
-        aria-label="Reportar esta respuesta de EOS"
+        title={t("reportar.boton")}
+        aria-label={t("reportar.esta_de_eos")}
       >
         <Flag size={13} aria-hidden="true" />
       </button>
 
       {abierto ? (
-        <div className="reportar-panel" role="dialog" aria-label="Reportar esta respuesta">
-          <p className="reportar-titulo">¿Qué tiene de malo esta respuesta?</p>
+        <div className="reportar-panel" role="dialog" aria-label={t("reportar.esta")}>
+          <p className="reportar-titulo">{t("reportar.titulo")}</p>
           <div className="reportar-motivos">
             {(Object.keys(MOTIVOS) as Motivo[]).map((m) => (
               <button
@@ -75,25 +78,25 @@ export default function ReportarRespuesta({ mensajeId, texto }: { mensajeId: str
                 aria-pressed={motivo === m}
                 onClick={() => setMotivo(m)}
               >
-                {MOTIVOS[m]}
+                {t(`reportar.motivo.${m}`)}
               </button>
             ))}
           </div>
           <textarea
             className="reportar-comentario"
-            placeholder="Contanos más (opcional)"
+            placeholder={t("reportar.contanos")}
             maxLength={1000}
             rows={2}
             value={comentario}
             onChange={(e) => setComentario(e.target.value)}
           />
-          {estado === "error" ? <p className="reportar-error">No se pudo enviar. Probá de nuevo.</p> : null}
+          {estado === "error" ? <p className="reportar-error">{t("reportar.error")}</p> : null}
           <div className="reportar-acciones">
             <button type="button" className="reportar-cancelar" onClick={() => setAbierto(false)}>
-              Cancelar
+              {tc("acciones.cancelar")}
             </button>
             <button type="button" className="reportar-enviar" disabled={!motivo || estado === "enviando"} onClick={enviar}>
-              {estado === "enviando" ? "Enviando…" : "Enviar reporte"}
+              {t(estado === "enviando" ? "reportar.enviando" : "reportar.enviar")}
             </button>
           </div>
         </div>

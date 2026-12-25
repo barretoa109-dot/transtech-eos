@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
+import { ProveedorPublico } from "@/app/eos/components/regional/ProveedorRegional";
 import { ID_APP_STORE } from "@/lib/seo/app-store";
 import { metadatosDePagina } from "@/lib/seo/metadatos";
+import common from "@/mensajes/es/common.json";
+import pago from "@/mensajes/es/pago.json";
+import planes from "@/mensajes/es/planes.json";
 
 // La página es de cliente y no puede declarar sus metadatos: van acá.
 export const metadata: Metadata = {
@@ -13,6 +17,8 @@ export const metadata: Metadata = {
   itunes: { appId: ID_APP_STORE },
 };
 
+const TEXTOS = { common, planes, pago };
+
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return children;
+  return <ProveedorPublico textos={TEXTOS}>{children}</ProveedorPublico>;
 }

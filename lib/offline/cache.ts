@@ -97,17 +97,17 @@ export async function borrarCache(): Promise<void> {
   }
 }
 
-/** "hace 3 horas", "hace 2 días" — para decir sin ambigüedad qué tan viejo es un número cacheado. */
-export function hace(iso: string, ahora: Date = new Date()): string {
+/** Qué tan viejo es un número cacheado, para decirlo sin ambigüedad: "hace 3 horas", "hace 2 días". */
+export function antiguedad(
+  iso: string,
+  ahora: Date = new Date(),
+): { unidad: "instantes" | "minutos" | "horas" | "dias"; cantidad: number } {
   const diferencia = ahora.getTime() - Date.parse(iso);
   const minutos = Number.isFinite(diferencia) ? Math.max(0, Math.round(diferencia / 60_000)) : 0;
 
-  if (minutos < 1) return "hace un momento";
-  if (minutos < 60) return minutos === 1 ? "hace 1 minuto" : `hace ${minutos} minutos`;
+  if (minutos < 1) return { unidad: "instantes", cantidad: 0 };
+  if (minutos < 60) return { unidad: "minutos", cantidad: minutos };
 
   const horas = Math.round(minutos / 60);
-  if (horas < 24) return horas === 1 ? "hace 1 hora" : `hace ${horas} horas`;
-
-  const dias = Math.round(horas / 24);
-  return dias === 1 ? "hace 1 día" : `hace ${dias} días`;
+  return horas < 24 ? { unidad: "horas", cantidad: horas } : { unidad: "dias", cantidad: Math.round(horas / 24) };
 }

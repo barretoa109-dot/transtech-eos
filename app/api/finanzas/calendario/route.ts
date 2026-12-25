@@ -77,6 +77,7 @@ export async function GET() {
     ...panorama.ingresos.map((i) => ({
       fecha: i.fecha,
       descripcion: i.descripcion,
+      frase: i.frase,
       monto: i.monto,
       direccion: "entra" as const,
       fuente: "anotado" as const,
@@ -85,6 +86,7 @@ export async function GET() {
     ...panorama.egresos.map((e) => ({
       fecha: e.fecha,
       descripcion: e.descripcion,
+      frase: e.frase,
       monto: e.monto,
       direccion: "sale" as const,
       fuente: e.fuente,

@@ -31,6 +31,8 @@
  * porque el cambio no lo hizo el teclado.
  */
 
+import type { Idioma } from "../regional/idiomas.ts";
+
 /** Lo mínimo que este módulo necesita del objeto global. No importa `dom`. */
 type VentanaConVoz = {
   SpeechRecognition?: unknown;
@@ -57,7 +59,13 @@ export function soportaDictado(ventana: VentanaConVoz | undefined | null): boole
  * navegadores que no tengan ese código caen solos a un español genérico, así
  * que pedirlo no cuesta nada y cuando está, se nota.
  */
-export const IDIOMA_DICTADO = "es-PY";
+export const IDIOMA_DICTADO: Record<Idioma, string> = {
+  es: "es-PY",
+  en: "en-US",
+  pt: "pt-BR",
+  de: "de-DE",
+  zh: "zh-CN",
+};
 
 /**
  * Junta lo que ya estaba escrito con lo que se acaba de dictar.
@@ -122,7 +130,7 @@ export function leerResultados(
 }
 
 /**
- * Qué decirle a la persona cuando el dictado falla.
+ * Por qué falló el dictado: la clave del texto en `chat.voz.error`.
  *
  * El evento del navegador trae un código seco (`not-allowed`, `no-speech`), y
  * mostrarlo sería mostrarle un error de programador a alguien que solo quería
@@ -130,23 +138,25 @@ export function leerResultados(
  * falta permiso hay que decirle dónde darlo, y al que no se le escuchó nada
  * simplemente que hable más cerca.
  */
-export function mensajeDeErrorDeVoz(codigo: string | undefined | null): string {
+export type FallaDeVoz = "sin_permiso" | "silencio" | "sin_microfono" | "sin_conexion" | "otro" | "colgado";
+
+export function fallaDeVoz(codigo: string | undefined | null): FallaDeVoz | null {
   switch (codigo) {
     case "not-allowed":
     case "service-not-allowed":
-      return "No nos diste permiso para usar el micrófono. Habilitalo en el candado de la barra de direcciones.";
+      return "sin_permiso";
     case "no-speech":
-      return "No te escuchamos. Probá de nuevo, más cerca del micrófono.";
+      return "silencio";
     case "audio-capture":
-      return "No encontramos un micrófono conectado.";
+      return "sin_microfono";
     case "network":
-      return "El dictado necesita conexión y no la hay. Escribilo y listo.";
+      return "sin_conexion";
     case "aborted":
       // Lo cortó la propia persona apretando el botón: no es un error que
       // haya que contarle.
-      return "";
+      return null;
     default:
-      return "No pudimos usar el micrófono. Escribilo y seguimos igual.";
+      return "otro";
   }
 }
 
@@ -200,8 +210,8 @@ export type Transicion = {
   estado: EstadoDictado;
   /** Hay que abortar el reconocedor y soltar el micrófono. */
   soltar: boolean;
-  /** Lo que se le muestra a la persona. Vacío cuando no hay nada que decir. */
-  error: string;
+  /** Lo que se le explica a la persona. `null` cuando no hay nada que decir. */
+  error: FallaDeVoz | null;
 };
 
 /**
@@ -213,9 +223,6 @@ export type Transicion = {
  */
 export const ESPERA_MAXIMA_MS = 8_000;
 
-export const ERROR_COLGADO =
-  "No pudimos abrir el micrófono. Escribilo y seguimos igual.";
-
 export function siguienteEstado(
   estado: EstadoDictado,
   evento: EventoDictado,
@@ -226,11 +233,11 @@ export function siguienteEstado(
       // llama lo resuelve mandando `cancelar`. Acá, pedir dos veces no
       // arranca dos reconocedores.
       return estado === "inactivo"
-        ? { estado: "pidiendo_permiso", soltar: false, error: "" }
-        : { estado, soltar: false, error: "" };
+        ? { estado: "pidiendo_permiso", soltar: false, error: null }
+        : { estado, soltar: false, error: null };
 
     case "abrio":
-      return { estado: "escuchando", soltar: false, error: "" };
+      return { estado: "escuchando", soltar: false, error: null };
 
     case "error":
       // El único camino que muestra un mensaje, y también apaga. Antes solo
@@ -238,16 +245,16 @@ export function siguienteEstado(
       return {
         estado: "inactivo",
         soltar: true,
-        error: mensajeDeErrorDeVoz(evento.codigo),
+        error: fallaDeVoz(evento.codigo),
       };
 
     case "vencio":
-      return { estado: "inactivo", soltar: true, error: ERROR_COLGADO };
+      return { estado: "inactivo", soltar: true, error: "colgado" };
 
     case "cancelar":
     case "fin":
       // Cortar a propósito no es un error y no lleva mensaje.
-      return { estado: "inactivo", soltar: true, error: "" };
+      return { estado: "inactivo", soltar: true, error: null };
   }
 }
 

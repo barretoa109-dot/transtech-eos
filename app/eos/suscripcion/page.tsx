@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { Check } from "lucide-react";
+import { useLocale, useTranslations } from "use-intl";
 
 import "../chat/eosApp.css";
 
@@ -17,8 +18,11 @@ import {
   type OpcionDeCompra,
 } from "@/lib/app-nativa/compras";
 import { useEsAppNativa } from "@/lib/app-nativa/cliente";
-import { PLANES } from "@/lib/modulos/planes";
+import { diaConAnio, diaDelMomento } from "@/lib/eos/fecha-corta";
+import { esCodigoPlan, PLANES } from "@/lib/modulos/planes";
 import { planDelProducto, productoDelPlan, type Periodicidad } from "@/lib/suscripciones/productos";
+
+import TextosDeSeccion from "../components/regional/TextosDeSeccion";
 
 /**
  * La suscripción dentro de la app de iPhone (compra de Apple, vía RevenueCat).
@@ -50,21 +54,23 @@ type Estado = {
   pagoFueraDeLaTienda: boolean;
 };
 
-const NOMBRE_ESTADO: Record<string, string> = {
-  trialing: "en prueba",
-  active: "activa",
-  past_due: "con un cobro pendiente",
-  canceled: "sin renovación",
-  paused: "en pausa",
-  expired: "vencida",
-};
-
-function fecha(iso: string | null | undefined): string {
-  if (!iso) return "";
-  return new Date(iso).toLocaleDateString("es-PY", { day: "numeric", month: "long", year: "numeric" });
+export default function SuscripcionPage() {
+  return (
+    <TextosDeSeccion archivo="cuenta">
+      <TextosDeSeccion archivo="planes">
+        <Suscripcion />
+      </TextosDeSeccion>
+    </TextosDeSeccion>
+  );
 }
 
-export default function SuscripcionPage() {
+function Suscripcion() {
+  const t = useTranslations("cuenta.suscripcion");
+  const tm = useTranslations("cuenta.modulos");
+  const tp = useTranslations("planes");
+  const tc = useTranslations("common");
+  const idioma = useLocale();
+  const fecha = (iso: string | null | undefined) => (iso ? diaConAnio(diaDelMomento(iso), idioma) : "");
   const enApp = useEsAppNativa();
   const disponible = usePuedeComprarEnLaTienda();
   const [estado, setEstado] = useState<Estado | null>(null);
@@ -107,23 +113,23 @@ export default function SuscripcionPage() {
   const esperarConfirmacion = useCallback(async () => {
     if (esperando.current) return;
     esperando.current = true;
-    setAviso("Pago recibido. Activando tu plan…");
+    setAviso(t("recibido"));
     try {
       for (let i = 0; i < 20; i++) {
         const e = await leerEstado();
         if (e?.tiendaVigente) {
-          setAviso("Listo: tu plan ya está activo.");
+          setAviso(t("listo"));
           return;
         }
         await new Promise((r) => setTimeout(r, 3000));
       }
       setAviso(
-        "Apple confirmó el pago, pero tu plan todavía no aparece activo. Suele tardar unos minutos; si no, tocá «Restaurar compras».",
+        t("demora"),
       );
     } finally {
       esperando.current = false;
     }
-  }, [leerEstado]);
+  }, [leerEstado, t]);
 
   const porProducto = useMemo(() => new Map((opciones ?? []).map((o) => [o.productId, o])), [opciones]);
 
@@ -135,7 +141,7 @@ export default function SuscripcionPage() {
     // si la hoja no aparece, la pantalla no se queda muda en «Abriendo…».
     const reloj = setTimeout(() => {
       setAviso(
-        "Apple todavía no respondió. Si ves la ventana de Apple, seguí ahí. Si no aparece, cerrá la app del todo, abrila y probá de nuevo.",
+        t("sin_respuesta"),
       );
       setDetalle(registroDeCompra());
     }, 25_000);
@@ -145,7 +151,7 @@ export default function SuscripcionPage() {
     setDetalle(null);
     setOcupado(null);
     if (r.ok) await esperarConfirmacion();
-    else if (!r.cancelada) setAviso("No se pudo completar la compra. No se te cobró nada; probá de nuevo.");
+    else if (!r.cancelada) setAviso(t("no_compro"));
   }
 
   async function alRestaurar() {
@@ -154,7 +160,7 @@ export default function SuscripcionPage() {
     const r = await restaurarCompras();
     setOcupado(null);
     if (!r.ok) {
-      setAviso("No se pudieron restaurar las compras. Probá de nuevo en un rato.");
+      setAviso(t("no_restauro"));
       return;
     }
     await esperarConfirmacion();
@@ -164,7 +170,7 @@ export default function SuscripcionPage() {
   if (!enApp || !disponible) {
     return (
       <Marco>
-        <p className="prose">Esta pantalla es de la app de EOS para iPhone.</p>
+        <p className="prose">{t("solo_iphone")}</p>
       </Marco>
     );
   }
@@ -172,9 +178,9 @@ export default function SuscripcionPage() {
   if (sinSesion) {
     return (
       <Marco>
-        <p className="prose">Iniciá sesión para ver tu plan.</p>
+        <p className="prose">{t("inicia")}</p>
         <Link className="reco-btn" href="/login?next=/eos/suscripcion" style={{ display: "inline-flex", marginTop: 12 }}>
-          Iniciar sesión
+          {t("iniciar")}
         </Link>
       </Marco>
     );
@@ -184,7 +190,7 @@ export default function SuscripcionPage() {
   if (estado === null && sinEstado) {
     return (
       <Marco>
-        <p className="prose">Ahora no se pueden mostrar los planes. Probá de nuevo en un rato.</p>
+        <p className="prose">{t("sin_planes")}</p>
       </Marco>
     );
   }
@@ -192,7 +198,7 @@ export default function SuscripcionPage() {
   if (estado === null || opciones === null) {
     return (
       <Marco>
-        <p className="prose">Cargando…</p>
+        <p className="prose">{tc("estados.cargando")}</p>
       </Marco>
     );
   }
@@ -201,7 +207,7 @@ export default function SuscripcionPage() {
   if (estado.pagoFueraDeLaTienda && !estado.tiendaVigente) {
     return (
       <Marco>
-        <p className="prose">Tu plan ya está activo en esta cuenta. No tenés que pagar nada más para usarlo en el iPhone.</p>
+        <p className="prose">{t("ya_activo")}</p>
       </Marco>
     );
   }
@@ -213,22 +219,23 @@ export default function SuscripcionPage() {
     <Marco>
       {actual && (
         <div className="card" style={{ marginBottom: 16 }}>
-          <div className="card-title">Tu suscripción</div>
+          <div className="card-title">{tm("tu_suscripcion")}</div>
           <p className="prose" style={{ marginTop: 6 }}>
-            {PLANES.find((p) => p.codigo === actual.plan)?.nombre ?? actual.plan} ·{" "}
-            {actual.interval === "anual" ? "anual" : "mensual"} · {NOMBRE_ESTADO[actual.status] ?? actual.status}
+            {[
+              esCodigoPlan(actual.plan) ? tp(`${actual.plan}.nombre`) : actual.plan,
+              t("periodo", { periodo: actual.interval }),
+              t("estado", { estado: actual.status }),
+            ].join(" · ")}
             <br />
-            {actual.cancel_at_period_end
-              ? `Tenés acceso hasta el ${fecha(actual.current_period_ends_at)} y no se va a renovar.`
-              : `Se renueva el ${fecha(actual.current_period_ends_at)}.`}
+            {t(actual.cancel_at_period_end ? "hasta" : "se_renueva", { fecha: fecha(actual.current_period_ends_at) })}
           </p>
           <button className="reco-btn" type="button" onClick={() => void administrarSuscripcion()} style={{ marginTop: 10 }}>
-            Administrar suscripción
+            {tm("administrar")}
           </button>
         </div>
       )}
 
-      <div role="tablist" aria-label="Cada cuánto se cobra" style={{ display: "flex", gap: 8, marginBottom: 12 }}>
+      <div role="tablist" aria-label={t("cada_cuanto")} style={{ display: "flex", gap: 8, marginBottom: 12 }}>
         {(["mensual", "anual"] as const).map((p) => (
           <button
             key={p}
@@ -239,7 +246,7 @@ export default function SuscripcionPage() {
             style={{ opacity: periodicidad === p ? 1 : 0.55 }}
             onClick={() => setPeriodicidad(p)}
           >
-            {p === "mensual" ? "Mensual" : "Anual"}
+            {t(p)}
           </button>
         ))}
       </div>
@@ -254,17 +261,17 @@ export default function SuscripcionPage() {
 
         return (
           <div className="card" key={plan.codigo} style={{ marginBottom: 12 }}>
-            <div className="card-title">{plan.nombre}</div>
-            <div className="card-sub">{plan.para}</div>
+            <div className="card-title">{tp(`${plan.codigo}.nombre`)}</div>
+            <div className="card-sub">{tp(`${plan.codigo}.para`)}</div>
             <ul style={{ listStyle: "none", padding: 0, margin: "10px 0" }}>
               {plan.incluye.map((item) => (
                 <li key={item} className="prose" style={{ display: "flex", gap: 6, alignItems: "flex-start", fontSize: 14 }}>
-                  <Check size={14} style={{ marginTop: 3, flexShrink: 0 }} /> {item}
+                  <Check size={14} style={{ marginTop: 3, flexShrink: 0 }} /> {tp(`incluye.${item}`)}
                 </li>
               ))}
             </ul>
             <p className="prose" style={{ fontWeight: 600 }}>
-              {opcion.precio} {periodicidad === "anual" ? "por año" : "por mes"}
+              {t("precio", { precio: opcion.precio, periodo: periodicidad })}
             </p>
             <button
               className="reco-btn"
@@ -273,14 +280,18 @@ export default function SuscripcionPage() {
               onClick={() => void alComprar(opcion)}
               style={{ marginTop: 8 }}
             >
-              {esElActual ? "Es tu plan" : ocupado === productId ? "Abriendo…" : actual ? "Cambiar a este plan" : "Suscribirme"}
+              {esElActual
+                ? t("es_tu_plan")
+                : ocupado === productId
+                  ? tm("abriendo")
+                  : t(actual ? "cambiar_a_este" : "suscribirme")}
             </button>
           </div>
         );
       })}
 
       {opciones.length === 0 && (
-        <p className="prose">Ahora no se pueden mostrar los planes. Probá de nuevo en un rato.</p>
+        <p className="prose">{t("sin_planes")}</p>
       )}
 
       {aviso && (
@@ -290,7 +301,7 @@ export default function SuscripcionPage() {
       )}
       {detalle && (
         <details className="prose" style={{ marginTop: 12, fontSize: 12 }}>
-          <summary>Detalle técnico</summary>
+          <summary>{t("tecnico")}</summary>
           <pre style={{ whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{detalle}</pre>
         </details>
       )}
@@ -302,23 +313,21 @@ export default function SuscripcionPage() {
         onClick={() => void alRestaurar()}
         style={{ marginTop: 16, opacity: 0.8 }}
       >
-        {ocupado === "restaurar" ? "Restaurando…" : "Restaurar compras"}
+        {t(ocupado === "restaurar" ? "restaurando" : "restaurar")}
       </button>
 
       <p className="prose" style={{ marginTop: 16, fontSize: 12, opacity: 0.8 }}>
-        La suscripción se cobra a tu Apple ID al confirmar la compra y se renueva sola al final de cada período
-        (cada mes o cada año, según la opción), al precio vigente, salvo que la canceles al menos 24 horas antes de
-        que termine. Podés cancelarla o cambiarla cuando quieras desde Ajustes → tu nombre → Suscripciones, o con
-        «Administrar suscripción». Al cancelar, seguís teniendo acceso hasta el final del período que ya pagaste.
+        {t("condiciones")}
       </p>
       <p className="prose" style={{ fontSize: 12 }}>
-        <Link href="/terminos">Términos de uso</Link> · <Link href="/privacidad">Política de privacidad</Link>
+        <Link href="/terminos">{t("terminos")}</Link> · <Link href="/privacidad">{t("privacidad")}</Link>
       </p>
     </Marco>
   );
 }
 
 function Marco({ children }: { children: React.ReactNode }) {
+  const t = useTranslations("cuenta.suscripcion");
   return (
     <div className="eos-app" data-eos-theme="light">
       <main className="onb-pantalla con-scroll">
@@ -329,9 +338,9 @@ function Marco({ children }: { children: React.ReactNode }) {
         <div style={{ maxWidth: 460, width: "100%", margin: "0 auto" }}>
           {/* El iPhone no tiene botón de volver: sin esto no había salida de esta pantalla. */}
           <Link className="reco-btn" href="/eos/chat" style={{ display: "inline-flex", padding: "10px 14px" }}>
-            ← Volver
+            {t("volver")}
           </Link>
-          <h1 style={{ fontSize: 22, margin: "8px 0 16px" }}>Planes de EOS</h1>
+          <h1 style={{ fontSize: 22, margin: "8px 0 16px" }}>{t("titulo")}</h1>
           {children}
         </div>
       </main>

@@ -2,17 +2,19 @@
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { CalendarClock, ChevronRight, CircleAlert, FileText, HandCoins, ShoppingCart, Tag } from "lucide-react";
+import { useTranslations } from "use-intl";
 
-import { formatearMonto } from "@/lib/finanzas/formato";
 import type { Escudo } from "@/lib/finanzas/escudo";
 import type { SaldoLibreNegocio } from "@/lib/empresa/saldoLibre";
 import { NegocioSinLeer, SinGestion } from "../NegocioView";
 import { useNegocio } from "../negocio/useNegocio";
 import { seccionDeParte } from "../espacios";
+import { useFormato } from "../regional/ProveedorRegional";
+import { useFrases, useNombre } from "../regional/useFrases";
 import Hoja from "./Hoja";
 import { BarraLibre, ResumenEscudo } from "./InicioAncho";
 import { FilaAprobaciones, FilaEscudo } from "./InicioPersonal";
-import { Grupo, LineaDeTiempo, NumeroGrande, SaldoPorCargar, VerTodos, soloNumero, type EventoLinea } from "./piezas";
+import { Grupo, LineaDeTiempo, NumeroGrande, SaldoPorCargar, VerTodos, plata, soloNumero, type EventoLinea } from "./piezas";
 import { useShell } from "./ShellContext";
 import { useAncho } from "./useAncho";
 
@@ -40,10 +42,16 @@ export default function InicioNegocio({
   /** Lo que ve quien no tiene el módulo de gestión. */
   indicadores: ReactNode;
 }) {
+  const t = useTranslations("inicio");
+  const tc = useTranslations("common");
+  const tm = useTranslations("marco");
+  const f = useFormato();
   const { irA, capturar } = useShell();
   const ancho = useAncho();
   const cobros = escudo?.hallazgos.length ?? 0;
   const { pulso, avisos, vencidas, sinModulo, error, cargando, cargar, reintentar } = useNegocio();
+  const escribir = useFrases();
+  const nombrar = useNombre();
   const [monedas, setMonedas] = useState<SaldoLibreNegocio[] | null>(null);
   const [fallo, setFallo] = useState(false);
   const [verDetalle, setVerDetalle] = useState(false);
@@ -73,7 +81,7 @@ export default function InicioNegocio({
   if (sinModulo) {
     return (
       <div className="eo-inicio">
-        <h1 className="eo-solo-lectores">Tu negocio</h1>
+        <h1 className="eo-solo-lectores">{tm("mas.tu_negocio")}</h1>
         <SinGestion />
         {indicadores}
       </div>
@@ -89,14 +97,14 @@ export default function InicioNegocio({
   const linea: EventoLinea[] = pagos.slice(0, 4).map((p, i) => ({
     clave: `${p.fecha}-${p.descripcion}-${i}`,
     fecha: p.fecha,
-    titulo: p.descripcion,
+    titulo: nombrar(p),
     monto: p.monto,
     moneda,
     vencido: p.vencido,
   }));
 
   const atender = paraAtender > 0 ? (
-      <Grupo titulo="Para atender" cantidad={paraAtender}>
+      <Grupo titulo={t("atender.titulo")} cantidad={paraAtender}>
         {avisos.map((a) => (
           <div className="eo-fila" key={a.clave}>
             <span className={`eo-icono suelto${a.tono === "mal" ? " eo-atencion" : ""}`}>
@@ -114,11 +122,11 @@ export default function InicioNegocio({
               <CalendarClock size={24} />
             </span>
             <span className="eo-fila-texto">
-              <b>{vencidos === 1 ? "Un pago fijo vencido" : `${vencidos} pagos fijos vencidos`}</b>
-              <small>Si ya lo pagaste, registralo</small>
+              <b>{t("negocio.fijos_vencidos", { n: vencidos })}</b>
+              <small>{t("atender.vencidos_ayuda")}</small>
             </span>
             <button type="button" className="eo-pildora" onClick={() => irA("compras", "fijos")}>
-              Ver
+              {tc("acciones.ver")}
             </button>
           </div>
         ) : null}
@@ -126,38 +134,38 @@ export default function InicioNegocio({
         <FilaAprobaciones cantidad={aprobaciones} />
       </Grupo>
     ) : !cargando && !error && pulso.sinVentas ? (
-      <Grupo titulo="Para empezar">
+      <Grupo titulo={t("negocio.empezar")}>
         <div className="eo-fila">
           <span className="eo-icono suelto">
             <Tag size={24} />
           </span>
           <span className="eo-fila-texto">
-            <b>Anotá tu primera venta</b>
-            <small>Escribí «vendí 2 a 50 mil» y listo</small>
+            <b>{t("negocio.primera_venta")}</b>
+            <small>{t("negocio.primera_venta_ayuda")}</small>
           </span>
           <button type="button" className="eo-pildora" onClick={() => capturar("venta")}>
-            Anotar
+            {tc("acciones.anotar")}
           </button>
         </div>
       </Grupo>
     ) : null;
 
   const porPagar = linea.length > 0 ? (
-      <Grupo titulo="Próximos pagos" cantidad={principal?.pagos.cantidad}>
+      <Grupo titulo={t("pagos.titulo")} cantidad={principal?.pagos.cantidad}>
         <LineaDeTiempo eventos={linea} conSimbolo={ancho} />
         <VerTodos onClick={() => irA("compras", "pagar")} />
       </Grupo>
     ) : null;
 
   const resumen = briefing ? (
-      <Grupo titulo="Briefing del día">
+      <Grupo titulo={t("negocio.briefing")}>
         <button type="button" className="eo-fila" onClick={() => irA("numeros", "briefing")}>
           <span className="eo-icono">
             <FileText size={22} />
           </span>
           <span className="eo-fila-texto">
             <b className="eo-dos-lineas">{briefing}</b>
-            <small>El resumen que EOS te preparó hoy</small>
+            <small>{t("negocio.briefing_ayuda")}</small>
           </span>
           <ChevronRight size={20} className="eo-suave" />
         </button>
@@ -167,17 +175,17 @@ export default function InicioNegocio({
   return (
     <div className="eo-inicio">
       <div className="eo-protagonista">
-        <h1>Saldo Libre Real</h1>
+        <h1>{t("titulo")}</h1>
 
         {fallo ? (
           <div className="eo-saldo-vacio">
-            <p>No pudimos calcular tu saldo libre. Tus datos están; falló la lectura.</p>
+            <p>{t("negocio.error")}</p>
             <button type="button" className="eo-boton" onClick={() => void cargarSaldo()}>
-              Probar de nuevo
+              {tc("acciones.reintentar")}
             </button>
           </div>
         ) : monedas === null ? (
-          <div className="eo-espera" role="status" aria-label="Calculando el saldo libre del negocio">
+          <div className="eo-espera" role="status" aria-label={t("negocio.calculando")}>
             <i />
             <i />
           </div>
@@ -185,21 +193,21 @@ export default function InicioNegocio({
           <button
             type="button"
             className="eo-saldo"
-            aria-label={`${formatearMonto(principal.monto, moneda)}. Ver de dónde sale`}
+            aria-label={t("saldo_abrir", { monto: f.dinero(principal.monto, moneda) })}
             onClick={() => setVerDetalle(true)}
           >
             <NumeroGrande valor={principal.monto} moneda={moneda} />
             <span className="eo-saldo-pie">
               {principal.monto < 0
-                ? "Te falta para cubrir lo que viene"
-                : `Ya descontados ${principal.dias} días de pagos`}
+                ? t("falta")
+                : t("negocio.descontados", { dias: principal.dias })}
               <ChevronRight size={18} />
             </span>
           </button>
         ) : (
           <SaldoPorCargar
-            falta="Falta cargar cuánto hay en la caja"
-            accion="Cargar la caja"
+            falta={t("negocio.falta_caja")}
+            accion={t("negocio.cargar_caja")}
             onCargar={() => irA("numeros", "caja")}
           />
         )}
@@ -215,8 +223,7 @@ export default function InicioNegocio({
 
         {otras.length > 0 ? (
           <p className="eo-otras">
-            También:{" "}
-            <span className="eo-plata">{otras.map((m) => formatearMonto(m.monto ?? 0, m.moneda)).join(" · ")}</span>
+            {t.rich("tambien", { plata, montos: otras.map((m) => f.dinero(m.monto ?? 0, m.moneda)).join(" · ") })}
           </p>
         ) : null}
       </div>
@@ -226,19 +233,19 @@ export default function InicioNegocio({
           <span className="eo-redondo">
             <Tag size={22} />
           </span>
-          Anotar venta
+          {t("negocio.anotar_venta")}
         </button>
         <button type="button" onClick={() => capturar("compra")}>
           <span className="eo-redondo">
             <ShoppingCart size={22} />
           </span>
-          Anotar compra
+          {t("negocio.anotar_compra")}
         </button>
         <button type="button" onClick={() => irA("ventas", "cobrar")}>
           <span className="eo-redondo">
             <HandCoins size={22} />
           </span>
-          Cobrar
+          {t("negocio.cobrar")}
         </button>
       </div>
 
@@ -247,18 +254,18 @@ export default function InicioNegocio({
       ) : cargando ? null : pulso.sinVentas ? null : (
         <div className="eo-tarjeta eo-tres">
           <button type="button" onClick={() => irA("ventas", "ventas")}>
-            <small>Vendiste hoy</small>
-            <b className="eo-plata">{soloNumero(pulso.hoy, "PYG")}</b>
+            <small>{t("negocio.vendiste_hoy")}</small>
+            <b className="eo-plata">{soloNumero(pulso.hoy, "PYG", f.dinero)}</b>
           </button>
           <button type="button" onClick={() => irA("ventas", "ventas")}>
-            <small>Este mes</small>
-            <b className="eo-plata">{soloNumero(pulso.mes, "PYG")}</b>
+            <small>{t("negocio.este_mes")}</small>
+            <b className="eo-plata">{soloNumero(pulso.mes, "PYG", f.dinero)}</b>
           </button>
           <button type="button" onClick={() => irA("ventas", "cobrar")}>
             <small className={vencidas > 0 ? "eo-atencion" : undefined}>
-              {vencidas > 0 ? `Te deben, ${vencidas} vencido${vencidas === 1 ? "" : "s"}` : "Te deben"}
+              {t("negocio.te_deben", { n: vencidas })}
             </small>
-            <b className="eo-plata">{soloNumero(pulso.teDeben, "PYG")}</b>
+            <b className="eo-plata">{soloNumero(pulso.teDeben, "PYG", f.dinero)}</b>
           </button>
         </div>
       )}
@@ -282,33 +289,35 @@ export default function InicioNegocio({
         </div>
       )}
 
-      <Hoja abierta={verDetalle} titulo="De dónde sale" onCerrar={() => setVerDetalle(false)}>
+      <Hoja abierta={verDetalle} titulo={t("de_donde_sale")} onCerrar={() => setVerDetalle(false)}>
         {principal && principal.monto !== null ? (
           <>
             <ul className="eo-cuenta">
               <li>
-                <span>En la caja</span>
-                <b>{formatearMonto(principal.caja ?? 0, moneda)}</b>
+                <span>{t("negocio.en_caja")}</span>
+                <b>{f.dinero(principal.caja ?? 0, moneda)}</b>
               </li>
               {pagos.map((p, i) => (
                 <li key={`${p.fecha}-${i}`}>
                   <span>
-                    {p.descripcion}
+                    {nombrar(p)}
                     <small className={p.vencido ? "eo-atencion" : undefined}>
-                      {p.vencido ? "Vencido" : `Vence el ${p.fecha.slice(8, 10)}/${p.fecha.slice(5, 7)}`}
+                      {p.vencido
+                        ? tc("estados.vencido")
+                        : t("negocio.vence", { fecha: `${p.fecha.slice(8, 10)}/${p.fecha.slice(5, 7)}` })}
                     </small>
                   </span>
-                  <b>−{formatearMonto(p.monto, moneda)}</b>
+                  <b>−{f.dinero(p.monto, moneda)}</b>
                 </li>
               ))}
               <li className="total">
-                <span>Te queda libre</span>
-                <b>{formatearMonto(principal.monto, moneda)}</b>
+                <span>{t("negocio.queda")}</span>
+                <b>{f.dinero(principal.monto, moneda)}</b>
               </li>
             </ul>
-            {principal.faltantes.map((f) => (
-              <p className="eo-nota" key={f}>
-                {f}
+            {principal.frases.map((falta) => (
+              <p className="eo-nota" key={falta.clave}>
+                {escribir(falta)}
               </p>
             ))}
             <VerTodos
@@ -317,7 +326,7 @@ export default function InicioNegocio({
                 irA("numeros", "caja");
               }}
             >
-              Contar la caja
+              {t("negocio.contar")}
             </VerTodos>
           </>
         ) : null}

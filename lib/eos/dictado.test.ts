@@ -2,11 +2,10 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import {
-  ERROR_COLGADO,
   estaEscuchando,
   fusionarDictado,
   leerResultados,
-  mensajeDeErrorDeVoz,
+  fallaDeVoz,
   puedeEscribir,
   siguienteEstado,
   soportaDictado,
@@ -100,15 +99,15 @@ test("resultados vacíos o ausentes no rompen", () => {
 });
 
 test("cada error tiene su salida, no un código", () => {
-  assert.match(mensajeDeErrorDeVoz("not-allowed"), /permiso/i);
-  assert.match(mensajeDeErrorDeVoz("no-speech"), /escuchamos/i);
-  assert.match(mensajeDeErrorDeVoz("audio-capture"), /micrófono/i);
-  assert.match(mensajeDeErrorDeVoz("network"), /conexión/i);
-  assert.match(mensajeDeErrorDeVoz("cualquier-otra-cosa"), /micrófono/i);
+  assert.equal(fallaDeVoz("not-allowed"), "sin_permiso");
+  assert.equal(fallaDeVoz("no-speech"), "silencio");
+  assert.equal(fallaDeVoz("audio-capture"), "sin_microfono");
+  assert.equal(fallaDeVoz("network"), "sin_conexion");
+  assert.equal(fallaDeVoz("cualquier-otra-cosa"), "otro");
 });
 
 test("cortar el dictado a mano no es un error que haya que contar", () => {
-  assert.equal(mensajeDeErrorDeVoz("aborted"), "");
+  assert.equal(fallaDeVoz("aborted"), null);
 });
 
 // ============================================================
@@ -125,7 +124,7 @@ test("cortar el dictado a mano no es un error que haya que contar", () => {
 /** Corre una secuencia de eventos desde inactivo, como lo hace el hook. */
 function correr(eventos: EventoDictado[]) {
   let estado: EstadoDictado = "inactivo";
-  let error = "";
+  let error: string | null = null;
   let solturas = 0;
 
   for (const evento of eventos) {
@@ -143,7 +142,7 @@ test("permiso denegado: sale de escuchando, avisa y suelta el micrófono", () =>
 
   assert.equal(r.estado, "inactivo", "se quedó escuchando con el permiso denegado");
   assert.equal(r.solturas, 1, "no soltó el micrófono");
-  assert.match(r.error, /permiso/i);
+  assert.equal(r.error, "sin_permiso");
   assert.ok(puedeEscribir(r.estado), "el chat quedó bloqueado");
 });
 
@@ -159,7 +158,7 @@ test("cancelar a mano apaga sin esperar ningún evento del navegador", () => {
 
   assert.equal(r.estado, "inactivo");
   assert.equal(r.solturas, 1);
-  assert.equal(r.error, "", "cortar a propósito no es un error que haya que contar");
+  assert.equal(r.error, null, "cortar a propósito no es un error que haya que contar");
 });
 
 test("cancelar cuando todavía se estaba pidiendo el permiso también apaga", () => {
@@ -184,7 +183,7 @@ test("si el navegador no dice nada, el temporizador lo apaga igual", () => {
 
   assert.equal(r.estado, "inactivo");
   assert.equal(r.solturas, 1);
-  assert.equal(r.error, ERROR_COLGADO);
+  assert.equal(r.error, "colgado");
 });
 
 test("NINGÚN evento deja el micrófono prendido sin que se haya abierto", () => {

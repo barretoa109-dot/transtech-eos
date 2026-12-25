@@ -14,7 +14,6 @@ import {
   type ProductoStock,
   type VentaACobrar,
 } from "@/lib/erp/riesgos-negocio";
-import { formatearMonto } from "@/lib/finanzas/formato";
 import { trazarBanda } from "@/lib/finanzas/trayectoria";
 import { compararTrayectorias, ocurrenciasMensuales, ocurrenciaUnica, type Gemelo } from "@/lib/finanzas/gemelo";
 import type { Deuda } from "@/lib/finanzas/deudas";
@@ -297,7 +296,7 @@ export async function GET() {
       // Vacío la mayoría de los días, igual que `riesgo`. Eso es el éxito.
       negocio: riesgosNegocio.map((r) => ({
         ...r,
-        aviso: redactarRiesgoNegocio(r, formatearMonto),
+        aviso: redactarRiesgoNegocio(r),
       })),
       trayectoria,
       // Solo el piso y el techo: el `esperado` ya viaja como `trayectoria` y

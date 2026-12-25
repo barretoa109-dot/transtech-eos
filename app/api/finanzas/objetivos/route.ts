@@ -1,3 +1,4 @@
+import { conFrase, frase } from "@/lib/regional/frases";
 import { NextResponse } from "next/server";
 
 import { createClient } from "@/lib/supabase/server";
@@ -218,10 +219,10 @@ export async function GET() {
     inicioDelMes,
     fijos: soloDe((fijosRes.data ?? []) as Record<string, unknown>[], principal)
       .filter((f) => f.tipo !== "ingreso")
-      .map((f) => ({ descripcion: (f.descripcion as string) ?? "Fijo", monto: num(f.monto) })),
+      .map((f) => ({ descripcion: f.descripcion as string, monto: num(f.monto) })),
     cuotas: soloDe((deudasRes.data ?? []) as Record<string, unknown>[], principal)
       .filter((d) => num(d.cuota_monto) > 0)
-      .map((d) => ({ descripcion: `Cuota — ${d.acreedor as string}`, monto: num(d.cuota_monto) })),
+      .map((d) => ({ ...conFrase(frase("pagos.cuota", { nombre: d.acreedor as string })), monto: num(d.cuota_monto) })),
     objetivoDelFondo: estados.find((e) => e.clase === "fondo_emergencia") ?? null,
     mesesElegidos: financieros.find((f) => f.clase === "fondo_emergencia")?.meses_cobertura ?? null,
   });

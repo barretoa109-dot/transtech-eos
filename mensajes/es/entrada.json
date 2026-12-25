@@ -1,0 +1,114 @@
+{
+  "presentacion": {
+    "marca": "Inteligencia para personas y empresas",
+    "titulo": "Todo lo que querés lograr, mejor organizado con EOS.",
+    "titulo_destacado": "mejor organizado",
+    "texto": "Organizá tus ideas, proyectos, tareas, documentos, objetivos y procesos en un sistema inteligente que entiende tu contexto y te ayuda a avanzar.",
+    "corta": "Tecnología inteligente para organizar, crear y avanzar.",
+    "publico": "Personas · Profesionales · Empresas",
+    "logo": "Logo oficial de TRANSTECH",
+    "conoce": {
+      "titulo": "Te conoce",
+      "texto": "Recuerda tu contexto, proyectos y prioridades."
+    },
+    "organiza": {
+      "titulo": "Te organiza",
+      "texto": "Convierte ideas en objetivos y acciones claras."
+    },
+    "crea": {
+      "titulo": "Crea contigo",
+      "texto": "Genera archivos, análisis, planes y herramientas."
+    },
+    "acompana": {
+      "titulo": "Te acompaña",
+      "texto": "Da seguimiento a tu progreso y próximos pasos."
+    }
+  },
+  "avisos": {
+    "registro_otro_navegador": "Tu correo ya quedó confirmado. Abriste el enlace en otro navegador o dispositivo, así que iniciá sesión acá con tu correo y contraseña.",
+    "otro_navegador": "El inicio de sesión se abrió en otro navegador o dispositivo. Volvé a intentarlo desde acá.",
+    "confirmacion_no_valida": "Ese enlace de confirmación ya se usó o venció. Si ya lo habías abierto, tu cuenta está confirmada: iniciá sesión. Si no, registrate de nuevo para recibir otro.",
+    "sesion_no_valida": "Ese enlace ya venció o ya se usó. Pedí uno nuevo para continuar.",
+    "enlace_no_valido": "No pudimos validar ese enlace. Pedí uno nuevo para continuar.",
+    "para_continuar": "Iniciá sesión para continuar."
+  },
+  "legal": "Al continuar, aceptás los <terminos>términos de servicio</terminos> y la <privacidad>política de privacidad</privacidad> de TRANSTECH EOS.",
+  "campos": {
+    "correo": "Correo electrónico",
+    "correo_ejemplo": "nombre@empresa.com",
+    "contrasena": "Contraseña",
+    "tu_contrasena": "Tu contraseña",
+    "nombre": "Nombre completo",
+    "whatsapp": "WhatsApp (opcional)",
+    "ver_contrasena": "Mostrar contraseña",
+    "ocultar_contrasena": "Ocultar contraseña"
+  },
+  "login": {
+    "titulo": "Iniciar sesión",
+    "texto": "Accedé a tu cuenta TransTech EOS.",
+    "olvidaste": "¿Olvidaste tu contraseña?",
+    "entrar": "Iniciar sesión",
+    "entrando": "Ingresando...",
+    "o_con": "o continuar con",
+    "con": "Continuar con {proveedor}",
+    "sin_cuenta": "¿No tenés cuenta?",
+    "crear": "Crear cuenta",
+    "faltan": "Completá el correo y la contraseña.",
+    "proveedor_no_disponible": "Entrar con {proveedor} todavía no está disponible.",
+    "proveedor_no_abrio": "No se pudo abrir el inicio con {proveedor}. Probá de nuevo."
+  },
+  "registro": {
+    "titulo": "Crear cuenta",
+    "texto": "Creá tu cuenta para empezar a usar EOS.",
+    "crear": "Crear cuenta",
+    "creando": "Creando cuenta...",
+    "con_cuenta": "¿Ya tenés una cuenta?",
+    "entrar": "Iniciar sesión",
+    "faltan": "Completá nombre, correo y contraseña.",
+    "lista": "Cuenta creada. Revisá tu correo y confirmá tu cuenta para ingresar a EOS.",
+    "existente": "Ese correo ya tiene una cuenta en EOS. <entrar>Ingresá con tu contraseña</entrar> o recuperala si no la recordás.",
+    "no_se_pudo": "No se pudo crear la cuenta. Revisá los datos e intentá de nuevo."
+  },
+  "recuperar": {
+    "volver": "Volver al inicio de sesión",
+    "titulo": "Recuperar contraseña",
+    "texto": "Ingresá tu correo y te enviaremos un enlace para crear una nueva contraseña.",
+    "enviar": "Enviar enlace de recuperación",
+    "enviando": "Enviando enlace...",
+    "falta": "Ingresá tu correo electrónico.",
+    "enviado": "Te enviamos un enlace para restablecer tu contraseña. Revisá también la carpeta de spam.",
+    "no_se_pudo": "No se pudo enviar el correo de recuperación. Probá de nuevo en un rato."
+  },
+  "nueva": {
+    "titulo": "Nueva contraseña",
+    "texto": "Ingresá una nueva contraseña para tu cuenta.",
+    "nueva": "Nueva contraseña",
+    "confirmar": "Confirmar contraseña",
+    "actualizar": "Actualizar contraseña",
+    "actualizando": "Actualizando...",
+    "lista": "Contraseña actualizada correctamente.",
+    "no_coinciden": "Las contraseñas no coinciden.",
+    "no_se_pudo": "No se pudo cambiar la contraseña. Probá de nuevo."
+  },
+  "confirmar": {
+    "titulo": "Confirmá tu correo",
+    "texto": "Un paso más y tu cuenta de TransTech EOS queda lista.",
+    "entrar": "Confirmar y entrar",
+    "incompleto": "Enlace incompleto",
+    "incompleto_texto": "Este enlace de confirmación no está entero. Abrilo de nuevo desde el correo, o iniciá sesión si ya confirmaste tu cuenta.",
+    "ir": "Ir a iniciar sesión"
+  },
+  "errores": {
+    "contrasena_corta": "La contraseña debe tener al menos 8 caracteres.",
+    "contrasena_filtrada": "Esta contraseña apareció en filtraciones de datos conocidas. Elegí otra para proteger tu cuenta.",
+    "credenciales": "Correo o contraseña incorrectos.",
+    "sin_confirmar": "Tenés que confirmar tu correo electrónico antes de ingresar.",
+    "muchos_intentos": "Hiciste muchos intentos seguidos. Esperá unos minutos y probá de nuevo.",
+    "correo_no_valido": "Ese correo no es válido. Revisá que esté bien escrito.",
+    "contrasena_debil": "Esa contraseña es muy fácil de adivinar. Elegí una más larga o menos común.",
+    "misma_contrasena": "La contraseña nueva tiene que ser distinta de la anterior.",
+    "enlace_vencido": "Ese enlace ya venció o ya se usó. Pedí uno nuevo para continuar.",
+    "sin_conexion": "No pudimos conectarnos. Revisá tu internet y probá de nuevo.",
+    "general": "No pudimos iniciar sesión. Probá de nuevo en un rato."
+  }
+}

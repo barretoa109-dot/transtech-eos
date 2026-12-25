@@ -51,6 +51,7 @@
  * Todo acá es puro.
  */
 
+import { enEspanol, frase, type Frase } from "../regional/frases.ts";
 import { estaPendiente, saldoDe, type DocumentoCartera } from "../erp/cartera.ts";
 
 export type CuotaDeuda = {
@@ -111,16 +112,16 @@ export type Posicion = {
   /** Qué no se pudo incluir. */
   faltantes: string[];
   advertencias: string[];
+  /** Lo mismo, para escribirlo en el idioma de la persona. */
+  frases: { faltantes: Frase[]; advertencias: Frase[] };
 };
 
 /** Cuántos meses de cuotas caen dentro del año. */
 const MESES_CORRIENTE = 12;
 
-export const NO_HAY_PATRIMONIO =
-  "No se puede calcular ROE ni ROA: el sistema no guarda patrimonio, aportes ni resultados acumulados.";
+const NO_HAY_PATRIMONIO = frase("resultado.sin_patrimonio");
 
-export const FALTA_LA_CAJA =
-  "Falta el saldo de caja y bancos: cargá una caja en Tu equipo y estos números dejan de ser un piso.";
+const FALTA_LA_CAJA = frase("resultado.sin_caja");
 
 export function posicion(datos: {
   ventasPendientes: DocumentoCartera[];
@@ -181,16 +182,16 @@ export function posicion(datos: {
     const faltantes = [NO_HAY_PATRIMONIO];
     if (saldoCaja === null) faltantes.unshift(FALTA_LA_CAJA);
 
-    const advertencias: string[] = [];
+    const advertencias: Frase[] = [];
 
     if (valorStock === 0 && inventario.some((i) => i.moneda === moneda)) {
-      advertencias.push("El inventario vale cero: puede ser que los productos no tengan costo cargado.");
+      advertencias.push(frase("resultado.inventario_cero"));
     }
     if (deudas.some((d) => d.moneda === moneda && d.restantes === null)) {
-      advertencias.push("Hay deudas sin fecha de fin: se contaron doce cuotas, que es lo más prudente.");
+      advertencias.push(frase("resultado.deudas_sin_fin"));
     }
     if (pasivo === 0) {
-      advertencias.push("No debés nada registrado, así que no hay ratio de liquidez que calcular.");
+      advertencias.push(frase("resultado.sin_deudas"));
     }
 
     return {
@@ -208,8 +209,9 @@ export function posicion(datos: {
       // Sin caja no se calcula: sería el ratio menos confiable de todos
       // presentado como el más exigente.
       prueba_acida: saldoCaja === null || pasivo === 0 ? null : liquido / pasivo,
-      faltantes,
-      advertencias,
+      faltantes: faltantes.map(enEspanol),
+      advertencias: advertencias.map(enEspanol),
+      frases: { faltantes, advertencias },
     };
   });
 }
@@ -221,22 +223,14 @@ export function posicion(datos: {
  * para un almacén y apretado para una constructora, y el sistema no sabe en
  * cuál está parado. Describe la situación y deja el juicio a quien la vive.
  */
-export function leerCapitalDeTrabajo(p: Posicion): string {
+export function leerCapitalDeTrabajo(p: Posicion): Frase {
   const conCaja = p.caja !== null;
 
-  if (p.pasivo_conocido === 0) {
-    return conCaja
-      ? "No tenés deudas registradas: la caja, lo que te deben y la mercadería quedan libres."
-      : "No tenés deudas registradas: todo lo que te deben y lo que tenés en mercadería queda libre.";
-  }
+  if (p.pasivo_conocido === 0) return frase(conCaja ? "resultado.lectura.libre_con_caja" : "resultado.lectura.libre");
+  // Sin caja el número puede estar incompleto y conviene decirlo antes de
+  // que alguien tome una decisión con él.
   if (p.capital_de_trabajo < 0) {
-    // Sin caja el número puede estar incompleto y conviene decirlo antes de
-    // que alguien tome una decisión con él.
-    return conCaja
-      ? "Debés más de lo que tenés entre caja, cobranzas y mercadería."
-      : "Debés más de lo que tenés por cobrar y en mercadería juntos. Falta sumar la caja, que puede dar vuelta el número.";
+    return frase(conCaja ? "resultado.lectura.no_cubre_con_caja" : "resultado.lectura.no_cubre");
   }
-  return conCaja
-    ? "Entre la caja, lo que te deben y la mercadería alcanzás a cubrir lo que debés."
-    : "Entre lo que te deben y lo que tenés en mercadería alcanzás a cubrir lo que debés, sin contar la caja.";
+  return frase(conCaja ? "resultado.lectura.cubre_con_caja" : "resultado.lectura.cubre");
 }

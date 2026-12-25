@@ -107,7 +107,7 @@ test("dice cuándo vuelve a entrar plata, que es la mitad de la decisión", () =
   const e = simularCompra({ hoy: HOY, antes: antes(), monto: 500_000 });
 
   const cobro = e.consecuencias.find((c) => c.titulo.includes("Volvés a cobrar"));
-  assert.match(cobro?.titulo ?? "", /2026-09-30/);
+  assert.match(cobro?.titulo ?? "", /30\/09/);
   assert.equal(cobro?.gravedad, "informa");
 });
 

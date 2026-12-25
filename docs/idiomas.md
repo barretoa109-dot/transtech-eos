@@ -33,8 +33,35 @@ const f = useFormato();
 - Una casilla de plata lee con `f.leerDinero(texto, moneda)`. Devuelve `null` si
   no se entiende: ahí se muestra `common.monto.ilegible`, no se guarda cero. Se
   precarga con `f.paraEditar(valor, moneda)`.
+- El nombre de una categoría sale de `useCategoria()`, y un error de la API, de
+  `useErrores()`: el servidor todavía contesta en español, así que en otro idioma
+  se muestra el mensaje de la pantalla.
 - Una clave que no está en `mensajes/es` no compila. Si falta en otro idioma, se
   ve en español.
+
+- Una fecha con año sale de `diaConAnio(iso, idioma)`: "05/07" en inglés se lee
+  como el 7 de mayo.
+
+## Lo que redacta la lógica (`lib/` y `app/api/`)
+
+El servidor no sabe en qué idioma lee la persona, así que no manda un texto
+armado: manda una `Frase`, la clave de `mensajes/<idioma>/servidor.json` y sus
+datos. La pantalla la escribe con `useFrases()`; el chat, los correos y los
+avisos, con `enEspanol()`.
+
+```ts
+frase("pagos.cuota", { nombre: "Banco" });              // en lib/
+const escribir = useFrases(); escribir(aviso);          // en la pantalla
+```
+
+Un monto o una fecha viajan sin escribir (`{ monto, moneda }`, `{ dia }`,
+`{ fecha }`). Un nombre que a veces pone la persona y a veces EOS es un
+`Nombrado` (`conFrase()` para armarlo, `useNombre()` para mostrarlo).
+
+## Páginas sin sesión
+
+Entrada, planes y pago usan `ProveedorPublico`, con el idioma guardado en el
+dispositivo.
 
 ## El selector
 
@@ -62,9 +89,7 @@ La API responde `{ preferencias, version }`, y `PATCH` exige la `version` leída
 3. Envolver la sección, así sus textos se bajan recién al abrirla:
 
 ```tsx
-<Suspense fallback={<Cargando />}>
-  <TextosDe archivo="loans"><Prestamos /></TextosDe>
-</Suspense>
+<TextosDeSeccion archivo="loans"><Prestamos /></TextosDeSeccion>
 ```
 
 Si es un botón o un título con poco lugar, declarar su largo máximo en
@@ -72,10 +97,9 @@ Si es un botón o un título con poco lugar, declarar su largo máximo en
 
 ## Lo que ya está pasado
 
-`marco.json` (menú, barras, Más, anotar, conversaciones, aprobaciones),
-`inicio.json` (Inicio de Personal, Escudo, por vencer, de dónde sale un número) y
-`secciones.json` (nombres y explicaciones de las secciones). Los tres se cargan
-siempre, junto con `common` y `ajustes` (`ARCHIVOS_BASE`).
+Toda la app menos la bienvenida (`OnboardingConversacion`) y el perfil
+(`ProfileView`). Lo que se carga siempre está en `ARCHIVOS_BASE`; el resto se
+baja al abrir su sección.
 
 Una sección o parte nueva en `espacios.ts` va también en `secciones.json`: una
 prueba compara los dos. En pantalla se lee con `useSecciones()`.
@@ -88,4 +112,7 @@ pantalla baja, `npm run idiomas -- --actualizar` ajusta su tope.
 
 ## Lo que todavía no cambia de idioma
 
-El chat, el dictado, los correos, los avisos y los PDF.
+El chat, el dictado, los correos, los avisos, los PDF, el mensaje para negociar
+con un acreedor (lo lee el acreedor), la web pública y los textos legales. Los
+motivos por los que falta un indicador del negocio (`lib/kpi/definiciones`) se
+ven en español, y en otro idioma con una explicación general.

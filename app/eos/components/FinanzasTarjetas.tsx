@@ -3,10 +3,15 @@
 import { useCallback, useEffect, useState } from "react";
 import { CreditCard, Plus, X } from "lucide-react";
 
-import { formatearMonto } from "@/lib/finanzas/formato";
-import { leerCasilla, MontoIlegible } from "@/lib/regional/formato";
+import { useLocale, useTranslations } from "use-intl";
 
+import { diaConAnio, diaYMes } from "@/lib/eos/fecha-corta";
+import { leerCasilla } from "@/lib/regional/formato";
+
+import type { Motivos } from "@/lib/regional/frases";
 import { useFormato } from "./regional/ProveedorRegional";
+import { useFrases } from "./regional/useFrases";
+import { useErrores } from "./regional/useErrores";
 
 type CompraViva = {
   id: string;
@@ -44,7 +49,7 @@ type Tarjeta = {
   compras: CompraViva[];
   cuotas_por_mes: number;
   libre_desde: string | null;
-  confianza: { nivel: number; motivos: string[] };
+  confianza: Motivos;
 };
 
 type Respuesta = {
@@ -121,7 +126,12 @@ export default function FinanzasTarjetas({
   /** Avisa si hay alguna tarjeta cargada, para que la pantalla no diga "no hay nada" arriba de ellas. */
   onHayDatos?: (hay: boolean) => void;
 }) {
+  const t = useTranslations("finanzas.tarjetas");
+  const tc = useTranslations("common");
+  const idioma = useLocale();
   const formato = useFormato();
+  const escribir = useFrases();
+  const { deGuardado } = useErrores();
   const [datos, setDatos] = useState<Respuesta | null>(null);
   const [editables, setEditables] = useState<Editable[]>([]);
   const [editando, setEditando] = useState(false);
@@ -180,7 +190,7 @@ export default function FinanzasTarjetas({
    * mostrar acá". Lo que está guardado se muestra.
    */
   if (datos.configurado === false && tarjetas.length === 0) return null;
-  const fmt = (n: number, m = moneda) => formatearMonto(n, m);
+  const fmt = (n: number, m = moneda) => formato.dinero(n, m);
 
   async function guardar() {
     setGuardando(true);
@@ -220,7 +230,7 @@ export default function FinanzasTarjetas({
       setEditando(false);
       await cargar();
     } catch (e) {
-      setError(e instanceof MontoIlegible ? e.message : "No pudimos guardarlo. Probá de nuevo.");
+      setError(deGuardado(e));
     } finally {
       setGuardando(false);
     }
@@ -245,18 +255,16 @@ export default function FinanzasTarjetas({
         <div className="fin-head">
           <span className="fin-badge fin-badge-neutral">
             <CreditCard size={14} />
-            TUS TARJETAS
+            {t("titulo")}
           </span>
         </div>
 
         <p className="prose" style={{ marginTop: 10, fontSize: 13, opacity: 0.8 }}>
-          Todo es opcional menos el emisor. Con el día de vencimiento la tarjeta entra en tu
-          calendario; con la línea sabés cuánto te queda. Si tenés el resumen a mano, el total es lo
-          más exacto que hay.
+          {t("ayuda")}
         </p>
 
         <div style={{ display: "grid", gap: 16, marginTop: 12 }}>
-          {editables.map((t, i) => (
+          {editables.map((x, i) => (
             <div
               key={i}
               style={{ borderTop: i > 0 ? "1px solid var(--line-soft)" : "none", paddingTop: i > 0 ? 14 : 0 }}
@@ -264,24 +272,24 @@ export default function FinanzasTarjetas({
               <div style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
                 <input
                   type="text"
-                  value={t.emisor}
+                  value={x.emisor}
                   onChange={(e) => cambiar(i, "emisor", e.target.value)}
-                  placeholder="Banco Continental"
+                  placeholder={t("ej_emisor")}
                   style={{ ...campo(0), flex: 2, minWidth: 140 }}
-                  aria-label="Emisor"
+                  aria-label={t("emisor")}
                 />
                 <input
                   type="text"
-                  value={t.nombre}
+                  value={x.nombre}
                   onChange={(e) => cambiar(i, "nombre", e.target.value)}
-                  placeholder="cómo le decís"
+                  placeholder={t("como_le_decis")}
                   style={{ ...campo(0), flex: 1, minWidth: 110 }}
-                  aria-label="Cómo la llamás"
+                  aria-label={t("como_la_llamas")}
                 />
                 <button
                   type="button"
                   onClick={() => setEditables((prev) => prev.filter((_, j) => j !== i))}
-                  aria-label="Quitar tarjeta"
+                  aria-label={t("quitar")}
                   style={{ background: "none", border: "none", cursor: "pointer", opacity: 0.5 }}
                 >
                   <X size={15} />
@@ -292,38 +300,38 @@ export default function FinanzasTarjetas({
                 <input
                   type="text"
                   inputMode="numeric"
-                  value={t.linea_total}
+                  value={x.linea_total}
                   onChange={(e) => cambiar(i, "linea_total", e.target.value)}
-                  placeholder="tu línea"
+                  placeholder={t("tu_linea")}
                   style={{ ...campo(0), flex: 1, minWidth: 100 }}
-                  aria-label="Línea total"
+                  aria-label={t("linea_total")}
                 />
                 <input
                   type="text"
                   inputMode="numeric"
-                  value={t.saldo_utilizado}
+                  value={x.saldo_utilizado}
                   onChange={(e) => cambiar(i, "saldo_utilizado", e.target.value)}
-                  placeholder="usado"
+                  placeholder={t("usado")}
                   style={{ ...campo(0), flex: 1, minWidth: 90 }}
-                  aria-label="Saldo utilizado"
+                  aria-label={t("saldo_utilizado")}
                 />
                 <input
                   type="text"
                   inputMode="numeric"
-                  value={t.dia_cierre}
+                  value={x.dia_cierre}
                   onChange={(e) => cambiar(i, "dia_cierre", e.target.value)}
-                  placeholder="cierra"
+                  placeholder={t("cierra")}
                   style={{ ...campo(0), width: 80 }}
-                  aria-label="Día de cierre"
+                  aria-label={t("dia_cierre")}
                 />
                 <input
                   type="text"
                   inputMode="numeric"
-                  value={t.dia_vencimiento}
+                  value={x.dia_vencimiento}
                   onChange={(e) => cambiar(i, "dia_vencimiento", e.target.value)}
-                  placeholder="vence"
+                  placeholder={t("vence")}
                   style={{ ...campo(0), width: 80 }}
-                  aria-label="Día de vencimiento"
+                  aria-label={t("dia_vencimiento")}
                 />
               </div>
 
@@ -331,79 +339,79 @@ export default function FinanzasTarjetas({
                 <input
                   type="text"
                   inputMode="numeric"
-                  value={t.pago_total}
+                  value={x.pago_total}
                   onChange={(e) => cambiar(i, "pago_total", e.target.value)}
-                  placeholder="total del resumen"
+                  placeholder={t("total_resumen_corto")}
                   style={{ ...campo(0), flex: 1, minWidth: 130 }}
-                  aria-label="Total del resumen"
+                  aria-label={t("total_resumen")}
                 />
                 <input
                   type="text"
                   inputMode="numeric"
-                  value={t.pago_minimo}
+                  value={x.pago_minimo}
                   onChange={(e) => cambiar(i, "pago_minimo", e.target.value)}
-                  placeholder="pago mínimo"
+                  placeholder={t("minimo_corto")}
                   style={{ ...campo(0), flex: 1, minWidth: 110 }}
-                  aria-label="Pago mínimo"
+                  aria-label={t("minimo")}
                 />
                 <input
                   type="date"
-                  value={t.resumen_al}
+                  value={x.resumen_al}
                   onChange={(e) => cambiar(i, "resumen_al", e.target.value)}
                   style={{ ...campo(0), flex: 1, minWidth: 140 }}
-                  aria-label="Fecha del resumen"
+                  aria-label={t("fecha_resumen")}
                 />
               </div>
 
               {/* Las compras en cuotas de esta tarjeta. */}
               <div style={{ display: "grid", gap: 6, marginTop: 8, paddingLeft: 10 }}>
-                {t.compras.map((c, j) => (
+                {x.compras.map((c, j) => (
                   <div key={j} style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
                     <input
                       type="text"
                       value={c.descripcion}
                       onChange={(e) => cambiarCompra(i, j, "descripcion", e.target.value)}
-                      placeholder="Heladera"
+                      placeholder={t("ej_compra")}
                       style={{ ...campo(0), flex: 2, minWidth: 120 }}
-                      aria-label="Qué compraste"
+                      aria-label={t("que_compraste")}
                     />
                     <input
                       type="text"
                       inputMode="numeric"
                       value={c.monto_cuota}
                       onChange={(e) => cambiarCompra(i, j, "monto_cuota", e.target.value)}
-                      placeholder="cuota"
+                      placeholder={t("cuota")}
                       style={{ ...campo(0), flex: 1, minWidth: 90 }}
-                      aria-label="Monto de la cuota"
+                      aria-label={t("monto_cuota")}
                     />
                     <input
                       type="text"
                       inputMode="numeric"
                       value={c.cuotas_pagadas}
                       onChange={(e) => cambiarCompra(i, j, "cuotas_pagadas", e.target.value)}
-                      placeholder="pagadas"
+                      placeholder={t("pagadas")}
                       style={{ ...campo(0), width: 85 }}
-                      aria-label="Cuotas pagadas"
+                      aria-label={t("cuotas_pagadas")}
                     />
                     <input
                       type="text"
                       inputMode="numeric"
                       value={c.cuotas_totales}
                       onChange={(e) => cambiarCompra(i, j, "cuotas_totales", e.target.value)}
-                      placeholder="de"
+                      placeholder={t("de")}
                       style={{ ...campo(0), width: 65 }}
-                      aria-label="Cuotas totales"
+                      aria-label={t("cuotas_totales")}
                     />
                     <button
                       type="button"
                       onClick={() =>
                         setEditables((prev) =>
-                          prev.map((x, y) =>
-                            y === i ? { ...x, compras: x.compras.filter((_, z) => z !== j) } : x,
+                          prev.map((otra, y) =>
+                            y === i ? { ...otra, compras: otra.compras.filter((_, z) => z !== j) } : otra,
                           ),
                         )
                       }
-                      aria-label="Quitar compra"
+                      aria-label={t("quitar_compra")}
                       style={{ background: "none", border: "none", cursor: "pointer", opacity: 0.5 }}
                     >
                       <X size={14} />
@@ -437,7 +445,7 @@ export default function FinanzasTarjetas({
                     )
                   }
                 >
-                  <Plus size={12} /> Compra en cuotas
+                  <Plus size={12} /> {t("compra_en_cuotas")}
                 </button>
               </div>
             </div>
@@ -450,7 +458,7 @@ export default function FinanzasTarjetas({
           style={{ marginTop: 12, cursor: "pointer" }}
           onClick={() => setEditables((prev) => [...prev, { ...VACIA, moneda }])}
         >
-          <Plus size={12} /> Agregar tarjeta
+          <Plus size={12} /> {t("agregar")}
         </button>
 
         {error && (
@@ -469,7 +477,7 @@ export default function FinanzasTarjetas({
             }}
             disabled={guardando}
           >
-            Cancelar
+            {tc("acciones.cancelar")}
           </button>
           <button
             type="button"
@@ -478,7 +486,7 @@ export default function FinanzasTarjetas({
             disabled={guardando}
             style={{ cursor: guardando ? "wait" : "pointer" }}
           >
-            {guardando ? "Guardando…" : "Guardar"}
+            {guardando ? tc("acciones.guardando") : tc("acciones.guardar")}
           </button>
         </div>
       </div>
@@ -493,63 +501,58 @@ export default function FinanzasTarjetas({
           className={`fin-badge ${tarjetas.some((t) => t.aprieta) ? "fin-badge-atencion" : "fin-badge-neutral"}`}
         >
           <CreditCard size={14} />
-          TUS TARJETAS
+          {t("titulo")}
         </span>
       </div>
 
       {tarjetas.length === 0 ? (
         <p className="prose" style={{ marginTop: 10 }}>
-          Cargá tu tarjeta con el día en que vence y EOS la pone en tu calendario, te dice cuánto te
-          queda de línea y en qué cuota va cada compra. No guarda intereses ni tasas: no los conoce
-          y no los va a inventar.
+          {t("nada")}
         </p>
       ) : (
         <div style={{ display: "grid", gap: 16 }}>
-          {tarjetas.map((t) => (
-            <div key={t.id}>
+          {tarjetas.map((x) => (
+            <div key={x.id}>
               <div style={{ display: "flex", justifyContent: "space-between", gap: 10, alignItems: "baseline" }}>
-                <strong style={{ fontSize: 14 }}>{t.nombre ?? t.emisor}</strong>
-                {t.utilizacion !== null && (
+                <strong style={{ fontSize: 14 }}>{x.nombre ?? x.emisor}</strong>
+                {x.utilizacion !== null && (
                   <span className="fin-row-value" style={{ whiteSpace: "nowrap" }}>
-                    {Math.round(t.utilizacion * 100)}% usado
+                    {t("porcentaje_usado", { porcentaje: formato.porcentaje(Math.round(x.utilizacion * 100)) })}
                   </span>
                 )}
               </div>
 
               {/* La conclusión: cuánto y cuándo. */}
               <p className="prose" style={{ marginTop: 5, fontSize: 13 }}>
-                {t.a_pagar !== null && t.proximo_vencimiento !== null ? (
+                {x.a_pagar !== null && x.proximo_vencimiento !== null ? (
                   <>
-                    Pagás <strong>{fmt(t.a_pagar, t.moneda)}</strong> el {t.proximo_vencimiento}
-                    {t.dias_para_vencer !== null && (
-                      <>
-                        , dentro de {t.dias_para_vencer} {t.dias_para_vencer === 1 ? "día" : "días"}
-                      </>
-                    )}
-                    .{" "}
-                    {t.a_pagar_es_piso && (
+                    {t.rich(x.dias_para_vencer === null ? "pagas_el" : "pagas_el_dias", {
+                      monto: fmt(x.a_pagar, x.moneda),
+                      fecha: diaYMes(x.proximo_vencimiento, idioma),
+                      dias: x.dias_para_vencer ?? 0,
+                      b: (x) => <strong>{x}</strong>,
+                    })}{" "}
+                    {x.a_pagar_es_piso && (
                       <span style={{ opacity: 0.75 }}>
-                        Es lo que suman tus cuotas: sin el resumen cargado, en el mes puede haber
-                        más.
+                        {t("es_piso")}
                       </span>
                     )}
                   </>
-                ) : t.proximo_vencimiento !== null ? (
-                  <>Vence el {t.proximo_vencimiento}, pero todavía no sé cuánto.</>
+                ) : x.proximo_vencimiento !== null ? (
+                  t("vence_sin_monto", { fecha: diaYMes(x.proximo_vencimiento, idioma) })
                 ) : (
-                  <>Todavía no sé qué día se vence, así que no puedo ponerla en tu calendario.</>
+                  t("sin_dia")
                 )}
               </p>
 
-              {t.pago_minimo !== null && t.a_pagar_origen === "resumen" && (
+              {x.pago_minimo !== null && x.a_pagar_origen === "resumen" && (
                 <p className="prose" style={{ marginTop: 2, fontSize: 12, opacity: 0.7 }}>
-                  El mínimo es {fmt(t.pago_minimo, t.moneda)}. Pagar el mínimo financia el resto, y
-                  cuánto te cuesta eso lo dice tu contrato: yo no conozco tu tasa.
+                  {t("el_minimo", { monto: fmt(x.pago_minimo, x.moneda) })}
                 </p>
               )}
 
               {/* La línea, con la barra. */}
-              {t.utilizacion !== null && (
+              {x.utilizacion !== null && (
                 <div style={{ marginTop: 7 }}>
                   <div
                     style={{
@@ -559,54 +562,53 @@ export default function FinanzasTarjetas({
                       overflow: "hidden",
                     }}
                     role="img"
-                    aria-label={`Llevás usado el ${Math.round(t.utilizacion * 100)}% de tu línea`}
+                    aria-label={t("barra", { porcentaje: formato.porcentaje(Math.round(x.utilizacion * 100)) })}
                   >
                     <div
                       style={{
-                        width: `${Math.min(100, Math.round(t.utilizacion * 100))}%`,
+                        width: `${Math.min(100, Math.round(x.utilizacion * 100))}%`,
                         height: "100%",
-                        background: t.aprieta ? "var(--amber)" : "var(--green)",
+                        background: x.aprieta ? "var(--amber)" : "var(--green)",
                       }}
                     />
                   </div>
                   <p className="prose" style={{ fontSize: 12, opacity: 0.7, marginTop: 4 }}>
-                    Te quedan {fmt(t.disponible ?? 0, t.moneda)} de {fmt(t.linea_total ?? 0, t.moneda)}
-                    {t.saldo_al && <> · según lo que cargaste el {t.saldo_al}</>}
-                    {t.aprieta && (
-                      <> · a esta altura la tarjeta dejó de ser un medio de pago y es financiación</>
+                    {t("te_quedan", { disponible: fmt(x.disponible ?? 0, x.moneda), linea: fmt(x.linea_total ?? 0, x.moneda) })}
+                    {x.saldo_al && <> · {t("segun", { fecha: diaYMes(x.saldo_al, idioma) })}</>}
+                    {x.aprieta && (
+                      <> · {t("aprieta")}</>
                     )}
                   </p>
                 </div>
               )}
 
               {/* Las compras en cuotas: de qué está hecho lo que paga. */}
-              {t.compras.length > 0 && (
+              {x.compras.length > 0 && (
                 <div className="fin-rows" style={{ marginTop: 8 }}>
-                  {t.compras.map((c) => (
+                  {x.compras.map((c) => (
                     <div className="fin-row" key={c.id}>
                       <span className="fin-row-label">
                         {c.descripcion}
                         <span style={{ opacity: 0.6 }}>
                           {" "}
-                          · cuota {c.cuota_actual} de {c.cuotas_totales}
+                          · {t("cuota_de", { actual: String(c.cuota_actual), total: String(c.cuotas_totales) })}
                         </span>
                       </span>
-                      <span className="fin-row-value">{fmt(c.monto_cuota, t.moneda)}</span>
+                      <span className="fin-row-value">{fmt(c.monto_cuota, x.moneda)}</span>
                     </div>
                   ))}
                 </div>
               )}
 
-              {t.libre_desde && (
+              {x.libre_desde && (
                 <p className="prose" style={{ marginTop: 5, fontSize: 12, opacity: 0.7 }}>
-                  Te comprometen {fmt(t.cuotas_por_mes, t.moneda)} por mes y se liberan del todo el{" "}
-                  {t.libre_desde}.
+                  {t("comprometen", { monto: fmt(x.cuotas_por_mes, x.moneda), fecha: diaConAnio(x.libre_desde, idioma) })}
                 </p>
               )}
 
-              {t.confianza.motivos.length > 0 && (
+              {x.confianza.frases.length > 0 && (
                 <p className="prose" style={{ marginTop: 5, fontSize: 12, opacity: 0.6 }}>
-                  {t.confianza.motivos.join("; ")}.
+                  {x.confianza.frases.map(escribir).join("; ")}.
                 </p>
               )}
             </div>
@@ -622,8 +624,7 @@ export default function FinanzasTarjetas({
         <p className="prose" style={{ marginTop: 12, fontSize: 13 }}>
           {(datos.repetidas ?? []).map((r) => (
             <span key={r.acreedor}>
-              Tenés <strong>{r.tarjeta}</strong> cargada acá y también como deuda &ldquo;{r.acreedor}
-              &rdquo;. No la cuento dos veces, pero conviene dejar una sola.
+              {t.rich("repetida", { tarjeta: r.tarjeta, acreedor: r.acreedor, b: (x) => <strong>{x}</strong> })}
             </span>
           ))}
         </p>
@@ -644,7 +645,7 @@ export default function FinanzasTarjetas({
           if (editables.length === 0) setEditables([{ ...VACIA, moneda }]);
         }}
       >
-        {tarjetas.length === 0 ? "Cargar una tarjeta" : "Editar"}
+        {tarjetas.length === 0 ? t("cargar_una") : tc("acciones.editar")}
       </button>
     </div>
   );

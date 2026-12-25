@@ -1,0 +1,114 @@
+{
+  "presentacion": {
+    "marca": "Intelligence for people and businesses",
+    "titulo": "Everything you want to achieve, better organized with EOS.",
+    "titulo_destacado": "better organized",
+    "texto": "Organize your ideas, projects, tasks, documents, goals and processes in a smart system that understands your context and helps you move forward.",
+    "corta": "Smart technology to organize, create and move forward.",
+    "publico": "People · Professionals · Businesses",
+    "logo": "Official TRANSTECH logo",
+    "conoce": {
+      "titulo": "It knows you",
+      "texto": "It remembers your context, projects and priorities."
+    },
+    "organiza": {
+      "titulo": "It organizes you",
+      "texto": "It turns ideas into clear goals and actions."
+    },
+    "crea": {
+      "titulo": "It creates with you",
+      "texto": "It produces files, analysis, plans and tools."
+    },
+    "acompana": {
+      "titulo": "It stays with you",
+      "texto": "It follows up on your progress and next steps."
+    }
+  },
+  "avisos": {
+    "registro_otro_navegador": "Your email is confirmed. You opened the link in another browser or device, so sign in here with your email and password.",
+    "otro_navegador": "The sign-in was opened in another browser or device. Try again from here.",
+    "confirmacion_no_valida": "That confirmation link was already used or has expired. If you had opened it before, your account is confirmed: sign in. If not, sign up again to get another one.",
+    "sesion_no_valida": "That link has expired or was already used. Request a new one to continue.",
+    "enlace_no_valido": "We couldn't validate that link. Request a new one to continue.",
+    "para_continuar": "Sign in to continue."
+  },
+  "legal": "By continuing, you accept the <terminos>terms of service</terminos> and the <privacidad>privacy policy</privacidad> of TRANSTECH EOS.",
+  "campos": {
+    "correo": "Email",
+    "correo_ejemplo": "name@company.com",
+    "contrasena": "Password",
+    "tu_contrasena": "Your password",
+    "nombre": "Full name",
+    "whatsapp": "WhatsApp (optional)",
+    "ver_contrasena": "Show password",
+    "ocultar_contrasena": "Hide password"
+  },
+  "login": {
+    "titulo": "Sign in",
+    "texto": "Access your TransTech EOS account.",
+    "olvidaste": "Forgot your password?",
+    "entrar": "Sign in",
+    "entrando": "Signing in...",
+    "o_con": "or continue with",
+    "con": "Continue with {proveedor}",
+    "sin_cuenta": "Don't have an account?",
+    "crear": "Create account",
+    "faltan": "Fill in your email and password.",
+    "proveedor_no_disponible": "Signing in with {proveedor} isn't available yet.",
+    "proveedor_no_abrio": "We couldn't open the sign-in with {proveedor}. Try again."
+  },
+  "registro": {
+    "titulo": "Create account",
+    "texto": "Create your account to start using EOS.",
+    "crear": "Create account",
+    "creando": "Creating account...",
+    "con_cuenta": "Already have an account?",
+    "entrar": "Sign in",
+    "faltan": "Fill in your name, email and password.",
+    "lista": "Account created. Check your email and confirm your account to enter EOS.",
+    "existente": "That email already has an EOS account. <entrar>Sign in with your password</entrar> or reset it if you don't remember it.",
+    "no_se_pudo": "We couldn't create the account. Check your details and try again."
+  },
+  "recuperar": {
+    "volver": "Back to sign in",
+    "titulo": "Reset password",
+    "texto": "Enter your email and we'll send you a link to create a new password.",
+    "enviar": "Send reset link",
+    "enviando": "Sending link...",
+    "falta": "Enter your email.",
+    "enviado": "We sent you a link to reset your password. Check your spam folder too.",
+    "no_se_pudo": "We couldn't send the reset email. Try again in a while."
+  },
+  "nueva": {
+    "titulo": "New password",
+    "texto": "Enter a new password for your account.",
+    "nueva": "New password",
+    "confirmar": "Confirm password",
+    "actualizar": "Update password",
+    "actualizando": "Updating...",
+    "lista": "Password updated.",
+    "no_coinciden": "The passwords don't match.",
+    "no_se_pudo": "We couldn't change the password. Try again."
+  },
+  "confirmar": {
+    "titulo": "Confirm your email",
+    "texto": "One more step and your TransTech EOS account is ready.",
+    "entrar": "Confirm and enter",
+    "incompleto": "Incomplete link",
+    "incompleto_texto": "This confirmation link isn't complete. Open it again from the email, or sign in if you already confirmed your account.",
+    "ir": "Go to sign in"
+  },
+  "errores": {
+    "contrasena_corta": "The password must have at least 8 characters.",
+    "contrasena_filtrada": "This password has appeared in known data breaches. Choose another one to protect your account.",
+    "credenciales": "Wrong email or password.",
+    "sin_confirmar": "You need to confirm your email before signing in.",
+    "muchos_intentos": "Too many attempts in a row. Wait a few minutes and try again.",
+    "correo_no_valido": "That email isn't valid. Check that it's spelled correctly.",
+    "contrasena_debil": "That password is too easy to guess. Choose a longer or less common one.",
+    "misma_contrasena": "The new password must be different from the previous one.",
+    "enlace_vencido": "That link has expired or was already used. Request a new one to continue.",
+    "sin_conexion": "We couldn't connect. Check your internet and try again.",
+    "general": "We couldn't sign you in. Try again in a while."
+  }
+}

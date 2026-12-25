@@ -76,6 +76,7 @@
  * obliga a ir a buscar todo eso a mano.
  */
 
+import { enEspanol, frase, type Frase } from "../regional/frases.ts";
 import { monedaConocida } from "../finanzas/monedas.ts";
 
 export type GastoHistorico = {
@@ -262,20 +263,21 @@ export function detectarGastosAnormales(datos: {
  * quien lo lee resolverlo en dos segundos —un cero de más al cargar, una
  * compra que ya sabía, o algo que hay que mirar— sin ir a buscar el historial.
  */
-export function redactarGastoAnormal(
-  hallazgo: GastoAnormal,
-  formatear: (monto: number, moneda: string) => string,
-): string {
-  const que = hallazgo.descripcion
-    ? `${formatear(hallazgo.monto, hallazgo.moneda)} en ${hallazgo.descripcion}`
-    : formatear(hallazgo.monto, hallazgo.moneda);
+export function fraseDeGastoAnormal(hallazgo: GastoAnormal): Frase {
+  const plata = (monto: number) => ({ monto, moneda: hallazgo.moneda });
 
-  return (
-    `Gastaste ${que}, dentro de ${hallazgo.categoria}. ` +
-    `Ahí lo habitual es ${formatear(hallazgo.habitual, hallazgo.moneda)} ` +
-    `—${hallazgo.gastos_comparados} gastos en ${hallazgo.meses_comparados} meses— ` +
-    `y el mayor hasta ahora había sido ${formatear(hallazgo.mayor_anterior, hallazgo.moneda)}. ` +
-    `Se llevó el ${hallazgo.parte_del_mes}% de lo que gastaste este mes. ` +
-    `Si era esperado, cargalo como gasto fijo y no te lo vuelvo a mencionar.`
-  );
+  return frase("riesgos.gasto", {
+    monto: plata(hallazgo.monto),
+    con_que: hallazgo.descripcion ? "si" : "no",
+    que: hallazgo.descripcion ?? "",
+    categoria: hallazgo.categoria,
+    habitual: plata(hallazgo.habitual),
+    gastos: String(hallazgo.gastos_comparados),
+    meses: String(hallazgo.meses_comparados),
+    mayor: plata(hallazgo.mayor_anterior),
+    parte: String(hallazgo.parte_del_mes),
+  });
 }
+
+/** Lo mismo, en español. */
+export const redactarGastoAnormal = (hallazgo: GastoAnormal): string => enEspanol(fraseDeGastoAnormal(hallazgo));

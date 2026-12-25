@@ -112,7 +112,14 @@
       "punto_de_partida": "Punto de partida",
       "gasto_no_visto": "Gasto que EOS no ve",
       "reserva": "Tu reserva mínima",
-      "ahorro": "Lo que apartás para ahorrar"
+      "ahorro": "Lo que apartás para ahorrar",
+      "gastos_anotados": "Gastos anotados",
+      "gastos_fijos": "Gastos fijos (contados una vez)",
+      "ventas_netas": "Ventas netas",
+      "costo_vendido": "Costo de lo vendido",
+      "resultado_bruto": "Resultado bruto",
+      "gastos_operativos": "Gastos operativos",
+      "resultado_operativo": "Resultado operativo"
     }
   },
   "candidatos": {
@@ -139,5 +146,53 @@
     "corto": "<b>Ajustá con la realidad.</b> {texto}",
     "titulo": "AJUSTAR CON LA REALIDAD",
     "sin_exactitud": "No hace falta que sea exacto al guaraní. Con el saldo de tu cuenta principal alcanza."
+  },
+  "negocio": {
+    "calculando": "Calculando el saldo libre del negocio",
+    "error": "No pudimos calcular tu saldo libre. Tus datos están; falló la lectura.",
+    "descontados": "{dias, plural, =1 {Ya descontado # día de pagos} other {Ya descontados # días de pagos}}",
+    "falta_caja": "Falta cargar cuánto hay en la caja",
+    "cargar_caja": "Cargar la caja",
+    "fijos_vencidos": "{n, plural, =1 {Un pago fijo vencido} other {# pagos fijos vencidos}}",
+    "empezar": "Para empezar",
+    "primera_venta": "Anotá tu primera venta",
+    "primera_venta_ayuda": "Escribí «vendí 2 a 50 mil» y listo",
+    "briefing": "Briefing del día",
+    "briefing_ayuda": "El resumen que EOS te preparó hoy",
+    "anotar_venta": "Anotar venta",
+    "anotar_compra": "Anotar compra",
+    "cobrar": "Cobrar",
+    "vendiste_hoy": "Vendiste hoy",
+    "este_mes": "Este mes",
+    "te_deben": "{n, plural, =0 {Te deben} =1 {Te deben, # vencido} other {Te deben, # vencidos}}",
+    "en_caja": "En la caja",
+    "vence": "Vence el {fecha}",
+    "queda": "Te queda libre",
+    "contar": "Contar la caja",
+    "sin_sesion": "Tu sesión venció. Volvé a iniciar sesión para cargar los datos reales de tu negocio.",
+    "sin_leer": "No pudimos cargar los datos de tu negocio. No los mostramos como vacíos porque podrían existir: reintentá la carga."
+  },
+  "avisos": {
+    "consumidor": "Un consumidor final",
+    "un_proveedor": "un proveedor",
+    "debe": "<b>{nombre}</b> te debe {monto} desde el {fecha}",
+    "deben": "<b>{nombre}</b> y {n} más tienen ventas vencidas sin cobrar",
+    "pago_vencio": "Pago a <b>{nombre}</b> de {monto} venció el {fecha}",
+    "pago_vencido": "Pago a <b>{nombre}</b> de {monto} vencido",
+    "pagos_vencidos": "{n} pagos a proveedores vencidos, el más viejo a <b>{nombre}</b>",
+    "se_acaba": "<b>{nombre}</b> se acaba en {dias, plural, =1 {# día} other {# días}} al ritmo de ventas del último mes",
+    "sobrepedido": "Vendiste {cantidad} <b>{nombre}</b> más de lo que tenías en stock{n, plural, =0 {} other { (y # productos más)}}",
+    "bajo_minimo": "<b>{nombre}</b> quedó por debajo de su stock mínimo{n, plural, =0 {} other { (y # más)}}"
+  },
+  "briefing_vacio": {
+    "no_cargo": "No pudimos cargar tu briefing.",
+    "saludo": "Hola {nombre}.",
+    "titulo": "Tu foco para hoy",
+    "resumen": "EOS está reuniendo tu contexto. Cuando registres objetivos, tareas y decisiones, acá vas a encontrar un panorama ejecutivo diario.",
+    "enfoque": "Definí el resultado más importante que querés conseguir hoy.",
+    "prioridad_1": "Definir qué querés mejorar",
+    "prioridad_2": "Ordenar la información disponible",
+    "prioridad_3": "Ejecutar el próximo paso concreto",
+    "recomendacion": "Contale a EOS qué resultado necesitás lograr para construir un briefing más preciso."
   }
 }

@@ -51,6 +51,7 @@
  * Todo acá es puro: recibe filas ya leídas y no consulta nada.
  */
 
+import { frase, type Frase } from "../regional/frases.ts";
 import type { CompraHecho, FijoHecho, VentaHecho } from "../kpi/tipos.ts";
 import { estaPendiente, saldoDe, type DocumentoCartera } from "../erp/cartera.ts";
 
@@ -62,7 +63,7 @@ export type Partida = {
   fecha: string;
   /** Positivo entra, negativo sale. En la moneda del tramo, sin convertir. */
   monto: number;
-  concepto: string;
+  concepto: Frase;
   certeza: Certeza;
   origen: "venta" | "compra" | "fijo";
   documento_id: string | null;
@@ -95,9 +96,9 @@ export type ProyeccionCaja = {
   /** Lo mismo del lado de lo que se debe. */
   vencido_sin_pagar: number;
   /** Qué se dio por cierto para llegar a estos números. */
-  supuestos: string[];
+  supuestos: Frase[];
   /** Qué impide que el número sea completo. */
-  faltantes: string[];
+  faltantes: Frase[];
 };
 
 export const TRAMOS = [30, 60, 90] as const;
@@ -156,10 +157,6 @@ function clasificar(docs: DocumentoCartera[], vivos: Set<string>, hoy: string, l
   return { dentro, vencido, vencidoDocs, sinVencimiento };
 }
 
-function plural(n: number, singular: string, prural: string): string {
-  return n === 1 ? singular : prural;
-}
-
 /**
  * La proyección, una por moneda.
  *
@@ -203,7 +200,7 @@ export function proyectarCaja(args: {
       ...cobrar.dentro.map((d) => ({
         fecha: d.vence_el as string,
         monto: saldoDe(d),
-        concepto: "Cobro de venta",
+        concepto: frase("pronostico.cobro"),
         certeza: "comprometido" as const,
         origen: "venta" as const,
         documento_id: d.id,
@@ -211,7 +208,7 @@ export function proyectarCaja(args: {
       ...pagar.dentro.map((d) => ({
         fecha: d.vence_el as string,
         monto: -saldoDe(d),
-        concepto: "Pago de compra",
+        concepto: frase("pronostico.pago"),
         certeza: "comprometido" as const,
         origen: "compra" as const,
         documento_id: d.id,
@@ -229,7 +226,7 @@ export function proyectarCaja(args: {
         partidas.push({
           fecha,
           monto: f.tipo === "ingreso" ? f.monto : -f.monto,
-          concepto: f.tipo === "ingreso" ? "Ingreso fijo" : "Gasto fijo",
+          concepto: frase(f.tipo === "ingreso" ? "pronostico.ingreso_fijo" : "pronostico.gasto_fijo"),
           certeza: "esperado",
           origen: "fijo",
           documento_id: null,
@@ -267,32 +264,18 @@ export function proyectarCaja(args: {
       };
     });
 
-    const supuestos: string[] = ["Cada documento se cobra o se paga el día que vence."];
-    if (fijosMoneda.length > 0) {
-      supuestos.push(
-        `Los ${fijosMoneda.length} ${plural(fijosMoneda.length, "fijo se repite", "fijos se repiten")} cada mes sin cambios.`,
-      );
-    }
+    const supuestos = [frase("pronostico.en_fecha")];
+    if (fijosMoneda.length > 0) supuestos.push(frase("pronostico.fijos_iguales", { n: fijosMoneda.length }));
 
-    const faltantes: string[] = [];
-    if (inicial === null) {
-      faltantes.push("No se conoce el disponible de hoy: se proyecta el flujo, no el saldo.");
-    }
+    const faltantes: Frase[] = [];
+    if (inicial === null) faltantes.push(frase("pronostico.sin_disponible"));
     if (cobrar.sinVencimiento > 0) {
-      faltantes.push(
-        `${cobrar.sinVencimiento} ${plural(cobrar.sinVencimiento, "venta pendiente no tiene vencimiento", "ventas pendientes no tienen vencimiento")} y quedaron fuera.`,
-      );
+      faltantes.push(frase("pronostico.ventas_sin_vencimiento", { n: cobrar.sinVencimiento }));
     }
     if (pagar.sinVencimiento > 0) {
-      faltantes.push(
-        `${pagar.sinVencimiento} ${plural(pagar.sinVencimiento, "compra pendiente no tiene vencimiento", "compras pendientes no tienen vencimiento")} y quedaron fuera.`,
-      );
+      faltantes.push(frase("pronostico.compras_sin_vencimiento", { n: pagar.sinVencimiento }));
     }
-    if (cobrar.vencidoDocs > 0) {
-      faltantes.push(
-        `${cobrar.vencidoDocs} ${plural(cobrar.vencidoDocs, "documento vencido no se contó", "documentos vencidos no se contaron")}: ya no entró cuando debía.`,
-      );
-    }
+    if (cobrar.vencidoDocs > 0) faltantes.push(frase("pronostico.vencidos", { n: cobrar.vencidoDocs }));
 
     salida.push({
       moneda,

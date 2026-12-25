@@ -1,3 +1,4 @@
+import { conFrase, frase } from "../regional/frases.ts";
 import { sumarDias } from "../fecha.ts";
 import { conciliar, type Conciliacion, type ResultadoConciliacion } from "./conciliacion.ts";
 import { combinarSeries, type Fijo } from "./fijos.ts";
@@ -165,7 +166,7 @@ export function armarPanorama(datos: {
     .filter((m) => m.tipo === "compromiso" || m.tipo === "gasto")
     .map((m) => ({
       tipo: "gasto",
-      descripcion: m.descripcion ?? "Compromiso",
+      ...(m.descripcion === null ? conFrase(frase("pagos.compromiso")) : { descripcion: m.descripcion }),
       monto: m.monto,
       fecha: m.fecha,
       periodicidad: "mensual",
@@ -264,7 +265,7 @@ export function armarPanorama(datos: {
     .filter((m) => m.tipo === "ingreso")
     .map((m) => ({
       tipo: "ingreso",
-      descripcion: m.descripcion ?? "Ingreso",
+      ...(m.descripcion === null ? conFrase(frase("pagos.ingreso")) : { descripcion: m.descripcion }),
       monto: m.monto,
       fecha: m.fecha,
       periodicidad: "mensual",

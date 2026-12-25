@@ -1,6 +1,8 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import { useTranslations } from "use-intl";
+import { motivoDeEntrada } from "@/lib/auth/errores";
 import { createClient } from "@/lib/supabase/client";
 
 interface Props {
@@ -8,6 +10,7 @@ interface Props {
 }
 
 export default function ForgotPassword({ onBack }: Props) {
+  const t = useTranslations("entrada");
   const supabase = createClient();
 
   const [email, setEmail] = useState("");
@@ -21,7 +24,7 @@ export default function ForgotPassword({ onBack }: Props) {
     const cleanEmail = email.trim().toLowerCase();
 
     if (!cleanEmail) {
-      setErrorMessage("Ingresa tu correo electrónico.");
+      setErrorMessage(t("recuperar.falta"));
       return;
     }
 
@@ -38,20 +41,13 @@ export default function ForgotPassword({ onBack }: Props) {
     setLoading(false);
 
     if (error) {
-  console.error("Error completo al recuperar contraseña:", error);
+      console.error("Error completo al recuperar contraseña:", error);
+      const motivo = motivoDeEntrada(error);
+      setErrorMessage(motivo ? t(`errores.${motivo}`) : t("recuperar.no_se_pudo"));
+      return;
+    }
 
-  const mensaje =
-    typeof error.message === "string" && error.message.trim()
-      ? error.message
-      : "No se pudo enviar el correo de recuperación. Revisa la configuración SMTP de Supabase.";
-
-  setErrorMessage(mensaje);
-  return;
-}
-
-    setMessage(
-      "Te enviamos un enlace para restablecer tu contraseña. Revisa también la carpeta de spam."
-    );
+    setMessage(t("recuperar.enviado"));
   }
 
   return (
@@ -61,14 +57,13 @@ export default function ForgotPassword({ onBack }: Props) {
         onClick={onBack}
         className="mb-8 text-sm font-semibold text-[#6fa3e8] transition hover:text-[#a9c6ee]"
       >
-        ← Volver al inicio de sesión
+        ← {t("recuperar.volver")}
       </button>
 
-      <h2 className="text-4xl font-black">Recuperar contraseña</h2>
+      <h2 className="text-4xl font-black">{t("recuperar.titulo")}</h2>
 
       <p className="mt-3 leading-7 text-slate-400">
-        Ingresa tu correo y te enviaremos un enlace para crear una nueva
-        contraseña.
+        {t("recuperar.texto")}
       </p>
 
       <form onSubmit={recoverPassword}>
@@ -76,7 +71,7 @@ export default function ForgotPassword({ onBack }: Props) {
           htmlFor="recovery-email"
           className="mt-8 block text-sm font-semibold text-slate-200"
         >
-          Correo electrónico
+          {t("campos.correo")}
         </label>
 
         <input
@@ -85,7 +80,7 @@ export default function ForgotPassword({ onBack }: Props) {
           autoComplete="email"
           required
           className="mt-2 w-full rounded-xl border border-white/10 bg-white/[0.03] p-4 text-white outline-none transition placeholder:text-slate-400 focus:border-[#2f72d6] focus:bg-white/[0.05]"
-          placeholder="nombre@empresa.com"
+          placeholder={t("campos.correo_ejemplo")}
           value={email}
           onChange={(event) => setEmail(event.target.value)}
         />
@@ -107,7 +102,7 @@ export default function ForgotPassword({ onBack }: Props) {
           disabled={loading}
           className="mt-8 w-full rounded-xl bg-gradient-to-br from-[#2f72d6] to-[#113f8c] p-4 font-bold text-white shadow-[0_8px_22px_rgba(22,86,189,.35)] transition hover:-translate-y-0.5 disabled:cursor-not-allowed disabled:opacity-60 disabled:hover:translate-y-0"
         >
-          {loading ? "Enviando enlace..." : "Enviar enlace de recuperación"}
+          {loading ? t("recuperar.enviando") : t("recuperar.enviar")}
         </button>
       </form>
     </div>

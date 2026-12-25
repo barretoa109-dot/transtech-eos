@@ -1,3 +1,4 @@
+import { frase, type Frase } from "../regional/frases.ts";
 import type { Deuda } from "./deudas.ts";
 
 /**
@@ -33,7 +34,7 @@ export type Negociacion = {
   acreedor: string;
   estrategia: Estrategia;
   /** Por qué EOS eligió esta estrategia. Es para el usuario, no para el acreedor. */
-  porque: string;
+  porque: Frase;
   asunto: string;
   mensaje: string;
 };
@@ -126,7 +127,7 @@ export function redactarNegociacion(opciones: {
     return {
       acreedor: deuda.acreedor,
       estrategia,
-      porque: `Tenés un ingreso previsto el ${fechaLarga(proximoIngreso.fecha)}. No es un problema de capacidad, es de fecha: conviene pedir unos días y no tocar las condiciones del crédito.`,
+      porque: frase("deudas.prorroga", { fecha: { dia: proximoIngreso.fecha } }),
       asunto: `Solicitud de prórroga de vencimiento — ${deuda.acreedor}`,
       mensaje:
         `${encabezado}\n\n` +
@@ -144,7 +145,10 @@ export function redactarNegociacion(opciones: {
     return {
       acreedor: deuda.acreedor,
       estrategia,
-      porque: `Podés cubrir ${plata(disponible, moneda)} de los ${plata(cuota, moneda)} de la cuota. Un pago parcial en fecha sostiene la relación mucho mejor que un silencio.`,
+      porque: frase("deudas.parcial", {
+        puede: { monto: disponible, moneda },
+        cuota: { monto: cuota, moneda },
+      }),
       asunto: `Propuesta de pago parcial — ${deuda.acreedor}`,
       mensaje:
         `${encabezado}\n\n` +
@@ -163,8 +167,8 @@ export function redactarNegociacion(opciones: {
     estrategia: "refinanciacion",
     porque:
       propuesta > 0
-        ? `La cuota de ${plata(cuota, moneda)} no entra en lo que te queda por mes (${plata(capacidadMensual, moneda)}). Pedir prórroga patearía el mismo problema treinta días: lo que hay que cambiar es la cuota.`
-        : `Hoy no te queda nada por mes para esta cuota. Lo honesto es decirlo y pedir una reestructuración, no prometer un pago que no vas a poder hacer.`,
+        ? frase("deudas.no_entra", { cuota: { monto: cuota, moneda }, queda: { monto: capacidadMensual, moneda } })
+        : frase("deudas.nada_queda"),
     asunto: `Solicitud de refinanciación — ${deuda.acreedor}`,
     mensaje:
       `${encabezado}\n\n` +
@@ -186,4 +190,4 @@ export function redactarNegociacion(opciones: {
  * Vive en el código y no en la pantalla para que sea imposible mostrar el
  * mensaje sin esta advertencia al lado.
  */
-export const ADVERTENCIA = "Este mensaje no se envía solo. Revisalo y mandalo vos.";
+export const ADVERTENCIA = frase("deudas.advertencia");

@@ -2,8 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { BellRing } from "lucide-react";
+import { useTranslations } from "use-intl";
 import { useEsAppNativa } from "@/lib/app-nativa/cliente";
 import type { ClaveDeNotificacion, PreferenciasDeNotificacion } from "@/lib/push/preferencias";
+import TextosDeSeccion from "./regional/TextosDeSeccion";
 
 /**
  * Elegir qué notificaciones llegan al teléfono, una por una.
@@ -20,40 +22,18 @@ import type { ClaveDeNotificacion, PreferenciasDeNotificacion } from "@/lib/push
  * y no con el nombre interno: nadie sabe qué es una "franja".
  */
 
-const FILAS: { clave: ClaveDeNotificacion; titulo: string; cuando: string; detalle: string }[] = [
-  {
-    clave: "manana",
-    titulo: "Tu objetivo o un consejo",
-    cuando: "A la mañana",
-    detalle: "Cómo va tu objetivo, o un consejo corto sobre tu plata. Los lunes, el resumen de tu semana.",
-  },
-  {
-    clave: "mediodia",
-    titulo: "Seguimiento y rachas",
-    cuando: "Al mediodía",
-    detalle: "Un recordatorio si hace días que no anotás nada, y el festejo cuando llegás a varios días seguidos.",
-  },
-  {
-    clave: "noche",
-    titulo: "Cierre del día",
-    cuando: "A la noche",
-    detalle: "Un repaso antes de terminar el día, o el aviso de que tu racha se corta si hoy no anotás nada.",
-  },
-  {
-    clave: "agenda",
-    titulo: "Tu agenda",
-    cuando: "A la mañana, si tenés algo",
-    detalle: "Lo que anotaste para hoy y para mañana en tu Calendario.",
-  },
-  {
-    clave: "riesgos",
-    titulo: "Avisos importantes",
-    cuando: "Solo cuando pasa algo",
-    detalle: "Si la plata no va a alcanzar, un cobro que se demora o un producto que se termina. Como mucho dos por día.",
-  },
-];
+const FILAS: ClaveDeNotificacion[] = ["manana", "mediodia", "noche", "agenda", "riesgos"];
 
 export default function NotificacionesPanel() {
+  return (
+    <TextosDeSeccion archivo="aprendizaje">
+      <Interruptores />
+    </TextosDeSeccion>
+  );
+}
+
+function Interruptores() {
+  const t = useTranslations("aprendizaje");
   const enApp = useEsAppNativa();
   const [preferencias, setPreferencias] = useState<PreferenciasDeNotificacion | null>(null);
   const [guardando, setGuardando] = useState<ClaveDeNotificacion | null>(null);
@@ -86,32 +66,31 @@ export default function NotificacionesPanel() {
       if (!res.ok) throw new Error("fallo");
     } catch {
       setPreferencias(anterior);
-      setError("No pudimos guardar el cambio. Probá de nuevo.");
+      setError(t("correo.no_guardo"));
     } finally {
       setGuardando(null);
     }
   }
 
-  const encendidas = FILAS.filter((fila) => preferencias[fila.clave]).length;
+  const encendidas = FILAS.filter((clave) => preferencias[clave]).length;
 
   return (
     <div className="card">
       <div className="card-title">
         <BellRing size={14} style={{ display: "inline", marginRight: 6, verticalAlign: -2 }} />
-        Notificaciones
+        {t("telefono.titulo")}
       </div>
       <p className="prose">
-        {encendidas === 0
-          ? "Tenés todas apagadas. EOS no te va a escribir al teléfono; cuando quieras, volvé a encender las que te sirvan."
-          : "Elegí qué querés que EOS te avise en el teléfono. Podés cambiarlo cuando quieras."}
+        {t(encendidas === 0 ? "telefono.ninguna" : "telefono.elegi")}
       </p>
 
       <div style={{ marginTop: 6 }}>
-        {FILAS.map((fila) => {
-          const activa = preferencias[fila.clave];
+        {FILAS.map((clave) => {
+          const activa = preferencias[clave];
+          const titulo = t(`telefono.${clave}.titulo`);
           return (
             <div
-              key={fila.clave}
+              key={clave}
               style={{
                 display: "flex",
                 alignItems: "flex-start",
@@ -122,20 +101,20 @@ export default function NotificacionesPanel() {
               }}
             >
               <div style={{ minWidth: 0 }}>
-                <div style={{ fontWeight: 600 }}>{fila.titulo}</div>
+                <div style={{ fontWeight: 600 }}>{titulo}</div>
                 <div className="prose" style={{ fontSize: 12, opacity: 0.75, marginTop: 2 }}>
-                  {fila.cuando}
+                  {t(`telefono.${clave}.cuando`)}
                 </div>
                 <p className="prose" style={{ marginTop: 4 }}>
-                  {fila.detalle}
+                  {t(`telefono.${clave}.detalle`)}
                 </p>
               </div>
               <button
                 type="button"
                 role="switch"
                 aria-checked={activa}
-                aria-label={`${fila.titulo}: ${activa ? "activada" : "apagada"}`}
-                onClick={() => void cambiar(fila.clave, !activa)}
+                aria-label={t("telefono.estado", { titulo, activa: activa ? "si" : "no" })}
+                onClick={() => void cambiar(clave, !activa)}
                 disabled={guardando !== null}
                 style={{
                   flex: "none",

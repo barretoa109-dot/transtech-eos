@@ -18,6 +18,7 @@
 
 import { createClient } from "@supabase/supabase-js";
 
+import textosDePlanes from "../mensajes/es/planes.json" with { type: "json" };
 import { PLANES } from "../lib/modulos/planes.ts";
 import { configPolar, listarProductosPolar, POLAR_VERSION, type ProductoPolar } from "../lib/suscripciones/polar-api.ts";
 import { formatoUsd, precioUsdCentavos } from "../lib/suscripciones/precios-usd.ts";
@@ -60,8 +61,8 @@ async function crear(plan: (typeof PLANES)[number], periodicidad: Periodicidad):
       "polar-version": POLAR_VERSION,
     },
     body: JSON.stringify({
-      name: `EOS ${plan.nombre} (${periodicidad})`,
-      description: plan.para,
+      name: `EOS ${textosDePlanes[plan.codigo].nombre} (${periodicidad})`,
+      description: textosDePlanes[plan.codigo].para,
       recurring_interval: INTERVALO[periodicidad],
       prices: [{ amount_type: "fixed", price_currency: "usd", price_amount: precioUsdCentavos(plan.codigo, periodicidad) }],
       metadata: { paquete: plan.codigo, periodicidad },

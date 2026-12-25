@@ -16,6 +16,7 @@
  * calendario, no un instante, y no tiene zona horaria.
  */
 
+import type { Frase } from "../regional/frases.ts";
 import { ZONA_PARAGUAY, hoyEnParaguay } from "../fecha.ts";
 import { esRepeticion, type Repeticion } from "./repeticion.ts";
 
@@ -51,6 +52,8 @@ export type EventoAgenda = {
   categoria: CategoriaAgenda;
   titulo: string;
   detalle: string | null;
+  /** Lo que redactó EOS (y no la persona), para escribirlo en su idioma. El detalle se une con " · ". */
+  frases?: { titulo?: Frase; detalle?: Frase[] };
   /** `YYYY-MM-DD`. */
   fecha: string;
   /** `HH:MM`, o null si es de todo el día. */
@@ -75,17 +78,6 @@ export type EventoAgenda = {
   serie_hasta: string | null;
   /** Se puede marcar como hecho desde el calendario. */
   completable: boolean;
-};
-
-export const ETIQUETAS: Record<CategoriaAgenda, string> = {
-  agenda: "Agenda",
-  recordatorio: "Recordatorio",
-  actividad: "Actividad",
-  seguimiento: "Seguimiento",
-  trabajo: "Trabajo realizado",
-  cobro: "Cobro",
-  pago: "Pago",
-  meta: "Meta",
 };
 
 const ORDEN_CATEGORIA: Record<CategoriaAgenda, number> = {

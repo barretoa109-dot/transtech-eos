@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import { enEspanol } from "../regional/frases.ts";
 import {
   calcularIndicadores,
   loQueFalta,
@@ -309,7 +310,7 @@ test("lo de afuera del período no entra", () => {
 // ============================================================
 
 test("se declara lo que falta y qué haría falta para tenerlo", () => {
-  const falta = loQueFalta();
+  const falta = loQueFalta().map((f) => ({ indicador: enEspanol(f.indicador), necesita: enEspanol(f.necesita) }));
 
   assert.ok(falta.length >= 4);
   for (const f of falta) {

@@ -33,6 +33,14 @@ export function diaYMes(iso: string, idioma: Idioma = "es"): string {
   return nombrar(dia, idioma, { day: "numeric", month: "long" });
 }
 
+/** "25/12", "Dec 25", "25/12": para una fila donde no entra el mes entero. */
+export function diaMesCorto(iso: string, idioma: Idioma = "es"): string {
+  const dia = iso.slice(0, 10);
+  if (!esFechaISOValida(dia)) return iso;
+  if (idioma === "es") return `${dia.slice(8, 10)}/${dia.slice(5, 7)}`;
+  return nombrar(dia, idioma, idioma === "en" ? { day: "numeric", month: "short" } : { day: "2-digit", month: "2-digit" });
+}
+
 /** "31" si es de este mes; "5 de enero" si no: el número solo se entendería mal. En los otros idiomas, siempre con el mes. */
 export function diaDelMes(iso: string, hoy: string = hoyEnParaguay(), idioma: Idioma = "es"): string {
   return idioma === "es" && iso.slice(0, 7) === hoy.slice(0, 7) ? String(Number(iso.slice(8, 10))) : diaYMes(iso, idioma);
@@ -48,6 +56,30 @@ export function cercania(iso: string, hoy: string = hoyEnParaguay()): "hoy" | "a
 /** "mar" o "martes". */
 export function diaDeSemana(iso: string, idioma: Idioma, largo: "short" | "long"): string {
   return nombrar(iso.slice(0, 10), idioma, { weekday: largo }).replace(/\.$/, "");
+}
+
+/** "jueves, 24 de diciembre", "Thursday, December 24". */
+export function diaCompleto(iso: string, idioma: Idioma): string {
+  return nombrar(iso.slice(0, 10), idioma, { weekday: "long", day: "numeric", month: "long" });
+}
+
+/** "24 dic", "Dec 24", "24 de dez". */
+export function diaYMesCorto(iso: string, idioma: Idioma): string {
+  return nombrar(iso.slice(0, 10), idioma, { day: "numeric", month: "short" }).replace(/\.$/, "");
+}
+
+/** "04/12/2026", "Dec 4, 2026": con el año, para lo que puede ser del año pasado o del que viene. */
+export function diaConAnio(iso: string, idioma: Idioma): string {
+  const dia = iso.slice(0, 10);
+  if (!esFechaISOValida(dia)) return iso;
+  return nombrar(dia, idioma, idioma === "en" ? { dateStyle: "medium" } : { day: "2-digit", month: "2-digit", year: "numeric" });
+}
+
+/** El día en Paraguay de un momento exacto: un mensaje de las 22 es de ese día, no del siguiente. */
+export function diaDelMomento(momento: string): string {
+  const d = new Date(momento);
+  if (momento.length <= 10 || Number.isNaN(d.getTime())) return momento;
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Asuncion" }).format(d);
 }
 
 function nombrar(dia: string, idioma: Idioma, opciones: Intl.DateTimeFormatOptions): string {

@@ -2,16 +2,19 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { AlertCircle, CalendarDays, Check, Plus, RefreshCw, Target } from "lucide-react";
-import { formatearMonto } from "@/lib/finanzas/formato";
-import { etiquetaDeEtapa, siguienteEtapa } from "@/lib/crm/embudo";
+import { useLocale, useTranslations } from "use-intl";
+import { siguienteEtapa } from "@/lib/crm/embudo";
+import { diaConAnio } from "@/lib/eos/fecha-corta";
 import { hoyEnParaguay } from "@/lib/fecha";
+import { leerCasilla, MontoIlegible } from "@/lib/regional/formato";
 import type { Actividad, Contacto, Oportunidad } from "./tipos";
+import { useFormato } from "../regional/ProveedorRegional";
+import { useErrores } from "../regional/useErrores";
 import { useEscape } from "../useEscape";
+import { useEtapas } from "./useEtapas";
 import ConfigurarEtapas, { type EtapaCfg } from "./ConfigurarEtapas";
 import TarjetaOportunidad from "./TarjetaOportunidad";
 import SoloEnWeb from "@/components/app-nativa/SoloEnWeb";
-import CasillaMonto from "../regional/CasillaMonto";
-import { AVISO_ILEGIBLE, hayIlegible } from "@/lib/regional/casilla";
 
 /**
  * El embudo y la agenda del CRM.
@@ -62,6 +65,11 @@ type EmbudoDeMoneda = {
 };
 
 export default function Embudo({ contactos }: { contactos: Contacto[] }) {
+  const t = useTranslations("crm");
+  const tc = useTranslations("common");
+  const { dinero } = useFormato();
+  const { delServidor } = useErrores();
+  const nombreDeEtapa = useEtapas();
   const [oportunidades, setOportunidades] = useState<Oportunidad[]>([]);
   const [actividades, setActividades] = useState<Actividad[]>([]);
   const [embudos, setEmbudos] = useState<EmbudoDeMoneda[]>([]);
@@ -85,7 +93,7 @@ export default function Embudo({ contactos }: { contactos: Contacto[] }) {
         }
 
         if (respuestas.some((r) => !r.ok)) {
-          throw new Error("No pudimos cargar la información del CRM.");
+          throw new Error("CRM_UNAVAILABLE");
         }
 
         setErrorCarga("");
@@ -101,7 +109,7 @@ export default function Embudo({ contactos }: { contactos: Contacto[] }) {
       })
       .catch((err) => {
         console.error("No se pudo cargar el embudo:", err);
-        setErrorCarga(err instanceof Error ? err.message : "No pudimos cargar el CRM.");
+        setErrorCarga("sin_datos");
       })
       .finally(() => setCargando(false));
   }, []);
@@ -121,10 +129,10 @@ export default function Embudo({ contactos }: { contactos: Contacto[] }) {
         body: JSON.stringify({ id: oportunidad.id, etapa, ...(motivo ? { motivo_perdida: motivo } : {}) }),
       });
       const datos = await respuesta.json().catch(() => null);
-      if (!respuesta.ok) throw new Error(datos?.error || "No se pudo actualizar la oportunidad.");
+      if (!respuesta.ok) throw new Error(delServidor(datos?.error, t("embudo.no_actualizo")));
       await cargar();
     } catch (err) {
-      setErrorCarga(err instanceof Error ? err.message : "No se pudo actualizar la oportunidad.");
+      setErrorCarga(err instanceof Error && !(err instanceof TypeError) ? err.message : t("sin_red"));
     } finally {
       setMoviendo(null);
     }
@@ -133,39 +141,38 @@ export default function Embudo({ contactos }: { contactos: Contacto[] }) {
   if (sinModulo) {
     return (
       <div className="card">
-        <div className="card-title">El CRM se contrata aparte</div>
+        <div className="card-title">{t("embudo.aparte")}</div>
         <p className="prose">
-          Con el CRM, EOS lleva tu embudo de ventas y lo que quedó pendiente con cada cliente,
-          sobre el mismo contexto que ya tiene de vos.
+          {t("embudo.aparte_detalle")}
         </p>
         <SoloEnWeb>
           <a className="reco-btn" href="/planes" style={{ display: "inline-flex", marginTop: 12 }}>
-            Ver cómo sumarlo
+            {t("como_sumarlo")}
           </a>
         </SoloEnWeb>
       </div>
     );
   }
 
-  if (cargando) return <p className="empty-note">Cargando tu embudo…</p>;
+  if (cargando) return <p className="empty-note">{t("embudo.cargando")}</p>;
 
   if (errorCarga && oportunidades.length === 0) {
     return (
       <div className="card neg-empty-state" role="alert">
         <AlertCircle size={24} />
         <div>
-          <div className="card-title">El CRM no pudo cargar</div>
-          <p className="card-sub">Tus datos siguen guardados. Revisá la conexión e intentá nuevamente.</p>
+          <div className="card-title">{t("embudo.no_cargo")}</div>
+          <p className="card-sub">{t("embudo.no_cargo_detalle")}</p>
         </div>
         <button type="button" className="reco-btn" onClick={() => void cargar()}>
-          <RefreshCw size={14} /> Reintentar
+          <RefreshCw size={14} /> {tc("acciones.otro_intento")}
         </button>
       </div>
     );
   }
 
   // El nombre que la empresa le puso a la etapa; si no configuró nada, el de siempre.
-  const etiqueta = (clave: string) => etapasCfg.find((e) => e.clave === clave)?.etiqueta ?? etiquetaDeEtapa(clave);
+  const etiqueta = (clave: string) => nombreDeEtapa(clave, etapasCfg.find((e) => e.clave === clave)?.etiqueta);
 
   // Las columnas, en el orden de la empresa. Una etapa OCULTA que todavía tiene oportunidades
   // se sigue mostrando: ocultarla no las borra, y que desaparezcan tarjetas sería peor.
@@ -203,10 +210,9 @@ export default function Embudo({ contactos }: { contactos: Contacto[] }) {
     <>
       {abiertasTotales > 0 && (
         <div className="card">
-          <div className="card-title">Tu embudo</div>
+          <div className="card-title">{t("embudo.titulo")}</div>
           <div className="card-sub">
-            {abiertasTotales} {abiertasTotales === 1 ? "oportunidad abierta" : "oportunidades abiertas"}
-            {variasMonedas && ` en ${embudos.length} monedas`}
+            {t("embudo.abiertas", { cantidad: abiertasTotales, monedas: embudos.length })}
           </div>
 
           {embudos.map((e) => (
@@ -221,20 +227,20 @@ export default function Embudo({ contactos }: { contactos: Contacto[] }) {
 
               <div className="kpi-grid" style={{ marginTop: 10 }}>
                 <div className="kpi-card">
-                  <div className="l">En juego</div>
-                  <div className="v">{formatearMonto(e.en_juego, e.moneda)}</div>
-                  <div className="d">suma de todo lo abierto</div>
+                  <div className="l">{t("embudo.en_juego")}</div>
+                  <div className="v">{dinero(e.en_juego, e.moneda)}</div>
+                  <div className="d">{t("embudo.en_juego_detalle")}</div>
                 </div>
                 <div className="kpi-card">
-                  <div className="l">Esperado</div>
-                  <div className="v">{formatearMonto(e.esperado, e.moneda)}</div>
-                  <div className="d">ponderado por etapa</div>
+                  <div className="l">{t("embudo.esperado")}</div>
+                  <div className="v">{dinero(e.esperado, e.moneda)}</div>
+                  <div className="d">{t("embudo.esperado_detalle")}</div>
                 </div>
                 <div className="kpi-card">
-                  <div className="l">Ganado</div>
-                  <div className="v">{formatearMonto(e.ganado, e.moneda)}</div>
+                  <div className="l">{t("embudo.ganado")}</div>
+                  <div className="v">{dinero(e.ganado, e.moneda)}</div>
                   <div className="d">
-                    {e.ganadas} {e.ganadas === 1 ? "cerrada" : "cerradas"}
+                    {t("embudo.cerradas", { cantidad: e.ganadas })}
                   </div>
                 </div>
               </div>
@@ -256,13 +262,15 @@ export default function Embudo({ contactos }: { contactos: Contacto[] }) {
         </div>
       )}
 
-      {errorCarga && <p className="neg-error" role="alert">{errorCarga}</p>}
+      {errorCarga && (
+        <p className="neg-error" role="alert">{errorCarga === "sin_datos" ? t("embudo.sin_datos") : errorCarga}</p>
+      )}
 
       <NuevaOportunidad contactos={contactos} onCreada={() => void cargar()} />
 
       <div className="card">
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
-          <div className="card-title" style={{ marginBottom: 0 }}>Oportunidades</div>
+          <div className="card-title" style={{ marginBottom: 0 }}>{t("embudo.oportunidades")}</div>
         </div>
         <ConfigurarEtapas key={JSON.stringify(etapasCfg)} etapas={etapasCfg} onGuardado={() => void cargar()} />
 
@@ -270,12 +278,12 @@ export default function Embudo({ contactos }: { contactos: Contacto[] }) {
           <div className="neg-empty-state">
             <Target size={28} />
             <div>
-              <strong>Convertí una consulta en tu primera oportunidad</strong>
-              <p>Registrá qué quiere comprar, el valor estimado y cuándo esperás cerrar. EOS te ayudará a no perder el seguimiento.</p>
+              <strong>{t("embudo.primera")}</strong>
+              <p>{t("embudo.primera_detalle")}</p>
             </div>
           </div>
         ) : (
-          <div className="crm-pipeline" aria-label="Embudo de oportunidades">
+          <div className="crm-pipeline" aria-label={t("embudo.nombre")}>
             {columnas.map((etapa) => {
               const deEtapa = oportunidades.filter((o) => o.etapa === etapa);
               return (
@@ -285,7 +293,7 @@ export default function Embudo({ contactos }: { contactos: Contacto[] }) {
                     <strong>{deEtapa.length}</strong>
                   </header>
                   <div className="crm-columna-lista">
-                  {deEtapa.length === 0 && <p className="crm-columna-vacia">Sin oportunidades</p>}
+                  {deEtapa.length === 0 && <p className="crm-columna-vacia">{t("embudo.columna_vacia")}</p>}
                   {deEtapa.map((o) => (
                     <TarjetaOportunidad
                       key={o.id}
@@ -317,6 +325,10 @@ function NuevaOportunidad({
   contactos: Contacto[];
   onCreada: () => void;
 }) {
+  const t = useTranslations("crm");
+  const tc = useTranslations("common");
+  const formato = useFormato();
+  const { deGuardado, delServidor } = useErrores();
   const [abierto, setAbierto] = useState(false);
 
   useEscape(abierto, () => setAbierto(false));
@@ -334,10 +346,6 @@ function NuevaOportunidad({
 
   async function guardar() {
     if (!titulo.trim() || guardando) return;
-    if (hayIlegible(monto)) {
-      setError(AVISO_ILEGIBLE);
-      return;
-    }
 
     setGuardando(true);
     setError("");
@@ -349,7 +357,7 @@ function NuevaOportunidad({
         body: JSON.stringify({
           titulo,
           detalle,
-          monto: Number(monto) || 0,
+          monto: leerCasilla(formato, monto, moneda) ?? 0,
           moneda,
           contacto_id: contactoId || null,
           cierre_estimado: cierre || null,
@@ -361,7 +369,7 @@ function NuevaOportunidad({
       });
 
       const resultado = await respuesta.json().catch(() => null);
-      if (!respuesta.ok) throw new Error(resultado?.error || "No se pudo guardar.");
+      if (!respuesta.ok) throw new Error(delServidor(resultado?.error, t("no_guardo")));
 
       setTitulo("");
       setMonto("");
@@ -373,7 +381,13 @@ function NuevaOportunidad({
       setAbierto(false);
       onCreada();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo guardar.");
+      setError(
+        err instanceof MontoIlegible
+          ? deGuardado(err)
+          : err instanceof Error && !(err instanceof TypeError)
+            ? err.message
+            : t("sin_red"),
+      );
     } finally {
       setGuardando(false);
     }
@@ -383,7 +397,7 @@ function NuevaOportunidad({
     return (
       <div className="card">
         <button type="button" className="reco-btn" onClick={() => setAbierto(true)}>
-          <Plus size={14} /> Nueva oportunidad
+          <Plus size={14} /> {t("nueva.titulo")}
         </button>
       </div>
     );
@@ -391,47 +405,47 @@ function NuevaOportunidad({
 
   return (
     <div className="card">
-      <div className="card-title">Nueva oportunidad</div>
+      <div className="card-title">{t("nueva.titulo")}</div>
 
       <div className="neg-form">
         <label className="neg-field">
-          <span>Oportunidad *</span>
+          <span>{t("nueva.oportunidad")}</span>
         <input
           className="neg-input"
-          placeholder="Qué se está negociando"
+          placeholder={t("nueva.que_se_negocia")}
           value={titulo}
           maxLength={200}
           onChange={(e) => setTitulo(e.target.value)}
         />
         </label>
         <label className="neg-field neg-field-wide">
-          <span>Detalle</span>
-          <input className="neg-input" placeholder="Necesidad, alcance o próximo paso" value={detalle} maxLength={2000} onChange={(e) => setDetalle(e.target.value)} />
+          <span>{t("nueva.detalle")}</span>
+          <input className="neg-input" placeholder={t("nueva.detalle_ejemplo")} value={detalle} maxLength={2000} onChange={(e) => setDetalle(e.target.value)} />
         </label>
         <label className="neg-field">
-          <span>Valor estimado</span>
-        <CasillaMonto
+          <span>{t("nueva.valor")}</span>
+        <input
           className="neg-input"
-          placeholder="Monto estimado"
-          moneda={moneda}
-          valor={monto}
-          onValor={setMonto}
+          placeholder={t("nueva.monto")}
+          inputMode="decimal"
+          value={monto}
+          onChange={(e) => setMonto(e.target.value)}
         />
         </label>
         <label className="neg-field neg-field-small">
-          <span>Moneda</span>
+          <span>{t("nueva.moneda")}</span>
           <select className="neg-input" value={moneda} onChange={(e) => setMoneda(e.target.value)}>
-            <option value="PYG">Guaraníes</option><option value="USD">Dólares</option>
+            <option value="PYG">{t("nueva.guaranies")}</option><option value="USD">{t("nueva.dolares")}</option>
           </select>
         </label>
         <label className="neg-field">
-          <span>Cliente</span>
+          <span>{t("nueva.cliente")}</span>
         <select
           className="neg-input"
           value={contactoId}
           onChange={(e) => setContactoId(e.target.value)}
         >
-          <option value="">Sin cliente</option>
+          <option value="">{t("sin_cliente")}</option>
           {contactos.map((c) => (
             <option key={c.id} value={c.id}>
               {c.nombre}
@@ -440,25 +454,25 @@ function NuevaOportunidad({
         </select>
         </label>
         <label className="neg-field">
-          <span>Qué se le vende</span>
-          <input className="neg-input" placeholder="Producto o servicio" value={producto} maxLength={200} onChange={(e) => setProducto(e.target.value)} />
+          <span>{t("que_se_vende")}</span>
+          <input className="neg-input" placeholder={t("nueva.producto")} value={producto} maxLength={200} onChange={(e) => setProducto(e.target.value)} />
         </label>
         <label className="neg-field neg-field-small">
-          <span>Probabilidad %</span>
+          <span>{t("nueva.probabilidad")}</span>
           <input
             className="neg-input"
-            placeholder="Sin estimar"
+            placeholder={t("nueva.sin_estimar")}
             inputMode="numeric"
             value={probabilidad}
             onChange={(e) => setProbabilidad(e.target.value.replace(/[^0-9]/g, "").slice(0, 3))}
           />
         </label>
         <label className="neg-field">
-          <span>Próximo paso</span>
+          <span>{t("proximo_paso")}</span>
           <input className="neg-input" type="date" value={proximo} onChange={(e) => setProximo(e.target.value)} />
         </label>
         <label className="neg-field">
-          <span>Cierre estimado</span>
+          <span>{t("nueva.cierre")}</span>
         <input
           className="neg-input"
           type="date"
@@ -472,10 +486,10 @@ function NuevaOportunidad({
 
       <div className="chip-row">
         <button type="button" className="reco-btn" disabled={guardando} onClick={guardar}>
-          {guardando ? "Guardando…" : "Agregar"}
+          {guardando ? tc("acciones.guardando") : tc("acciones.agregar")}
         </button>
         <button type="button" className="chip" onClick={() => setAbierto(false)}>
-          Cancelar
+          {tc("acciones.cancelar")}
         </button>
       </div>
     </div>
@@ -500,6 +514,10 @@ function Agenda({
   contactos: Contacto[];
   onCambio: () => void;
 }) {
+  const t = useTranslations("crm");
+  const tc = useTranslations("common");
+  const idioma = useLocale();
+  const { delServidor } = useErrores();
   const [detalle, setDetalle] = useState("");
   const [contactoId, setContactoId] = useState("");
   const [esTarea, setEsTarea] = useState(false);
@@ -525,13 +543,13 @@ function Agenda({
         }),
       });
       const datos = await respuesta.json().catch(() => null);
-      if (!respuesta.ok) throw new Error(datos?.error || "No se pudo guardar el seguimiento.");
+      if (!respuesta.ok) throw new Error(delServidor(datos?.error, t("anotar.no_guardo")));
 
       setDetalle("");
       setFecha("");
       onCambio();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "No se pudo guardar el seguimiento.");
+      setError(err instanceof Error && !(err instanceof TypeError) ? err.message : t("sin_red"));
     } finally {
       setGuardando(false);
     }
@@ -545,18 +563,18 @@ function Agenda({
       body: JSON.stringify({ id: actividad.id, hecha: !actividad.hecha }),
     });
     if (respuesta.ok) onCambio();
-    else setError("No se pudo actualizar la tarea. Intentá nuevamente.");
+    else setError(t("anotar.no_actualizo"));
   }
 
   return (
     <div className="card">
-      <div className="card-title">Seguimiento</div>
-      <div className="card-sub">Lo que se habló, y lo que quedó pendiente.</div>
+      <div className="card-title">{t("anotar.titulo")}</div>
+      <div className="card-sub">{t("anotar.detalle")}</div>
 
       <div className="neg-form">
         <input
           className="neg-input"
-          placeholder={esTarea ? "Qué hay que hacer" : "Qué se habló"}
+          placeholder={t(esTarea ? "anotar.que_hacer" : "anotar.que_se_hablo")}
           value={detalle}
           maxLength={4000}
           onChange={(e) => setDetalle(e.target.value)}
@@ -566,7 +584,7 @@ function Agenda({
           value={contactoId}
           onChange={(e) => setContactoId(e.target.value)}
         >
-          <option value="">Sin cliente</option>
+          <option value="">{t("sin_cliente")}</option>
           {contactos.map((c) => (
             <option key={c.id} value={c.id}>
               {c.nombre}
@@ -579,7 +597,7 @@ function Agenda({
             checked={esTarea}
             onChange={(e) => setEsTarea(e.target.checked)}
           />
-          Es algo pendiente
+          {t("anotar.pendiente")}
         </label>
         {esTarea && (
           <input
@@ -590,7 +608,7 @@ function Agenda({
           />
         )}
         <button type="button" className="reco-btn" disabled={guardando} onClick={guardar}>
-          {guardando ? "Guardando…" : "Anotar"}
+          {guardando ? tc("acciones.guardando") : tc("acciones.anotar")}
         </button>
       </div>
 
@@ -599,7 +617,7 @@ function Agenda({
       {actividades.length === 0 ? (
         <div className="neg-empty-state compact">
           <CalendarDays size={22} />
-          <p>Anotá una conversación o programá el próximo paso para que ningún cliente quede sin respuesta.</p>
+          <p>{t("anotar.vacio")}</p>
         </div>
       ) : (
         <div className="neg-lista">
@@ -609,7 +627,7 @@ function Agenda({
                 type="button"
                 className={`p-check ${a.hecha ? "done" : ""}`}
                 onClick={() => marcar(a)}
-                aria-label={a.hecha ? "Marcar como pendiente" : "Marcar como hecha"}
+                aria-label={t("anotar.marcar", { hecha: a.hecha ? "si" : "no" })}
               >
                 {a.hecha && <Check size={12} />}
               </button>
@@ -618,7 +636,7 @@ function Agenda({
                 <strong style={{ fontWeight: a.hecha ? 500 : 700 }}>{a.detalle}</strong>
                 <small>
                   {a.contacto?.nombre ? `${a.contacto.nombre} · ` : ""}
-                  {a.fecha}
+                  {diaConAnio(a.fecha, idioma)}
                 </small>
               </div>
             </div>

@@ -2,6 +2,9 @@
 
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { Minus, TrendingDown, TrendingUp } from "lucide-react";
+import { useLocale, useTranslations } from "use-intl";
+import { diaCompleto, diaYMesCorto } from "@/lib/eos/fecha-corta";
+import { hoyEnParaguay } from "@/lib/fecha";
 import { indicesDeEtiquetas } from "@/lib/grafico/escala";
 import {
   curvaD,
@@ -14,18 +17,11 @@ import {
   type PuntoScore,
 } from "@/lib/grafico/serieScore";
 
-const PERIODOS = [
-  { dias: 7, label: "7 días" },
-  { dias: 30, label: "30 días" },
-  { dias: 90, label: "90 días" },
-  { dias: 365, label: "1 año" },
-] as const;
+const PERIODOS = [7, 30, 90, 365] as const;
 
 const ALTO = 220;
 const M = { izq: 30, der: 14, arriba: 14, abajo: 28 };
 const MARCAS_Y = [0, 25, 50, 75, 100];
-
-const ZONA_TEXTO = { bajo: "Crítico", medio: "En desarrollo", alto: "Saludable" } as const;
 
 /**
  * "Evolución del EOS Score", rehecho desde cero.
@@ -47,12 +43,10 @@ const ZONA_TEXTO = { bajo: "Crítico", medio: "En desarrollo", alto: "Saludable"
  *   filas. La serie ahora llega aparte, con un año de datos.
  */
 export type FuenteScore = {
-  clave: string;
-  /** Lo que dice el selector cuando hay más de una fuente. */
-  label: string;
+  clave: "negocio" | "personal" | "briefing";
   puntos: PuntoScore[];
-  /** "día" para los scores rearmados desde indicadores, "briefing" para los del briefing. */
-  unidad: "día" | "briefing";
+  /** "dia" para los scores rearmados desde indicadores, "briefing" para los del briefing. */
+  unidad: "dia" | "briefing";
 };
 
 export default function EvolucionScore({
@@ -63,12 +57,13 @@ export default function EvolucionScore({
   /** Por qué no se pudo calcular el score real, cuando el gráfico cae al del briefing. */
   motivosSinScore?: string[];
 }) {
+  const t = useTranslations("indicadores");
+  const idioma = useLocale();
   const [dias, setDias] = useState<number>(30);
   const [claveFuente, setClaveFuente] = useState<string | null>(null);
   const fuente = fuentes.find((f) => f.clave === claveFuente) ?? fuentes[0];
   const puntos = useMemo(() => fuente?.puntos ?? [], [fuente]);
   const unidad = fuente?.unidad ?? "briefing";
-  const plural = unidad === "día" ? "días con datos" : "briefings";
   const [activo, setActivo] = useState<number | null>(null);
   const idGradiente = useId().replace(/:/g, "");
 
@@ -89,6 +84,7 @@ export default function EvolucionScore({
   const serieCompleta = useMemo(() => unoPorDia(puntos), [puntos]);
   const serie = useMemo(() => ventana(serieCompleta, dias, hoyEnParaguay()), [serieCompleta, dias]);
   const resumen = resumir(serie);
+  const cuantos = t("evolucion.puntos", { unidad, cantidad: serie.length });
 
   // Si el período elegido quedó vacío pero hay datos más viejos, se dice así en
   // vez de mostrar "todavía no hay historial", que sería falso.
@@ -146,16 +142,16 @@ export default function EvolucionScore({
     <div className="card evo-card">
       <div className="evo-head">
         <div>
-          <div className="card-title">Evolución del EOS Score</div>
+          <div className="card-title">{t("evolucion.titulo")}</div>
           <div className="card-sub evo-sub">
             {serie.length === 0
-              ? "Sin datos en este período"
-              : `${serie.length} ${serie.length === 1 ? (unidad === "día" ? "día con datos" : "briefing") : plural} en los últimos ${dias} días`}
+              ? t("evolucion.sin_datos")
+              : t("evolucion.en_dias", { puntos: cuantos, dias })}
           </div>
         </div>
         <div className="evo-controles">
         {fuentes.length > 1 && (
-          <div className="evo-periodos evo-fuentes" role="group" aria-label="Qué score mirar">
+          <div className="evo-periodos evo-fuentes" role="group" aria-label={t("evolucion.que_score")}>
             {fuentes.map((f) => (
               <button
                 key={f.clave}
@@ -167,24 +163,24 @@ export default function EvolucionScore({
                   setActivo(null);
                 }}
               >
-                {f.label}
+                {t("evolucion.fuente", { fuente: f.clave })}
               </button>
             ))}
           </div>
         )}
-        <div className="evo-periodos" role="group" aria-label="Período del gráfico">
+        <div className="evo-periodos" role="group" aria-label={t("evolucion.periodo")}>
           {PERIODOS.map((p) => (
             <button
-              key={p.dias}
+              key={p}
               type="button"
-              className={dias === p.dias ? "activo" : ""}
-              aria-pressed={dias === p.dias}
+              className={dias === p ? "activo" : ""}
+              aria-pressed={dias === p}
               onClick={() => {
-                setDias(p.dias);
+                setDias(p);
                 setActivo(null);
               }}
             >
-              {p.label}
+              {t("evolucion.dias", { dias: p })}
             </button>
           ))}
         </div>
@@ -196,26 +192,25 @@ export default function EvolucionScore({
           <div className="evo-actual">
             <span className="evo-numero">{resumen.actual}</span>
             <span className="evo-de">/100</span>
-            <span className={`evo-zona ${zona(resumen.actual)}`}>{ZONA_TEXTO[zona(resumen.actual)]}</span>
+            <span className={`evo-zona ${zona(resumen.actual)}`}>{t("evolucion.zona", { zona: zona(resumen.actual) })}</span>
           </div>
           {cambio !== null && (
             <div className={`evo-cambio ${tendencia}`}>
               {tendencia === "sube" ? <TrendingUp size={14} /> : tendencia === "baja" ? <TrendingDown size={14} /> : <Minus size={14} />}
-              {cambio > 0 ? "+" : ""}
-              {cambio} pts <span>en el período</span>
+              {t.rich("evolucion.cambio", { puntos: `${cambio > 0 ? "+" : ""}${cambio}`, s: (x) => <span>{x}</span> })}
             </div>
           )}
           <dl className="evo-stats">
             <div>
-              <dt>Promedio</dt>
+              <dt>{t("evolucion.promedio")}</dt>
               <dd>{resumen.promedio}</dd>
             </div>
             <div>
-              <dt>Máximo</dt>
+              <dt>{t("evolucion.maximo")}</dt>
               <dd>{resumen.maximo}</dd>
             </div>
             <div>
-              <dt>Mínimo</dt>
+              <dt>{t("evolucion.minimo")}</dt>
               <dd>{resumen.minimo}</dd>
             </div>
           </dl>
@@ -226,8 +221,8 @@ export default function EvolucionScore({
         {serie.length === 0 ? (
           <div className="chart-empty">
             {hayMasViejos
-              ? "No hay datos en este período. Probá con un período más largo."
-              : "Todavía no hay historial. Cada día EOS suma un punto a este gráfico."}
+              ? t("evolucion.mas_largo")
+              : t("evolucion.sin_historial")}
           </div>
         ) : (
           <>
@@ -238,7 +233,7 @@ export default function EvolucionScore({
               height={ALTO}
               viewBox={`0 0 ${ancho} ${ALTO}`}
               role="img"
-              aria-label={`Evolución del EOS Score: ${serie.length} ${plural}, score actual ${resumen?.actual ?? 0} sobre 100.`}
+              aria-label={t("evolucion.descripcion", { puntos: cuantos, score: resumen?.actual ?? 0 })}
               tabIndex={0}
               onPointerDown={elegirPorPuntero}
               onPointerMove={elegirPorPuntero}
@@ -309,7 +304,7 @@ export default function EvolucionScore({
                     serie.length === 1 ? "middle" : i === 0 ? "start" : i === serie.length - 1 ? "end" : "middle"
                   }
                 >
-                  {fechaCorta(serie[i].fecha)}
+                  {diaYMesCorto(serie[i].fecha, idioma)}
                 </text>
               ))}
             </svg>
@@ -323,7 +318,7 @@ export default function EvolucionScore({
                 }}
                 role="status"
               >
-                <div className="evo-tt-fecha">{fechaLarga(puntoActivo.fecha)}</div>
+                <div className="evo-tt-fecha">{diaCompleto(puntoActivo.fecha, idioma)}</div>
                 <div className="evo-tt-valor">
                   <strong>{puntoActivo.score}</strong>/100
                 </div>
@@ -333,8 +328,10 @@ export default function EvolucionScore({
                       puntoActivo.score > previoActivo.score ? "sube" : puntoActivo.score < previoActivo.score ? "baja" : "igual"
                     }`}
                   >
-                    {puntoActivo.score - previoActivo.score > 0 ? "+" : ""}
-                    {puntoActivo.score - previoActivo.score} vs. {fechaCorta(previoActivo.fecha)}
+                    {t("evolucion.contra", {
+                      cambio: `${puntoActivo.score > previoActivo.score ? "+" : ""}${puntoActivo.score - previoActivo.score}`,
+                      fecha: diaYMesCorto(previoActivo.fecha, idioma),
+                    })}
                   </div>
                 )}
               </div>
@@ -344,11 +341,11 @@ export default function EvolucionScore({
       </div>
 
       {serie.length === 1 && (
-        <p className="evo-nota">Mañana se suma otro punto y vas a ver hacia dónde va la tendencia.</p>
+        <p className="evo-nota">{t("evolucion.manana")}</p>
       )}
       {unidad === "briefing" && motivosSinScore.length > 0 ? (
         <div className="evo-nota aviso">
-          <strong>Por qué el score no se puede calcular todavía:</strong>
+          <strong>{t("evolucion.por_que")}</strong>
           <ul className="evo-motivos">
             {motivosSinScore.map((m) => (
               <li key={m}>{m}</li>
@@ -358,46 +355,10 @@ export default function EvolucionScore({
       ) : (
         todoCero && (
           <p className="evo-nota aviso">
-            Todos los briefings de este período tienen score 0: EOS todavía no tuvo datos suficientes para puntuar tu
-            situación. Registrá objetivos, tareas y movimientos para que el score empiece a reflejarla.
+            {t("evolucion.todo_cero")}
           </p>
         )
       )}
     </div>
   );
-}
-
-/*
- * Las fechas se formatean en UTC a propósito: `briefing_date` es un día, no un
- * instante. Leído como medianoche UTC y mostrado en hora de Paraguay (UTC-3)
- * caía en el día anterior, que es lo que hacía el gráfico viejo.
- */
-function fechaCorta(fecha: string): string {
-  return new Date(`${fecha}T00:00:00Z`)
-    .toLocaleDateString("es-PY", { day: "numeric", month: "short", timeZone: "UTC" })
-    .replace(".", "");
-}
-
-function fechaLarga(fecha: string): string {
-  const texto = new Date(`${fecha}T00:00:00Z`).toLocaleDateString("es-PY", {
-    weekday: "short",
-    day: "numeric",
-    month: "long",
-    timeZone: "UTC",
-  });
-  return texto.charAt(0).toUpperCase() + texto.slice(1);
-}
-
-function hoyEnParaguay(): string {
-  const partes = Object.fromEntries(
-    new Intl.DateTimeFormat("en-US", {
-      timeZone: "America/Asuncion",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    })
-      .formatToParts(new Date())
-      .map((p) => [p.type, p.value]),
-  );
-  return `${partes.year}-${partes.month}-${partes.day}`;
 }

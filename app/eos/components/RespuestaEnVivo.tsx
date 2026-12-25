@@ -1,5 +1,7 @@
 "use client";
 
+import { useTranslations } from "use-intl";
+
 import { renderizarTextoEnLinea } from "./MessageBubble";
 import type { EstadoEnVivo } from "../hooks/useChat";
 
@@ -14,6 +16,7 @@ import type { EstadoEnVivo } from "../hooks/useChat";
  * desaparece y la burbuja normal ocupa su lugar con el texto final.
  */
 export default function RespuestaEnVivo({ vivo }: { vivo: EstadoEnVivo }) {
+  const t = useTranslations("chat");
   const { texto, ultimo, pensoSeg } = vivo;
   const hayTexto = texto !== "";
   const cabeza = hayTexto ? texto.slice(0, texto.length - ultimo.length) : "";
@@ -22,9 +25,9 @@ export default function RespuestaEnVivo({ vivo }: { vivo: EstadoEnVivo }) {
     <div className="envivo" aria-live="polite">
       <div className="envivo-cabeza">
         {hayTexto ? (
-          pensoSeg !== null && <span className="envivo-penso">Pensó {pensoSeg} s</span>
+          pensoSeg !== null && <span className="envivo-penso">{t("penso", { segundos: pensoSeg })}</span>
         ) : (
-          <span className="envivo-brillo">Pensando…</span>
+          <span className="envivo-brillo">{t("pensando")}</span>
         )}
       </div>
 

@@ -2,6 +2,11 @@
 
 import { useState } from "react";
 import { ArrowDown, ArrowUp, Settings2 } from "lucide-react";
+import { useTranslations } from "use-intl";
+import { etiquetaDeEtapa } from "@/lib/crm/embudo";
+import { useFormato } from "../regional/ProveedorRegional";
+import { useErrores } from "../regional/useErrores";
+import { useEtapas } from "./useEtapas";
 
 /**
  * Cómo llama esta empresa a las etapas de su embudo.
@@ -28,8 +33,19 @@ export type EtapaCfg = {
 const FINALES = new Set(["ganada", "perdida"]);
 
 export default function ConfigurarEtapas({ etapas, onGuardado }: { etapas: EtapaCfg[]; onGuardado: () => void }) {
+  const t = useTranslations("crm");
+  const tc = useTranslations("common");
+  const { porcentaje } = useFormato();
+  const { delServidor } = useErrores();
+  const nombreDeEtapa = useEtapas();
+  const aFilas = () =>
+    etapas.map((e) => ({
+      ...e,
+      etiqueta: nombreDeEtapa(e.clave, e.etiqueta),
+      prob: String(Math.round(e.probabilidad * 100)),
+    }));
   const [abierto, setAbierto] = useState(false);
-  const [filas, setFilas] = useState(() => etapas.map((e) => ({ ...e, prob: String(Math.round(e.probabilidad * 100)) })));
+  const [filas, setFilas] = useState(aFilas);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
 
@@ -39,12 +55,12 @@ export default function ConfigurarEtapas({ etapas, onGuardado }: { etapas: Etapa
         type="button"
         className="chip"
         onClick={() => {
-          setFilas(etapas.map((e) => ({ ...e, prob: String(Math.round(e.probabilidad * 100)) })));
+          setFilas(aFilas());
           setError("");
           setAbierto(true);
         }}
       >
-        <Settings2 size={12} /> Configurar etapas
+        <Settings2 size={12} /> {t("configurar.abrir")}
       </button>
     );
   }
@@ -74,7 +90,8 @@ export default function ConfigurarEtapas({ etapas, onGuardado }: { etapas: Etapa
         body: JSON.stringify({
           etapas: filas.map((f, indice) => ({
             etapa: f.clave,
-            etiqueta: f.etiqueta,
+            // Si dejó el nombre de fábrica se guarda ese, y no su traducción: así cada persona lo ve en su idioma.
+            etiqueta: f.etiqueta.trim() === nombreDeEtapa(f.clave) ? etiquetaDeEtapa(f.clave) : f.etiqueta,
             orden: indice,
             visible: f.visible,
             probabilidad: FINALES.has(f.clave) || f.prob === "" ? null : Number(f.prob),
@@ -82,11 +99,11 @@ export default function ConfigurarEtapas({ etapas, onGuardado }: { etapas: Etapa
         }),
       });
       const cuerpo = await r.json().catch(() => null);
-      if (!r.ok) throw new Error(cuerpo?.error || "No pudimos guardar las etapas.");
+      if (!r.ok) throw new Error(delServidor(cuerpo?.error, t("configurar.no_guardo")));
       setAbierto(false);
       onGuardado();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No pudimos guardar las etapas.");
+      setError(e instanceof Error && !(e instanceof TypeError) ? e.message : t("sin_red"));
     } finally {
       setGuardando(false);
     }
@@ -100,11 +117,11 @@ export default function ConfigurarEtapas({ etapas, onGuardado }: { etapas: Etapa
     try {
       const r = await fetch("/api/crm/etapas", { method: "DELETE" });
       const cuerpo = await r.json().catch(() => null);
-      if (!r.ok) throw new Error(cuerpo?.error || "No pudimos restablecer las etapas.");
+      if (!r.ok) throw new Error(delServidor(cuerpo?.error, t("configurar.no_restablecio")));
       setAbierto(false);
       onGuardado();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No pudimos restablecer las etapas.");
+      setError(e instanceof Error && !(e instanceof TypeError) ? e.message : t("sin_red"));
     } finally {
       setGuardando(false);
     }
@@ -112,10 +129,9 @@ export default function ConfigurarEtapas({ etapas, onGuardado }: { etapas: Etapa
 
   return (
     <div className="card" style={{ marginBottom: 12 }}>
-      <div className="card-title">Etapas de tu embudo</div>
+      <div className="card-title">{t("configurar.titulo")}</div>
       <div className="card-sub">
-        Cambiá cómo se llaman, en qué orden van y qué probabilidad de cerrar tiene cada una. La
-        probabilidad es la que se usa en el «esperado» cuando una oportunidad no tiene la suya.
+        {t("configurar.detalle")}
       </div>
 
       <div className="neg-lista">
@@ -124,10 +140,10 @@ export default function ConfigurarEtapas({ etapas, onGuardado }: { etapas: Etapa
           return (
             <div className="neg-fila" key={f.clave} style={{ flexWrap: "wrap", gap: 6 }}>
               <div style={{ display: "flex", flexDirection: "column" }}>
-                <button type="button" className="chip" disabled={final} onClick={() => mover(i, -1)} aria-label={`Subir ${f.etiqueta}`}>
+                <button type="button" className="chip" disabled={final} onClick={() => mover(i, -1)} aria-label={t("configurar.subir", { etapa: f.etiqueta })}>
                   <ArrowUp size={11} />
                 </button>
-                <button type="button" className="chip" disabled={final} onClick={() => mover(i, 1)} aria-label={`Bajar ${f.etiqueta}`}>
+                <button type="button" className="chip" disabled={final} onClick={() => mover(i, 1)} aria-label={t("configurar.bajar", { etapa: f.etiqueta })}>
                   <ArrowDown size={11} />
                 </button>
               </div>
@@ -138,11 +154,11 @@ export default function ConfigurarEtapas({ etapas, onGuardado }: { etapas: Etapa
                 maxLength={40}
                 value={f.etiqueta}
                 onChange={(e) => cambiar(i, { etiqueta: e.target.value })}
-                aria-label={`Nombre de la etapa ${f.clave}`}
+                aria-label={t("configurar.nombre_de", { etapa: nombreDeEtapa(f.clave) })}
               />
 
               {final ? (
-                <small style={{ flex: "0 0 auto" }}>{f.clave === "ganada" ? "100 %" : "0 %"} (fijo)</small>
+                <small style={{ flex: "0 0 auto" }}>{t("configurar.fijo", { porcentaje: porcentaje(f.clave === "ganada" ? 100 : 0, 0) })}</small>
               ) : (
                 <>
                   <label style={{ fontSize: 12, display: "flex", alignItems: "center", gap: 4 }}>
@@ -151,13 +167,13 @@ export default function ConfigurarEtapas({ etapas, onGuardado }: { etapas: Etapa
                       inputMode="numeric"
                       value={f.prob}
                       onChange={(e) => cambiar(i, { prob: e.target.value.replace(/[^\d]/g, "").slice(0, 3) })}
-                      aria-label={`Probabilidad de ${f.etiqueta}`}
+                      aria-label={t("configurar.probabilidad_de", { etapa: f.etiqueta })}
                     />
                     %
                   </label>
                   <label className="neg-check">
                     <input type="checkbox" checked={f.visible} onChange={(e) => cambiar(i, { visible: e.target.checked })} />
-                    Mostrar
+                    {t("configurar.mostrar")}
                   </label>
                 </>
               )}
@@ -170,13 +186,13 @@ export default function ConfigurarEtapas({ etapas, onGuardado }: { etapas: Etapa
 
       <div className="chip-row">
         <button type="button" className="reco-btn" disabled={guardando} onClick={guardar}>
-          {guardando ? "Guardando…" : "Guardar etapas"}
+          {guardando ? tc("acciones.guardando") : t("configurar.guardar")}
         </button>
         <button type="button" className="chip" disabled={guardando} onClick={restablecer}>
-          Volver a las de fábrica
+          {t("configurar.fabrica")}
         </button>
         <button type="button" className="chip" disabled={guardando} onClick={() => setAbierto(false)}>
-          Cancelar
+          {tc("acciones.cancelar")}
         </button>
       </div>
     </div>

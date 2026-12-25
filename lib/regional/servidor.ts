@@ -13,6 +13,13 @@ export type RegionalInicial = PreferenciasGuardadas & {
   textos: Pick<Textos, (typeof ARCHIVOS_BASE)[number]>;
 };
 
+/** El idioma elegido en este dispositivo, para una página del servidor que se abre sin sesión. */
+export async function idiomaDeLaVisita(): Promise<Idioma> {
+  const [galletas, cabeceras] = await Promise.all([cookies(), headers()]);
+  const { preferencias } = leerFila({ idioma: galletas.get(COOKIE_IDIOMA)?.value });
+  return idiomaEfectivo(preferencias.idioma, cabeceras.get("accept-language"));
+}
+
 /**
  * Lo que hay que saber antes de mandar el HTML, para que la pantalla no salga
  * en español y después cambie.

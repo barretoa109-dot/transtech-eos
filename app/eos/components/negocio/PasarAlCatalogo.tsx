@@ -2,12 +2,15 @@
 
 import { useMemo, useState } from "react";
 import { Check, PackagePlus } from "lucide-react";
+import { useTranslations } from "use-intl";
 
-import { formatearMonto } from "@/lib/finanzas/formato";
+import { leerCasilla } from "@/lib/regional/formato";
 import { conceptosSinCatalogo, type CompraParaCatalogo } from "@/lib/erp/conceptos-sin-catalogo";
-import { calcularMargen, textoMargen } from "@/lib/erp/margen";
-import CasillaMonto from "../regional/CasillaMonto";
-import { AVISO_ILEGIBLE, hayIlegible } from "@/lib/regional/casilla";
+import { calcularMargen } from "@/lib/erp/margen";
+
+import { useFormato } from "../regional/ProveedorRegional";
+import { useErrores } from "../regional/useErrores";
+import { useMargen } from "./useMargen";
 
 /**
  * Pasar al catálogo lo que se compró escribiendo el concepto a mano.
@@ -31,6 +34,12 @@ export default function PasarAlCatalogo({
   nombresDelCatalogo: string[];
   onCambio: () => void;
 }) {
+  const t = useTranslations("negocio.pasar");
+  const tn = useTranslations("negocio.catalogo");
+  const tc = useTranslations("common.acciones");
+  const formato = useFormato();
+  const { deGuardado } = useErrores();
+  const textoDeMargen = useMargen();
   const conceptos = useMemo(
     () => conceptosSinCatalogo(compras, nombresDelCatalogo),
     [compras, nombresDelCatalogo],
@@ -51,21 +60,29 @@ export default function PasarAlCatalogo({
   }
 
   async function guardar() {
-    if (hayIlegible(...conceptos.map((c) => fila(c.clave, c.nombre, c.cantidad).precio))) {
-      setError(AVISO_ILEGIBLE);
+    setError("");
+    setExito("");
+
+    // Se leen todos los precios antes de mandar el primero: uno mal escrito no deja la carga por la mitad.
+    const precios = new Map<string, number | null>();
+    try {
+      for (const c of conceptos) {
+        precios.set(c.clave, leerCasilla(formato, fila(c.clave, c.nombre, c.cantidad).precio, c.moneda));
+      }
+    } catch (err) {
+      setError(deGuardado(err));
       return;
     }
 
     setGuardando(true);
-    setError("");
-    setExito("");
 
     let creados = 0;
     const fallidos: string[] = [];
 
     for (const c of conceptos) {
       const f = fila(c.clave, c.nombre, c.cantidad);
-      if (!f.precio.trim() || !f.nombre.trim()) continue;
+      const precio = precios.get(c.clave);
+      if (!precio || !f.nombre.trim()) continue;
 
       try {
         const respuesta = await fetch("/api/erp/productos", {
@@ -73,7 +90,7 @@ export default function PasarAlCatalogo({
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             nombre: f.nombre,
-            precio_venta: Number(f.precio),
+            precio_venta: precio,
             costo: c.costo,
             iva: c.iva,
             moneda: c.moneda,
@@ -92,18 +109,18 @@ export default function PasarAlCatalogo({
     setGuardando(false);
 
     if (creados === 0 && fallidos.length === 0) {
-      setError("Poné el precio de venta de al menos uno.");
+      setError(t("falta_precio"));
       return;
     }
 
     if (creados > 0) {
       setFilas({});
-      setExito(`Se agregaron ${creados} al catálogo.`);
+      setExito(t("listo", { cantidad: creados }));
       onCambio();
     }
 
     if (fallidos.length > 0) {
-      setError(`No pudimos guardar: ${fallidos.join(", ")}. Probá de nuevo.`);
+      setError(t("fallidos", { nombres: fallidos.join(", ") }));
     }
   }
 
@@ -119,11 +136,10 @@ export default function PasarAlCatalogo({
     <div className="neg-empty-state" style={{ alignItems: "stretch", textAlign: "left" }}>
       <strong>
         <PackagePlus size={16} style={{ display: "inline", marginRight: 6, verticalAlign: -3 }} />
-        Compraste {conceptos.length} {conceptos.length === 1 ? "cosa que no está" : "cosas que no están"} en tu catálogo
+        {t("titulo", { cantidad: conceptos.length })}
       </strong>
       <p>
-        Pasalas al catálogo para ver su stock y su margen. Ya sabemos el costo y cuánto compraste:
-        solo falta el precio al que vendés.
+        {t("ayuda")}
       </p>
 
       {exito && (
@@ -134,7 +150,7 @@ export default function PasarAlCatalogo({
 
       {!abierto ? (
         <button type="button" className="chip active" onClick={() => setAbierto(true)}>
-          Pasar al catálogo
+          {t("pasar")}
         </button>
       ) : (
         <>
@@ -142,7 +158,7 @@ export default function PasarAlCatalogo({
             const f = fila(c.clave, c.nombre, c.cantidad);
             const margen = calcularMargen({
               costo: c.costo,
-              precio_venta: Number(f.precio) || 0,
+              precio_venta: formato.leerDinero(f.precio, c.moneda),
               iva: c.iva,
               moneda: c.moneda,
             });
@@ -150,7 +166,7 @@ export default function PasarAlCatalogo({
             return (
               <div className="neg-manual-item" key={c.clave}>
                 <label className="neg-field neg-field-wide">
-                  <span>Nombre</span>
+                  <span>{tn("nombre")}</span>
                   <input
                     className="neg-input"
                     value={f.nombre}
@@ -159,17 +175,17 @@ export default function PasarAlCatalogo({
                   />
                 </label>
                 <label className="neg-field">
-                  <span>Precio de venta (IVA incluido)</span>
-                  <CasillaMonto
+                  <span>{t("precio")}</span>
+                  <input
                     className="neg-input"
-                    placeholder="Falta este"
-                    moneda={c.moneda}
-                    valor={f.precio}
-                    onValor={(precio) => cambiar(c.clave, f, { precio })}
+                    inputMode="decimal"
+                    placeholder={t("falta_este")}
+                    value={f.precio}
+                    onChange={(e) => cambiar(c.clave, f, { precio: e.target.value })}
                   />
                 </label>
                 <label className="neg-field neg-field-small">
-                  <span>Stock</span>
+                  <span>{tn("stock")}</span>
                   <input
                     className="neg-input"
                     inputMode="numeric"
@@ -179,7 +195,7 @@ export default function PasarAlCatalogo({
                   />
                 </label>
                 <label className="neg-field neg-field-small">
-                  <span>Lleva stock</span>
+                  <span>{t("lleva_stock")}</span>
                   <input
                     type="checkbox"
                     checked={f.llevaStock}
@@ -187,8 +203,11 @@ export default function PasarAlCatalogo({
                   />
                 </label>
                 <small style={{ flexBasis: "100%" }}>
-                  Costo {formatearMonto(c.costo, c.moneda)} · comprado {c.cantidad}
-                  {f.precio ? ` · ${textoMargen(margen)}` : ""}
+                  {t("costo_comprado", {
+                    monto: formato.dinero(c.costo, c.moneda),
+                    cantidad: formato.numero(c.cantidad, 3),
+                  })}
+                  {f.precio ? ` · ${textoDeMargen.texto(margen)}` : ""}
                 </small>
               </div>
             );
@@ -201,7 +220,7 @@ export default function PasarAlCatalogo({
           )}
 
           <button type="button" className="reco-btn" disabled={guardando} onClick={() => void guardar()}>
-            {guardando ? "Guardando…" : "Agregar al catálogo"}
+            {guardando ? tc("guardando") : t("agregar")}
           </button>
         </>
       )}
