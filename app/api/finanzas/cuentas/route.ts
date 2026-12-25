@@ -210,10 +210,15 @@ export async function PUT(request: Request) {
     const saldo = tieneSaldo ? Number(saldoCrudo) : null;
 
     if (saldo !== null && (!Number.isFinite(saldo) || saldo < 0 || saldo > MAXIMO_RAZONABLE)) {
-      continue;
+      // Saltearla la borraba: abajo se reemplaza la lista entera.
+      return NextResponse.json(
+        { error: `El saldo de ${nombre.slice(0, 80)} no se entiende. No se guardó nada.` },
+        { status: 400, headers: noStore() },
+      );
     }
 
     limpias.push({
+      id: cruda.id,
       usuario_id: user.id,
       nombre: nombre.slice(0, 80),
       tipo,
@@ -233,42 +238,65 @@ export async function PUT(request: Request) {
   }
 
   /*
-   * Borrado y alta, en ese orden: si el alta fallara queda la lista vacía, que
-   * es un estado honesto —el usuario lo ve y vuelve a cargar— y no una mezcla
-   * silenciosa de lo viejo con lo nuevo.
+   * Lo que ya existía se actualiza con su mismo id; lo nuevo se agrega; lo que
+   * no vino se borra, y al final.
    *
-   * El borrado va acotado al ámbito personal, que es el que esta pantalla
-   * edita. Sin ese filtro, guardar las cuentas de la persona borraría las del
-   * negocio sin que nadie lo pida ni lo vea. Es el mismo error que ya se
-   * cometió una vez con el PUT de los gastos fijos.
+   * Antes se borraba todo y se volvía a crear: cada guardado desenganchaba los
+   * movimientos de su cuenta (`cuenta_id` queda en null al borrarla), y si el
+   * alta fallaba la persona se quedaba sin ninguna.
+   *
+   * Todo va acotado al ámbito personal, que es el que esta pantalla edita. Sin
+   * ese filtro, guardar las cuentas de la persona borraría las del negocio.
    */
-  const { error: borradoError } = await supabase
+  const { data: previas, error: previasError } = await supabase
     .from("eos_finanzas_cuentas")
-    .delete()
+    .select("id")
     .eq("ambito", "personal")
     .eq("usuario_id", user.id);
 
-  if (borradoError) {
-    console.error("No se pudieron reemplazar las cuentas:", borradoError);
-    return NextResponse.json(
-      { error: "No pudimos guardar tus cuentas." },
-      { status: 500, headers: noStore() },
-    );
+  if (previasError) return noSeGuardo("leer", previasError);
+
+  const propias = new Set((previas ?? []).map((c) => (c as unknown as { id: string }).id));
+  const quedan = new Set<string>();
+  const nuevas = [];
+
+  for (const { id, ...cuenta } of limpias) {
+    if (typeof id !== "string" || !propias.has(id) || quedan.has(id)) {
+      nuevas.push(cuenta);
+      continue;
+    }
+    quedan.add(id);
+    const { error } = await supabase
+      .from("eos_finanzas_cuentas")
+      .update(cuenta)
+      .eq("id", id)
+      .eq("ambito", "personal")
+      .eq("usuario_id", user.id);
+    if (error) return noSeGuardo("actualizar", error);
   }
 
-  if (limpias.length > 0) {
-    const { error: insertError } = await supabase.from("eos_finanzas_cuentas").insert(limpias);
+  if (nuevas.length > 0) {
+    const { error } = await supabase.from("eos_finanzas_cuentas").insert(nuevas);
+    if (error) return noSeGuardo("agregar", error);
+  }
 
-    if (insertError) {
-      console.error("No se pudieron guardar las cuentas:", insertError);
-      return NextResponse.json(
-        { error: "No pudimos guardar tus cuentas." },
-        { status: 500, headers: noStore() },
-      );
-    }
+  const sobran = [...propias].filter((id) => !quedan.has(id));
+  if (sobran.length > 0) {
+    const { error } = await supabase
+      .from("eos_finanzas_cuentas")
+      .delete()
+      .in("id", sobran)
+      .eq("ambito", "personal")
+      .eq("usuario_id", user.id);
+    if (error) return noSeGuardo("borrar", error);
   }
 
   return NextResponse.json({ ok: true, guardadas: limpias.length }, { headers: noStore() });
+}
+
+function noSeGuardo(paso: string, error: unknown) {
+  console.error(`No se pudieron guardar las cuentas (${paso}):`, error);
+  return NextResponse.json({ error: "No pudimos guardar tus cuentas." }, { status: 500, headers: noStore() });
 }
 
 function fechaPasada(valor: unknown, hoy: string): string | null {

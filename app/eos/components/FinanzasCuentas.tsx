@@ -5,6 +5,7 @@ import { Eye, EyeOff, Landmark, Plus, X } from "lucide-react";
 
 import { aTextoEditable, leerMontoEscrito } from "@/lib/eos/onboarding-datos";
 import { formatearMonto } from "@/lib/finanzas/formato";
+import { monedaConocida } from "@/lib/finanzas/monedas";
 
 type Cuenta = {
   id?: string;
@@ -12,6 +13,10 @@ type Cuenta = {
   tipo: string;
   institucion: string;
   saldo_declarado: string;
+  /** La de la cuenta, no la del panel. Vacía en una recién agregada. */
+  moneda?: string;
+  /** El saldo tal como vino y su fecha: si no se tocó, se guarda con la misma fecha. */
+  original?: { saldo: string; el: string | null };
   recibe_avisos: boolean;
   /** Declarado + lo anotado después (v240/PR E). null = sin punto de partida para calcularlo. */
   segunMovimientos?: number | null;
@@ -133,7 +138,9 @@ export default function FinanzasCuentas({ moneda }: { moneda: string }) {
             nombre: string;
             tipo: string;
             institucion: string | null;
+            moneda: string | null;
             saldo_declarado: number | null;
+            saldo_declarado_el: string | null;
             recibe_avisos: boolean;
             segun_movimientos?: number | null;
           }) => ({
@@ -142,6 +149,8 @@ export default function FinanzasCuentas({ moneda }: { moneda: string }) {
             tipo: c.tipo,
             institucion: c.institucion ?? "",
             saldo_declarado: aTextoEditable(c.saldo_declarado),
+            moneda: monedaConocida(c.moneda),
+            original: { saldo: aTextoEditable(c.saldo_declarado), el: c.saldo_declarado_el },
             recibe_avisos: Boolean(c.recibe_avisos),
             segunMovimientos: c.segun_movimientos ?? null,
           }),
@@ -150,6 +159,7 @@ export default function FinanzasCuentas({ moneda }: { moneda: string }) {
         // La más vieja manda: el total vale lo que vale el saldo más
         // desactualizado que lo compone.
         const fechas = (payload.cuentas ?? [])
+          .filter((c: { moneda: string | null }) => monedaConocida(c.moneda) === monedaConocida(moneda))
           .map((c: { saldo_declarado_el: string | null }) => c.saldo_declarado_el)
           .filter((f: string | null): f is string => Boolean(f))
           .sort();
@@ -177,11 +187,13 @@ export default function FinanzasCuentas({ moneda }: { moneda: string }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           cuentas: (cuentas ?? []).map((c) => ({
+            id: c.id,
             nombre: c.nombre,
             tipo: c.tipo,
             institucion: c.institucion,
-            moneda,
+            moneda: c.moneda ?? moneda,
             saldo_declarado: leerMontoEscrito(c.saldo_declarado, c.nombre || "esa cuenta"),
+            saldo_declarado_el: c.saldo_declarado === c.original?.saldo ? c.original.el : undefined,
             recibe_avisos: c.recibe_avisos,
           })),
         }),
@@ -201,7 +213,10 @@ export default function FinanzasCuentas({ moneda }: { moneda: string }) {
   const actualizar = (i: number, campo: keyof Cuenta, valor: string | boolean) =>
     setCuentas((prev) => (prev ?? []).map((c, j) => (j === i ? { ...c, [campo]: valor } : c)));
 
-  const conSaldo = cuentas.filter((c) => c.saldo_declarado.trim() !== "");
+  // El total es de una sola moneda: dólares y guaraníes nunca se suman.
+  const conSaldo = cuentas.filter(
+    (c) => c.saldo_declarado.trim() !== "" && monedaConocida(c.moneda, moneda) === monedaConocida(moneda),
+  );
   const total = conSaldo.reduce((suma, c) => suma + (montoDe(c.saldo_declarado)), 0);
 
   /* ---------- vista compacta ---------- */
@@ -274,11 +289,11 @@ export default function FinanzasCuentas({ moneda }: { moneda: string }) {
                       <div>
                         {c.saldo_declarado.trim() === ""
                           ? "—"
-                          : formatearMonto(montoDe(c.saldo_declarado), moneda)}
+                          : formatearMonto(montoDe(c.saldo_declarado), c.moneda ?? moneda)}
                       </div>
                       {difiere && (
                         <div style={{ fontSize: 11, opacity: 0.65, fontWeight: 400 }}>
-                          según tus movimientos: {formatearMonto(c.segunMovimientos as number, moneda)}
+                          según tus movimientos: {formatearMonto(c.segunMovimientos as number, c.moneda ?? moneda)}
                         </div>
                       )}
                     </span>
