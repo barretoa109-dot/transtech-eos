@@ -32,7 +32,8 @@ const SEPARADORES: Record<FormatoRegional, { miles: string; decimal: string }> =
   "zh-CN": { miles: ",", decimal: "." },
 };
 
-const REGION: Record<Idioma, FormatoRegional> = {
+/** Con qué región se escriben los nombres de días y meses de cada idioma. */
+export const REGION: Record<Idioma, FormatoRegional> = {
   es: "es-PY",
   en: "en-US",
   pt: "pt-BR",

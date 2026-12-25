@@ -34,26 +34,38 @@ export type GastoRapido = {
 
 /** Multiplicadores tal como se dicen, no como se escriben en un extracto. */
 const MULTIPLICADORES: { patron: RegExp; factor: number }[] = [
-  { patron: /\b(millones|millon|millón)\b/, factor: 1_000_000 },
-  { patron: /\b(mil|lucas|luca)\b/, factor: 1_000 },
+  { patron: /\b(millones|millon|millón|millions?|milhao|milhoes)\b/, factor: 1_000_000 },
+  { patron: /\b(mil|lucas|luca|thousand)\b/, factor: 1_000 },
   { patron: /(\d)\s*k\b/, factor: 1_000 },
 ];
 
 /** Primera persona: es alguien contando lo que hizo, no un aviso del banco. */
-const SALE = [
+const VERBOS_DE_SALIDA = [
   "gaste", "gasté", "pague", "pagué", "compre", "compré", "puse", "cargue",
   "cargué", "salio", "salió", "me costo", "me costó", "di", "abone", "aboné",
+  "spent", "paid", "bought", "cost", "gastei", "paguei", "comprei", "custou",
 ];
 
-const ENTRA = [
+const VERBOS_DE_ENTRADA = [
   "cobre", "cobré", "me pagaron", "vendi", "vendí", "entro", "entró",
-  "recibi", "recibí", "me dieron", "ingreso", "ingresó",
+  "recibi", "recibí", "me dieron", "ingreso", "ingresos", "ingresó",
+  "received", "earned", "sold", "got paid", "recebi", "ganhei", "me pagaram", "entrou",
 ];
+
+/**
+ * Como palabras enteras: buscados como pedazo, "almuerzo en el centro" se
+ * guardaba como ingreso por el "entró" de adentro, y "me pagaron el día" como
+ * gasto por el "di".
+ */
+const comoPalabras = (lista: string[]) => new RegExp(`\\b(${lista.map(sinAcentos).join("|")})\\b`);
+const SALE = comoPalabras(VERBOS_DE_SALIDA);
+const ENTRA = comoPalabras(VERBOS_DE_ENTRADA);
 
 /** Palabras que solo describen la operación y ensucian la descripción. */
 const RELLENO = new Set([
   "de", "en", "por", "para", "a", "el", "la", "los", "las", "un", "una",
   "gs", "guaranies", "guaraníes", "pyg", "y", "con", "al", "del",
+  "got", "on", "for", "the", "at", "my", "of", "in", "o", "os", "as", "no", "na", "em", "do", "da", "meu", "minha", "com",
 ]);
 
 function sinAcentos(texto: string): string {
@@ -82,6 +94,9 @@ function separarUnidad(texto: string): string {
  * La coma seguida de exactamente tres dígitos, sin multiplicador, también se
  * lee como miles ("14,550"): nadie anota un gasto en guaraníes con tres
  * decimales. Con multiplicador sigue siendo decimal ("1,5 millones").
+ *
+ * Al revés, un punto con una o dos cifras detrás no puede ser de miles:
+ * "12.50 usd" son doce con cincuenta y "1.5 millones", un millón y medio.
  */
 export function numeroEscrito(crudo: string, conMultiplicador = false): number | null {
   const texto = crudo.trim();
@@ -89,6 +104,8 @@ export function numeroEscrito(crudo: string, conMultiplicador = false): number |
 
   let normalizado: string;
   if (!conMultiplicador && /^\d{1,3}(,\d{3})+$/.test(texto)) {
+    normalizado = texto.replace(/,/g, "");
+  } else if (/^\d+\.\d{1,2}$/.test(texto) || /^\d{1,3}(,\d{3})+\.\d{1,2}$/.test(texto)) {
     normalizado = texto.replace(/,/g, "");
   } else {
     normalizado = texto.replace(/\./g, "").replace(",", ".");
@@ -111,7 +128,7 @@ export function leerMonto(texto: string): { monto: number; moneda: "PYG" | "USD"
   // Número, con o sin separadores, seguido opcionalmente de un multiplicador.
   // Tiene que terminar en dígito: "14." no es un número, es el principio de
   // "14.550".
-  const m = plano.match(/(\d(?:[\d.,]*\d)?)\s*(millones|millon|mil|lucas|luca|k)?\b/);
+  const m = plano.match(/(\d(?:[\d.,]*\d)?)\s*(millones|millon|millions?|milhoes|milhao|mil|lucas|luca|thousand|k)?\b/);
   if (!m) return null;
 
   const crudo = m[1];
@@ -128,10 +145,12 @@ export function leerMonto(texto: string): { monto: number; moneda: "PYG" | "USD"
     }
   }
 
-  const esUSD = /\b(usd|dolares|dolar|us\$)\b/.test(plano) || /\$/.test(texto);
+  const esUSD = /\b(usd|dolares|dolar|dollars?|us\$)\b/.test(plano) || /\$/.test(texto);
   const monto = Math.round(base * factor * 100) / 100;
 
   if (monto <= 0) return null;
+  // No hay fracciones de guaraní: "12.50" sin moneda no se sabe qué quiso decir.
+  if (!esUSD && !Number.isInteger(monto)) return null;
 
   return { monto, moneda: esUSD ? "USD" : "PYG", tramo: m[0] };
 }
@@ -139,16 +158,17 @@ export function leerMonto(texto: string): { monto: number; moneda: "PYG" | "USD"
 /** Ayer, anteayer, o hoy. Nadie carga un gasto en efectivo de hace un mes. */
 export function leerFecha(texto: string, hoy: string): string {
   const plano = sinAcentos(texto);
-  if (/\banteayer\b/.test(plano)) return sumarDias(hoy, -2);
-  if (/\bayer\b/.test(plano)) return sumarDias(hoy, -1);
+  if (/\b(anteayer|anteontem|day before yesterday)\b/.test(plano)) return sumarDias(hoy, -2);
+  if (/\b(ayer|ontem|yesterday)\b/.test(plano)) return sumarDias(hoy, -1);
   return hoy;
 }
 
 function leerDireccion(texto: string): { tipo: "ingreso" | "gasto"; seguro: boolean } {
   const plano = sinAcentos(texto);
 
-  const entra = ENTRA.some((p) => plano.includes(sinAcentos(p)));
-  const sale = SALE.some((p) => plano.includes(sinAcentos(p)));
+  const entra = ENTRA.test(plano);
+  // "Got paid" trae adentro un "paid" que no es un gasto.
+  const sale = SALE.test(plano.replace(/\bgot paid\b/g, ""));
 
   if (entra && !sale) return { tipo: "ingreso", seguro: true };
   if (sale && !entra) return { tipo: "gasto", seguro: true };
@@ -169,9 +189,9 @@ function limpiarDescripcion(texto: string, tramoMonto: string): string {
     .filter((p) => {
       const plano = sinAcentos(p);
       if (RELLENO.has(plano)) return false;
-      if (SALE.some((v) => sinAcentos(v) === plano)) return false;
-      if (ENTRA.some((v) => sinAcentos(v) === plano)) return false;
-      if (/^(ayer|anteayer|hoy|mil|millones|millon|lucas|luca)$/.test(plano)) return false;
+      if (VERBOS_DE_SALIDA.some((v) => sinAcentos(v) === plano)) return false;
+      if (VERBOS_DE_ENTRADA.some((v) => sinAcentos(v) === plano)) return false;
+      if (/^(ayer|anteayer|hoy|mil|millones|millon|lucas|luca|millions?|thousand|milhao|milhoes|yesterday|today|ontem|anteontem|hoje)$/.test(plano)) return false;
       if (/^\d+$/.test(plano)) return false;
       return true;
     });
@@ -228,9 +248,9 @@ export function interpretar(texto: string, hoy: string): GastoRapido | null {
  * Devuelve el motivo para mostrar, o `null` si es un gasto normal.
  */
 const SE_REPITE =
-  /\b(mensual(es|mente)?|por mes|cada mes|todos los meses|al mes|semanal(es)?|cada semana|anual(es)?|por año|cada año|suscripci[oó]n|d[eé]bito autom[aá]tico|de cada mes)\b/;
+  /\b(mensual(es|mente)?|monthly|(per|every|a|each) (month|week|year)|weekly|yearly|subscription|mensa(l|is|lmente)|todo mes|todos os meses|assinatura|por mes|cada mes|todos los meses|al mes|semanal(es)?|cada semana|anual(es)?|por año|cada año|suscripci[oó]n|d[eé]bito autom[aá]tico|de cada mes)\b/;
 const CORRIGE =
-  /\b(correg\w*|corrij\w*|cambi[aá]\w*|en vez de|en lugar de|donde dice|deber[ií]a|deb[eé]s|estaba mal|est[aá] mal|no era|no son)\b|,\s*no\s+\d/;
+  /\b(correg\w*|corrij\w*|cambi[aá]\w*|en vez de|en lugar de|donde dice|deber[ií]a|deb[eé]s|estaba mal|est[aá] mal|no era|no son|instead of|should be|should have been|em vez de|deveria|estava errado|was wrong|is wrong)\b|,\s*no\s+\d/;
 
 export function noEsGastoSuelto(texto: string): string | null {
   const plano = sinAcentos((texto ?? "").toLowerCase());

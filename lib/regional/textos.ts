@@ -10,6 +10,9 @@ export type Textos = {
   common: typeof import("../../mensajes/es/common.json");
   ajustes: typeof import("../../mensajes/es/ajustes.json");
   loans: typeof import("../../mensajes/es/loans.json");
+  marco: typeof import("../../mensajes/es/marco.json");
+  secciones: typeof import("../../mensajes/es/secciones.json");
+  inicio: typeof import("../../mensajes/es/inicio.json");
 };
 
 declare module "use-intl" {
@@ -44,3 +47,9 @@ export function crearTraductor<A extends Archivo>(idioma: Idioma, archivo: A, te
     getMessageFallback: sinTexto,
   });
 }
+
+/**
+ * La clave de una categoría de gastos. Puede ser una que escribió la persona:
+ * se pregunta antes con `t.has`, y si no está se muestra tal cual.
+ */
+export const claveDeCategoria = (clave: string) => `categorias.${clave}` as "categorias.otros";

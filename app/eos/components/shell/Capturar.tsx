@@ -2,11 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { Camera, Check, ChevronDown, FileUp, ShoppingCart, Tag } from "lucide-react";
+import { useTranslations } from "use-intl";
 
+import { claveDeCategoria } from "@/lib/regional/textos";
 import { DESTINOS } from "@/lib/finanzas/destinos";
 import { hoyEnParaguay } from "@/lib/fecha";
 import { useAnotarRapido } from "../../hooks/useAnotarRapido";
 import type { Espacio } from "../espacios";
+import { useFormato } from "../regional/ProveedorRegional";
 import CajaDeTexto from "./CajaDeTexto";
 import { useShell, type TipoCaptura } from "./ShellContext";
 
@@ -29,6 +32,7 @@ export default function Capturar({
   onCerrar: () => void;
   onAnotado: () => void;
 }) {
+  const t = useTranslations("marco.capturar");
   const { irA, preguntar, sacarFoto, subirArchivo } = useShell();
 
   return (
@@ -39,13 +43,13 @@ export default function Capturar({
         <>
           <CajaDeTexto
             autoFoco
-            placeholder={tipo === "compra" ? "Compré 10 bolsas a 145 mil" : "Vendí 2 bolsas a 180 mil"}
+            placeholder={tipo === "compra" ? t("ejemplo_compra") : t("ejemplo_venta")}
             onEnviar={(texto) => {
               onCerrar();
               preguntar(texto);
             }}
           />
-          <p className="eo-nota">Escribilo como lo dirías. EOS lo anota y te muestra cómo quedó.</p>
+          <p className="eo-nota">{t("nota_negocio")}</p>
         </>
       )}
 
@@ -62,8 +66,8 @@ export default function Capturar({
             <Camera size={22} />
           </span>
           <span className="eo-fila-texto">
-            <b>Sacar una foto</b>
-            <small>Ticket, factura o comprobante</small>
+            <b>{t("foto")}</b>
+            <small>{t("foto_ayuda")}</small>
           </span>
         </button>
         <button
@@ -78,8 +82,8 @@ export default function Capturar({
             <FileUp size={22} />
           </span>
           <span className="eo-fila-texto">
-            <b>Subir un archivo</b>
-            <small>Extracto del banco, planilla o PDF</small>
+            <b>{t("archivo")}</b>
+            <small>{t("archivo_ayuda")}</small>
           </span>
         </button>
         {espacio === "negocio" ? (
@@ -93,8 +97,8 @@ export default function Capturar({
           >
             <span className="eo-icono">{tipo === "compra" ? <ShoppingCart size={22} /> : <Tag size={22} />}</span>
             <span className="eo-fila-texto">
-              <b>Usar el formulario</b>
-              <small>{tipo === "compra" ? "Proveedor, productos y plazo" : "Cliente, productos y plazo"}</small>
+              <b>{t("formulario")}</b>
+              <small>{tipo === "compra" ? t("formulario_compra") : t("formulario_venta")}</small>
             </span>
           </button>
         ) : null}
@@ -106,6 +110,9 @@ export default function Capturar({
 type Cuenta = { id: string; nombre: string; tipo: string };
 
 function AnotarPersonal({ onAnotado, onCerrar }: { onAnotado: () => void; onCerrar: () => void }) {
+  const t = useTranslations("marco.capturar");
+  const tc = useTranslations("common");
+  const f = useFormato();
   const { irA, preguntar } = useShell();
   const [tipo, setTipo] = useState<"" | "gasto" | "ingreso">("");
   const [categoria, setCategoria] = useState("");
@@ -113,7 +120,7 @@ function AnotarPersonal({ onAnotado, onCerrar }: { onAnotado: () => void; onCerr
   const [cuentas, setCuentas] = useState<Cuenta[]>([]);
   const [cuentaId, setCuentaId] = useState("");
 
-  const { texto, setTexto, guardando, entendido, errorAlta, anotar } = useAnotarRapido(() => {
+  const { texto, setTexto, guardando, entendido, movimiento, errorAlta, anotar } = useAnotarRapido(() => {
     setCategoria("");
     setFecha("");
     onAnotado();
@@ -140,7 +147,7 @@ function AnotarPersonal({ onAnotado, onCerrar }: { onAnotado: () => void; onCerr
       <CajaDeTexto
         autoFoco
         ocupada={guardando}
-        placeholder={tipo === "ingreso" ? "Cobré el sueldo 3.500.000" : "Gasté 35 mil en el almuerzo"}
+        placeholder={tipo === "ingreso" ? t("ejemplo_ingreso", { monto: f.numero(3500000) }) : t("ejemplo_gasto")}
         control={{ valor: texto, onCambiar: setTexto }}
         onEnviar={() => void anotar(tipo || undefined, { categoria, fecha, cuentaId })}
       />
@@ -156,17 +163,24 @@ function AnotarPersonal({ onAnotado, onCerrar }: { onAnotado: () => void; onCerr
               preguntar(texto);
             }}
           >
-            Mandárselo a EOS en el chat
+            {t("al_chat")}
           </button>
         </div>
       ) : guardando ? (
         <p className="eo-nota" role="status">
-          Anotando…
+          {t("anotando")}
         </p>
       ) : entendido ? (
         <div className="eo-anotado" role="status">
           <p>
-            <Check size={20} /> {entendido}
+            <Check size={20} />{" "}
+            {movimiento
+              ? t("entendido", {
+                  tipo: movimiento.tipo,
+                  monto: f.dinero(movimiento.monto, movimiento.moneda),
+                  descripcion: movimiento.descripcion,
+                })
+              : entendido}
           </p>
           <button
             type="button"
@@ -176,46 +190,46 @@ function AnotarPersonal({ onAnotado, onCerrar }: { onAnotado: () => void; onCerr
               irA("movimientos", "movimientos");
             }}
           >
-            Ver o corregir
+            {t("corregir")}
           </button>
         </div>
       ) : (
-        <p className="eo-nota">Escribilo como lo dirías. EOS pone la categoría y la fecha.</p>
+        <p className="eo-nota">{t("nota_personal")}</p>
       )}
 
       <details className="eo-detalles">
         <summary>
-          Elegir categoría, fecha o cuenta <ChevronDown size={18} />
+          {t("detalles")} <ChevronDown size={18} />
         </summary>
         <div className="eo-campos">
           <label>
-            Tipo
+            {t("tipo")}
             <select value={tipo} onChange={(e) => setTipo(e.target.value as typeof tipo)}>
-              <option value="">Según lo que escribas</option>
-              <option value="gasto">Gasto</option>
-              <option value="ingreso">Ingreso</option>
+              <option value="">{t("tipo_auto")}</option>
+              <option value="gasto">{t("gasto")}</option>
+              <option value="ingreso">{t("ingreso")}</option>
             </select>
           </label>
           <label>
-            Categoría
+            {t("categoria")}
             <select value={categoria} onChange={(e) => setCategoria(e.target.value)}>
-              <option value="">La elige EOS</option>
+              <option value="">{t("categoria_auto")}</option>
               {DESTINOS.filter((d) => d.clave !== "otros").map((d) => (
                 <option key={d.clave} value={d.clave}>
-                  {d.etiqueta}
+                  {tc.has(claveDeCategoria(d.clave)) ? tc(claveDeCategoria(d.clave)) : d.etiqueta}
                 </option>
               ))}
             </select>
           </label>
           <label>
-            Fecha
+            {t("fecha")}
             <input type="date" value={fecha} max={hoyEnParaguay()} onChange={(e) => setFecha(e.target.value)} />
           </label>
           {cuentas.length > 0 ? (
             <label>
-              Cuenta
+              {t("cuenta")}
               <select value={cuentaId} onChange={(e) => setCuentaId(e.target.value)}>
-                <option value="">Sin elegir</option>
+                <option value="">{t("sin_elegir")}</option>
                 {cuentas.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.nombre}
@@ -226,7 +240,7 @@ function AnotarPersonal({ onAnotado, onCerrar }: { onAnotado: () => void; onCerr
           ) : null}
         </div>
         <p className="eo-nota">
-          Una transferencia entre tus cuentas no es gasto ni ingreso: contásela a EOS en el chat y la anota en las dos.
+          {t("transferencias")}
         </p>
       </details>
     </>

@@ -55,6 +55,8 @@ export type Termino = {
   signo: "+" | "-";
   /** La cifra que se puede abrir a su vez, si tiene traza propia. */
   cifra?: ClaveCifra;
+  /** Con qué nombre está en `mensajes/`, si no tiene `cifra`. */
+  clave?: "punto_de_partida" | "gasto_no_visto" | "reserva" | "ahorro";
 };
 
 export type ClaveCifra =
@@ -205,12 +207,12 @@ export function trazarPanel(datos: {
     suma("gastos", "Lo que salió", aplicado.gastos, ventanaAplicada, aplicado.salidas),
 
     cuenta("saldo_estimado", "Saldo estimado de hoy", datos.saldoEstimado, [
-      { etiqueta: "Punto de partida", monto: datos.saldoBase, signo: "+" },
+      { etiqueta: "Punto de partida", monto: datos.saldoBase, signo: "+", clave: "punto_de_partida" },
       { etiqueta: "Lo que entró", monto: aplicado.ingresos, signo: "+", cifra: "ingresos" },
       { etiqueta: "Lo que salió", monto: aplicado.gastos, signo: "-", cifra: "gastos" },
       // Billetera y efectivo: plata que se va sin que EOS la vea. Va acá y con
       // su nombre, porque si no el saldo no cierra y no se entiende por qué.
-      { etiqueta: "Gasto que EOS no ve", monto: datos.gastoInvisible, signo: "-" },
+      { etiqueta: "Gasto que EOS no ve", monto: datos.gastoInvisible, signo: "-", clave: "gasto_no_visto" },
     ]),
 
     suma(
@@ -238,8 +240,8 @@ export function trazarPanel(datos: {
     cuenta("disponible_real", "Disponible real", datos.disponibleReal, [
       { etiqueta: "Saldo estimado de hoy", monto: datos.saldoEstimado, signo: "+", cifra: "saldo_estimado" },
       { etiqueta: "Todo lo que ya tiene dueño", monto: comprometido, signo: "-", cifra: "comprometido" },
-      { etiqueta: "Tu reserva mínima", monto: datos.reserva, signo: "-" },
-      { etiqueta: "Lo que apartás para ahorrar", monto: datos.ahorroComprometido, signo: "-" },
+      { etiqueta: "Tu reserva mínima", monto: datos.reserva, signo: "-", clave: "reserva" },
+      { etiqueta: "Lo que apartás para ahorrar", monto: datos.ahorroComprometido, signo: "-", clave: "ahorro" },
     ]),
   ];
 }

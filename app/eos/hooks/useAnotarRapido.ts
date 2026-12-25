@@ -2,6 +2,8 @@
 
 import { useState } from "react";
 
+import type { GastoRapido } from "@/lib/finanzas/gastoRapido";
+
 type Tipo = "ingreso" | "gasto";
 
 /**
@@ -23,6 +25,8 @@ export function useAnotarRapido(onGuardado?: () => void) {
   const [texto, setTexto] = useState("");
   const [guardando, setGuardando] = useState(false);
   const [entendido, setEntendido] = useState("");
+  /** Lo mismo que `entendido` pero en datos, para decirlo en el idioma de la pantalla. */
+  const [movimiento, setMovimiento] = useState<GastoRapido | null>(null);
   const [errorAlta, setErrorAlta] = useState("");
 
   async function anotar(tipo?: Tipo, elegido?: Elegido) {
@@ -54,6 +58,7 @@ export function useAnotarRapido(onGuardado?: () => void) {
       }
 
       setEntendido(String(datos?.entendido ?? "Anotado."));
+      setMovimiento(datos?.movimiento ?? null);
       setTexto("");
       await onGuardado?.();
     } catch (err) {
@@ -63,5 +68,5 @@ export function useAnotarRapido(onGuardado?: () => void) {
     }
   }
 
-  return { texto, setTexto, guardando, entendido, errorAlta, anotar };
+  return { texto, setTexto, guardando, entendido, movimiento, errorAlta, anotar };
 }

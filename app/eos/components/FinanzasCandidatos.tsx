@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Check, FileText, Loader2 } from "lucide-react";
-import { formatearMonto } from "@/lib/finanzas/formato";
+import { useTranslations } from "use-intl";
+import { useFormato } from "./regional/ProveedorRegional";
 
 type Candidato = {
   finding_id: string;
@@ -15,11 +16,7 @@ type Candidato = {
   confianza: number;
 };
 
-const ETIQUETA: Record<Candidato["tipo"], string> = {
-  ingreso: "Ingreso",
-  gasto: "Gasto",
-  compromiso: "Compromiso",
-};
+const TIPOS: Candidato["tipo"][] = ["ingreso", "gasto", "compromiso"];
 
 /**
  * Movimientos que EOS detectó solo en los documentos del usuario.
@@ -29,6 +26,9 @@ const ETIQUETA: Record<Candidato["tipo"], string> = {
  * trabajo; el usuario solo revisa.
  */
 export default function FinanzasCandidatos({ onImportado }: { onImportado: () => void }) {
+  const t = useTranslations("inicio.candidatos");
+  const tc = useTranslations("common.acciones");
+  const { dinero } = useFormato();
   const [candidatos, setCandidatos] = useState<Candidato[] | null>(null);
   const [elegidos, setElegidos] = useState<Record<string, boolean>>({});
   const [tipos, setTipos] = useState<Record<string, Candidato["tipo"]>>({});
@@ -73,12 +73,12 @@ export default function FinanzasCandidatos({ onImportado }: { onImportado: () =>
       });
 
       const payload = await respuesta.json().catch(() => null);
-      if (!respuesta.ok) throw new Error(payload?.error || "No pudimos guardar los movimientos.");
+      if (!respuesta.ok) throw new Error(payload?.error || t("error"));
 
       await cargar();
       onImportado();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No pudimos guardar los movimientos.");
+      setError(e instanceof Error ? e.message : t("error"));
     } finally {
       setGuardando(false);
     }
@@ -88,10 +88,10 @@ export default function FinanzasCandidatos({ onImportado }: { onImportado: () =>
     <div className="card fin-card">
       <div className="card-title">
         <FileText size={14} style={{ display: "inline", marginRight: 6, verticalAlign: -2 }} />
-        EOS detectó movimientos en tus documentos
+        {t("titulo")}
       </div>
       <div className="card-sub">
-        Revisá y confirmá. Solo los que marques van a afectar tu disponible real.
+        {t("ayuda")}
       </div>
 
       <div className="fin-cand-lista">
@@ -105,14 +105,14 @@ export default function FinanzasCandidatos({ onImportado }: { onImportado: () =>
                 type="button"
                 className={`p-check ${marcado ? "done" : ""}`}
                 onClick={() => setElegidos((prev) => ({ ...prev, [c.finding_id]: !prev[c.finding_id] }))}
-                aria-label={marcado ? "No importar" : "Importar"}
+                aria-label={marcado ? t("no_importar") : t("importar")}
               >
                 {marcado && <Check size={12} />}
               </button>
 
               <div className="fin-cand-cuerpo">
                 <div className="fin-cand-top">
-                  <span className="fin-cand-monto">{formatearMonto(c.monto, c.moneda)}</span>
+                  <span className="fin-cand-monto">{dinero(c.monto, c.moneda)}</span>
                   <select
                     className="fin-cand-tipo"
                     value={tipos[c.finding_id] ?? c.tipo}
@@ -120,13 +120,13 @@ export default function FinanzasCandidatos({ onImportado }: { onImportado: () =>
                       setTipos((prev) => ({ ...prev, [c.finding_id]: e.target.value as Candidato["tipo"] }))
                     }
                   >
-                    {(Object.keys(ETIQUETA) as Candidato["tipo"][]).map((t) => (
-                      <option key={t} value={t}>
-                        {ETIQUETA[t]}
+                    {TIPOS.map((tipo) => (
+                      <option key={tipo} value={tipo}>
+                        {t(tipo)}
                       </option>
                     ))}
                   </select>
-                  {dudoso && <span className="fin-cand-dudoso">Revisar</span>}
+                  {dudoso && <span className="fin-cand-dudoso">{t("revisar")}</span>}
                 </div>
                 <div className="fin-cand-desc">{c.descripcion}</div>
                 {c.fecha && <div className="fin-cand-fecha">{c.fecha}</div>}
@@ -148,10 +148,10 @@ export default function FinanzasCandidatos({ onImportado }: { onImportado: () =>
         {guardando ? (
           <>
             <Loader2 size={12} className="fin-spin" style={{ display: "inline", marginRight: 6, verticalAlign: -2 }} />
-            Guardando…
+            {tc("guardando")}
           </>
         ) : (
-          `Confirmar ${seleccionados.length} movimiento${seleccionados.length === 1 ? "" : "s"}`
+          t("confirmar", { n: seleccionados.length })
         )}
       </button>
     </div>

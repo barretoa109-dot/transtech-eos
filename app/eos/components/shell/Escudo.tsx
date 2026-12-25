@@ -2,12 +2,13 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { ShieldCheck } from "lucide-react";
+import { useLocale, useTranslations } from "use-intl";
 
-import { relativo } from "@/lib/eos/fecha-corta";
+import { cercania, diaYMes } from "@/lib/eos/fecha-corta";
 import type { Escudo as DatosEscudo, Hallazgo } from "@/lib/finanzas/escudo";
-import { formatearMonto } from "@/lib/finanzas/formato";
 import type { Espacio } from "../espacios";
 import { NegocioSinLeer, SinGestion } from "../NegocioView";
+import { useFormato } from "../regional/ProveedorRegional";
 import { NumeroGrande } from "./piezas";
 import { useShell } from "./ShellContext";
 
@@ -15,30 +16,42 @@ import { useShell } from "./ShellContext";
  * En condicional a propósito: EOS ve lo que se anotó o se leyó, no el banco. Un
  * cobro doble puede ser un gasto anotado dos veces.
  */
-function explicar(h: Hallazgo): { titulo: string; detalle: string } {
-  const cuando = relativo(h.fecha).toLowerCase();
-  switch (h.tipo) {
-    case "debito_duplicado":
-      return {
-        titulo: "Puede ser un cobro doble",
-        detalle: `Aparece dos veces por el mismo monto, ${/^\d/.test(cuando) ? `el ${cuando}` : cuando}.`,
-      };
-    case "cobro_repetido":
-      return { titulo: "Puede ser un cobro repetido", detalle: "Venía una vez por mes y esta vez vino dos." };
-    case "suscripcion":
-      return {
-        titulo: "Se cobra todos los meses",
-        detalle: `No está en tus pagos fijos.${h.por_anio ? ` Son unos ${formatearMonto(h.por_anio, h.moneda)} al año.` : ""}`,
-      };
-    case "comision":
-      return h.habitual === null
-        ? { titulo: "Cargo nuevo del banco", detalle: `Apareció por primera vez, ${/^\d/.test(cuando) ? `el ${cuando}` : cuando}.` }
-        : { titulo: "Cargo del banco que subió", detalle: `Antes eran ${formatearMonto(h.habitual, h.moneda)}.` };
-  }
+function useExplicar(): (h: Hallazgo) => { titulo: string; detalle: string } {
+  const t = useTranslations("inicio.escudo");
+  const idioma = useLocale();
+  const { dinero } = useFormato();
+
+  return (h) => {
+    const cuando = { cuando: cercania(h.fecha), fecha: diaYMes(h.fecha, idioma) };
+    switch (h.tipo) {
+      case "debito_duplicado":
+        return {
+          titulo: t("doble"),
+          detalle: t("doble_detalle", cuando),
+        };
+      case "cobro_repetido":
+        return { titulo: t("repetido"), detalle: t("repetido_detalle") };
+      case "suscripcion":
+        return {
+          titulo: t("suscripcion"),
+          detalle: h.por_anio
+            ? t("suscripcion_anual", { monto: dinero(h.por_anio, h.moneda) })
+            : t("suscripcion_detalle"),
+        };
+      case "comision":
+        return h.habitual === null
+          ? { titulo: t("cargo_nuevo"), detalle: t("cargo_nuevo_detalle", cuando) }
+          : { titulo: t("cargo_subio"), detalle: t("cargo_subio_detalle", { monto: dinero(h.habitual, h.moneda) }) };
+    }
+  };
 }
 
 /** Escudo Anti-Comisiones: los cobros que conviene mirar dos veces. EOS señala y la persona decide. */
 export default function Escudo({ espacio, onCambio }: { espacio: Espacio; onCambio: () => void }) {
+  const t = useTranslations("inicio.escudo");
+  const tc = useTranslations("common");
+  const { dinero } = useFormato();
+  const explicar = useExplicar();
   const { irA } = useShell();
   const [datos, setDatos] = useState<DatosEscudo | null>(null);
   const [error, setError] = useState("");
@@ -52,12 +65,12 @@ export default function Escudo({ espacio, onCambio }: { espacio: Espacio; onCamb
         .then(async (r) => {
           if (r.status === 403) return setSinModulo(true);
           const cuerpo = await r.json().catch(() => null);
-          if (!r.ok || !cuerpo) throw new Error(cuerpo?.error || "No pudimos revisar tus cobros.");
+          if (!r.ok || !cuerpo) throw new Error(cuerpo?.error || t("error"));
           setDatos(cuerpo);
           setError("");
         })
-        .catch((e) => setError(e instanceof Error ? e.message : "No pudimos revisar tus cobros.")),
-    [espacio],
+        .catch((e) => setError(e instanceof Error ? e.message : t("error"))),
+    [espacio, t],
   );
 
   useEffect(() => {
@@ -73,12 +86,12 @@ export default function Escudo({ espacio, onCambio }: { espacio: Espacio; onCamb
         body: JSON.stringify({ clave: hallazgo.clave, ambito: espacio, accion }),
       });
       const cuerpo = await r.json().catch(() => null);
-      if (!r.ok) throw new Error(cuerpo?.error || "No pudimos guardar tu respuesta.");
+      if (!r.ok) throw new Error(cuerpo?.error || t("error_guardar"));
       setCallado(accion === "reconocer" ? hallazgo : null);
       await cargar();
       onCambio();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No pudimos guardar tu respuesta.");
+      setError(e instanceof Error ? e.message : t("error_guardar"));
     } finally {
       setOcupada(null);
     }
@@ -89,7 +102,7 @@ export default function Escudo({ espacio, onCambio }: { espacio: Espacio; onCamb
   if (!datos) {
     return (
       <p className="empty-note" role="status">
-        Revisando tus cobros…
+        {t("revisando")}
       </p>
     );
   }
@@ -100,11 +113,15 @@ export default function Escudo({ espacio, onCambio }: { espacio: Espacio; onCamb
     <>
       {comisiones ? (
         <div className="eo-dato">
-          <h2>Comisiones de los últimos 90 días</h2>
+          <h2>{t("ultimos_90")}</h2>
           <NumeroGrande valor={comisiones.total} moneda={comisiones.moneda} />
           <p>
-            {comisiones.cantidad === 1 ? "Un cargo del banco" : `${comisiones.cantidad} cargos del banco`}
-            {otras.length > 0 ? `. También: ${otras.map((o) => formatearMonto(o.total, o.moneda)).join(" · ")}` : ""}
+            {otras.length > 0
+              ? t("cargos_y_otras", {
+                  n: comisiones.cantidad,
+                  montos: otras.map((o) => dinero(o.total, o.moneda)).join(" · "),
+                })
+              : t("cargos", { n: comisiones.cantidad })}
           </p>
         </div>
       ) : null}
@@ -116,9 +133,9 @@ export default function Escudo({ espacio, onCambio }: { espacio: Espacio; onCamb
       ) : null}
       {callado ? (
         <p className="eo-nota" role="status">
-          No te mostramos más {callado.descripcion || "ese cobro"}.{" "}
+          {t("callado", { cobro: callado.descripcion || t("ese_cobro") })}{" "}
           <button type="button" className="eo-ver" onClick={() => void responder(callado, "volver_a_mostrar")}>
-            Deshacer
+            {tc("acciones.deshacer")}
           </button>
         </p>
       ) : null}
@@ -126,8 +143,8 @@ export default function Escudo({ espacio, onCambio }: { espacio: Espacio; onCamb
       {datos.hallazgos.length === 0 ? (
         <div className="eo-nada">
           <ShieldCheck size={28} />
-          <b>No encontramos cobros para revisar</b>
-          <p>EOS mira lo que anotás y lo que lee de tus extractos y correos. Cuanto más cargás, más encuentra.</p>
+          <b>{t("nada")}</b>
+          <p>{t("nada_ayuda")}</p>
         </div>
       ) : (
         datos.hallazgos.map((h) => {
@@ -137,8 +154,8 @@ export default function Escudo({ espacio, onCambio }: { espacio: Espacio; onCamb
             <div className="card" key={h.clave}>
               <small className="eo-suave">{titulo}</small>
               <div className="eo-cobro">
-                <b>{h.descripcion || "Sin detalle"}</b>
-                <b>{formatearMonto(h.monto, h.moneda)}</b>
+                <b>{h.descripcion || tc("estados.sin_detalle")}</b>
+                <b>{dinero(h.monto, h.moneda)}</b>
               </div>
               <div className="card-sub">{detalle}</div>
               <div className="eo-par-botones">
@@ -148,11 +165,11 @@ export default function Escudo({ espacio, onCambio }: { espacio: Espacio; onCamb
                     className="eo-pildora"
                     onClick={() => irA(espacio === "personal" ? "pagos" : "compras", "fijos")}
                   >
-                    Sumar a mis fijos
+                    {t("a_fijos")}
                   </button>
                 ) : espacio === "personal" ? (
                   <button type="button" className="eo-pildora" onClick={() => irA("movimientos", "movimientos")}>
-                    Ver movimientos
+                    {t("ver_movimientos")}
                   </button>
                 ) : null}
                 <button
@@ -161,7 +178,7 @@ export default function Escudo({ espacio, onCambio }: { espacio: Espacio; onCamb
                   disabled={ocupada === h.clave}
                   onClick={() => void responder(h, "reconocer")}
                 >
-                  {ocupada === h.clave ? "Un momento…" : "Está bien"}
+                  {ocupada === h.clave ? tc("estados.un_momento") : t("esta_bien")}
                 </button>
               </div>
             </div>

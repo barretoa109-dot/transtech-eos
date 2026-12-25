@@ -1,0 +1,193 @@
+{
+  "lugares": {
+    "inicio": "Início",
+    "chat": "Chat",
+    "mas": "Mais"
+  },
+  "barra": {
+    "menu": "Abrir o menu",
+    "cerrar_menu": "Fechar o menu",
+    "conversaciones": "Suas conversas",
+    "mostrar_montos": "Mostrar os valores",
+    "ocultar_montos": "Ocultar os valores",
+    "donde_estas": "Onde você está",
+    "principal": "Principal",
+    "escribir_personal": "Anote um gasto ou pergunte",
+    "escribir_negocio": "Anote uma venda ou pergunte"
+  },
+  "caja": {
+    "escuchando": "Ouvindo…",
+    "borrar": "Limpar a busca",
+    "dictar": "Ditar",
+    "dejar_de_dictar": "Parar de ditar",
+    "error": "{motivo} Você pode continuar escrevendo."
+  },
+  "buscador": {
+    "buscar": "Buscar uma função",
+    "nada": "Não encontramos “{texto}”. Tente outra palavra ou pergunte ao EOS no Chat.",
+    "dentro_de": "Em {seccion}",
+    "para_atender": "{n, plural, other {# para resolver}}"
+  },
+  "mas": {
+    "tu_plata": "Seu dinheiro",
+    "tu_negocio": "Seu negócio",
+    "los_dos": "Os dois espaços",
+    "proximamente": "Em breve",
+    "todas": "Todas",
+    "filtro": "Quais funções ver",
+    "demo": "Escreva como você diria. O EOS organiza.",
+    "demo_cerrar": "Fechar o exemplo",
+    "ejemplos": {
+      "personal": {
+        "uno": {
+          "tipo": "Gasto",
+          "frase": "Gastei 35 mil no almoço"
+        },
+        "dos": {
+          "tipo": "Conta",
+          "frase": "A luz vence dia 29"
+        },
+        "tres": {
+          "tipo": "Pergunta",
+          "frase": "Vai dar até o fim do mês?"
+        }
+      },
+      "negocio": {
+        "uno": {
+          "tipo": "Venda",
+          "frase": "Vendi 2 sacos a 180 mil"
+        },
+        "dos": {
+          "tipo": "Recebimento",
+          "frase": "A Marta me pagou tudo"
+        },
+        "tres": {
+          "tipo": "Pergunta",
+          "frase": "Quem me deve?"
+        }
+      }
+    }
+  },
+  "menu": {
+    "nombre": "Menu",
+    "pronto": "Em breve",
+    "ir_al_inicio": "EOS, ir para o Início",
+    "tus_negocios": "Seus negócios",
+    "mi_negocio": "Meu negócio",
+    "invitado": "Você foi convidado · {rol}",
+    "roles": {
+      "administrador": "administrador",
+      "contabilidad": "contabilidade",
+      "solo_lectura": "somente leitura"
+    },
+    "conversaciones": "Conversas",
+    "tu_cuenta": "Sua conta",
+    "cuenta_de": "{nombre}. {seccion}",
+    "consejo_titulo": "Seu dinheiro não se mistura",
+    "consejo": "Cada espaço tem seus números e suas conversas.",
+    "consejo_cerrar": "Fechar a dica",
+    "error_negocio": "Não conseguimos trocar de negócio. Tente de novo."
+  },
+  "seccion": {
+    "preguntar": "Perguntar ao EOS",
+    "preguntar_sobre": "Perguntar ao EOS sobre {tema}",
+    "sobre": "Sobre {tema}:",
+    "partes": "Partes de {seccion}"
+  },
+  "sin_burocracia": {
+    "frase": "Seus papéis em um só lugar, e as cobranças indevidas do banco à vista.",
+    "guardar": "Guardar contratos, notas e comprovantes, e encontrar tudo na hora",
+    "ver": "Ver as tarifas que te cobraram e não eram devidas",
+    "nota": "Ter a carta de reclamação já escrita",
+    "aclaracion": "Ainda não dá para usar."
+  },
+  "capturar": {
+    "titulo": "O que aconteceu?",
+    "titulo_venta": "Anotar uma venda",
+    "titulo_compra": "Anotar uma compra",
+    "ejemplo_compra": "Comprei 10 sacos a 145 mil",
+    "ejemplo_venta": "Vendi 2 sacos a 180 mil",
+    "ejemplo_ingreso": "Recebi o salário {monto}",
+    "ejemplo_gasto": "Gastei 35 mil no almoço",
+    "nota_negocio": "Escreva como você diria. O EOS anota e mostra como ficou.",
+    "nota_personal": "Escreva como você diria. O EOS põe a categoria e a data.",
+    "foto": "Tirar uma foto",
+    "foto_ayuda": "Cupom, nota ou comprovante",
+    "archivo": "Enviar um arquivo",
+    "archivo_ayuda": "Extrato do banco, planilha ou PDF",
+    "formulario": "Usar o formulário",
+    "formulario_compra": "Fornecedor, produtos e prazo",
+    "formulario_venta": "Cliente, produtos e prazo",
+    "al_chat": "Mandar para o EOS no chat",
+    "anotando": "Anotando…",
+    "entendido": "{tipo, select, ingreso {Entrou} other {Saiu}} {monto} — {descripcion}",
+    "corregir": "Ver ou corrigir",
+    "detalles": "Escolher categoria, data ou conta",
+    "tipo": "Tipo",
+    "tipo_auto": "Conforme o que você escrever",
+    "gasto": "Gasto",
+    "ingreso": "Entrada",
+    "categoria": "Categoria",
+    "categoria_auto": "O EOS escolhe",
+    "fecha": "Data",
+    "cuenta": "Conta",
+    "sin_elegir": "Sem escolher",
+    "transferencias": "Uma transferência entre suas contas não é gasto nem entrada: conte para o EOS no chat e ele anota nas duas."
+  },
+  "chats": {
+    "nuevo": "Novo chat",
+    "buscar": "Buscar nos seus chats",
+    "buscando": "Buscando…",
+    "sin_resultados": "Sem resultados",
+    "vacio": "Ainda não há conversas",
+    "archivados": "Arquivados · {n}",
+    "archivado": "Arquivado",
+    "opciones": "Opções de {titulo}",
+    "nuevo_nombre": "Novo nome do chat",
+    "compartir": "Compartilhar",
+    "renombrar": "Renomear",
+    "archivar": "Arquivar",
+    "desarchivar": "Desarquivar",
+    "eliminar": "Excluir",
+    "confirmar_eliminar": "Excluir \"{titulo}\"?\n\nA conversa e todas as mensagens serão apagadas. Não dá para desfazer.",
+    "copiado": "Copiamos a conversa. Cole onde quiser enviar.",
+    "archivado_ok": "Chat arquivado. Ele está em Arquivados, no fim da lista.",
+    "desarchivado_ok": "O chat voltou para a lista.",
+    "error_leer": "Não conseguimos ler a conversa. Tente de novo.",
+    "error_compartir": "Não conseguimos compartilhar neste navegador.",
+    "error_renombrar": "Não conseguimos mudar o nome. Tente de novo.",
+    "error_archivar": "Não conseguimos arquivar o chat. Tente de novo.",
+    "error_desarchivar": "Não conseguimos desarquivar.",
+    "error_eliminar": "Não conseguimos excluir o chat. Tente de novo."
+  },
+  "aprobaciones": {
+    "acciones": {
+      "CREAR_OBJETIVO": "Criar um objetivo",
+      "CREAR_TAREA": "Criar uma tarefa",
+      "GUARDAR_MEMORIA": "Salvar na memória",
+      "REGISTRAR_VENTA": "Registrar uma venda",
+      "AJUSTAR_STOCK": "Atualizar o estoque",
+      "CREAR_CONTACTO": "Criar um contato"
+    },
+    "sin_detalle": "Uma ação que o EOS preparou",
+    "error_cargar": "Não conseguimos carregar as aprovações.",
+    "error_guardar": "Não conseguimos salvar sua resposta.",
+    "rechazado": "Pronto, o EOS não vai fazer.",
+    "hecho": "Aprovado e feito.",
+    "aprobado": "Aprovado.",
+    "nada": "Nada esperando o seu sim",
+    "nada_ayuda": "Quando o EOS quiser fazer algo importante, vai te perguntar aqui.",
+    "motivo": "Esta ação precisa da sua aprovação.",
+    "vence": "{motivo} Vence em {fecha}",
+    "hacer": "Fazer agora",
+    "aprobar": "Aprovar",
+    "no": "Não fazer"
+  },
+  "modulo": {
+    "sin_titulo": "Você ainda não tem isso ativo",
+    "sin_ayuda": "O módulo de gestão é contratado à parte. Com ele, cada venda que você registra aparece sozinha nos seus números: não é preciso anotar o dinheiro duas vezes.",
+    "sumar": "Ver como adicionar",
+    "sin_leer": "Não mostramos zeros quando não conseguimos verificar os dados",
+    "reintentar": "Tentar de novo"
+  }
+}
