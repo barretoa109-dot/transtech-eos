@@ -2,6 +2,7 @@
 
 import { InputHTMLAttributes, useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
+import { useTranslations } from "use-intl";
 
 /**
  * Un campo de contraseña que se puede mirar.
@@ -40,7 +41,9 @@ type Props = Omit<InputHTMLAttributes<HTMLInputElement>, "type"> & {
 };
 
 export default function CampoContrasena({ className = "", ...props }: Props) {
+  const t = useTranslations("entrada.campos");
   const [visible, setVisible] = useState(false);
+  const etiqueta = visible ? t("ocultar_contrasena") : t("ver_contrasena");
 
   return (
     <div className="relative">
@@ -59,8 +62,8 @@ export default function CampoContrasena({ className = "", ...props }: Props) {
         type="button"
         tabIndex={-1}
         onClick={() => setVisible((v) => !v)}
-        aria-label={visible ? "Ocultar contraseña" : "Mostrar contraseña"}
-        title={visible ? "Ocultar contraseña" : "Mostrar contraseña"}
+        aria-label={etiqueta}
+        title={etiqueta}
         className="absolute right-0 top-0 flex h-full w-12 items-center justify-center text-slate-400 transition hover:text-slate-200"
       >
         {visible ? <EyeOff size={18} /> : <Eye size={18} />}

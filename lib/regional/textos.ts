@@ -23,6 +23,7 @@ export type Textos = {
   chat: typeof import("../../mensajes/es/chat.json");
   cuenta: typeof import("../../mensajes/es/cuenta.json");
   planes: typeof import("../../mensajes/es/planes.json");
+  entrada: typeof import("../../mensajes/es/entrada.json");
 };
 
 declare module "use-intl" {

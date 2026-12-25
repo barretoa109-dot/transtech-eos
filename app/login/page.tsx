@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
+import { useTranslations } from "use-intl";
 
 import LoginForm from "@/components/auth/LoginForm";
 import RegisterForm from "@/components/auth/RegisterForm";
@@ -10,6 +11,7 @@ import ForgotPassword from "@/components/auth/ForgotPassword";
 import AmbientBackground from "@/components/effects/AmbientBackground";
 import AnimatedTitle from "@/components/effects/AnimatedTitle";
 import { loginTechCanvas } from "@/components/effects/techCanvasPresets";
+import type { Textos } from "@/lib/regional/textos";
 
 type Screen = "login" | "register" | "forgot";
 
@@ -27,37 +29,25 @@ type Screen = "login" | "register" | "forgot";
  * Por eso ese caso lleva un aviso neutro, no una acusación de expiración que
  * podría ser falsa.
  */
-function avisoPorParametros(searchParams: URLSearchParams): string {
-  const error = searchParams.get("error");
+type ClaveDeAviso = keyof Textos["entrada"]["avisos"];
 
-  if (error === "registro_otro_navegador") {
-    return "Tu correo ya quedó confirmado. Abriste el enlace en otro navegador o dispositivo, así que iniciá sesión acá con tu correo y contraseña.";
-  }
+const AVISO_POR_ERROR: Record<string, ClaveDeAviso> = {
+  registro_otro_navegador: "registro_otro_navegador",
+  otro_navegador: "otro_navegador",
+  confirmacion_no_valida: "confirmacion_no_valida",
+  sesion_no_valida: "sesion_no_valida",
+  callback_sin_codigo: "enlace_no_valido",
+  usuario_no_encontrado: "enlace_no_valido",
+};
 
-  if (error === "otro_navegador") {
-    return "El inicio de sesión se abrió en otro navegador o dispositivo. Volvé a intentarlo desde acá.";
-  }
-
-  if (error === "confirmacion_no_valida") {
-    return "Ese enlace de confirmación ya se usó o venció. Si ya lo habías abierto, tu cuenta está confirmada: iniciá sesión. Si no, registrate de nuevo para recibir otro.";
-  }
-
-  if (error === "sesion_no_valida") {
-    return "Ese enlace ya venció o ya se usó. Pedí uno nuevo para continuar.";
-  }
-
-  if (error === "callback_sin_codigo" || error === "usuario_no_encontrado") {
-    return "No pudimos validar ese enlace. Pedí uno nuevo para continuar.";
-  }
-
-  if (searchParams.get("next")) {
-    return "Iniciá sesión para continuar.";
-  }
-
-  return "";
+function avisoPorParametros(searchParams: URLSearchParams): ClaveDeAviso | null {
+  const error = searchParams.get("error") ?? "";
+  if (Object.hasOwn(AVISO_POR_ERROR, error)) return AVISO_POR_ERROR[error];
+  return searchParams.get("next") ? "para_continuar" : null;
 }
 
 function LoginPageContenido() {
+  const t = useTranslations("entrada");
   const [screen, setScreen] = useState<Screen>("login");
   const searchParams = useSearchParams();
   const aviso = avisoPorParametros(searchParams);
@@ -77,7 +67,7 @@ function LoginPageContenido() {
             <div className="relative h-20 w-64">
               <Image
                 src="/transtech-logo.png"
-                alt="Logo oficial de TRANSTECH"
+                alt={t("presentacion.logo")}
                 fill
                 priority
                 sizes="256px"
@@ -90,34 +80,33 @@ function LoginPageContenido() {
             <div className="max-w-2xl">
               <div className="eyebrow-rise inline-flex items-center gap-3 rounded-full border border-[#6fa3e8]/20 bg-[#2f72d6]/10 px-5 py-2.5">
                 <span className="h-2.5 w-2.5 rounded-full bg-[#4ade80] shadow-[0_0_14px_rgba(74,222,128,.95)]" />
-                <span className="text-sm font-bold text-[#6fa3e8]">Inteligencia para personas y empresas</span>
+                <span className="text-sm font-bold text-[#6fa3e8]">{t("presentacion.marca")}</span>
               </div>
 
               <h1 className="login-title mt-9 text-6xl font-black leading-[1.02] tracking-[-0.045em] xl:text-7xl">
                 <AnimatedTitle
-                  text="Todo lo que querés lograr, mejor organizado con EOS."
-                  accentWords={["mejor", "organizado"]}
+                  text={t("presentacion.titulo")}
+                  accentWords={t("presentacion.titulo_destacado").split(" ")}
                   step={0.045}
                 />
               </h1>
 
               <p className="sub-rise mt-8 max-w-xl text-lg leading-8 text-slate-400">
-                Organizá tus ideas, proyectos, tareas, documentos, objetivos y procesos en un sistema inteligente que
-                entiende tu contexto y te ayuda a avanzar.
+                {t("presentacion.texto")}
               </p>
 
               <div className="feat-rise mt-12 grid max-w-xl grid-cols-2 gap-4">
-                <Feature numero="01" titulo="Te conoce" texto="Recuerda tu contexto, proyectos y prioridades." />
-                <Feature numero="02" titulo="Te organiza" texto="Convierte ideas en objetivos y acciones claras." />
-                <Feature numero="03" titulo="Crea contigo" texto="Genera archivos, análisis, planes y herramientas." />
-                <Feature numero="04" titulo="Te acompaña" texto="Da seguimiento a tu progreso y próximos pasos." />
+                <Feature numero="01" titulo={t("presentacion.conoce.titulo")} texto={t("presentacion.conoce.texto")} />
+                <Feature numero="02" titulo={t("presentacion.organiza.titulo")} texto={t("presentacion.organiza.texto")} />
+                <Feature numero="03" titulo={t("presentacion.crea.titulo")} texto={t("presentacion.crea.texto")} />
+                <Feature numero="04" titulo={t("presentacion.acompana.titulo")} texto={t("presentacion.acompana.texto")} />
               </div>
             </div>
           </div>
 
           <div className="flex items-center justify-between border-t border-white/10 pt-6 text-xs text-slate-400">
             <span>TRANSTECH E.A.S.</span>
-            <span>Personas · Profesionales · Empresas</span>
+            <span>{t("presentacion.publico")}</span>
           </div>
         </section>
 
@@ -129,7 +118,7 @@ function LoginPageContenido() {
               <div className="relative h-20 w-60">
                 <Image
                   src="/transtech-logo.png"
-                  alt="Logo oficial de TRANSTECH"
+                  alt={t("presentacion.logo")}
                   fill
                   priority
                   sizes="240px"
@@ -138,13 +127,13 @@ function LoginPageContenido() {
               </div>
 
               <p className="mt-4 max-w-sm text-sm leading-6 text-slate-400">
-                Tecnología inteligente para organizar, crear y avanzar.
+                {t("presentacion.corta")}
               </p>
             </div>
 
             {aviso && screen === "login" && (
               <div className="mb-5 rounded-xl border border-[#6fa3e8]/30 bg-[#2f72d6]/10 p-4 text-sm leading-6 text-[#a9c6ee]">
-                {aviso}
+                {t(`avisos.${aviso}`)}
               </div>
             )}
 
@@ -163,15 +152,18 @@ function LoginPageContenido() {
             </div>
 
             <p className="mt-7 text-center text-xs leading-5 text-slate-400">
-              Al continuar, aceptás los{" "}
-              <a href="/terminos" className="underline" target="_blank" rel="noopener noreferrer">
-                términos de servicio
-              </a>{" "}
-              y la{" "}
-              <a href="/privacidad" className="underline" target="_blank" rel="noopener noreferrer">
-                política de privacidad
-              </a>{" "}
-              de TRANSTECH EOS.
+              {t.rich("legal", {
+                terminos: (texto) => (
+                  <a href="/terminos" className="underline" target="_blank" rel="noopener noreferrer">
+                    {texto}
+                  </a>
+                ),
+                privacidad: (texto) => (
+                  <a href="/privacidad" className="underline" target="_blank" rel="noopener noreferrer">
+                    {texto}
+                  </a>
+                ),
+              })}
             </p>
           </div>
         </section>

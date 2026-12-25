@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
+import { ProveedorPublico } from "@/app/eos/components/regional/ProveedorRegional";
 import { viewportConZoomFijoEnApp } from "@/lib/app-nativa/viewport";
 import { metadatosDePagina } from "@/lib/seo/metadatos";
+import entrada from "@/mensajes/es/entrada.json";
 
 // La página es de cliente y no puede declarar sus metadatos: van acá.
 export const metadata: Metadata = metadatosDePagina({
@@ -10,10 +12,12 @@ export const metadata: Metadata = metadatosDePagina({
   ruta: "/login",
 });
 
+const TEXTOS = { entrada };
+
 export function generateViewport(): Promise<Viewport> {
   return viewportConZoomFijoEnApp();
 }
 
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return children;
+  return <ProveedorPublico textos={TEXTOS}>{children}</ProveedorPublico>;
 }
