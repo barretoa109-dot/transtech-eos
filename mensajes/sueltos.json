@@ -10,7 +10,7 @@
   "app/eos/components/negocio/Embudo.tsx": 1,
   "app/eos/components/shell/InicioAncho.tsx": 1,
   "app/login/page.tsx": 1,
-  "app/pago/PagoCheckout.tsx": 5,
+  "app/pago/PagoCheckout.tsx": 4,
   "app/pago/listo/PagoListo.tsx": 1,
   "app/pago/resultado/ResultadoPago.tsx": 1,
   "app/planes/page.tsx": 2,

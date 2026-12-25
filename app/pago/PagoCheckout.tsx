@@ -1804,6 +1804,8 @@ function Dato({
   valor: string;
   onCopiar?: () => void;
 }) {
+  const t = useTranslations("pago.checkout");
+
   return (
     <div style={{
       display: "grid",
@@ -1831,7 +1833,7 @@ function Dato({
         <button
           type="button"
           onClick={onCopiar}
-          aria-label={`Copiar ${titulo}`}
+          aria-label={t("copiar", { que: titulo })}
           style={{
             width: "36px",
             height: "36px",

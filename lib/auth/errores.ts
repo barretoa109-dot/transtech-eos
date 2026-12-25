@@ -17,10 +17,14 @@ export type MotivoDeEntrada = (typeof POR_CODIGO)[keyof typeof POR_CODIGO] | "si
 /** `null` si el motivo no se conoce: ahí la pantalla dice qué no se pudo, sin el texto técnico en inglés. */
 export function motivoDeEntrada(error: unknown): MotivoDeEntrada | null {
   if (typeof error !== "object" || error === null) return null;
-  const { code, name } = error as { code?: unknown; name?: unknown };
+  const { code, name, message, status } = error as Record<"code" | "name" | "message" | "status", unknown>;
   if (typeof code === "string" && Object.hasOwn(POR_CODIGO, code)) return POR_CODIGO[code as keyof typeof POR_CODIGO];
   // Sin sesión al cambiar la contraseña: el enlace del correo no la abrió.
   if (name === "AuthSessionMissingError") return "enlace_vencido";
-  if (name === "AuthRetryableFetchError") return "sin_conexion";
+  // Con otro estado es Supabase que falló (por ejemplo, el correo): no es la conexión de la persona.
+  if (name === "AuthRetryableFetchError" && status === 0) return "sin_conexion";
+  // Las respuestas viejas de Supabase vienen sin código.
+  if (/invalid login/i.test(String(message))) return "credenciales";
+  if (/email not confirmed/i.test(String(message))) return "sin_confirmar";
   return null;
 }
