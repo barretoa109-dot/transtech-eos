@@ -149,7 +149,7 @@ function armar(
       ventasSinItems += 1;
       continue;
     }
-    for (const item of v.items) ventasNetas += sinIva(item.total, item.iva);
+    for (const item of v.items) ventasNetas += sinIva(item.total, item.iva, moneda);
   }
 
   const kardex: MovimientoKardex[] = datos.stock

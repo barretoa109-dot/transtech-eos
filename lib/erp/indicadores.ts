@@ -124,7 +124,7 @@ export function calcularIndicadores(datos: {
      * mismo 9% y ninguno lo delataría.
      */
     const netoDe = (v: VentaIndicador) =>
-      v.items.reduce((s, it) => s + sinIva(it.total, it.iva), 0);
+      v.items.reduce((s, it) => s + sinIva(it.total, it.iva, moneda), 0);
 
     /** Solo las líneas que tienen costo: las demás no se pueden costear. */
     const costeadasDe = (v: VentaIndicador) =>
@@ -136,7 +136,7 @@ export function calcularIndicadores(datos: {
     const conCosto = ventasPeriodo.filter((v) => costeadasDe(v).length > 0);
 
     const netoConCosto = conCosto.reduce(
-      (s, v) => s + costeadasDe(v).reduce((t, it) => t + sinIva(it.total, it.iva), 0),
+      (s, v) => s + costeadasDe(v).reduce((t, it) => t + sinIva(it.total, it.iva, moneda), 0),
       0,
     );
 
@@ -144,7 +144,7 @@ export function calcularIndicadores(datos: {
       (s, v) =>
         s +
         costeadasDe(v).reduce(
-          (t, it) => t + sinIva(Number(it.costo_unitario) * it.cantidad, it.iva),
+          (t, it) => t + sinIva(Number(it.costo_unitario) * it.cantidad, it.iva, moneda),
           0,
         ),
       0,

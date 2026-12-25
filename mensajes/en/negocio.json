@@ -212,7 +212,8 @@
       "costo": "Cost",
       "stock": "Stock",
       "iva": "VAT",
-      "unidad": "Unit"
+      "unidad": "Unit",
+      "moneda": "Currency"
     },
     "no_leyo": "We couldn't read the spreadsheet.",
     "listo": "{cantidad, plural, one {# product imported.} other {# products imported.}}",

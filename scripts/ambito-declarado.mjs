@@ -53,6 +53,8 @@ const TABLAS = [
   "eos_goals",
   // Desde la v146. Las compras quedan afuera: heredan el ámbito de su tarjeta.
   "eos_finanzas_tarjetas",
+  // Desde la v287. Un préstamo para el negocio no se mezcla con uno personal.
+  "eos_prestamo_ofertas_v287",
 ];
 const CARPETAS = ["app", "lib"];
 

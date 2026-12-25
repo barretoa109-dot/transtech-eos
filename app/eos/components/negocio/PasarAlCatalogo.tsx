@@ -160,6 +160,7 @@ export default function PasarAlCatalogo({
               costo: c.costo,
               precio_venta: formato.leerDinero(f.precio, c.moneda),
               iva: c.iva,
+              moneda: c.moneda,
             });
 
             return (

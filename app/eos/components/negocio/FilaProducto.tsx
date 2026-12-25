@@ -94,6 +94,7 @@ export default function FilaProducto({ producto, diasRestantes, onCambio }: Prop
     costo: producto.costo,
     precio_venta: producto.precio_venta,
     iva: tasaValida(producto.iva),
+    moneda: producto.moneda,
   });
   const estado = alcance(producto, diasRestantes);
 
@@ -401,6 +402,7 @@ function Editar({
     costo: formato.leerDinero(costo, moneda),
     precio_venta: formato.leerDinero(precio, moneda),
     iva: tasaValida(iva),
+    moneda: producto.moneda,
   });
 
   async function guardar() {

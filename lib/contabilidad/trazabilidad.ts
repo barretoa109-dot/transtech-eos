@@ -34,7 +34,7 @@ export function trazarResultado(hechos: Hechos, periodo: Periodo, resultado: Res
     .map((v) => ({
       fecha: v.fecha,
       ...conFrase(v.contacto_nombre ? frase("resultado.venta_a", { nombre: v.contacto_nombre }) : frase("resultado.venta")),
-      monto: v.items.reduce((s, item) => s + sinIva(item.total, item.iva), 0),
+      monto: v.items.reduce((s, item) => s + sinIva(item.total, item.iva, moneda), 0),
     }));
 
   const movimientos = (hechos.movimientos ?? []).filter(

@@ -183,6 +183,7 @@ export default function CorregirCosto({
                 costo: numero,
                 precio_venta: item.precio_unitario,
                 iva: tasaValida(item.iva),
+                moneda,
               })
             : null;
 

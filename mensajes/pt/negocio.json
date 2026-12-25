@@ -212,7 +212,8 @@
       "costo": "Custo",
       "stock": "Estoque",
       "iva": "IVA",
-      "unidad": "Unidade"
+      "unidad": "Unidade",
+      "moneda": "Moeda"
     },
     "no_leyo": "Não conseguimos ler a planilha.",
     "listo": "{cantidad, plural, one {# produto importado.} other {# produtos importados.}}",

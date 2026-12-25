@@ -33,6 +33,7 @@ type Vista = {
   cuantos: number;
   muestra: Array<{
     nombre: string;
+    moneda: string;
     precio_venta: number;
     costo: number | null;
     stock_actual: number;
@@ -42,7 +43,7 @@ type Vista = {
   repetidos: string[];
 };
 
-const COLUMNAS = ["nombre", "codigo", "precio", "costo", "stock", "iva", "unidad"] as const;
+const COLUMNAS = ["nombre", "codigo", "precio", "costo", "stock", "iva", "unidad", "moneda"] as const;
 const esColumna = (campo: string): campo is (typeof COLUMNAS)[number] => (COLUMNAS as readonly string[]).includes(campo);
 
 export default function ImportarProductos({ onImportado }: { onImportado: () => void }) {
@@ -181,13 +182,12 @@ export default function ImportarProductos({ onImportado }: { onImportado: () => 
                         <strong>{p.nombre}</strong>
                         <small>
                           {tn("comun.iva", { tasa: String(p.iva) })}
-                          {p.costo !== null ? ` · ${tn("producto.costo_de", { monto: dinero(p.costo, "PYG") })}` : ""}
+                          {p.costo !== null ? ` · ${tn("producto.costo_de", { monto: dinero(p.costo, p.moneda) })}` : ""}
                           {` · ${t("stock_de", { cantidad: numero(p.stock_actual, 3) })}`}
                         </small>
                       </div>
-                      {/* El importador todavía no lee moneda de la planilla: crea en PYG. */}
                       <span className="neg-fila-monto">
-                        {dinero(p.precio_venta, "PYG")}
+                        {dinero(p.precio_venta, p.moneda)}
                       </span>
                     </div>
                   ))}

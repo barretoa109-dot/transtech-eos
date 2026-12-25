@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Wallet } from "lucide-react";
 import { useLocale, useTranslations } from "use-intl";
 import { diaYMesCorto } from "@/lib/eos/fecha-corta";
+import { redondearMonto } from "@/lib/finanzas/monedas";
 import { leerCasilla, MontoIlegible } from "@/lib/regional/formato";
 import type { Frase } from "@/lib/regional/frases";
 import { useFormato } from "../regional/ProveedorRegional";
@@ -284,7 +285,7 @@ function ListaDeCajas() {
                   </div>
                   {c.segun_movimientos != null &&
                     c.saldo_declarado != null &&
-                    Math.round(c.segun_movimientos) !== Math.round(c.saldo_declarado) && (
+                    redondearMonto(c.segun_movimientos, c.moneda) !== redondearMonto(c.saldo_declarado, c.moneda) && (
                       <small className="neg-metrica-nota">
                         {t("cajas.segun", { monto: dinero(c.segun_movimientos, c.moneda) })}
                       </small>

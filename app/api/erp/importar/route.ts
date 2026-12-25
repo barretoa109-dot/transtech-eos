@@ -221,6 +221,7 @@ export async function POST(request: Request) {
     usuario_id: puerta.usuarioId,
     nombre: p.nombre,
     codigo: p.codigo,
+    moneda: p.moneda,
     precio_venta: p.precio_venta,
     costo: p.costo,
     iva: p.iva,

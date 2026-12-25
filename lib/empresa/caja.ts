@@ -61,6 +61,8 @@ export type MovimientoCaja = {
   fecha: string;
   moneda: string;
   monto: number;
+  /** Solo la de los directos: el resto se explica por su documento. */
+  descripcion?: string | null;
 };
 
 /** Una venta o compra, con lo que hace falta para saber si movió la caja. */
