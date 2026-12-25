@@ -71,9 +71,10 @@ jobs:
           retention-days: 30
 
   ios:
-    # Apple exige el SDK de iOS 26 (Xcode 26) para subir builds desde el
-    # 26/10/2026; macos-15 solo trae hasta Xcode 16.4.
-    runs-on: macos-26
+    # Apple exige el SDK de iOS 27 (Xcode 27) para subir builds desde abril de
+    # 2027 (aviso ITMS-90725); macos-26 solo trae hasta Xcode 26.6. La imagen
+    # con Xcode 27 se llama `xcode-27`, no `macos-27`.
+    runs-on: xcode-27
     timeout-minutes: 40
     # Mismo truco que en el job de Android: `secrets` no se puede leer en un
     # `if:`, así que se vuelca a una variable una sola vez acá.
@@ -95,6 +96,27 @@ jobs:
             -destination 'generic/platform=iOS Simulator' \
             CODE_SIGNING_ALLOWED=NO build | tail -40
           test "${PIPESTATUS[0]}" -eq 0
+      - name: TEMPORAL - abrir la app en un simulador con iOS 27
+        working-directory: ios/App
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          APP=$(find ~/Library/Developer/Xcode/DerivedData -path '*Debug-iphonesimulator/App.app' -maxdepth 6 | head -1)
+          plutil -p "$APP/Info.plist" | grep -E 'DTSDKName|DTXcode'
+          xcrun simctl list devices available
+          ID=$(xcrun simctl list devices available -j | jq -r '[.devices|to_entries[]|select(.key|test("iOS-27"))|.value[]|select(.name|startswith("iPhone"))][0].udid')
+          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b
+          xcrun simctl install "$ID" "$APP"
+          PID=$(xcrun simctl launch "$ID" com.transtech.eos | awk '{print $2}')
+          sleep 45
+          xcrun simctl io "$ID" screenshot "$RUNNER_TEMP/arranque.png"
+          ps -p "$PID"
+          xcrun simctl spawn "$ID" launchctl list | grep com.transtech.eos
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: arranque-ios27
+          path: ${{ runner.temp }}/arranque.png
       # ------------------------------------------------------------------
       # De acá para abajo, solo corre si están los siete secrets de firma
       # (ver ios/App/fastlane/Fastfile). Sin ellos, el job termina arriba:
@@ -116,10 +138,13 @@ jobs:
       - name: Instalar Fastlane
         if: ${{ env.TIENE_FIRMA_IOS == 'true' }}
         run: gem install fastlane --no-document
+      # Con "[sin subir]" en el título del PR se archiva y se firma igual,
+      # pero no se sube nada a TestFlight. Sin esa marca, sube como siempre.
       - name: Archivar, firmar y subir a TestFlight
         if: ${{ env.TIENE_FIRMA_IOS == 'true' }}
         working-directory: ios/App
         env:
+          EOS_SIN_SUBIR: ${{ contains(github.event.pull_request.title, '[sin subir]') }}
           EOS_IOS_CERT_PATH: ${{ runner.temp }}/distribucion.p12
           EOS_IOS_CERT_PASSWORD: ${{ secrets.IOS_DISTRIBUTION_CERTIFICATE_PASSWORD }}
           EOS_IOS_PROFILE_APP_PATH: ${{ runner.temp }}/app.mobileprovision
