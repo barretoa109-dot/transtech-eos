@@ -84,7 +84,13 @@ export function armarComprobante(datos: {
   // arriba. Un papel donde el total no es la suma de sus líneas no lo firma
   // nadie.
   const moneda = texto(venta.moneda) || "PYG";
-  const totales = calcularVenta(items, moneda);
+  const conCentavos = calcularVenta(items, moneda);
+  const alEntero = calcularVenta(items);
+  // Antes de la v288 una venta en dólares se guardaba y se cobraba sin los
+  // centavos. Su papel tiene que decir lo mismo que lo registrado.
+  const guardado = numero(venta.total);
+  const totales =
+    guardado !== conCentavos.total && guardado === alEntero.total ? alEntero : conCentavos;
 
   const emisor = texto(config.razon_social);
   const fantasia = texto(config.nombre_fantasia);
