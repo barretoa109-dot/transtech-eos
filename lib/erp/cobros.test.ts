@@ -62,6 +62,11 @@ test("un recordatorio por cliente, con todo lo que debe, el más atrasado primer
   assert.match(r[1].mensaje, /que vence hoy/);
 });
 
+test("a un negocio se lo saluda por su nombre entero", () => {
+  assert.match(armar([venta({ contacto_nombre: "Ferretería López" })])[0].mensaje, /^Hola Ferretería López, ¿cómo estás\?/);
+  assert.match(armar([venta({ contacto_nombre: "Kuarahy Tech", contacto_tipo: "empresa" })])[0].mensaje, /^Hola Kuarahy Tech, /);
+});
+
 test("si se le escribió hace menos de una semana, conviene esperar", () => {
   assert.equal(armar([venta()], new Map([["c1", "2026-12-20"]]))[0].esperar, true);
   assert.equal(armar([venta()], new Map([["c1", "2026-12-17"]]))[0].esperar, false);

@@ -59,8 +59,8 @@ export async function leerSeguimientos(
   const desdeActividades = new Date(ahora.getTime() - DIAS_ACTIVIDADES * MS_DIA).toISOString().slice(0, 10);
 
   // Los contactos: con las columnas de la v185 y, si no están, sin ellas.
-  const columnasNuevas = "id,nombre,estado_relacion,proxima_interaccion_en,creado_en,activo";
-  const columnasBase = "id,nombre,creado_en,activo";
+  const columnasNuevas = "id,nombre,tipo,estado_relacion,proxima_interaccion_en,creado_en,activo";
+  const columnasBase = "id,nombre,tipo,creado_en,activo";
 
   const pedirContactos = (cols: string) =>
     db.from("eos_crm_contactos").select(cols).eq("usuario_id", usuarioId).eq("activo", true).limit(1000);
@@ -132,6 +132,7 @@ export async function leerSeguimientos(
       return vencidos(documentos.filter(estaPendiente), hoy).map((d) => ({
         contacto_id: d.contacto_id,
         contacto_nombre: d.contacto_nombre,
+        contacto_tipo: d.contacto_tipo,
         saldo: saldoDe(d),
         moneda: d.moneda,
         dias_atraso: diasDeAtraso(d, hoy) ?? 0,
