@@ -149,7 +149,9 @@ const NO_ES_PLATA = [
   /(?<![\d.,])\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?(?![\d/])/g,
   /\b\d{1,2}:\d{2}\b/g,
   /\d[\d.,]*\s*%/g,
-  /\d[\d.,]*\s*(?:kg|kgs|kilos?|g|gr|grs|gramos?|km|kms|kilometros?|m|mts?|metros?|cm|mm|ml|cc|l|lts?|litros?|cuotas?|unidades|unid|hs|horas?|min|minutos?|dias?|semanas?|meses|anos?|personas|gb|mb)\b/g,
+  /\d[\d.,]*\s*(?:kg|kgs|kilos?|g|gr|grs|gramos?|km|kms|kilometros?|m|mts?|metros?|cm|mm|ml|cc|l|lts?|litros?|gb|mb)\b/g,
+  // Lo que se cuenta va de a pocos: "6 cuotas". "840.000 cuota de facultad" es plata.
+  /(?<![\d.,]|\d )\d{1,3}(?:,\d+)?\s*(?:cuotas?|unidades|unid|hs|horas?|min|minutos?|dias?|semanas?|meses|anos?|personas)\b/g,
   new RegExp(`\\b\\d{1,2}\\s+de\\s+(?:${MESES})(?:\\s+(?:de |del )?\\d{4})?\\b`, "g"),
 ];
 
