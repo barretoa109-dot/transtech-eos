@@ -1,0 +1,38 @@
+{
+  "mes_anterior": "Mês anterior",
+  "mes_siguiente": "Próximo mês",
+  "iva_a_pagar": "IVA a pagar",
+  "iva_a_favor": "IVA a seu favor",
+  "segun": "Conforme o que você registrou. O número final quem confirma é seu contador.",
+  "en_curso": "O mês ainda não terminou: pode mudar.",
+  "antes": "Para resolver antes",
+  "listo": "Não falta nada. Já pode mandar ao seu contador.",
+  "pendientes": {
+    "facturas_por_confirmar": "{n, plural, =1 {1 fatura sem confirmar} other {# faturas sem confirmar}}",
+    "compras_sin_comprobante": "{n, plural, =1 {1 compra sem número de fatura} other {# compras sem número de fatura}}",
+    "gastos_sin_compra": "{n, plural, =1 {1 gasto sem fatura registrada} other {# gastos sem fatura registrada}}"
+  },
+  "iva_perdido": "Você não está descontando {monto} de IVA",
+  "por_confirmar": "Chegaram por e-mail e esperam seu sim",
+  "sin_compra": "Se você tem a fatura, registre como compra",
+  "bajar": "Baixar o Excel",
+  "compartir": "Compartilhar o Excel",
+  "nota": "É o livro do mês para seu contador. O EOS não envia: quem compartilha é você.",
+  "bajado": "Pronto, o Excel já foi baixado.",
+  "no_bajo": "Não conseguimos montar o Excel. Tente de novo.",
+  "numeros": "O mês em números",
+  "totales": {
+    "ventas": "Você vendeu",
+    "compras": "Você comprou",
+    "cobrado": "Você recebeu",
+    "pagado": "Você pagou",
+    "iva_debito": "IVA das suas vendas",
+    "iva_credito": "IVA que você desconta"
+  },
+  "anuladas": "{de, select, ventas {{n, plural, =1 {1 venda anulada não entra na soma.} other {# vendas anuladas não entram na soma.}}} other {{n, plural, =1 {1 compra anulada não entra na soma.} other {# compras anuladas não entram na soma.}}}}",
+  "otra_moneda": "{de, select, ventas {{n, plural, =1 {1 venda} other {# vendas}}} other {{n, plural, =1 {1 compra} other {# compras}}}} em {monedas} fora da soma: confira à parte com seu contador.",
+  "vacio": "Não há vendas nem compras em {mes}",
+  "vacio_ayuda": "Quando você registrar uma, aqui vai ver o IVA e o Excel para seu contador.",
+  "a_ventas": "Ir para Vendas",
+  "error": "Não conseguimos montar o fechamento. Tente de novo."
+}

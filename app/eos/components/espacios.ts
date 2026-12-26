@@ -109,6 +109,7 @@ export const SECCIONES: Record<SeccionId, SeccionEOS> = {
       { clave: "fue", etiqueta: "En qué se fue", explica: "Tus gastos por categoría, del más grande al más chico." },
       { clave: "presupuesto", etiqueta: "Cuánto me queda", explica: "Lo que podés gastar en el día a día y cómo venís este mes." },
       { clave: "categorias", etiqueta: "Categorías", explica: "EOS clasifica solo. Vos corregís una vez y lo recuerda." },
+      { clave: "extracto", etiqueta: "Leer extracto", explica: "Subí el extracto de tu banco y elegí qué se anota. No guarda nada sin tu sí." },
     ],
   },
   pagos: {
@@ -173,6 +174,8 @@ export const SECCIONES: Record<SeccionId, SeccionEOS> = {
     partes: [
       { clave: "ventas", etiqueta: "Ventas", explica: "Anotá una venta, corregila, cobrala o hacé su comprobante." },
       { clave: "cobrar", etiqueta: "Por cobrar", explica: "Quién te debe, del atraso más viejo al más nuevo." },
+      { clave: "recordar", etiqueta: "Recordar cobros", explica: "A quién escribirle hoy, con el mensaje listo. Lo enviás vos." },
+      { clave: "comprobante", etiqueta: "Leer comprobante", explica: "Subí la transferencia que te mandó un cliente. EOS busca la venta y vos confirmás el cobro." },
     ],
   },
   compras: {
@@ -226,6 +229,7 @@ export const SECCIONES: Record<SeccionId, SeccionEOS> = {
       { clave: "rentabilidad", etiqueta: "Rentabilidad", explica: "Cuánto te deja cada producto después del costo." },
       { clave: "indicadores", etiqueta: "Indicadores", explica: "Lo que EOS encontró en tu negocio y su puntaje." },
       { clave: "briefing", etiqueta: "Briefing del día", explica: "El resumen que EOS te prepara cada mañana." },
+      { clave: "cierre", etiqueta: "Cerrar el mes", explica: "El IVA del mes, lo que falta resolver y el Excel para tu contador." },
     ],
   },
 
@@ -348,6 +352,7 @@ const sinTildes = (t: string) =>
 /** Cómo le dice la gente a una parte cuando su texto no lo dice. Con "sección/parte". */
 export const TAMBIEN: Record<string, string> = {
   "movimientos/movimientos": "gastos ingresos historial",
+  "movimientos/extracto": "banco pdf csv ticket factura comprobante subir archivo",
   "pagos/fijos": "alquiler servicios cuotas suscripciones",
   "cuentas/deudas": "prestamos cuotas",
   "cuentas/prestamos": "credito banco cooperativa interes tasa simular calculadora",
@@ -355,6 +360,8 @@ export const TAMBIEN: Record<string, string> = {
   "metas/comprar": "simular",
   "ventas/ventas": "vender factura facturar recibo ingresos",
   "ventas/cobrar": "deudores fiado cuentas",
+  "ventas/recordar": "deudores fiado aviso mensaje whatsapp",
+  "ventas/comprobante": "transferencia sipap foto pago recibido",
   "compras/pagar": "deudas proveedor",
   "compras/compras": "comprar gastos",
   "compras/fijos": "alquiler sueldos servicios",
@@ -365,6 +372,7 @@ export const TAMBIEN: Record<string, string> = {
   "numeros/caja": "saldo efectivo arqueo",
   "numeros/resultado": "ganancia ganancias balance",
   "numeros/rentabilidad": "margen ganancia",
+  "numeros/cierre": "contador iva impuestos libro excel factura",
   "presupuestos/general": "tope topes limite categoria gastar plan mensual",
   "cambio/oficial": "dolar dolares real reales euro peso cotizacion casa de cambio",
   "escudo/escudo": "banco debito duplicado repetido cargo reclamo",

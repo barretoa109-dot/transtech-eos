@@ -19,6 +19,11 @@
       "categorias": {
         "etiqueta": "Categorías",
         "explica": "EOS clasifica solo. Vos corregís una vez y lo recuerda."
+      },
+      "extracto": {
+        "etiqueta": "Leer extracto",
+        "explica": "Subí el extracto de tu banco y elegí qué se anota. No guarda nada sin tu sí.",
+        "busca": "banco pdf csv ticket factura comprobante subir archivo"
       }
     }
   },
@@ -128,6 +133,16 @@
         "etiqueta": "Por cobrar",
         "explica": "Quién te debe, del atraso más viejo al más nuevo.",
         "busca": "deudores fiado cuentas"
+      },
+      "recordar": {
+        "etiqueta": "Recordar cobros",
+        "explica": "A quién escribirle hoy, con el mensaje listo. Lo enviás vos.",
+        "busca": "deudores fiado aviso mensaje whatsapp"
+      },
+      "comprobante": {
+        "etiqueta": "Leer comprobante",
+        "explica": "Subí la transferencia que te mandó un cliente. EOS busca la venta y vos confirmás el cobro.",
+        "busca": "transferencia sipap foto pago recibido"
       }
     }
   },
@@ -230,6 +245,11 @@
       "briefing": {
         "etiqueta": "Briefing del día",
         "explica": "El resumen que EOS te prepara cada mañana."
+      },
+      "cierre": {
+        "etiqueta": "Cerrar el mes",
+        "explica": "El IVA del mes, lo que falta resolver y el Excel para tu contador.",
+        "busca": "contador iva impuestos libro excel factura"
       }
     }
   },

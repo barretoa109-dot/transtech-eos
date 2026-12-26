@@ -1,0 +1,121 @@
+/*
+ * Las pantallas donde EOS deja algo hecho a medias y la persona lo confirma:
+ * recordar cobros, leer un comprobante, cerrar el mes y leer un extracto. Los
+ * colores salen de `eos-design/app-tokens.css`.
+ */
+.eos-app .ta-lista > * + * { border-top: 1px solid var(--line); }
+.eos-app .ta-lista .eo-fila { text-align: left; }
+.eos-app .ta-flecha { flex: none; margin-left: -4px; color: var(--muted); }
+.eos-app .ta-ancho { display: flex; width: 100%; margin-top: 16px; text-align: center; text-decoration: none; }
+.eos-app .ta-centro { text-align: center; }
+.eos-app .ta-titulo { margin: 24px 0 8px; font-size: 17px; font-weight: 600; }
+.eos-app .ta-hecho { display: flex; align-items: center; gap: 8px; padding: 8px 0; font-size: 17px; font-weight: 500; }
+.eos-app .ta-hecho svg { flex: none; color: var(--green); }
+.eos-app .ta-entra { color: var(--green-texto); }
+.eos-app .eo-dato > .ta-cuantos { color: var(--ink); font-size: clamp(28px, 8.4vw, 36px); font-weight: 600; letter-spacing: -0.03em; line-height: 1.2; }
+.eos-app .eo-dato > .ta-sin-dato { padding: 4px 0; color: var(--ink); font-size: 22px; font-weight: 600; }
+
+/* Algo para mirar antes de seguir. */
+.eos-app .ta-ojo {
+  display: flex;
+  gap: 10px;
+  margin: 12px 0;
+  padding: 12px 16px;
+  border-radius: var(--radio-campo);
+  background: var(--amber-light);
+  color: var(--amber);
+  font-size: 15px;
+}
+.eos-app .ta-ojo svg { flex: none; margin-top: 1px; }
+.eos-app .ta-ojo p + p { margin-top: 6px; }
+
+/* Un dato por renglón. */
+.eos-app :is(.ta-datos, .ta-renglones) { margin: 4px 0 0; padding: 0; list-style: none; }
+.eos-app :is(.ta-datos > div, .ta-renglones > li) {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 11px 0;
+  font-size: 16px;
+}
+.eos-app :is(.ta-datos > div, .ta-renglones > li) + :is(div, li) { border-top: 1px solid var(--line); }
+.eos-app :is(.ta-datos dt, .ta-renglones span) { flex: none; color: var(--muted); }
+.eos-app :is(.ta-datos dd, .ta-renglones b) {
+  min-width: 0;
+  margin: 0;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+/* Recordar cobros. */
+.eos-app .ta-hoja h3 { margin: 16px 0 8px; color: var(--muted); font-size: 15px; font-weight: 400; }
+.eos-app .ta-mensaje {
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--panel);
+  font-size: 16px;
+  line-height: 1.45;
+  white-space: pre-line;
+  user-select: text;
+}
+.eos-app .ta-pregunta { margin-top: 16px; font-size: 17px; }
+.eos-app .ta-pregunta b { font-weight: 600; }
+
+/* Leer un comprobante. */
+.eos-app .ta-opcion { display: flex; align-items: center; gap: 12px; min-height: 68px; padding: 10px 0; cursor: pointer; }
+.eos-app .ta-opcion + .ta-opcion { border-top: 1px solid var(--line); }
+.eos-app :is(.ta-opcion, .ta-renglon) input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--blue-solido); }
+.eos-app .ta-exito { display: grid; justify-items: center; gap: 6px; padding: 32px 16px 16px; text-align: center; }
+.eos-app .ta-exito svg { color: var(--green); }
+.eos-app .ta-exito b { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; line-height: 1.25; }
+.eos-app .ta-exito p { color: var(--muted); font-size: 16px; }
+
+/* Cerrar el mes. */
+.eos-app .ta-mes { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.eos-app .ta-mes + .eo-dato { margin-top: 16px; }
+.eos-app .ta-mes b { font-size: 17px; font-weight: 600; }
+.eos-app .ta-mes b::first-letter { text-transform: uppercase; }
+.eos-app .ta-mes button:disabled { opacity: 0.35; }
+
+/* Leer un extracto. */
+.eos-app .ta-cuenta { margin: 12px 0 0; padding: 0; border: 0; }
+.eos-app .ta-cuenta legend { padding: 0 0 8px; font-size: 17px; font-weight: 600; }
+.eos-app .ta-cuenta > div { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.eos-app .ta-cuenta button {
+  min-height: 48px;
+  border: 1px solid var(--line);
+  border-radius: var(--redondo);
+  background: var(--panel);
+  font-size: 16px;
+  font-weight: 600;
+  transition: background 0.2s, border-color 0.2s;
+}
+.eos-app .ta-cuenta button[aria-pressed="true"] { border-color: var(--blue); background: var(--blue-light); color: var(--blue); }
+.eos-app .ta-cuenta p { padding: 8px 4px 0; color: var(--muted); font-size: 14px; }
+.eos-app .ta-renglon { display: flex; align-items: center; }
+.eos-app .ta-renglon > label { display: grid; place-items: center start; align-self: stretch; width: 40px; flex: none; cursor: pointer; }
+.eos-app .ta-renglon .eo-fila { flex: 1; min-width: 0; width: auto; }
+.eos-app .ta-renglon.sin-elegir :is(b, .eo-fila-monto) { color: var(--muted); }
+/* Pegado al borde: descuenta el aire de abajo de `.eo-seccion-cuerpo`. */
+.eos-app .ta-pie { position: sticky; z-index: 2; bottom: calc(-40px - env(safe-area-inset-bottom)); padding: 4px 0 calc(16px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 20px); }
+
+/* Mientras se lee. */
+.eos-app .ta-leyendo { display: grid; justify-items: start; gap: 14px; }
+.eos-app .ta-leyendo b { font-size: 17px; font-weight: 600; }
+.eos-app .ta-leyendo p { color: var(--muted); font-size: 15px; }
+.eos-app .ta-hueco { width: 100%; height: 52px; border-radius: 12px; background: var(--relleno); animation: ta-late 1.4s ease-in-out infinite; }
+.eos-app .ta-hueco.grande { height: 112px; border-radius: var(--radio); }
+@keyframes ta-late { 50% { opacity: 0.5; } }
+@media (prefers-reduced-motion: reduce) { .eos-app .ta-hueco { animation: none; } }
+
+@media (min-width: 1000px) {
+  .eos-app .eo-seccion .ta-ancho { width: auto; min-width: 320px; margin-inline: auto; }
+  .eos-app .ta-mes { justify-content: flex-start; }
+  .eos-app .ta-mes b { min-width: 180px; text-align: center; }
+  .eos-app .ta-pie { bottom: -64px; }
+  .eos-app .ta-cuenta > div { max-width: 420px; }
+}

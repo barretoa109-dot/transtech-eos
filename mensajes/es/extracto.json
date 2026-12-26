@@ -1,0 +1,52 @@
+{
+  "acepta": "Extracto, ticket, factura o comprobante, en PDF, CSV o imagen",
+  "nota": "EOS lee el archivo y no lo guarda. Lo procesa OpenAI, que puede retenerlo hasta 30 días. Quedan solo los movimientos que elijas.",
+  "leyendo": "Leyendo el archivo…",
+  "leyendo_ayuda": "Un extracto largo puede tardar más de un minuto. Todavía no se guarda nada.",
+  "no_leyo": "No pudimos leer el archivo. Probá de nuevo o con una foto más nítida.",
+  "clases": {
+    "extracto": "En tu extracto",
+    "ticket": "En tu ticket",
+    "factura": "En tu factura",
+    "comprobante": "En tu comprobante"
+  },
+  "para_guardar": "{n, plural, =0 {Nada para guardar} other {# para guardar}}",
+  "entran": "Entran {monto}",
+  "salen": "Salen {monto}",
+  "incompleta": "Algunos movimientos no se pudieron leer. Compará con el papel antes de guardar.",
+  "de_quien": "¿Es plata tuya o del negocio?",
+  "de_quien_ayuda": "Vale para todos. Si uno es distinto, tocalo y cambialo.",
+  "grupos": {
+    "sin_fecha": "Falta la fecha",
+    "nuevos": "Nuevos",
+    "ya_estaban": "Ya los tenías anotados",
+    "propios": "Entre tus cuentas"
+  },
+  "igual_a": "Igual a {descripcion}, {fecha}",
+  "poner_fecha": "Tocá para poner la fecha",
+  "anotar": "Guardar {descripcion}",
+  "guardar": "{n, plural, =1 {Guardar 1 movimiento} other {Guardar # movimientos}}",
+  "elegi_uno": "Elegí al menos uno",
+  "elegi_cuenta": "Elegí Personal o Negocio",
+  "no_guardo": "No pudimos guardarlo. Probá de nuevo: lo que ya entró no se duplica.",
+  "guardados": "{n, plural, =0 {No se guardó ninguno} =1 {1 movimiento guardado} other {# movimientos guardados}}",
+  "quedaron": "{n, plural, =1 {Quedó 1 sin guardar porque ya había uno igual.} other {Quedaron # sin guardar porque ya había iguales.}}",
+  "igual": "Son otros: guardarlos igual",
+  "otro": "Leer otro",
+  "ver": "Verlos",
+  "vacio": "No encontramos movimientos",
+  "vacio_ayuda": "Fijate que el archivo muestre los montos y las fechas.",
+  "corregir": "Corregir",
+  "falta_fecha": "Poné la fecha. No puede ser futura.",
+  "campos": {
+    "descripcion": "Descripción",
+    "monto": "Monto {moneda}",
+    "fecha": "Fecha",
+    "tipo": "Tipo",
+    "ambito": "De quién es",
+    "como_todos": "Como los demás",
+    "categoria": "Categoría",
+    "la_pone_eos": "La elige EOS",
+    "listo": "Listo"
+  }
+}

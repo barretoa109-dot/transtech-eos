@@ -1,0 +1,38 @@
+{
+  "mes_anterior": "Mes anterior",
+  "mes_siguiente": "Mes siguiente",
+  "iva_a_pagar": "IVA a pagar",
+  "iva_a_favor": "IVA a tu favor",
+  "segun": "Según lo que cargaste. El número final lo confirma tu contador.",
+  "en_curso": "El mes todavía no terminó: puede cambiar.",
+  "antes": "Para resolver antes",
+  "listo": "No falta nada. Ya se lo podés mandar a tu contador.",
+  "pendientes": {
+    "facturas_por_confirmar": "{n, plural, =1 {1 factura sin confirmar} other {# facturas sin confirmar}}",
+    "compras_sin_comprobante": "{n, plural, =1 {1 compra sin número de factura} other {# compras sin número de factura}}",
+    "gastos_sin_compra": "{n, plural, =1 {1 gasto sin factura cargada} other {# gastos sin factura cargada}}"
+  },
+  "iva_perdido": "No estás descontando {monto} de IVA",
+  "por_confirmar": "Llegaron por correo y esperan tu sí",
+  "sin_compra": "Si tenés la factura, cargala como compra",
+  "bajar": "Bajar el Excel",
+  "compartir": "Compartir el Excel",
+  "nota": "Es el libro del mes para tu contador. EOS no se lo manda: lo compartís vos.",
+  "bajado": "Listo, el Excel ya se bajó.",
+  "no_bajo": "No pudimos armar el Excel. Probá de nuevo.",
+  "numeros": "El mes en números",
+  "totales": {
+    "ventas": "Vendiste",
+    "compras": "Compraste",
+    "cobrado": "Cobraste",
+    "pagado": "Pagaste",
+    "iva_debito": "IVA de tus ventas",
+    "iva_credito": "IVA que descontás"
+  },
+  "anuladas": "{de, select, ventas {{n, plural, =1 {1 venta anulada no se suma.} other {# ventas anuladas no se suman.}}} other {{n, plural, =1 {1 compra anulada no se suma.} other {# compras anuladas no se suman.}}}}",
+  "otra_moneda": "{de, select, ventas {{n, plural, =1 {1 venta} other {# ventas}}} other {{n, plural, =1 {1 compra} other {# compras}}}} en {monedas} sin sumar: revisalas aparte con tu contador.",
+  "vacio": "No hay ventas ni compras en {mes}",
+  "vacio_ayuda": "Cuando cargues una, acá vas a ver el IVA y el Excel para tu contador.",
+  "a_ventas": "Ir a Ventas",
+  "error": "No pudimos armar el cierre. Probá de nuevo."
+}

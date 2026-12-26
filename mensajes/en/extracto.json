@@ -1,0 +1,52 @@
+{
+  "acepta": "Statement, receipt, invoice or transfer slip, as PDF, CSV or image",
+  "nota": "EOS reads the file and doesn't keep it. OpenAI processes it and may retain it for up to 30 days. Only the transactions you choose are saved.",
+  "leyendo": "Reading the file…",
+  "leyendo_ayuda": "A long statement can take over a minute. Nothing is saved yet.",
+  "no_leyo": "We couldn't read the file. Try again or use a sharper photo.",
+  "clases": {
+    "extracto": "In your statement",
+    "ticket": "In your receipt",
+    "factura": "In your invoice",
+    "comprobante": "In your transfer slip"
+  },
+  "para_guardar": "{n, plural, =0 {Nothing to save} other {# to save}}",
+  "entran": "In {monto}",
+  "salen": "Out {monto}",
+  "incompleta": "Some transactions couldn't be read. Compare with the original before saving.",
+  "de_quien": "Is it your money or the business's?",
+  "de_quien_ayuda": "Applies to all. If one is different, tap it and change it.",
+  "grupos": {
+    "sin_fecha": "Missing date",
+    "nuevos": "New",
+    "ya_estaban": "Already in EOS",
+    "propios": "Between your accounts"
+  },
+  "igual_a": "Same as {descripcion}, {fecha}",
+  "poner_fecha": "Tap to add the date",
+  "anotar": "Save {descripcion}",
+  "guardar": "{n, plural, =1 {Save 1 transaction} other {Save # transactions}}",
+  "elegi_uno": "Choose at least one",
+  "elegi_cuenta": "Choose Personal or Business",
+  "no_guardo": "We couldn't save it. Try again: what's already in won't be duplicated.",
+  "guardados": "{n, plural, =0 {None were saved} =1 {1 transaction saved} other {# transactions saved}}",
+  "quedaron": "{n, plural, =1 {1 wasn't saved because there was already one like it.} other {# weren't saved because there were already ones like them.}}",
+  "igual": "They're different: save anyway",
+  "otro": "Read another",
+  "ver": "See them",
+  "vacio": "We found no transactions",
+  "vacio_ayuda": "Check that the file shows amounts and dates.",
+  "corregir": "Edit",
+  "falta_fecha": "Enter the date. It can't be in the future.",
+  "campos": {
+    "descripcion": "Description",
+    "monto": "Amount {moneda}",
+    "fecha": "Date",
+    "tipo": "Type",
+    "ambito": "Whose it is",
+    "como_todos": "Same as the rest",
+    "categoria": "Category",
+    "la_pone_eos": "EOS chooses it",
+    "listo": "Done"
+  }
+}

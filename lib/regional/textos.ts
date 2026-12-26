@@ -12,6 +12,9 @@ export type Textos = {
   loans: typeof import("../../mensajes/es/loans.json");
   budgets: typeof import("../../mensajes/es/budgets.json");
   cambio: typeof import("../../mensajes/es/cambio.json");
+  cobros: typeof import("../../mensajes/es/cobros.json");
+  cierre: typeof import("../../mensajes/es/cierre.json");
+  extracto: typeof import("../../mensajes/es/extracto.json");
   marco: typeof import("../../mensajes/es/marco.json");
   secciones: typeof import("../../mensajes/es/secciones.json");
   inicio: typeof import("../../mensajes/es/inicio.json");

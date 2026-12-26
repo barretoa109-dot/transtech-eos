@@ -9,6 +9,7 @@ import "./escritorio.css";
 import "./prestamos.css";
 import "./presupuestos.css";
 import "./cambio.css";
+import "./tareas.css";
 
 import { X } from "lucide-react";
 import { useTranslations } from "use-intl";
@@ -26,6 +27,10 @@ import AjustesNegocio from "../components/AjustesNegocio";
 import ProfileView, { type ParteCuenta } from "../components/ProfileView";
 import Soporte from "../components/Soporte";
 import Cajas from "../components/negocio/Cajas";
+import CerrarMes from "../components/negocio/CerrarMes";
+import LeerComprobante from "../components/negocio/LeerComprobante";
+import Recordar from "../components/negocio/Recordar";
+import LeerExtracto from "../components/extracto/LeerExtracto";
 import { ProveedorEspacio } from "../components/EspacioContext";
 import {
   destinoDesdeUrl,
@@ -57,6 +62,7 @@ import Prestamos from "../components/prestamos/Prestamos";
 import Presupuestos from "../components/presupuestos/Presupuestos";
 import TipoDeCambio from "../components/cambio/TipoDeCambio";
 import { TextosDe } from "../components/regional/ProveedorRegional";
+import TextosDeSeccion from "../components/regional/TextosDeSeccion";
 import Proximamente from "../components/shell/Proximamente";
 import Seccion from "../components/shell/Seccion";
 import { ProveedorShell, type Shell, type TipoCaptura } from "../components/shell/ShellContext";
@@ -731,6 +737,31 @@ export default function EOSPage({ inicial, llegada }: { inicial: DatosIniciales 
             <TipoDeCambio />
           </TextosDe>
         </Suspense>
+      );
+    }
+    if (id === "ventas" && (parte === "recordar" || parte === "comprobante")) {
+      return (
+        <TextosDeSeccion archivo="cobros">
+          {parte === "recordar" ? (
+            <Recordar key={empresaActiva?.id ?? ""} />
+          ) : (
+            <LeerComprobante key={empresaActiva?.id ?? ""} onCobrado={refrescar} />
+          )}
+        </TextosDeSeccion>
+      );
+    }
+    if (id === "numeros" && parte === "cierre") {
+      return (
+        <TextosDeSeccion archivo="cierre">
+          <CerrarMes key={empresaActiva?.id ?? ""} />
+        </TextosDeSeccion>
+      );
+    }
+    if (id === "movimientos" && parte === "extracto") {
+      return (
+        <TextosDeSeccion archivo="extracto">
+          <LeerExtracto onGuardado={refrescar} />
+        </TextosDeSeccion>
       );
     }
     if (parte === "vencer") return <PorVencer key={espacio} espacio={espacio} />;
