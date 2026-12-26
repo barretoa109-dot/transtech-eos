@@ -24,6 +24,7 @@ import { useFormato } from "@/app/eos/components/regional/ProveedorRegional";
 import { dichoDe, useErrores, type Dicho } from "@/app/eos/components/regional/useErrores";
 import type { Textos } from "@/lib/regional/textos";
 import { formatoUsd, precioUsdCentavos } from "@/lib/suscripciones/precios-usd";
+import CodigoReferido, { useCodigoReferido } from "./CodigoReferido";
 
 type PlanPago = {
   codigo: string;
@@ -114,6 +115,7 @@ export default function PagoCheckout() {
   const [pedido, setPedido] = useState<PedidoCreado | null>(null);
   const [comprobante, setComprobante] = useState<File | null>(null);
   const [copiado, setCopiado] = useState("");
+  const referido = useCodigoReferido(!cargando && !errorAlAbrir);
 
   /*
    * Pago con tarjeta, Apple Pay o Google Pay, con Polar (v270). Se renueva
@@ -147,6 +149,10 @@ export default function PagoCheckout() {
     if (!paqueteElegido) return;
     setAbriendoPolar(true);
     setErrorPolar(null);
+    if (!(await referido.antesDePagar())) {
+      setAbriendoPolar(false);
+      return;
+    }
     try {
       const r = await fetch("/api/suscripciones/polar/checkout", {
         method: "POST",
@@ -272,6 +278,11 @@ export default function PagoCheckout() {
     event.preventDefault();
     setProcesando(true);
     setError(null);
+
+    if (!(await referido.antesDePagar())) {
+      setProcesando(false);
+      return;
+    }
 
     try {
       const respuesta = await fetch("/api/pagos/crear", {
@@ -418,6 +429,8 @@ export default function PagoCheckout() {
                   </li>
                 ))}
               </ol>
+
+              <CodigoReferido referido={referido} />
 
               {ofrecerPolar && (
                 <div className="eos-polar">
@@ -783,6 +796,20 @@ export default function PagoCheckout() {
         .eos-polar-boton:disabled { opacity: .7; cursor: wait; }
         .eos-polar-boton .spin { animation: eos-giro .8s linear infinite; }
         @keyframes eos-giro { to { transform: rotate(360deg); } }
+        .eos-referido { margin: 0 0 22px; padding: 14px 16px; border: 1px solid #dbe5f2; border-radius: 14px; background: #f8fafc; }
+        .eos-referido summary { color: #1d4ed8; font-size: 14px; font-weight: 700; cursor: pointer; }
+        .eos-referido label { display: block; margin: 14px 0 6px; color: #334155; font-size: 13px; font-weight: 700; }
+        .eos-referido-fila { display: flex; gap: 8px; }
+        .eos-referido input { flex: 1; width: 0; min-width: 0; min-height: 48px; box-sizing: border-box; padding: 0 13px;
+          border: 1px solid #dbe5f2; border-radius: 13px; background: #fff; color: #071226; font-size: 16px; }
+        .eos-referido button { display: inline-flex; align-items: center; justify-content: center; min-width: 88px; min-height: 48px;
+          padding: 0 16px; border: 1px solid #2563eb; border-radius: 13px; background: #fff; color: #1d4ed8; font-size: 14px;
+          font-weight: 800; cursor: pointer; }
+        .eos-referido button:disabled { opacity: .55; cursor: not-allowed; }
+        .eos-referido button .spin { animation: eos-giro .8s linear infinite; }
+        .eos-referido p { margin: 10px 0 0; color: #b91c1c; font-size: 13px; line-height: 1.5; }
+        .eos-referido-listo { display: flex; align-items: center; gap: 8px; margin: 0 0 22px; padding: 12px 16px;
+          border: 1px solid #bbf7d0; border-radius: 14px; background: #f0fdf4; color: #15803d; font-size: 14px; font-weight: 700; }
         .eos-aparece { animation: eos-sube .35s ease-out both; }
         @keyframes eos-sube { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
         @keyframes eos-latido { 0%, 100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, .45); } 50% { box-shadow: 0 0 0 7px rgba(37, 99, 235, 0); } }

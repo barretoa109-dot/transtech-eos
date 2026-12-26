@@ -152,6 +152,20 @@
       "cuenta_texto": "O pagamento é feito em nome da {titular}",
       "activacion": "Ativação após a verificação",
       "activacion_texto": "Seu plano é liberado depois de confirmarmos a entrada."
+    },
+    "referido": {
+      "tengo": "Tenho um código de indicação",
+      "campo": "Código de indicação",
+      "ejemplo": "Ex.: EOS augusto",
+      "aplicar": "Aplicar",
+      "aplicado": "Código {codigo} aplicado.",
+      "segui": "Você também pode continuar sem código.",
+      "problema": {
+        "no_existe": "Não encontramos esse código. Confira com a pessoa que passou para você.",
+        "propio": "Você não pode usar o seu próprio código.",
+        "ya_es_cliente": "O código é para o primeiro pagamento, e sua conta já tem um.",
+        "no_guardo": "Não conseguimos salvar o código. Tente de novo."
+      }
     }
   },
   "listo": {

@@ -152,6 +152,20 @@
       "cuenta_texto": "The payment is made to {titular}",
       "activacion": "Activation after verification",
       "activacion_texto": "Your plan is enabled once we confirm the payment came in."
+    },
+    "referido": {
+      "tengo": "I have a referral code",
+      "campo": "Referral code",
+      "ejemplo": "E.g. EOS augusto",
+      "aplicar": "Apply",
+      "aplicado": "Code {codigo} applied.",
+      "segui": "You can also continue without a code.",
+      "problema": {
+        "no_existe": "We couldn't find that code. Check it with the person who gave it to you.",
+        "propio": "You can't use your own code.",
+        "ya_es_cliente": "The code is for the first payment, and your account already has one.",
+        "no_guardo": "We couldn't save the code. Try again."
+      }
     }
   },
   "listo": {
