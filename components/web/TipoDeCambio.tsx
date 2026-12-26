@@ -8,14 +8,24 @@ import cambio from "@/mensajes/es/cambio.json";
 const { cotizacion } = crearFormato("es-PY");
 const t = crearTraductor("es", "cambio", { cambio });
 
+/** La portada no se cae por esto: sin las claves de la base (el CI compila así) no hay franja. */
+async function leer() {
+  try {
+    return await leerCotizacionesDelDia(adminSinTipos());
+  } catch (error) {
+    console.error("Web: no se pudo leer el tipo de cambio:", error);
+    return null;
+  }
+}
+
 /**
  * El tipo de cambio oficial, siempre con el día de la publicación: la página
  * queda guardada un rato, así que nunca dice "hoy". Sin un dato al día no se
  * muestra nada.
  */
 export default async function TipoDeCambio() {
-  const datos = await leerCotizacionesDelDia(adminSinTipos());
-  if (!datos.disponible || datos.atrasada) return null;
+  const datos = await leer();
+  if (!datos?.disponible || datos.atrasada) return null;
 
   const { principales, otras } = separar(datos.cotizaciones, "es");
   const fecha = new Intl.DateTimeFormat("es-PY", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })
