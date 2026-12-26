@@ -447,7 +447,7 @@ function enUTC(iso: string): number {
   return Date.UTC(anio, mes - 1, dia);
 }
 
-function normalizar(texto: string): string {
+export function normalizar(texto: string): string {
   return texto
     .toLowerCase()
     .normalize("NFD")

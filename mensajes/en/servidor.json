@@ -177,6 +177,7 @@
     "cubrible": "it's within what you can cover",
     "preocupa": "it's the one you told me worries you most",
     "mas_cara": "it's the one charging you the most interest ({tasa}% a year)",
+    "mas_cara_estimada": "it's the one charging you the most interest: about {tasa}% a year, estimated from your installment and balance",
     "mas_chica": "it's the one you can finish paying first",
     "prorroga": "You have income expected on {fecha}. It's not a problem of capacity but of timing: it's best to ask for a few days and leave the credit terms alone.",
     "parcial": "You can cover {puede} of the {cuota} installment. A partial payment on time keeps the relationship going far better than silence.",

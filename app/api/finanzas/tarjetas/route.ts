@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { hoyEnParaguay, sumarDias } from "@/lib/fecha";
 import { leerTarjetas } from "@/lib/finanzas/leerTarjetas";
+import { leerTasas, tasaAGuardar, type TarjetaConTasa } from "@/lib/finanzas/leerTasas";
 import { tarjetasRepetidasEnDeudas } from "@/lib/finanzas/tarjetas";
 import { codigoMoneda } from "@/lib/finanzas/monedas";
 import { exigirModulo } from "@/lib/modulos/acceso";
@@ -47,7 +48,7 @@ export async function GET() {
   const usuarioId = puerta.usuarioId;
   const hoy = hoyEnParaguay();
 
-  const [politicaRes, deudasRes, lectura] = await Promise.all([
+  const [politicaRes, deudasRes, lectura, tasas] = await Promise.all([
     supabase
       .from("eos_finanzas_politica")
       .select("moneda")
@@ -60,7 +61,13 @@ export async function GET() {
       .eq("usuario_id", usuarioId)
       .neq("estado", "saldada"),
     leerTarjetas(supabase, usuarioId, { desde: hoy, hasta: sumarDias(hoy, HORIZONTE_DIAS) }),
+    // Sin la tasa las tarjetas se muestran igual.
+    leerTasas(supabase, usuarioId).catch((error) => {
+      console.error("No se pudieron leer las tasas de las tarjetas:", error);
+      return null;
+    }),
   ]);
+  const tasaPorId = new Map((tasas ?? []).map((t) => [t.id, t.tasa_anual]));
 
   const principal = codigoMoneda(politicaRes.data?.moneda ?? null, "PYG");
 
@@ -68,7 +75,7 @@ export async function GET() {
     {
       configurado: politicaRes.data !== null,
       moneda: principal,
-      tarjetas: lectura.tarjetas,
+      tarjetas: lectura.tarjetas.map((t) => ({ ...t, tasa_anual: tasaPorId.get(t.id) ?? null })),
       proximas: lectura.obligaciones.slice(0, 6),
       repetidas: tarjetasRepetidasEnDeudas(
         lectura.tarjetas,
@@ -112,6 +119,19 @@ export async function PUT(request: Request) {
   }
 
   const hoy = hoyEnParaguay();
+
+  // Guardar reemplaza las filas: sin saber qué tasas había, se perderían.
+  let tasas: TarjetaConTasa[] | null;
+  try {
+    tasas = await leerTasas(supabase, usuarioId);
+  } catch (error) {
+    console.error("No se pudieron leer las tasas antes de guardar:", error);
+    return NextResponse.json(
+      { error: "No pudimos guardar tus tarjetas. Probá de nuevo." },
+      { status: 503, headers: noStore() },
+    );
+  }
+
   const limpias: { fila: Record<string, unknown>; compras: Record<string, unknown>[] }[] = [];
 
   for (const cruda of body.tarjetas as Record<string, unknown>[]) {
@@ -146,6 +166,9 @@ export async function PUT(request: Request) {
       resumen_al: minimoSano === null && total === null ? null : fecha(cruda.resumen_al) ?? hoy,
       activa: true,
     };
+
+    // `null` es que la columna todavía no existe: mandarla haría fallar el guardado.
+    if (tasas) fila.tasa_anual = tasaAGuardar(cruda, tasas);
 
     const compras: Record<string, unknown>[] = [];
 

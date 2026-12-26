@@ -177,6 +177,7 @@
     "cubrible": "está dentro do que você consegue cobrir",
     "preocupa": "é a que você me disse que mais preocupa",
     "mas_cara": "é a que mais cobra juros ({tasa}% ao ano)",
+    "mas_cara_estimada": "é a que mais cobra juros: cerca de {tasa}% ao ano, estimado com a sua parcela e o seu saldo",
     "mas_chica": "é a que você pode terminar de pagar antes",
     "prorroga": "Você tem uma receita prevista para {fecha}. Não é um problema de capacidade, é de data: convém pedir uns dias e não mexer nas condições do crédito.",
     "parcial": "Você pode cobrir {puede} dos {cuota} da parcela. Um pagamento parcial em dia sustenta a relação muito melhor que o silêncio.",

@@ -177,6 +177,7 @@
     "cubrible": "queda dentro de lo que podés cubrir",
     "preocupa": "es la que me dijiste que más te preocupa",
     "mas_cara": "es la que más interés te cobra ({tasa}% anual)",
+    "mas_cara_estimada": "es la que más interés te cobra: cerca de {tasa}% anual, estimado con tu cuota y tu saldo",
     "mas_chica": "es la que podés terminar de pagar antes",
     "prorroga": "Tenés un ingreso previsto el {fecha}. No es un problema de capacidad, es de fecha: conviene pedir unos días y no tocar las condiciones del crédito.",
     "parcial": "Podés cubrir {puede} de los {cuota} de la cuota. Un pago parcial en fecha sostiene la relación mucho mejor que un silencio.",

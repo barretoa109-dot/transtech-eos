@@ -117,38 +117,41 @@ function motivoDe(deuda: Deuda): Frase {
  * Manda lo que el usuario marcó como preocupante; si no marcó nada, la tasa
  * más alta, que es lo que minimiza el interés total.
  */
-export function destinoDelExcedente(
+export function destinoDelExcedente(deudas: DeudaConOrigen[]): { acreedor: string; motivo: Frase } | null {
+  const destino = elegirDestino(deudas);
+  if (!destino) return null;
+
+  const { acreedor, tasa_anual, tasa_estimada } = deudas[destino.indice];
+  if (destino.por === "preocupa") return { acreedor, motivo: frase("deudas.preocupa") };
+  if (destino.por === "mas_chica") return { acreedor, motivo: frase("deudas.mas_chica") };
+  return {
+    acreedor,
+    motivo: frase(tasa_estimada ? "deudas.mas_cara_estimada" : "deudas.mas_cara", {
+      tasa: { numero: tasa_anual ?? 0, decimales: 2 },
+    }),
+  };
+}
+
+type DeudaConOrigen = Deuda & { tasa_estimada?: boolean };
+
+/** Lo mismo, por posición: dos deudas pueden ser con el mismo acreedor. */
+export function elegirDestino(
   deudas: Deuda[],
-): { acreedor: string; motivo: Frase } | null {
-  const vivas = deudas.filter((d) => d.estado !== "saldada" && d.saldo_declarado > 0);
+): { indice: number; por: "preocupa" | "mas_cara" | "mas_chica" } | null {
+  const vivas = deudas
+    .map((d, indice) => ({ indice, saldo: d.saldo_declarado, tasa: d.tasa_anual ?? 0, preocupa: d.preocupa, estado: d.estado }))
+    .filter((d) => d.estado !== "saldada" && d.saldo > 0);
   if (vivas.length === 0) return null;
 
   const preocupa = vivas.find((d) => d.preocupa);
-  if (preocupa) {
-    return {
-      acreedor: preocupa.acreedor,
-      motivo: frase("deudas.preocupa"),
-    };
-  }
+  if (preocupa) return { indice: preocupa.indice, por: "preocupa" };
 
-  const conTasa = vivas.filter((d) => (d.tasa_anual ?? 0) > 0);
-  if (conTasa.length > 0) {
-    const cara = conTasa.reduce((peor, d) =>
-      (d.tasa_anual ?? 0) > (peor.tasa_anual ?? 0) ? d : peor,
-    );
-    return {
-      acreedor: cara.acreedor,
-      motivo: frase("deudas.mas_cara", { tasa: { numero: cara.tasa_anual ?? 0, decimales: 2 } }),
-    };
-  }
+  const cara = vivas.reduce((peor, d) => (d.tasa > peor.tasa ? d : peor));
+  if (cara.tasa > 0) return { indice: cara.indice, por: "mas_cara" };
 
   // Sin tasas declaradas, la más chica: sacarse una deuda de encima entera
   // rinde más que bajarle un poco a todas.
-  const chica = vivas.reduce((menor, d) =>
-    d.saldo_declarado < menor.saldo_declarado ? d : menor,
-  );
-
-  return { acreedor: chica.acreedor, motivo: frase("deudas.mas_chica") };
+  return { indice: vivas.reduce((menor, d) => (d.saldo < menor.saldo ? d : menor)).indice, por: "mas_chica" };
 }
 
 /**
