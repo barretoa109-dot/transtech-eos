@@ -9,7 +9,8 @@ export const ENCABEZADO = {
 
 export const PAGO = {
   titulo: "Cuánto ganás",
-  bajada: "Empezás por comisión. Si vendés bien, crecés.",
+  bajada:
+    "La comisión se calcula sobre lo que nos llega de cada venta, después de la tarifa de Apple o de la plataforma de pago, no sobre lo que paga el cliente.",
   etapas: [
     {
       cuando: "Los primeros 3 meses",

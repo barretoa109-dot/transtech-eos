@@ -13,7 +13,7 @@ import "./empleo.css";
 export const metadata: Metadata = metadatosDePagina({
   titulo: "Trabaja con nosotros · TransTech EOS",
   descripcion:
-    "Vendé software para empresas, 100% remoto y por comisión: 15% por venta al empezar y 25% desde el mes 4 si llegás a 100 clientes de pago.",
+    "Vendé software para empresas, 100% remoto y por comisión: 15% de lo que nos llega por cada venta al empezar y 25% desde el mes 4 si llegás a 100 clientes de pago.",
   ruta: "/trabaja-con-nosotros",
 });
 
