@@ -91,6 +91,16 @@ export function nombreDeMoneda(moneda: string): string {
   return MONEDAS[moneda]?.nombre ?? moneda;
 }
 
+/**
+ * Solo las filas de una moneda.
+ *
+ * Todo cálculo que suma tiene que pasar por acá o por `agruparPorMoneda`: 100
+ * dólares sumados como 100 guaraníes no dan error, dan un número creíble.
+ */
+export function soloDe<T extends ConMoneda>(filas: T[], moneda: string, defecto = moneda): T[] {
+  return filas.filter((f) => codigoMoneda(f.moneda, defecto) === moneda);
+}
+
 /** Cómo se llama una moneda en otro idioma. En español, el nombre de siempre. */
 export function nombreDeMonedaEn(moneda: string, idioma: string): string {
   if (idioma === "es") return nombreDeMoneda(moneda);

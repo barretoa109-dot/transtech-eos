@@ -1,5 +1,6 @@
 import { leerPoliticaPersonal } from "./leerPolitica.ts";
 import { leerTarjetas } from "./leerTarjetas.ts";
+import { codigoMoneda, soloDe } from "./monedas.ts";
 import { armarPanorama } from "./panorama.ts";
 import type { Deuda } from "./deudas.ts";
 import type { Fijo } from "./fijos.ts";
@@ -42,7 +43,7 @@ export async function leerPanoramaPersonal(
     leerTodas((a, b) =>
       supabase
         .from("eos_movimientos_financieros")
-        .select("tipo,monto,fecha,descripcion")
+        .select("tipo,monto,moneda,fecha,descripcion")
         .eq("usuario_id", usuarioId)
         .eq("ambito", "personal")
         .order("fecha", { ascending: true })
@@ -55,13 +56,13 @@ export async function leerPanoramaPersonal(
       .eq("usuario_id", usuarioId),
     supabase
       .from("eos_finanzas_fijos")
-      .select("tipo,descripcion,monto,dia_del_mes,pagado_hasta")
+      .select("tipo,descripcion,monto,moneda,dia_del_mes,pagado_hasta")
       .eq("usuario_id", usuarioId)
       .eq("ambito", "personal")
       .eq("activo", true),
     supabase
       .from("eos_finanzas_deudas")
-      .select("acreedor,tipo,moneda,saldo_declarado,cuota_monto,cuota_dia,cuotas_totales,cuotas_pagadas,estado")
+      .select("acreedor,tipo,moneda,saldo_declarado,cuota_monto,cuota_dia,cuotas_totales,cuotas_pagadas,vence_el,estado")
       .eq("ambito", "personal")
       .eq("usuario_id", usuarioId)
       .neq("estado", "saldada"),
@@ -70,6 +71,9 @@ export async function leerPanoramaPersonal(
   // Sin datos base ni saldo en sus cuentas no hay de dónde partir, y un calendario
   // armado sobre supuestos diría que no viene nada cuando puede venir todo.
   if (!politica) return { configurado: false };
+
+  // Una sola moneda: 100 dólares no son 100 guaraníes. Ver `monedas.ts`.
+  const principal = codigoMoneda(politica.moneda, "PYG");
 
   /*
    * Las tarjetas, en la misma línea de tiempo que todo lo demás.
@@ -87,11 +91,11 @@ export async function leerPanoramaPersonal(
   const panorama = armarPanorama({
     hoy,
     hasta,
-    obligacionesTarjeta: deTarjetas,
+    obligacionesTarjeta: soloDe(deTarjetas, principal),
     saldoInicial: num(politica.saldo_inicial),
     saldoInicialFecha: politica.saldo_inicial_fecha,
     reservaMinima: num(politica.reserva_minima),
-    movimientos: ((movimientosRes.data ?? []) as Record<string, unknown>[]).map((m) => ({
+    movimientos: soloDe((movimientosRes.data ?? []) as Record<string, unknown>[], principal).map((m) => ({
       tipo: m.tipo as "ingreso" | "gasto" | "compromiso",
       monto: num(m.monto),
       fecha: m.fecha as string,
@@ -101,14 +105,14 @@ export async function leerPanoramaPersonal(
       fecha: c.fecha as string,
       saldo_declarado: num(c.saldo_declarado),
     })),
-    fijos: ((fijosRes.data ?? []) as Record<string, unknown>[]).map<Fijo>((f) => ({
+    fijos: soloDe((fijosRes.data ?? []) as Record<string, unknown>[], principal).map<Fijo>((f) => ({
       tipo: f.tipo === "ingreso" ? "ingreso" : "gasto",
       descripcion: f.descripcion as string,
       monto: num(f.monto),
       dia_del_mes: f.dia_del_mes as number,
       pagado_hasta: (f.pagado_hasta as string | null | undefined) ?? null,
     })),
-    deudas: ((deudasRes.data ?? []) as unknown as Deuda[]).map((d) => ({
+    deudas: soloDe((deudasRes.data ?? []) as unknown as Deuda[], principal).map((d) => ({
       ...d,
       saldo_declarado: num(d.saldo_declarado),
       cuota_monto: d.cuota_monto === null ? null : num(d.cuota_monto),

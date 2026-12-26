@@ -84,6 +84,7 @@ function comoSerie(fijo: Fijo, hoy: string): SerieRecurrente {
     ultima_fecha: hoy,
     proxima_fecha: proxima,
     confianza: CONFIANZA_DECLARADA,
+    dia_ancla: fijo.dia_del_mes,
   };
 }
 

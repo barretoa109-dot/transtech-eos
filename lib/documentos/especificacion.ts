@@ -37,6 +37,7 @@
  */
 
 import { hoyEnParaguay } from "../fecha.ts";
+import { leerNumeroLocal } from "../finanzas/numeroLocal.ts";
 
 export type TipoColumna = "texto" | "numero" | "dinero" | "fecha" | "porcentaje";
 
@@ -124,53 +125,16 @@ export function numero(valor: unknown): number | null {
 
   // Se sacan el símbolo y los espacios, pero NO los separadores: son la única
   // pista de dónde termina la parte entera.
-  const limpio = valor.replace(/[^\d,.\-]/g, "");
+  // Y el punto de "Gs.", que no es de ningún número.
+  const limpio = valor.replace(/[^\d,.\-]/g, "").replace(/^(-?)[.,]+/, "$1");
   if (!/\d/.test(limpio)) return null;
 
-  const negativo = /^-/.test(valor.trim());
-  const cuerpo = limpio.replace(/-/g, "");
+  // "1.234.567,89" y "1,234,567.89" conviven en los datos paraguayos según de
+  // dónde vino el número. Cuál signo es el decimal lo decide `leerNumeroLocal`.
+  const n = leerNumeroLocal(limpio.replace(/-/g, ""));
+  if (n === null) return null;
 
-  const ultimaComa = cuerpo.lastIndexOf(",");
-  const ultimoPunto = cuerpo.lastIndexOf(".");
-
-  /**
-   * Cuál de los dos signos es el decimal.
-   *
-   * "1.234.567,89" y "1,234,567.89" conviven en los datos paraguayos según de
-   * dónde vino el número: el extracto del banco escribe uno y un CSV exportado
-   * de Excel en inglés escribe el otro. Las reglas, en orden:
-   *
-   *  1. Si están los dos, el que está más cerca del final es el decimal.
-   *  2. Si hay uno solo y aparece varias veces, es separador de miles.
-   *  3. Si hay uno solo y aparece una vez, decide cuántos dígitos lo siguen:
-   *     tres dígitos exactos es miles ("1.250" son mil doscientos cincuenta,
-   *     que es como se escribe acá), cualquier otra cantidad es decimal.
-   */
-  let decimal: "," | "." | null = null;
-
-  if (ultimaComa >= 0 && ultimoPunto >= 0) {
-    decimal = ultimaComa > ultimoPunto ? "," : ".";
-  } else {
-    const signo = ultimaComa >= 0 ? "," : ultimoPunto >= 0 ? "." : null;
-
-    if (signo) {
-      const apariciones = cuerpo.split(signo).length - 1;
-      const cola = cuerpo.slice(cuerpo.lastIndexOf(signo) + 1);
-      decimal = apariciones === 1 && cola.length !== 3 ? signo : null;
-    }
-  }
-
-  const normalizado =
-    decimal === null
-      ? cuerpo.replace(/[.,]/g, "")
-      : decimal === ","
-        ? cuerpo.replace(/\./g, "").replace(",", ".")
-        : cuerpo.replace(/,/g, "");
-
-  const n = Number(normalizado);
-  if (!Number.isFinite(n)) return null;
-
-  return negativo ? -n : n;
+  return /^-/.test(valor.trim()) ? -n : n;
 }
 
 function esObjeto(valor: unknown): valor is Record<string, unknown> {

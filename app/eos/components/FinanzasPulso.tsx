@@ -7,7 +7,7 @@ import { useLocale, useTranslations } from "use-intl";
 
 import { diaYMes } from "@/lib/eos/fecha-corta";
 import type { Textos } from "@/lib/regional/textos";
-import { leerMonto } from "@/lib/finanzas/gastoRapido";
+import { leerMonto, type MonedaRapida } from "@/lib/finanzas/gastoRapido";
 
 import type { Frase, Motivos } from "@/lib/regional/frases";
 import { useFormato } from "./regional/ProveedorRegional";
@@ -314,8 +314,9 @@ function Escenario({ moneda }: { moneda: string }) {
 
   async function preguntar() {
     // "1.500.000" y "300 mil" se leen igual que en el alta rápida de gastos.
-    const leido = leerMonto(monto);
-    if (!leido) {
+    // Y en la moneda de la pregunta: "100 usd" sobre un saldo en guaraníes no se compara.
+    const leido = leerMonto(monto, moneda as MonedaRapida);
+    if (!leido || leido.moneda !== moneda) {
       setResultado(null);
       setError(t("ilegible", { ejemplo: formato.numero(1500000) }));
       return;

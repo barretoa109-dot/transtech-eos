@@ -21,8 +21,14 @@ test("un idioma o formato guardado que no está prendido no se aplica", () => {
   assert.equal(leerFila({ idioma: "es", version: 3 }).preferencias.idioma, "es");
 });
 
+test("EOS abre en español hasta que la persona elija, aunque el teléfono esté en inglés", () => {
+  assert.equal(idiomaEfectivo(leerFila(null).preferencias.idioma, "en-US"), "es");
+  assert.equal(idiomaEfectivo(leerFila({ idioma: null, version: 1 }).preferencias.idioma, "en-US"), "en");
+  assert.equal(idiomaEfectivo(leerFila({ idioma: "pt", version: 1 }).preferencias.idioma, "en-US"), "pt");
+});
+
 test("un idioma que no está prendido no se aplica ni elegido ni por el dispositivo", () => {
-  assert.equal(idiomaDelDispositivo("en-US,en;q=0.9"), "es");
+  assert.equal(idiomaDelDispositivo("de-DE,de;q=0.9"), "es");
   assert.equal(idiomaDelDispositivo(null), "es");
   assert.equal(idiomaEfectivo("es", "en-US"), "es");
   assert.equal(idiomaEfectivo("zh", "zh-CN"), "es");
@@ -35,7 +41,7 @@ test("el cambio: acepta lo prendido y rechaza el resto con su código", () => {
     version: 2,
   });
   const codigo = (c: unknown) => (leerCambio(c) as { codigo?: string }).codigo;
-  assert.equal(codigo({ version: 0, idioma: "en" }), "idioma_no_disponible");
+  assert.equal(codigo({ version: 0, idioma: "de" }), "idioma_no_disponible");
   assert.equal(codigo({ version: 0, formato: "en-US" }), "formato_no_disponible");
   assert.equal(codigo({ version: 0, moneda_visual: "toString" }), "moneda_no_disponible");
   for (const malo of [null, [], {}, { version: 0 }, { idioma: "es" }, { version: -1, idioma: "es" }, { version: 0, usuario_id: "x" }]) {

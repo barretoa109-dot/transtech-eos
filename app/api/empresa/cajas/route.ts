@@ -7,6 +7,7 @@ import type { Caja } from "@/lib/empresa/caja";
 import { adminSinTipos } from "@/lib/supabase/sin-tipos";
 import { hoyEnParaguay } from "@/lib/fecha";
 import { monedaConocida } from "@/lib/finanzas/monedas";
+import { leerNumeroLocal } from "@/lib/finanzas/numeroLocal";
 import { leerTodas } from "@/lib/avisos-paginas";
 
 export const dynamic = "force-dynamic";
@@ -48,18 +49,16 @@ function fechaValida(valor: unknown): string | null {
 /**
  * El monto tal como lo escribe alguien en Paraguay.
  *
- * Se acepta número o texto: el punto es de miles y la coma es decimal, al
- * revés que en inglés. Confundirlos no da un error chico, da uno de mil veces.
+ * Se acepta número o texto. Confundir el punto de miles con el decimal no da un
+ * error chico, da uno de mil veces: la regla está en `leerNumeroLocal`.
  */
 function montoValido(valor: unknown): number | null {
   if (typeof valor === "number") return Number.isFinite(valor) ? valor : null;
   if (typeof valor !== "string") return null;
 
-  const limpio = valor.trim().replace(/\./g, "").replace(",", ".");
-  if (limpio === "") return null;
-
-  const n = Number(limpio);
-  return Number.isFinite(n) ? n : null;
+  const limpio = valor.trim();
+  const n = leerNumeroLocal(limpio.replace(/^-/, ""));
+  return n !== null && limpio.startsWith("-") ? -n : n;
 }
 
 export async function GET() {
@@ -143,25 +142,27 @@ export async function GET() {
  */
 async function calcularSegunMovimientos(
   supabase: Awaited<ReturnType<typeof createClient>>,
-  cajas: { id: unknown; saldo_declarado: unknown; saldo_declarado_el: unknown }[],
+  cajas: { id: unknown; moneda: unknown; saldo_declarado: unknown; saldo_declarado_el: unknown }[],
 ): Promise<Map<string, number>> {
   const conPunto = cajas
     .map((c) => ({
       id: String(c.id),
+      moneda: monedaConocida(c.moneda as string | null),
       saldo_declarado: c.saldo_declarado === null ? null : Number(c.saldo_declarado),
       saldo_declarado_el: c.saldo_declarado_el as string | null,
     }))
-    .filter((c): c is { id: string; saldo_declarado: number; saldo_declarado_el: string } =>
+    .filter((c): c is { id: string; moneda: string; saldo_declarado: number; saldo_declarado_el: string } =>
       c.saldo_declarado !== null && c.saldo_declarado_el !== null,
     );
 
+  const hoy = hoyEnParaguay();
   const resultado = new Map<string, number>();
   if (conPunto.length === 0) return resultado;
 
   const { data: movs, error } = await leerTodas((a, b) =>
     supabase
       .from("eos_movimientos_financieros")
-      .select("caja_id, tipo, monto, fecha")
+      .select("caja_id, tipo, monto, moneda, fecha")
       .eq("ambito", "negocio")
       .in(
         "caja_id",
@@ -179,7 +180,15 @@ async function calcularSegunMovimientos(
 
   for (const c of conPunto) {
     const neto = (movs ?? [])
-      .filter((m) => m.caja_id === c.id && m.tipo !== "compromiso" && m.fecha > c.saldo_declarado_el)
+      .filter(
+        (m) =>
+          m.caja_id === c.id &&
+          m.tipo !== "compromiso" &&
+          // Otra moneda no se suma, y lo que está anotado para adelante todavía no pasó.
+          monedaConocida(m.moneda as string | null) === c.moneda &&
+          m.fecha > c.saldo_declarado_el &&
+          m.fecha <= hoy,
+      )
       .reduce((total, m) => total + (m.tipo === "ingreso" ? m.monto : -m.monto), 0);
 
     resultado.set(c.id, c.saldo_declarado + neto);

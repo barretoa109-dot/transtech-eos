@@ -1,6 +1,6 @@
 import { filaDesdeResultado, type FilaHistoria } from "../kpi/historia.ts";
 import { armarPanorama, tramoHastaElProximoIngreso } from "./panorama.ts";
-import { codigoMoneda } from "./monedas.ts";
+import { codigoMoneda, soloDe } from "./monedas.ts";
 import { indicadoresPersonales } from "./pulso.ts";
 import { leerTarjetas } from "./leerTarjetas.ts";
 import { sumarDias } from "../fecha.ts";
@@ -171,13 +171,14 @@ async function fotoDe(
 
   const [movimientosRes, conciliacionesRes, fijosRes, deudasRes, objetivosRes, lectura] =
     await Promise.all([
+      // Todos, no los últimos seis meses: el saldo parte de una fecha que puede
+      // ser anterior, y lo que faltara daría otro número que el del Inicio.
       leerTodas((a, b) =>
         admin
           .from("eos_movimientos_financieros")
-          .select("tipo,monto,fecha,descripcion")
+          .select("tipo,monto,moneda,fecha,descripcion")
           .eq("ambito", "personal")
           .eq("usuario_id", usuarioId)
-          .gte("fecha", desdeHistoria)
           .order("fecha", { ascending: true })
           .order("id")
           .range(a, b),
@@ -188,13 +189,13 @@ async function fotoDe(
         .eq("usuario_id", usuarioId),
       admin
         .from("eos_finanzas_fijos")
-        .select("tipo,descripcion,monto,dia_del_mes,pagado_hasta")
+        .select("tipo,descripcion,monto,moneda,dia_del_mes,pagado_hasta")
         .eq("ambito", "personal")
         .eq("usuario_id", usuarioId)
         .eq("activo", true),
       admin
         .from("eos_finanzas_deudas")
-        .select("acreedor,tipo,moneda,saldo_declarado,cuota_monto,cuota_dia,cuotas_totales,cuotas_pagadas,estado")
+        .select("acreedor,tipo,moneda,saldo_declarado,cuota_monto,cuota_dia,cuotas_totales,cuotas_pagadas,vence_el,estado")
         .eq("ambito", "personal")
         .eq("usuario_id", usuarioId)
         .neq("estado", "saldada"),
@@ -207,7 +208,7 @@ async function fotoDe(
       leerTarjetas(admin, usuarioId, { desde: hoy, hasta }),
     ]);
 
-  const movimientos = filas(movimientosRes.data).map((m) => ({
+  const movimientos = soloDe(filas(movimientosRes.data), moneda).map((m) => ({
     tipo: m.tipo as "ingreso" | "gasto" | "compromiso",
     monto: num(m.monto),
     fecha: m.fecha as string,
@@ -219,7 +220,7 @@ async function fotoDe(
   // declarado sí lo hay: el disponible real sale de ese saldo.
   if (movimientos.length === 0 && !politica.desde_cuentas) return [];
 
-  const deudas = (filas(deudasRes.data) as unknown as Deuda[]).map((d) => ({
+  const deudas = soloDe(filas(deudasRes.data) as unknown as Deuda[], moneda).map((d) => ({
     ...d,
     saldo_declarado: num(d.saldo_declarado),
     cuota_monto: d.cuota_monto === null ? null : num(d.cuota_monto),
@@ -236,7 +237,7 @@ async function fotoDe(
       fecha: c.fecha as string,
       saldo_declarado: num(c.saldo_declarado),
     })),
-    fijos: filas(fijosRes.data).map<Fijo>((f) => ({
+    fijos: soloDe(filas(fijosRes.data), moneda).map<Fijo>((f) => ({
       tipo: f.tipo === "ingreso" ? "ingreso" : "gasto",
       descripcion: f.descripcion as string,
       monto: num(f.monto),
@@ -244,7 +245,7 @@ async function fotoDe(
       pagado_hasta: (f.pagado_hasta as string | null | undefined) ?? null,
     })),
     deudas,
-    obligacionesTarjeta: lectura.obligaciones,
+    obligacionesTarjeta: soloDe(lectura.obligaciones, moneda),
   });
 
   // El mismo tramo que el panel y el pulso. Si la foto usara otra regla, la
@@ -262,9 +263,9 @@ async function fotoDe(
   const porcentajeAhorro = num(politica.porcentaje_ahorro);
   const reserva = num(politica.reserva_minima);
   const disponibleReal =
-    panorama.saldoActual - comprometido - reserva - (ingresoDelMes * porcentajeAhorro) / 100;
+    panorama.saldoActual - comprometido - reserva - (panorama.aplicado.ingresos * porcentajeAhorro) / 100;
 
-  const gastoHabitual = medianaDeMeses(movimientos, inicioDelMes);
+  const gastoHabitual = medianaDeMeses(movimientos, desdeHistoria, inicioDelMes);
 
   const objetivos = filas(objetivosRes.data);
   const fondo = objetivos.find((g) => g.clase === "fondo_emergencia");
@@ -285,7 +286,7 @@ async function fotoDe(
     deudaTotal: redondear(deudas.reduce((t, d) => t + d.saldo_declarado, 0)),
     cuotasMensuales: redondear(
       deudas.reduce((t, d) => t + (d.cuota_monto ?? 0), 0) +
-        lectura.tarjetas.reduce((t, x) => t + (x.a_pagar ?? 0), 0),
+        soloDe(lectura.tarjetas, moneda).reduce((t, x) => t + (x.a_pagar ?? 0), 0),
     ),
     porcentajeAhorroDeclarado: porcentajeAhorro,
     mesesCubiertos,
@@ -343,12 +344,13 @@ export function politicasDesdeCuentas(cuentas: Record<string, unknown>[], hoy: s
 /** La mediana de gasto de los meses anteriores completos. */
 function medianaDeMeses(
   movimientos: { tipo: string; monto: number; fecha: string }[],
+  desdeHistoria: string,
   inicioDelMes: string,
 ): number | null {
   const porMes = new Map<string, number>();
 
   for (const m of movimientos) {
-    if (m.tipo !== "gasto" || m.fecha >= inicioDelMes) continue;
+    if (m.tipo !== "gasto" || m.fecha < desdeHistoria || m.fecha >= inicioDelMes) continue;
     const clave = m.fecha.slice(0, 7);
     porMes.set(clave, (porMes.get(clave) ?? 0) + m.monto);
   }

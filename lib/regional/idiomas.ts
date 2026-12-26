@@ -7,17 +7,13 @@ export const FORMATOS = ["es-PY", "en-US", "pt-BR", "de-DE", "zh-CN"] as const;
 export type FormatoRegional = (typeof FORMATOS)[number];
 
 /**
- * Los que una persona puede elegir, y los que se aplican solos por el idioma
- * del dispositivo.
- *
- * Solo español mientras las pantallas viejas tengan sus textos adentro: con
- * otro, media app saldría en cada idioma. El selector muestra el resto como
- * "Pronto".
+ * Los que una persona puede elegir en su perfil. EOS abre en español hasta que
+ * elija otro; "Como el teléfono" es una de las opciones, no lo que pasa solo.
  */
-export const IDIOMAS_PRENDIDOS: readonly Idioma[] = ["es"];
+export const IDIOMAS_PRENDIDOS: readonly Idioma[] = ["es", "en", "pt"];
 
 /**
- * A estos el CI les exige todos los textos: son los próximos en prenderse.
+ * A estos el CI les exige todos los textos.
  *
  * Alemán y chino esperan a que alguien que los hable los revise (decisión del
  * dueño, 24/12/2026).
@@ -42,7 +38,7 @@ export const NOMBRE_DE_IDIOMA: Record<Idioma, string> = {
 };
 
 /** Los archivos de `mensajes/<idioma>/`. Cada pantalla carga solo el suyo. */
-export const ARCHIVOS = ["common", "ajustes", "loans", "marco", "secciones", "inicio", "finanzas", "agenda", "negocio", "crm", "empresa", "indicadores", "aprendizaje", "chat", "cuenta", "planes", "entrada", "pago", "servidor", "bienvenida"] as const;
+export const ARCHIVOS = ["common", "ajustes", "loans", "budgets", "marco", "secciones", "inicio", "finanzas", "agenda", "negocio", "crm", "empresa", "indicadores", "aprendizaje", "chat", "cuenta", "planes", "entrada", "pago", "servidor", "bienvenida"] as const;
 export type Archivo = (typeof ARCHIVOS)[number];
 
 /** Los que se cargan siempre: lo que se ve sin abrir ninguna sección. */

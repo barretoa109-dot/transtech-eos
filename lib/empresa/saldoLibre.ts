@@ -1,7 +1,7 @@
 /**
  * El Saldo Libre Real del negocio: la caja menos lo que ya tiene que pagar.
  *
- *     libre = caja de hoy − compras a pagar − gastos fijos − cuotas
+ *     libre = caja de hoy − compras a pagar − gastos fijos − cuotas − tarjetas
  *
  * ============================================================
  * QUÉ SE RESTA Y QUÉ NO
@@ -29,7 +29,7 @@
 import { conFrase, enEspanol, frase, type Frase, type Nombrado } from "../regional/frases.ts";
 import { sumarDias } from "../fecha.ts";
 import { estaPendiente, saldoDe, type DocumentoCartera } from "../erp/cartera.ts";
-import { cuotasPendientes, estaViva, sinDuplicar, type Deuda } from "../finanzas/deudas.ts";
+import { cuotasPendientes, esDeUnPago, estaViva, sinDuplicar, type Deuda } from "../finanzas/deudas.ts";
 import { periodoAnterior, periodoDe, proximoVencimientoSinPagar, vencimientoEn } from "../finanzas/estado-fijo.ts";
 import type { MovimientoProyectado } from "../finanzas/recurrencia.ts";
 import type { SaldoMoneda } from "./caja.ts";
@@ -80,13 +80,16 @@ export function saldoLibreDelNegocio(datos: {
   /** Solo los gastos: un ingreso fijo todavía no entró. */
   fijos: FijoNegocio[];
   deudas: Deuda[];
+  /** Lo que hay que pagar de las tarjetas del negocio, de `leerTarjetas`. */
+  tarjetas?: MovimientoProyectado[];
 }): SaldoLibreNegocio[] {
   const { hoy, caja, fijos } = datos;
   const hasta = sumarDias(hoy, DIAS_DEL_TRAMO);
   const pendientes = datos.compras.filter(estaPendiente);
   const deudas = datos.deudas.filter((d) => d.estado !== "saldada");
+  const tarjetas = (datos.tarjetas ?? []).filter((t) => t.fecha >= hoy && t.fecha < hasta);
 
-  const monedas = new Set([...caja, ...pendientes, ...fijos, ...deudas].map((x) => x.moneda));
+  const monedas = new Set([...caja, ...pendientes, ...fijos, ...deudas, ...tarjetas].map((x) => x.moneda ?? "PYG"));
 
   return [...monedas].sort().map((moneda) => {
     const compras = pendientes.filter((c) => c.moneda === moneda);
@@ -97,10 +100,14 @@ export function saldoLibreDelNegocio(datos: {
       .flatMap((f) => vencimientosDelFijo(f, hoy, hasta));
 
     // La cuota de un préstamo a veces está cargada también como gasto fijo.
-    const cuotas = sinDuplicar(
+    const deDeudas = sinDuplicar(
       cuotasPendientes(deLaMoneda, { desde: hoy, hasta: sumarDias(hasta, -1) }),
       gastosFijos,
     );
+    const cuotas = [
+      ...deDeudas,
+      ...sinDuplicar(tarjetas.filter((t) => (t.moneda ?? "PYG") === moneda), [...gastosFijos, ...deDeudas]),
+    ];
 
     const detalle: PagoNegocio[] = [
       ...compras
@@ -124,7 +131,7 @@ export function saldoLibreDelNegocio(datos: {
 
     const sinFecha = compras.filter((c) => c.vence_el === null);
     const cuotasSinDatos = deLaMoneda.filter(
-      (d) => !estaViva(d) && (d.cuota_monto === null || d.cuota_dia === null),
+      (d) => !estaViva(d) && !esDeUnPago(d) && (d.cuota_monto === null || d.cuota_dia === null),
     ).length;
 
     const frases: Frase[] = [];

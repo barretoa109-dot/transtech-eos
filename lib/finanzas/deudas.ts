@@ -81,6 +81,13 @@ export function estaViva(deuda: Deuda): boolean {
   return restantes === null || restantes > 0;
 }
 
+/** ¿Se paga toda junta en una fecha, sin cuotas? */
+export function esDeUnPago(deuda: Deuda): boolean {
+  return (
+    deuda.estado !== "saldada" && deuda.cuota_monto === null && Boolean(deuda.vence_el) && deuda.saldo_declarado > 0
+  );
+}
+
 /**
  * Las cuotas que van a salir entre dos fechas.
  *
@@ -95,6 +102,23 @@ export function cuotasPendientes(
   const salida: MovimientoProyectado[] = [];
 
   for (const deuda of deudas) {
+    // De un solo pago: "le debo 2 millones a mi hermano, vence el 20". Salía en
+    // Próximos pagos y no se restaba del Saldo Libre.
+    if (esDeUnPago(deuda)) {
+      const vence = (deuda.vence_el as string).slice(0, 10);
+      if (vence >= desde && vence <= hasta) {
+        salida.push({
+          tipo: "gasto",
+          descripcion: deuda.acreedor,
+          monto: deuda.saldo_declarado,
+          fecha: vence,
+          periodicidad: "unica",
+          confianza: CONFIANZA_CUOTA,
+        });
+      }
+      continue;
+    }
+
     if (!estaViva(deuda)) continue;
 
     const restantes = cuotasRestantes(deuda);
