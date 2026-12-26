@@ -26,7 +26,7 @@ export default async function VendedorPage() {
   const t = crearTraductor(idioma, "pago", await cargarTextos(idioma, ["pago"]));
 
   const correo = user.email_confirmed_at ? user.email?.trim().toLowerCase() : undefined;
-  const { data, error } = await adminSinTipos().rpc("eos_vendedores_resumen_v291");
+  const { data, error } = await adminSinTipos().rpc("eos_vendedores_resumen_v292");
   if (error) console.error("Vendedores: no se pudo leer el código propio:", error);
   // Solo la fila de quien mira: las demás no salen del servidor.
   const yo = correo ? ((data ?? []) as Fila[]).find((v) => v.correo === correo) : undefined;

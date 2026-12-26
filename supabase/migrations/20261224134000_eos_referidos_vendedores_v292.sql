@@ -1,4 +1,4 @@
--- v291: códigos de referido de los vendedores.
+-- v292: códigos de referido de los vendedores.
 --
 -- Cada vendedor tiene un código ("EOS augusto"). El cliente lo escribe en la
 -- pantalla de pago y desde ahí queda como cliente de ese vendedor. Cada cobro
@@ -34,18 +34,18 @@
 -- igual que en la v182.
 --
 -- ROLLBACK:
---   drop trigger if exists eos_venta_referida_transferencia_v291 on public.solicitudes_pago;
---   drop trigger if exists eos_venta_referida_polar_v291 on public.subscription_events;
---   drop trigger if exists eos_venta_referida_tienda_v291 on public.subscription_events;
---   drop function if exists public.eos_venta_referida_solicitud_v291();
---   drop function if exists public.eos_venta_referida_polar_v291();
---   drop function if exists public.eos_venta_referida_tienda_v291();
---   drop function if exists public.eos_anotar_venta_referida_v291(uuid, text, text, numeric, numeric, text, text, text, timestamptz, text);
---   drop function if exists public.eos_vendedores_resumen_v291();
---   drop function if exists public.eos_crear_vendedor_v291(text, text, text);
---   drop function if exists public.eos_vincular_referido_v291(uuid, text);
+--   drop trigger if exists eos_venta_referida_transferencia_v292 on public.solicitudes_pago;
+--   drop trigger if exists eos_venta_referida_polar_v292 on public.subscription_events;
+--   drop trigger if exists eos_venta_referida_tienda_v292 on public.subscription_events;
+--   drop function if exists public.eos_venta_referida_solicitud_v292();
+--   drop function if exists public.eos_venta_referida_polar_v292();
+--   drop function if exists public.eos_venta_referida_tienda_v292();
+--   drop function if exists public.eos_anotar_venta_referida_v292(uuid, text, text, numeric, numeric, text, text, text, timestamptz, text);
+--   drop function if exists public.eos_vendedores_resumen_v292();
+--   drop function if exists public.eos_crear_vendedor_v292(text, text, text);
+--   drop function if exists public.eos_vincular_referido_v292(uuid, text);
 --   drop table if exists public.eos_ventas_referidas, public.eos_referidos, public.eos_vendedores;
---   drop function if exists public.eos_codigo_referido_v291(text);
+--   drop function if exists public.eos_codigo_referido_v292(text);
 
 -- Referenciar auth.users frena los ingresos mientras dura la migración (ver el
 -- control 7 de scripts/migraciones-sanas.mjs).
@@ -59,7 +59,7 @@ set local idle_in_transaction_session_timeout = '60s';
 -- "EOS augusto", "eos-Augusto" y "augusto" son el mismo código: sin
 -- mayúsculas, acentos, espacios ni el "EOS" de adelante.
 
-create or replace function public.eos_codigo_referido_v291(p_texto text)
+create or replace function public.eos_codigo_referido_v292(p_texto text)
 returns text
 language sql
 immutable
@@ -74,8 +74,8 @@ as $$
   );
 $$;
 
-revoke all on function public.eos_codigo_referido_v291(text) from public, anon, authenticated;
-grant execute on function public.eos_codigo_referido_v291(text) to service_role;
+revoke all on function public.eos_codigo_referido_v292(text) from public, anon, authenticated;
+grant execute on function public.eos_codigo_referido_v292(text) to service_role;
 
 -- ============================================================
 -- 2) Las tablas
@@ -96,7 +96,7 @@ create table if not exists public.eos_vendedores (
 create unique index if not exists eos_vendedores_correo_unico on public.eos_vendedores (correo);
 
 comment on table public.eos_vendedores is
-  'v291: vendedores de EOS y su código de referido. Solo service_role.';
+  'v292: vendedores de EOS y su código de referido. Solo service_role.';
 
 create table if not exists public.eos_referidos (
   cliente_id uuid primary key references auth.users(id) on delete cascade,
@@ -108,7 +108,7 @@ create table if not exists public.eos_referidos (
 create index if not exists eos_referidos_vendedor_idx on public.eos_referidos (vendedor_id);
 
 comment on table public.eos_referidos is
-  'v291: de qué vendedor es cada cliente. Cambia solo hasta su primer pago.';
+  'v292: de qué vendedor es cada cliente. Cambia solo hasta su primer pago.';
 
 create table if not exists public.eos_ventas_referidas (
   id uuid primary key default gen_random_uuid(),
@@ -143,7 +143,7 @@ create index if not exists eos_ventas_referidas_cliente_idx
   on public.eos_ventas_referidas (cliente_id);
 
 comment on table public.eos_ventas_referidas is
-  'v291: cada cobro acreditado de un cliente referido. Un cobro anulado o devuelto queda como anulada.';
+  'v292: cada cobro acreditado de un cliente referido. Un cobro anulado o devuelto queda como anulada.';
 
 alter table public.eos_vendedores enable row level security;
 alter table public.eos_referidos enable row level security;
@@ -161,7 +161,7 @@ grant all on table public.eos_vendedores, public.eos_referidos, public.eos_venta
 -- Devuelve `ok` o el motivo. Los rechazos no son excepciones: la pantalla los
 -- muestra y el pago sigue.
 
-create or replace function public.eos_vincular_referido_v291(p_cliente_id uuid, p_codigo text)
+create or replace function public.eos_vincular_referido_v292(p_cliente_id uuid, p_codigo text)
 returns jsonb
 language plpgsql
 security definer
@@ -177,7 +177,7 @@ begin
 
   select * into v_vendedor
   from public.eos_vendedores
-  where codigo = public.eos_codigo_referido_v291(p_codigo) and activo;
+  where codigo = public.eos_codigo_referido_v292(p_codigo) and activo;
   if not found then return jsonb_build_object('ok', false, 'motivo', 'no_existe'); end if;
 
   -- Nadie cobra comisión por su propia compra.
@@ -213,21 +213,21 @@ begin
 end;
 $$;
 
-revoke all on function public.eos_vincular_referido_v291(uuid, text) from public, anon, authenticated;
-grant execute on function public.eos_vincular_referido_v291(uuid, text) to service_role;
+revoke all on function public.eos_vincular_referido_v292(uuid, text) from public, anon, authenticated;
+grant execute on function public.eos_vincular_referido_v292(uuid, text) to service_role;
 
 -- ============================================================
 -- 4) Alta de un vendedor
 -- ============================================================
 
-create or replace function public.eos_crear_vendedor_v291(p_nombre text, p_correo text, p_codigo text)
+create or replace function public.eos_crear_vendedor_v292(p_nombre text, p_correo text, p_codigo text)
 returns jsonb
 language plpgsql
 security definer
 set search_path = ''
 as $$
 declare
-  v_codigo text := public.eos_codigo_referido_v291(p_codigo);
+  v_codigo text := public.eos_codigo_referido_v292(p_codigo);
   v_fila public.eos_vendedores%rowtype;
 begin
   if v_codigo !~ '^[a-z0-9]{3,30}$' then raise exception 'EOS_VENDEDOR_CODIGO_INVALIDO'; end if;
@@ -246,14 +246,14 @@ begin
 end;
 $$;
 
-revoke all on function public.eos_crear_vendedor_v291(text, text, text) from public, anon, authenticated;
-grant execute on function public.eos_crear_vendedor_v291(text, text, text) to service_role;
+revoke all on function public.eos_crear_vendedor_v292(text, text, text) from public, anon, authenticated;
+grant execute on function public.eos_crear_vendedor_v292(text, text, text) to service_role;
 
 -- ============================================================
 -- 5) Anotar la venta
 -- ============================================================
 
-create or replace function public.eos_anotar_venta_referida_v291(
+create or replace function public.eos_anotar_venta_referida_v292(
   p_cliente_id uuid,
   p_proveedor text,
   p_cobro_id text,
@@ -284,13 +284,13 @@ as $$
   on conflict (proveedor, cobro_id) do nothing;
 $$;
 
-revoke all on function public.eos_anotar_venta_referida_v291(uuid, text, text, numeric, numeric, text, text, text, timestamptz, text)
+revoke all on function public.eos_anotar_venta_referida_v292(uuid, text, text, numeric, numeric, text, text, text, timestamptz, text)
   from public, anon, authenticated;
-grant execute on function public.eos_anotar_venta_referida_v291(uuid, text, text, numeric, numeric, text, text, text, timestamptz, text)
+grant execute on function public.eos_anotar_venta_referida_v292(uuid, text, text, numeric, numeric, text, text, text, timestamptz, text)
   to service_role;
 
 -- Transferencia y Bancard.
-create or replace function public.eos_venta_referida_solicitud_v291()
+create or replace function public.eos_venta_referida_solicitud_v292()
 returns trigger
 language plpgsql
 security definer
@@ -298,7 +298,7 @@ set search_path = ''
 as $$
 begin
   if new.estado = 'pagado' then
-    perform public.eos_anotar_venta_referida_v291(
+    perform public.eos_anotar_venta_referida_v292(
       new.usuario_id, lower(new.proveedor), new.id::text, new.monto, new.monto, new.moneda,
       -- El plan de verdad está en el armado (v263); `plan_codigo` es su equivalente viejo.
       coalesce(
@@ -320,18 +320,18 @@ exception when others then
 end;
 $$;
 
-revoke all on function public.eos_venta_referida_solicitud_v291() from public, anon, authenticated;
+revoke all on function public.eos_venta_referida_solicitud_v292() from public, anon, authenticated;
 
-drop trigger if exists eos_venta_referida_transferencia_v291 on public.solicitudes_pago;
-create trigger eos_venta_referida_transferencia_v291
+drop trigger if exists eos_venta_referida_transferencia_v292 on public.solicitudes_pago;
+create trigger eos_venta_referida_transferencia_v292
   after insert or update of estado on public.solicitudes_pago
   for each row
   when (new.estado in ('pagado', 'reversado', 'reembolsado'))
-  execute function public.eos_venta_referida_solicitud_v291();
+  execute function public.eos_venta_referida_solicitud_v292();
 
 -- Polar: el webhook guarda cada evento con la firma ya verificada.
 -- `order.paid` llega con el primer cobro y con cada renovación.
-create or replace function public.eos_venta_referida_polar_v291()
+create or replace function public.eos_venta_referida_polar_v292()
 returns trigger
 language plpgsql
 security definer
@@ -359,7 +359,7 @@ begin
     from public.eos_productos_tienda
     where source = 'polar' and product_id = v_orden ->> 'product_id';
 
-    perform public.eos_anotar_venta_referida_v291(
+    perform public.eos_anotar_venta_referida_v292(
       new.user_id, 'polar', v_orden ->> 'id',
       v_monto, v_neto,
       v_orden ->> 'currency', v_producto.paquete, v_producto.periodicidad,
@@ -386,17 +386,17 @@ exception when others then
 end;
 $$;
 
-revoke all on function public.eos_venta_referida_polar_v291() from public, anon, authenticated;
+revoke all on function public.eos_venta_referida_polar_v292() from public, anon, authenticated;
 
-drop trigger if exists eos_venta_referida_polar_v291 on public.subscription_events;
-create trigger eos_venta_referida_polar_v291
+drop trigger if exists eos_venta_referida_polar_v292 on public.subscription_events;
+create trigger eos_venta_referida_polar_v292
   after insert on public.subscription_events
   for each row
   when (new.provider = 'polar' and new.event_type in ('order.paid', 'order.refunded', 'order.updated'))
-  execute function public.eos_venta_referida_polar_v291();
+  execute function public.eos_venta_referida_polar_v292();
 
 -- Apple (y Google Play el día que se venda ahí), por RevenueCat.
-create or replace function public.eos_venta_referida_tienda_v291()
+create or replace function public.eos_venta_referida_tienda_v292()
 returns trigger
 language plpgsql
 security definer
@@ -418,7 +418,7 @@ begin
     from public.eos_productos_tienda where product_id = v_evento ->> 'product_id';
 
     -- La prueba gratis llega con precio 0 y no es una venta.
-    perform public.eos_anotar_venta_referida_v291(
+    perform public.eos_anotar_venta_referida_v292(
       new.user_id, v_proveedor, v_transaccion,
       round(v_precio * (1 - coalesce(v_impuesto, 0)), 2),
       -- La fórmula de RevenueCat. Los dos porcentajes son estimados, y si falta
@@ -445,15 +445,15 @@ exception when others then
 end;
 $$;
 
-revoke all on function public.eos_venta_referida_tienda_v291() from public, anon, authenticated;
+revoke all on function public.eos_venta_referida_tienda_v292() from public, anon, authenticated;
 
-drop trigger if exists eos_venta_referida_tienda_v291 on public.subscription_events;
-create trigger eos_venta_referida_tienda_v291
+drop trigger if exists eos_venta_referida_tienda_v292 on public.subscription_events;
+create trigger eos_venta_referida_tienda_v292
   after insert on public.subscription_events
   for each row
   when (new.provider = 'revenuecat'
     and new.event_type in ('INITIAL_PURCHASE', 'RENEWAL', 'CANCELLATION', 'REFUND_REVERSED'))
-  execute function public.eos_venta_referida_tienda_v291();
+  execute function public.eos_venta_referida_tienda_v292();
 
 -- ============================================================
 -- 6) Lo que ve el dueño
@@ -462,7 +462,7 @@ create trigger eos_venta_referida_tienda_v291
 -- Por vendedor: clientes que pagaron, cuántos son nuevos este mes, y lo
 -- que llegó este mes por moneda, sin las tarifas. El mes es el de Asunción. Sin lo de prueba.
 
-create or replace function public.eos_vendedores_resumen_v291()
+create or replace function public.eos_vendedores_resumen_v292()
 returns table (
   id uuid, nombre text, correo text, codigo text, activo boolean, desde date,
   clientes integer, clientes_nuevos_mes integer, ventas_mes integer, recibido_mes jsonb, sin_neto_mes integer
@@ -492,5 +492,5 @@ as $$
   order by e.activo desc, e.nombre;
 $$;
 
-revoke all on function public.eos_vendedores_resumen_v291() from public, anon, authenticated;
-grant execute on function public.eos_vendedores_resumen_v291() to service_role;
+revoke all on function public.eos_vendedores_resumen_v292() from public, anon, authenticated;
+grant execute on function public.eos_vendedores_resumen_v292() to service_role;
