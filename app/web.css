@@ -672,8 +672,8 @@
   gap: 4px 32px;
   padding-block: 24px calc(24px + env(safe-area-inset-bottom));
 }
-.ew-pie nav { display: flex; gap: 24px; }
-.ew-pie a { display: flex; align-items: center; min-height: 44px; }
+.ew-pie nav { display: flex; flex-wrap: wrap; gap: 0 24px; }
+.ew-pie a { display: flex; align-items: center; min-height: 44px; white-space: nowrap; }
 .ew-pie a:hover { color: var(--ink); }
 
 /* ---------- Movimiento ---------- */
