@@ -14,7 +14,7 @@ import {
 const mov = (tipo: Clase, monto: number, fecha: string, descripcion: string | null, categoria: string | null = null): MovimientoReal =>
   ({ tipo, monto, fecha, descripcion, categoria });
 const partida = (id: string, nombre: string, categoria: string | null, costo_unitario: number, cambios: Partial<Partida> = {}): Partida =>
-  ({ id, padre_id: null, orden: 1, clase: "gasto", nombre, categoria, cantidad: 1, costo_unitario, origen: "persona", aviso_pct: 80, ...cambios });
+  ({ id, padre_id: null, clave_nombre: null, orden: 1, clase: "gasto", nombre, categoria, cantidad: 1, costo_unitario, origen: "persona", aviso_pct: 80, ...cambios });
 
 test("cada movimiento cuenta en una sola partida, y lo que no cae en ninguna queda afuera", () => {
   const r = comparar(

@@ -35,6 +35,11 @@ export type Partida = {
   orden: number;
   clase: Clase;
   nombre: string;
+  /**
+   * Si el nombre lo puso EOS, su clave en `common.categorias`, para mostrarlo en
+   * el idioma de la persona. `null` si lo escribió ella: va como está.
+   */
+  clave_nombre: string | null;
   /** Clave de DESTINOS o propia. `null`: los movimientos se reconocen por el nombre. */
   categoria: string | null;
   cantidad: number;

@@ -61,7 +61,9 @@
     "impuestos": "Impuestos y tasas",
     "otros": "Por clasificar",
     "ventas": "Ventas",
-    "compras": "Compras y mercadería"
+    "compras": "Compras y mercadería",
+    "otros_gastos": "Otros gastos",
+    "otros_ingresos": "Otros ingresos"
   },
   "movimiento": {
     "gasto": "Gasto",
