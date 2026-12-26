@@ -152,6 +152,20 @@
       "cuenta_texto": "El pago se realiza a nombre de {titular}",
       "activacion": "Activación posterior a la verificación",
       "activacion_texto": "Tu plan se habilita luego de confirmar el ingreso."
+    },
+    "referido": {
+      "tengo": "Tengo un código de referido",
+      "campo": "Código de referido",
+      "ejemplo": "Ej.: EOS augusto",
+      "aplicar": "Aplicar",
+      "aplicado": "Código {codigo} aplicado.",
+      "segui": "También podés seguir sin código.",
+      "problema": {
+        "no_existe": "No encontramos ese código. Revisalo con la persona que te lo pasó.",
+        "propio": "No podés usar tu propio código.",
+        "ya_es_cliente": "El código es para el primer pago, y tu cuenta ya tiene uno.",
+        "no_guardo": "No pudimos guardar el código. Probá de nuevo."
+      }
     }
   },
   "listo": {
