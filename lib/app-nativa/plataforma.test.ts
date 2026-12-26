@@ -44,7 +44,7 @@ test("la marca coincide con la que agrega capacitor.config.ts", () => {
 });
 
 test("planes y pago son rutas de compra, con sus subrutas", () => {
-  for (const ruta of ["/planes", "/planes/", "/pago", "/pago/tarjeta", "/pago/resultado"]) {
+  for (const ruta of ["/planes", "/planes/", "/pago", "/pago/tarjeta", "/pago/resultado", "/codigo/augusto"]) {
     assert.equal(esRutaDeCompra(ruta), true, ruta);
   }
 });

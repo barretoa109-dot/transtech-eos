@@ -15,6 +15,8 @@ export const DESTINOS_AUTH_PERMITIDOS = [
   "/eos/onboarding",
   "/planes",
   "/pago",
+  "/codigo",
+  "/vendedor",
   "/actualizar-contrasena",
 ];
 

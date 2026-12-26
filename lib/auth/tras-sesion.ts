@@ -2,6 +2,7 @@ import { after } from "next/server";
 import type { SupabaseClient, User } from "@supabase/supabase-js";
 import { adminSinTipos } from "@/lib/supabase/sin-tipos";
 import { enviarBienvenida } from "@/lib/email/transaccionales";
+import { aplicarCodigoRecordado } from "@/lib/referidos/recordado";
 
 /**
  * Lo que pasa apenas una sesión queda abierta desde un enlace (Google, la
@@ -52,6 +53,11 @@ export async function destinoTrasSesion(
       await enviarBienvenida(adminSinTipos(), user.id);
     });
   }
+
+  // Quien abrió el enlace de un vendedor sin tener cuenta: el código quedó
+  // recordado en el navegador y la cuenta nueva va al onboarding, no de vuelta
+  // al enlace. Se guarda acá.
+  await aplicarCodigoRecordado(user.id);
 
   return onboarding ? "/eos/onboarding" : next;
 }
