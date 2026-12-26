@@ -35,6 +35,7 @@ export function Pie() {
           <SoloEnWeb>
             <a href={ENLACE_APP_STORE}>App Store</a>
           </SoloEnWeb>
+          <Link href="/trabaja-con-nosotros">Trabaja con nosotros</Link>
           <Link href="/terminos">Términos</Link>
           <Link href="/privacidad">Privacidad</Link>
           <a href="mailto:soporte@transtech.com.py">Contacto</a>
