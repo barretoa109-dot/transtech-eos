@@ -48,7 +48,7 @@ export default async function VendedorPage() {
             {yo.activo ? (
               <>
                 <p className="mt-5 text-base leading-relaxed text-slate-600">{t("vendedor.como")}</p>
-                <p className="mt-2 break-all font-semibold">{`www.transtech.com.py/codigo/${yo.codigo}`}</p>
+                <p className="mt-2 break-all font-semibold">{t("vendedor.enlace", { codigo: yo.codigo })}</p>
               </>
             ) : (
               <p className="mt-5 text-base leading-relaxed text-amber-800">{t("vendedor.pausado")}</p>

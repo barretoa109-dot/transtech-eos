@@ -258,6 +258,7 @@
     "nuevos": "Nuevos este mes",
     "sin_titulo": "Todavía no tenés un código de vendedor",
     "sin_texto": "Cuando te aceptemos como vendedor, tu código va a aparecer acá. Entraste como {correo}: tiene que ser el mismo correo con el que te postulaste.",
-    "no_cargo": "No pudimos cargar tu código. Probá de nuevo en un momento."
+    "no_cargo": "No pudimos cargar tu código. Probá de nuevo en un momento.",
+    "enlace": "www.transtech.com.py/codigo/{codigo}"
   }
 }

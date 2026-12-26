@@ -258,6 +258,7 @@
     "nuevos": "New this month",
     "sin_titulo": "You don't have a seller code yet",
     "sin_texto": "Once we accept you as a seller, your code will appear here. You're logged in as {correo}: it must be the same email you applied with.",
-    "no_cargo": "We couldn't load your code. Try again in a moment."
+    "no_cargo": "We couldn't load your code. Try again in a moment.",
+    "enlace": "www.transtech.com.py/codigo/{codigo}"
   }
 }
