@@ -1,4 +1,4 @@
--- v292: lo que le deben a la persona en Personal (le prestó a un amigo, a un hermano).
+-- v293: lo que le deben a la persona en Personal (le prestó a un amigo, a un hermano).
 --
 -- Lo que deben los clientes del negocio sigue en la cartera del ERP.
 --
@@ -7,18 +7,18 @@
 -- en la misma transacción que el pago.
 --
 -- ROLLBACK:
---   drop function public.eos_me_deben_cobrar_v292(uuid, uuid, numeric, date, boolean);
---   drop function public.eos_me_deben_deshacer_v292(uuid);
---   drop table public.eos_me_deben_pagos_v292;
---   drop table public.eos_me_deben_v292;
---   drop function public.eos_me_deben_control_v292();
+--   drop function public.eos_me_deben_cobrar_v293(uuid, uuid, numeric, date, boolean);
+--   drop function public.eos_me_deben_deshacer_v293(uuid);
+--   drop table public.eos_me_deben_pagos_v293;
+--   drop table public.eos_me_deben_v293;
+--   drop function public.eos_me_deben_control_v293();
 
 -- Referenciar auth.users frena los ingresos mientras dura la migración (ver el
 -- control 7 de scripts/migraciones-sanas.mjs).
 set local lock_timeout = '5s';
 set local idle_in_transaction_session_timeout = '60s';
 
-create table if not exists public.eos_me_deben_v292 (
+create table if not exists public.eos_me_deben_v293 (
   id uuid primary key default gen_random_uuid(),
   usuario_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
   nombre text not null check (char_length(btrim(nombre)) between 1 and 80),
@@ -35,14 +35,14 @@ create table if not exists public.eos_me_deben_v292 (
   check (vence_el is null or vence_el >= fecha)
 );
 
-create index if not exists eos_me_deben_v292_usuario_idx on public.eos_me_deben_v292 (usuario_id);
+create index if not exists eos_me_deben_v293_usuario_idx on public.eos_me_deben_v293 (usuario_id);
 
-comment on table public.eos_me_deben_v292 is
-  'v292: a quién le prestó la persona. No cuenta como disponible hasta que se cobra.';
+comment on table public.eos_me_deben_v293 is
+  'v293: a quién le prestó la persona. No cuenta como disponible hasta que se cobra.';
 
-create table if not exists public.eos_me_deben_pagos_v292 (
+create table if not exists public.eos_me_deben_pagos_v293 (
   id uuid primary key,
-  deuda_id uuid not null references public.eos_me_deben_v292(id) on delete cascade,
+  deuda_id uuid not null references public.eos_me_deben_v293(id) on delete cascade,
   usuario_id uuid not null references auth.users(id) on delete cascade,
   monto numeric(16, 2) not null check (monto > 0),
   fecha date not null,
@@ -51,16 +51,16 @@ create table if not exists public.eos_me_deben_pagos_v292 (
   creado_en timestamptz not null default now()
 );
 
-create index if not exists eos_me_deben_pagos_v292_deuda_idx on public.eos_me_deben_pagos_v292 (deuda_id);
-create index if not exists eos_me_deben_pagos_v292_usuario_idx on public.eos_me_deben_pagos_v292 (usuario_id);
-create index if not exists eos_me_deben_pagos_v292_movimiento_idx on public.eos_me_deben_pagos_v292 (movimiento_id);
+create index if not exists eos_me_deben_pagos_v293_deuda_idx on public.eos_me_deben_pagos_v293 (deuda_id);
+create index if not exists eos_me_deben_pagos_v293_usuario_idx on public.eos_me_deben_pagos_v293 (usuario_id);
+create index if not exists eos_me_deben_pagos_v293_movimiento_idx on public.eos_me_deben_pagos_v293 (movimiento_id);
 
-comment on table public.eos_me_deben_pagos_v292 is
-  'v292: lo que ya devolvieron. Se escribe solo con las funciones de la v292, que controlan el saldo.';
+comment on table public.eos_me_deben_pagos_v293 is
+  'v293: lo que ya devolvieron. Se escribe solo con las funciones de la v293, que controlan el saldo.';
 
 -- Corregir el monto no puede dejar cobrado más de lo que se debe, y una moneda
 -- distinta cambiaría el valor de lo ya cobrado.
-create or replace function public.eos_me_deben_control_v292()
+create or replace function public.eos_me_deben_control_v293()
 returns trigger
 language plpgsql
 security definer
@@ -70,7 +70,7 @@ declare
   v_cobrado numeric;
 begin
   select coalesce(sum(p.monto), 0) into v_cobrado
-  from public.eos_me_deben_pagos_v292 p where p.deuda_id = new.id;
+  from public.eos_me_deben_pagos_v293 p where p.deuda_id = new.id;
 
   if new.monto < v_cobrado or (v_cobrado > 0 and new.moneda <> old.moneda) then
     raise exception 'EOS_ME_DEBEN_YA_COBRADO';
@@ -80,16 +80,16 @@ begin
 end;
 $$;
 
-revoke execute on function public.eos_me_deben_control_v292() from public, anon, authenticated;
+revoke execute on function public.eos_me_deben_control_v293() from public, anon, authenticated;
 
-drop trigger if exists eos_me_deben_control on public.eos_me_deben_v292;
+drop trigger if exists eos_me_deben_control on public.eos_me_deben_v293;
 create trigger eos_me_deben_control
-  before update on public.eos_me_deben_v292
-  for each row execute function public.eos_me_deben_control_v292();
+  before update on public.eos_me_deben_v293
+  for each row execute function public.eos_me_deben_control_v293();
 
 -- Un pago, entero o en parte. `p_pago_id` lo elige quien llama: repetir el
 -- mismo pedido devuelve el pago que ya estaba en vez de cobrar dos veces.
-create or replace function public.eos_me_deben_cobrar_v292(
+create or replace function public.eos_me_deben_cobrar_v293(
   p_pago_id uuid,
   p_deuda_id uuid,
   p_monto numeric,
@@ -103,21 +103,21 @@ set search_path = ''
 as $$
 declare
   v_usuario uuid := auth.uid();
-  v_deuda public.eos_me_deben_v292;
+  v_deuda public.eos_me_deben_v293;
   v_cobrado numeric;
   v_movimiento uuid;
 begin
   -- El candado hace esperar a otro pago de la misma deuda.
-  select * into v_deuda from public.eos_me_deben_v292 d
+  select * into v_deuda from public.eos_me_deben_v293 d
   where d.id = p_deuda_id and d.usuario_id = v_usuario
   for update;
   if not found then raise exception 'EOS_ME_DEBEN_NO_EXISTE'; end if;
 
   select coalesce(sum(p.monto), 0) into v_cobrado
-  from public.eos_me_deben_pagos_v292 p where p.deuda_id = v_deuda.id;
+  from public.eos_me_deben_pagos_v293 p where p.deuda_id = v_deuda.id;
 
   if exists (
-    select 1 from public.eos_me_deben_pagos_v292 p
+    select 1 from public.eos_me_deben_pagos_v293 p
     where p.id = p_pago_id and p.deuda_id = v_deuda.id
   ) then
     return jsonb_build_object('pago_id', p_pago_id, 'saldo', v_deuda.monto - v_cobrado, 'repetido', true);
@@ -135,7 +135,7 @@ begin
     returning id into v_movimiento;
   end if;
 
-  insert into public.eos_me_deben_pagos_v292 (id, deuda_id, usuario_id, monto, fecha, movimiento_id)
+  insert into public.eos_me_deben_pagos_v293 (id, deuda_id, usuario_id, monto, fecha, movimiento_id)
   values (p_pago_id, v_deuda.id, v_usuario, p_monto, p_fecha, v_movimiento);
 
   return jsonb_build_object(
@@ -145,16 +145,16 @@ end;
 $$;
 
 -- Un pago mal cargado: se borra con el ingreso que se anotó con él.
-create or replace function public.eos_me_deben_deshacer_v292(p_pago_id uuid)
+create or replace function public.eos_me_deben_deshacer_v293(p_pago_id uuid)
 returns jsonb
 language plpgsql
 security definer
 set search_path = ''
 as $$
 declare
-  v_pago public.eos_me_deben_pagos_v292;
+  v_pago public.eos_me_deben_pagos_v293;
 begin
-  delete from public.eos_me_deben_pagos_v292 p
+  delete from public.eos_me_deben_pagos_v293 p
   where p.id = p_pago_id and p.usuario_id = auth.uid()
   returning * into v_pago;
   if not found then raise exception 'EOS_ME_DEBEN_NO_EXISTE'; end if;
@@ -166,35 +166,35 @@ begin
 end;
 $$;
 
-revoke execute on function public.eos_me_deben_cobrar_v292(uuid, uuid, numeric, date, boolean) from public, anon;
-grant execute on function public.eos_me_deben_cobrar_v292(uuid, uuid, numeric, date, boolean) to authenticated;
-revoke execute on function public.eos_me_deben_deshacer_v292(uuid) from public, anon;
-grant execute on function public.eos_me_deben_deshacer_v292(uuid) to authenticated;
+revoke execute on function public.eos_me_deben_cobrar_v293(uuid, uuid, numeric, date, boolean) from public, anon;
+grant execute on function public.eos_me_deben_cobrar_v293(uuid, uuid, numeric, date, boolean) to authenticated;
+revoke execute on function public.eos_me_deben_deshacer_v293(uuid) from public, anon;
+grant execute on function public.eos_me_deben_deshacer_v293(uuid) to authenticated;
 
-alter table public.eos_me_deben_v292 enable row level security;
-alter table public.eos_me_deben_pagos_v292 enable row level security;
+alter table public.eos_me_deben_v293 enable row level security;
+alter table public.eos_me_deben_pagos_v293 enable row level security;
 
-revoke all on table public.eos_me_deben_v292 from public, anon, authenticated;
-revoke all on table public.eos_me_deben_pagos_v292 from public, anon, authenticated;
-grant select, delete on table public.eos_me_deben_v292 to authenticated;
-grant insert (nombre, telefono, moneda, monto, fecha, vence_el, nota) on table public.eos_me_deben_v292 to authenticated;
-grant update (nombre, telefono, moneda, monto, fecha, vence_el, nota, recordado_en) on table public.eos_me_deben_v292 to authenticated;
-grant select on table public.eos_me_deben_pagos_v292 to authenticated;
-grant select, insert, update, delete on table public.eos_me_deben_v292 to service_role;
-grant select, insert, update, delete on table public.eos_me_deben_pagos_v292 to service_role;
+revoke all on table public.eos_me_deben_v293 from public, anon, authenticated;
+revoke all on table public.eos_me_deben_pagos_v293 from public, anon, authenticated;
+grant select, delete on table public.eos_me_deben_v293 to authenticated;
+grant insert (nombre, telefono, moneda, monto, fecha, vence_el, nota) on table public.eos_me_deben_v293 to authenticated;
+grant update (nombre, telefono, moneda, monto, fecha, vence_el, nota, recordado_en) on table public.eos_me_deben_v293 to authenticated;
+grant select on table public.eos_me_deben_pagos_v293 to authenticated;
+grant select, insert, update, delete on table public.eos_me_deben_v293 to service_role;
+grant select, insert, update, delete on table public.eos_me_deben_pagos_v293 to service_role;
 
-drop policy if exists me_deben_select on public.eos_me_deben_v292;
-create policy me_deben_select on public.eos_me_deben_v292
+drop policy if exists me_deben_select on public.eos_me_deben_v293;
+create policy me_deben_select on public.eos_me_deben_v293
   for select to authenticated using (usuario_id = (select auth.uid()));
-drop policy if exists me_deben_insert on public.eos_me_deben_v292;
-create policy me_deben_insert on public.eos_me_deben_v292
+drop policy if exists me_deben_insert on public.eos_me_deben_v293;
+create policy me_deben_insert on public.eos_me_deben_v293
   for insert to authenticated with check (usuario_id = (select auth.uid()));
-drop policy if exists me_deben_update on public.eos_me_deben_v292;
-create policy me_deben_update on public.eos_me_deben_v292
+drop policy if exists me_deben_update on public.eos_me_deben_v293;
+create policy me_deben_update on public.eos_me_deben_v293
   for update to authenticated using (usuario_id = (select auth.uid())) with check (usuario_id = (select auth.uid()));
-drop policy if exists me_deben_delete on public.eos_me_deben_v292;
-create policy me_deben_delete on public.eos_me_deben_v292
+drop policy if exists me_deben_delete on public.eos_me_deben_v293;
+create policy me_deben_delete on public.eos_me_deben_v293
   for delete to authenticated using (usuario_id = (select auth.uid()));
-drop policy if exists me_deben_pagos_select on public.eos_me_deben_pagos_v292;
-create policy me_deben_pagos_select on public.eos_me_deben_pagos_v292
+drop policy if exists me_deben_pagos_select on public.eos_me_deben_pagos_v293;
+create policy me_deben_pagos_select on public.eos_me_deben_pagos_v293
   for select to authenticated using (usuario_id = (select auth.uid()));

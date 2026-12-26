@@ -6,7 +6,7 @@ import { baseDePrueba, comoUsuario, migracion } from "./base-de-prueba.ts";
 const id = (n: number) => `${String(n).repeat(8)}-1111-4111-8111-111111111111`;
 const [ANA, BETO] = [id(1), id(2)];
 
-test("v292: cobrar baja el saldo, no cobra de más ni dos veces, y cada uno ve lo suyo", async () => {
+test("v293: cobrar baja el saldo, no cobra de más ni dos veces, y cada uno ve lo suyo", async () => {
   const db = await baseDePrueba();
   await db.exec(`
     insert into auth.users (id) values ('${ANA}'), ('${BETO}');
@@ -15,20 +15,20 @@ test("v292: cobrar baja el saldo, no cobra de más ni dos veces, y cada uno ve l
       descripcion text, categoria text, fecha date, origen text, ambito text, metadata jsonb
     );
   `);
-  await db.exec(migracion("20261224134000"));
+  await db.exec(migracion("20261224135000"));
   await db.exec("grant usage on schema auth to authenticated; grant execute on function auth.uid() to authenticated");
   await db.exec("set session authorization authenticated");
   await comoUsuario(db, ANA);
 
   const deuda = (
     await db.query<{ id: string }>(
-      "insert into public.eos_me_deben_v292 (nombre, monto, fecha) values ('Juan', 500000, '2026-12-01') returning id",
+      "insert into public.eos_me_deben_v293 (nombre, monto, fecha) values ('Juan', 500000, '2026-12-01') returning id",
     )
   ).rows[0].id;
   const cobrar = async (pago: string, monto: number, anotar = true) =>
     (
       await db.query<{ r: { saldo: number; repetido: boolean } }>(
-        "select public.eos_me_deben_cobrar_v292($1, $2, $3, '2026-12-20', $4) r",
+        "select public.eos_me_deben_cobrar_v293($1, $2, $3, '2026-12-20', $4) r",
         [pago, deuda, monto, anotar],
       )
     ).rows[0].r;
@@ -49,25 +49,25 @@ test("v292: cobrar baja el saldo, no cobra de más ni dos veces, y cada uno ve l
   assert.equal((await cobrar(id(6), 100000, false)).saldo, 200000);
   assert.equal((await ingresos()).length, 1);
 
-  await assert.rejects(db.exec("update public.eos_me_deben_v292 set monto = 299999"), /YA_COBRADO/);
-  await assert.rejects(db.exec("update public.eos_me_deben_v292 set moneda = 'USD'"), /YA_COBRADO/);
-  await db.exec("update public.eos_me_deben_v292 set monto = 300000");
+  await assert.rejects(db.exec("update public.eos_me_deben_v293 set monto = 299999"), /YA_COBRADO/);
+  await assert.rejects(db.exec("update public.eos_me_deben_v293 set moneda = 'USD'"), /YA_COBRADO/);
+  await db.exec("update public.eos_me_deben_v293 set monto = 300000");
 
   // Los pagos solo se escriben con las funciones.
-  await assert.rejects(db.exec("delete from public.eos_me_deben_pagos_v292"), /permission denied/);
+  await assert.rejects(db.exec("delete from public.eos_me_deben_pagos_v293"), /permission denied/);
 
   await comoUsuario(db, BETO);
-  assert.equal((await db.query("select 1 from public.eos_me_deben_v292")).rows.length, 0);
-  assert.equal((await db.query("select 1 from public.eos_me_deben_pagos_v292")).rows.length, 0);
+  assert.equal((await db.query("select 1 from public.eos_me_deben_v293")).rows.length, 0);
+  assert.equal((await db.query("select 1 from public.eos_me_deben_pagos_v293")).rows.length, 0);
   await assert.rejects(cobrar(id(7), 1), /NO_EXISTE/);
-  await assert.rejects(db.query("select public.eos_me_deben_deshacer_v292($1)", [id(5)]), /NO_EXISTE/);
+  await assert.rejects(db.query("select public.eos_me_deben_deshacer_v293($1)", [id(5)]), /NO_EXISTE/);
   await assert.rejects(
-    db.exec(`insert into public.eos_me_deben_v292 (usuario_id, nombre, monto, fecha) values ('${ANA}', 'x', 1, '2026-12-01')`),
+    db.exec(`insert into public.eos_me_deben_v293 (usuario_id, nombre, monto, fecha) values ('${ANA}', 'x', 1, '2026-12-01')`),
     /permission denied/,
   );
 
   await comoUsuario(db, ANA);
-  await db.query("select public.eos_me_deben_deshacer_v292($1)", [id(5)]);
+  await db.query("select public.eos_me_deben_deshacer_v293($1)", [id(5)]);
   assert.deepEqual(await ingresos(), []);
-  assert.equal((await db.query("select 1 from public.eos_me_deben_pagos_v292")).rows.length, 1);
+  assert.equal((await db.query("select 1 from public.eos_me_deben_pagos_v293")).rows.length, 1);
 });

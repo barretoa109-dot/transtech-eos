@@ -26,7 +26,7 @@ export async function PATCH(request: Request, { params }: Contexto) {
     cambios = { recordado_en: new Date().toISOString() };
   } else {
     const { data: actual, error } = await supabase
-      .from("eos_me_deben_v292")
+      .from("eos_me_deben_v293")
       .select("nombre,telefono,moneda,monto,fecha,vence_el,nota")
       .eq("id", id)
       .eq("usuario_id", duenio.id)
@@ -42,7 +42,7 @@ export async function PATCH(request: Request, { params }: Contexto) {
   }
 
   const { data, error } = await supabase
-    .from("eos_me_deben_v292")
+    .from("eos_me_deben_v293")
     .update(cambios)
     .eq("id", id)
     .eq("usuario_id", duenio.id)
@@ -66,7 +66,7 @@ export async function DELETE(_request: Request, { params }: Contexto) {
   if (!UUID.test(id)) return noEsta();
 
   const { data, error } = await acceso.supabase
-    .from("eos_me_deben_v292")
+    .from("eos_me_deben_v293")
     .delete()
     .eq("id", id)
     .eq("usuario_id", acceso.duenio.id)

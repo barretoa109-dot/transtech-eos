@@ -15,7 +15,7 @@ import { MONEDAS, redondearMonto } from "./monedas.ts";
  * Lo que deben los clientes de un negocio está en `lib/erp/cartera.ts`.
  */
 
-/** La categoría del ingreso que anota la v292. Es plata propia que vuelve, no un ingreso del mes. */
+/** La categoría del ingreso que anota la v293. Es plata propia que vuelve, no un ingreso del mes. */
 export const CATEGORIA_DEVOLUCION = "Préstamo devuelto";
 export const MAX_ME_DEBEN = 200;
 /** Con cuántos días de anticipación se sugiere recordar. */
@@ -150,7 +150,7 @@ const COLUMNAS = "id,nombre,telefono,moneda,monto,fecha,vence_el,nota,recordado_
 /** Tira si no se pudo leer: sin los pagos diría que deben más de lo que deben. */
 export async function leerMeDeben(cliente: ClienteSinTipos, usuarioId: string, hoy: string): Promise<MeDeben[]> {
   const { data, error } = await cliente
-    .from("eos_me_deben_v292")
+    .from("eos_me_deben_v293")
     .select(COLUMNAS)
     .eq("usuario_id", usuarioId)
     .order("creado_en")
@@ -162,7 +162,7 @@ export async function leerMeDeben(cliente: ClienteSinTipos, usuarioId: string, h
   const PAGINA = 1000;
   for (let desde = 0; filas.length > 0; desde += PAGINA) {
     const r = await cliente
-      .from("eos_me_deben_pagos_v292")
+      .from("eos_me_deben_pagos_v293")
       .select("id,deuda_id,monto,fecha,movimiento_id")
       .eq("usuario_id", usuarioId)
       .order("id")

@@ -53,8 +53,8 @@ export async function POST(request: Request, { params }: Contexto) {
   const anotar = body.anotar_ingreso !== false;
 
   const [deuda, previo] = await Promise.all([
-    supabase.from("eos_me_deben_v292").select("nombre,moneda").eq("id", id).eq("usuario_id", duenio.id).maybeSingle(),
-    supabase.from("eos_me_deben_pagos_v292").select("id").eq("id", pagoId).eq("usuario_id", duenio.id).maybeSingle(),
+    supabase.from("eos_me_deben_v293").select("nombre,moneda").eq("id", id).eq("usuario_id", duenio.id).maybeSingle(),
+    supabase.from("eos_me_deben_pagos_v293").select("id").eq("id", pagoId).eq("usuario_id", duenio.id).maybeSingle(),
   ]);
   if (deuda.error || previo.error) return traducir(deuda.error ?? previo.error);
   if (!deuda.data) return fallo(...ERRORES.EOS_ME_DEBEN_NO_EXISTE);
@@ -82,7 +82,7 @@ export async function POST(request: Request, { params }: Contexto) {
     }
   }
 
-  const { data, error } = await supabase.rpc("eos_me_deben_cobrar_v292", {
+  const { data, error } = await supabase.rpc("eos_me_deben_cobrar_v293", {
     p_pago_id: pagoId,
     p_deuda_id: id,
     p_monto: monto,
@@ -117,6 +117,6 @@ export async function DELETE(request: Request) {
   const pago = new URL(request.url).searchParams.get("pago") ?? "";
   if (!UUID.test(pago)) return fallo(404, "no_existe", "No encontramos ese pago.");
 
-  const { data, error } = await acceso.supabase.rpc("eos_me_deben_deshacer_v292", { p_pago_id: pago });
+  const { data, error } = await acceso.supabase.rpc("eos_me_deben_deshacer_v293", { p_pago_id: pago });
   return error ? traducir(error) : NextResponse.json(data, { headers: HEADERS });
 }

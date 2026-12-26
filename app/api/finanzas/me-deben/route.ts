@@ -32,14 +32,14 @@ export async function POST(request: Request) {
   if ("codigo" in datos) return fallo(400, datos.codigo, datos.error);
 
   const { count, error: errorConteo } = await supabase
-    .from("eos_me_deben_v292")
+    .from("eos_me_deben_v293")
     .select("id", { count: "exact", head: true })
     .eq("usuario_id", duenio.id);
   if (!errorConteo && (count ?? 0) >= MAX_ME_DEBEN) {
     return fallo(409, "demasiadas", `Ya tenés ${MAX_ME_DEBEN} anotadas, que es el máximo. Borrá alguna ya cobrada.`);
   }
 
-  const { data, error } = await supabase.from("eos_me_deben_v292").insert(datos.valor).select("id").single();
+  const { data, error } = await supabase.from("eos_me_deben_v293").insert(datos.valor).select("id").single();
   if (error) {
     console.error("Me deben: no se pudo guardar:", error);
     return fallo(503, "no_disponible", "No pudimos guardarlo. Probá de nuevo.");

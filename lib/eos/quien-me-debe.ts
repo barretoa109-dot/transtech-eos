@@ -192,7 +192,7 @@ export async function responderQuienMeDebe(
     leerCartera(admin, usuarioId, "cobrar"),
     // Si falla, se contesta lo del negocio y se dice qué faltó.
     leerMeDeben(admin, usuarioId, hoy).then(redactarMeDeben, (error) => {
-      // El código llega antes que la v292: sin la tabla, nadie anotó nada todavía.
+      // El código llega antes que la v293: sin la tabla, nadie anotó nada todavía.
       if (SIN_TABLA.includes(error?.code)) return "";
       console.error("Quién me debe: no se pudo leer lo de Personal:", error);
       return null;
