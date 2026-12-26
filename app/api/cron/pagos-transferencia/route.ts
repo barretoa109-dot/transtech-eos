@@ -15,9 +15,11 @@ export const maxDuration = 60;
  *
  * La pantalla de espera de quien pagó ya dispara la aprobación automática cada
  * vez que consulta (`/api/pagos/consultar`). Esto cubre el otro caso: la
- * persona subió el comprobante y cerró la pestaña. Un workflow de GitHub
- * Actions (`.github/workflows/pagos-transferencia.yml`) lo llama cada diez
- * minutos con el `CRON_SECRET` de siempre.
+ * persona subió el comprobante y cerró la pestaña. Lo llama cada diez minutos
+ * el workflow de n8n "EOS - Reloj de transferencias"
+ * (`n8n/parches/2026-12-05-reloj-transferencias.mjs`), con el `CRON_SECRET` de
+ * siempre. El de GitHub Actions (`.github/workflows/pagos-transferencia.yml`)
+ * quedó de respaldo: GitHub lo atrasaba hasta un día entero.
  *
  * No es un cron de Vercel: el plan Hobby solo permite dos, y los dos están
  * usados.
