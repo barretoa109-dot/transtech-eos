@@ -13,7 +13,7 @@ const li = { marginBottom: 7 };
 
 export default function PrivacidadPage() {
   return (
-    <PaginaLegal titulo="Política de privacidad" actualizado="24 de diciembre de 2026">
+    <PaginaLegal titulo="Política de privacidad" actualizado="26 de diciembre de 2026">
       <p>
         TransTech EOS es un sistema operativo ejecutivo que organiza tu información de trabajo y
         tus finanzas. Para hacerlo necesita datos tuyos. Este documento explica exactamente cuáles,
@@ -76,6 +76,11 @@ export default function PrivacidadPage() {
             <strong>Notificaciones:</strong> si las activás, el identificador que tu navegador o tu
             teléfono le da a EOS para poder enviarte avisos.
           </li>
+          <li style={li}>
+            <strong>Si te postulás para trabajar con nosotros:</strong> tu nombre, correo, WhatsApp,
+            ciudad y país, tu CV y lo que nos contás sobre por qué querés trabajar acá. Los usamos
+            solo para evaluar tu postulación y contactarte.
+          </li>
         </Lista>
       </Seccion>
 
@@ -111,7 +116,7 @@ export default function PrivacidadPage() {
           <li style={li}><strong>Meta (WhatsApp)</strong> — los mensajes que intercambiás con EOS por WhatsApp, y los del WhatsApp de tu empresa si lo conectás.</li>
           <li style={li}><strong>Railway</strong> — orquestación de los procesos internos de EOS.</li>
           <li style={li}><strong>GitHub</strong> — guarda las copias de seguridad de la base, cifradas, que se borran solas a los 14 días.</li>
-          <li style={li}><strong>Cloudflare y Google</strong> — reciben los correos que nos escribís a nuestras direcciones @transtech.com.py.</li>
+          <li style={li}><strong>Cloudflare y Google</strong> — reciben los correos que nos escribís a nuestras direcciones @transtech.com.py y las postulaciones de trabajo, con su CV.</li>
           <li style={li}><strong>Servicios de notificaciones</strong> de tu navegador o tu teléfono (Google, Apple, Mozilla) — solo el aviso, si activás las notificaciones.</li>
           <li style={li}><strong>Bancard</strong> — procesamiento de pagos con tarjeta (Paraguay).</li>
         </Lista>
@@ -136,6 +141,11 @@ export default function PrivacidadPage() {
         <p>
           Los correos que recibimos en tu buzón de ingesta se guardan hasta 30 días en Resend, que
           es su plazo de retención, y después se eliminan solos.
+        </p>
+        <p>
+          Las postulaciones de trabajo nos llegan por correo y quedan en nuestra casilla mientras
+          evaluamos si trabajamos juntos. Para que borremos la tuya antes, escribinos a
+          soporte@transtech.com.py.
         </p>
       </Seccion>
 

@@ -152,6 +152,20 @@
       "cuenta_texto": "O pagamento é feito em nome da {titular}",
       "activacion": "Ativação após a verificação",
       "activacion_texto": "Seu plano é liberado depois de confirmarmos a entrada."
+    },
+    "referido": {
+      "tengo": "Você veio por indicação? Digite o código",
+      "campo": "Código de indicação",
+      "ejemplo": "Ex.: EOS augusto",
+      "aplicar": "Aplicar",
+      "aplicado": "Código {codigo} aplicado.",
+      "segui": "Você também pode continuar sem código.",
+      "problema": {
+        "no_existe": "Não encontramos esse código. Confira com a pessoa que passou para você.",
+        "propio": "Você não pode usar o seu próprio código.",
+        "ya_es_cliente": "O código é para o primeiro pagamento, e sua conta já tem um.",
+        "no_guardo": "Não conseguimos salvar o código. Tente de novo."
+      }
     }
   },
   "listo": {
@@ -226,5 +240,25 @@
       "elegi": "Escolha um cartão para pagar.",
       "no_proceso": "Não conseguimos processar o pagamento."
     }
+  },
+  "enlace": {
+    "titulo": "Use o código {codigo}",
+    "texto": "Salve na sua conta antes do primeiro pagamento. Vale para a web e para o app do iPhone.",
+    "usar": "Salvar o código",
+    "entrar": "Entrar ou criar minha conta",
+    "listo": "Código {codigo} salvo",
+    "listo_texto": "Já está na sua conta. Você não precisa digitar de novo ao pagar.",
+    "ir": "Ir para o EOS"
+  },
+  "vendedor": {
+    "titulo": "Seu código de indicação",
+    "como": "Seu cliente digita o código ao pagar na web, ou abre o seu link antes de pagar. Para comprar no app do iPhone, ele precisa abrir o link primeiro.",
+    "pausado": "Seu código está pausado: por enquanto não soma clientes novos.",
+    "clientes": "Clientes que pagaram",
+    "nuevos": "Novos neste mês",
+    "sin_titulo": "Você ainda não tem um código de vendedor",
+    "sin_texto": "Quando aceitarmos você como vendedor, seu código vai aparecer aqui. Você entrou como {correo}: precisa ser o mesmo e-mail da sua candidatura.",
+    "no_cargo": "Não conseguimos carregar seu código. Tente de novo em instantes.",
+    "enlace": "www.transtech.com.py/codigo/{codigo}"
   }
 }

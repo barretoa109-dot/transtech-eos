@@ -28,7 +28,8 @@ export function esAppNativa(userAgent: string | null | undefined): boolean {
   return typeof userAgent === "string" && PATRON_MARCA.test(userAgent);
 }
 
-const RUTAS_DE_COMPRA = ["/planes", "/pago"];
+// "/codigo" es el enlace del vendedor: habla de pagar, así que la app tampoco lo abre.
+const RUTAS_DE_COMPRA = ["/planes", "/pago", "/codigo"];
 
 /** Rutas donde se elige un plan o se paga. La app nativa no las abre. */
 export function esRutaDeCompra(pathname: string): boolean {

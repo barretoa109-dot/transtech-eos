@@ -152,6 +152,20 @@
       "cuenta_texto": "El pago se realiza a nombre de {titular}",
       "activacion": "Activación posterior a la verificación",
       "activacion_texto": "Tu plan se habilita luego de confirmar el ingreso."
+    },
+    "referido": {
+      "tengo": "¿Venís por un referido? Poné su código",
+      "campo": "Código de referido",
+      "ejemplo": "Ej.: EOS augusto",
+      "aplicar": "Aplicar",
+      "aplicado": "Código {codigo} aplicado.",
+      "segui": "También podés seguir sin código.",
+      "problema": {
+        "no_existe": "No encontramos ese código. Revisalo con la persona que te lo pasó.",
+        "propio": "No podés usar tu propio código.",
+        "ya_es_cliente": "El código es para el primer pago, y tu cuenta ya tiene uno.",
+        "no_guardo": "No pudimos guardar el código. Probá de nuevo."
+      }
     }
   },
   "listo": {
@@ -226,5 +240,25 @@
       "elegi": "Elegí una tarjeta para pagar.",
       "no_proceso": "No pudimos procesar el pago."
     }
+  },
+  "enlace": {
+    "titulo": "Usá el código {codigo}",
+    "texto": "Guardalo en tu cuenta antes de pagar por primera vez. Vale para la web y para la app de iPhone.",
+    "usar": "Guardar el código",
+    "entrar": "Entrar o crear mi cuenta",
+    "listo": "Código {codigo} guardado",
+    "listo_texto": "Ya queda en tu cuenta. No hace falta que lo escribas de nuevo al pagar.",
+    "ir": "Ir a EOS"
+  },
+  "vendedor": {
+    "titulo": "Tu código de referido",
+    "como": "Tu cliente lo escribe al pagar en la web, o abre tu enlace antes de pagar. Para comprar en la app de iPhone tiene que abrir el enlace primero.",
+    "pausado": "Tu código está pausado: por ahora no suma clientes nuevos.",
+    "clientes": "Clientes que pagaron",
+    "nuevos": "Nuevos este mes",
+    "sin_titulo": "Todavía no tenés un código de vendedor",
+    "sin_texto": "Cuando te aceptemos como vendedor, tu código va a aparecer acá. Entraste como {correo}: tiene que ser el mismo correo con el que te postulaste.",
+    "no_cargo": "No pudimos cargar tu código. Probá de nuevo en un momento.",
+    "enlace": "www.transtech.com.py/codigo/{codigo}"
   }
 }
