@@ -8,7 +8,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /*
- * Los vendedores y sus códigos de referido (v291). Entra por sesión y por
+ * Los vendedores y sus códigos de referido (v292). Entra por sesión y por
  * ADMIN_EMAILS, como /admin/pagos.
  *
  *   GET    → { vendedores } con sus clientes y lo cobrado este mes
@@ -41,7 +41,7 @@ const ERRORES: Record<string, string> = {
 export async function GET() {
   if (!(await esAdministrador())) return sinPermiso();
 
-  const { data, error } = await adminSinTipos().rpc("eos_vendedores_resumen_v291");
+  const { data, error } = await adminSinTipos().rpc("eos_vendedores_resumen_v292");
   if (error) {
     console.error("Vendedores: no se pudieron listar:", error);
     return NextResponse.json({ error: "No se pudieron cargar los vendedores." }, { status: 500 });
@@ -61,7 +61,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Completá el nombre y un correo válido." }, { status: 400 });
   }
 
-  const { data, error } = await adminSinTipos().rpc("eos_crear_vendedor_v291", {
+  const { data, error } = await adminSinTipos().rpc("eos_crear_vendedor_v292", {
     p_nombre: nombre,
     p_correo: correo,
     p_codigo: codigo,

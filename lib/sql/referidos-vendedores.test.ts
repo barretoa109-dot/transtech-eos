@@ -5,7 +5,7 @@ import type { PGlite } from "@electric-sql/pglite";
 
 import { baseDePrueba, migracion } from "./base-de-prueba.ts";
 
-/** Códigos de referido (v291): de quién es el cliente y qué ventas se anotan. */
+/** Códigos de referido (v292): de quién es el cliente y qué ventas se anotan. */
 
 const ANA = "11111111-1111-4111-8111-111111111111";
 const BETO = "22222222-2222-4222-8222-222222222222";
@@ -32,13 +32,13 @@ async function base(): Promise<PGlite> {
       user_id uuid, payload jsonb, received_at timestamptz not null default now()
     );
   `);
-  await db.exec(migracion("20261224133000"));
-  await db.query("select public.eos_crear_vendedor_v291('Augusto', 'augusto@vende.com', 'EOS augusto')");
-  await db.query("select public.eos_crear_vendedor_v291('Nuñez', 'nunez@vende.com', 'Nuñez')");
+  await db.exec(migracion("20261224134000"));
+  await db.query("select public.eos_crear_vendedor_v292('Augusto', 'augusto@vende.com', 'EOS augusto')");
+  await db.query("select public.eos_crear_vendedor_v292('Nuñez', 'nunez@vende.com', 'Nuñez')");
   return db;
 }
 
-describe("v291: códigos de referido", () => {
+describe("v292: códigos de referido", () => {
   let db: PGlite;
   beforeEach(async () => {
     db = await base();
@@ -46,7 +46,7 @@ describe("v291: códigos de referido", () => {
 
   async function vincular(cliente: string, codigo: string) {
     const r = await db.query<{ r: { ok: boolean; motivo?: string; codigo?: string } }>(
-      "select public.eos_vincular_referido_v291($1, $2) as r", [cliente, codigo]);
+      "select public.eos_vincular_referido_v292($1, $2) as r", [cliente, codigo]);
     return r.rows[0].r;
   }
   async function pagar(cliente: string, monto = 100_000, metadata = {}) {
@@ -70,7 +70,7 @@ describe("v291: códigos de referido", () => {
   }
   async function resumen(codigo: string) {
     const r = await db.query<Record<string, unknown>>(
-      "select * from public.eos_vendedores_resumen_v291() where codigo = $1", [codigo]);
+      "select * from public.eos_vendedores_resumen_v292() where codigo = $1", [codigo]);
     return r.rows[0];
   }
 
@@ -200,8 +200,8 @@ describe("v291: códigos de referido", () => {
   });
 
   test("código y correo no se repiten, y nadie del lado cliente lee las tablas", async () => {
-    await assert.rejects(db.query("select public.eos_crear_vendedor_v291('Otro', 'otro@v.com', 'Augusto')"), /CODIGO_REPETIDO/);
-    await assert.rejects(db.query("select public.eos_crear_vendedor_v291('Otro', 'augusto@vende.com', 'otro')"), /CORREO_REPETIDO/);
+    await assert.rejects(db.query("select public.eos_crear_vendedor_v292('Otro', 'otro@v.com', 'Augusto')"), /CODIGO_REPETIDO/);
+    await assert.rejects(db.query("select public.eos_crear_vendedor_v292('Otro', 'augusto@vende.com', 'otro')"), /CORREO_REPETIDO/);
     await db.exec("set role authenticated");
     for (const tabla of ["eos_vendedores", "eos_referidos", "eos_ventas_referidas"]) {
       await assert.rejects(db.query(`select * from public.${tabla}`), /permission denied/);
