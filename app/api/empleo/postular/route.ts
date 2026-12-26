@@ -15,16 +15,18 @@ import { adminSinTipos } from "@/lib/supabase/sin-tipos";
 
 export const runtime = "nodejs";
 
-const DESTINO = "ventas@transtech.com.py";
+/** La casilla que eligió el dueño (26/12/2026). No se muestra en la página. */
+const DESTINO = "transtecheos@gmail.com";
+const CONTACTO = "ventas@transtech.com.py";
 
 /**
- * Sale de no-reply@ y no de la persona: el flujo de n8n que contesta solo lo
- * que llega a ventas@ saltea los correos del propio dominio. Así el CV no va
+ * Sale de no-reply@ y no de la persona: el flujo de n8n que contesta solo lee
+ * esa misma casilla y saltea los correos del propio dominio. Así el CV no va
  * al modelo ni el postulante recibe una respuesta comercial.
  */
 const REMITENTE = "TransTech EOS <no-reply@transtech.com.py>";
 
-const NO_SE_PUDO = `No pudimos enviar tu postulación. Probá de nuevo o escribinos a ${DESTINO} con tu CV.`;
+const NO_SE_PUDO = `No pudimos enviar tu postulación. Probá de nuevo o escribinos a ${CONTACTO} con tu CV.`;
 
 /**
  * Recibe una postulación de /trabaja-con-nosotros y la manda por correo con el
