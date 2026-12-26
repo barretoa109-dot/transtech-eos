@@ -10,8 +10,9 @@
 --
 -- POR QUÉ LAS VENTAS LAS ANOTA LA BASE Y NO LAS RUTAS
 --
--- Un pago se acredita por cinco caminos: el panel, el agente de transferencias,
--- Bancard con tarjeta guardada, Bancard ocasional y el webhook de Polar. Todos
+-- Un pago se acredita por seis caminos: el panel, el agente de transferencias,
+-- Bancard con tarjeta guardada, Bancard ocasional, el webhook de Polar (tarjeta
+-- en la web) y el de RevenueCat (compras con Apple en la app). Todos
 -- terminan escribiendo en `solicitudes_pago` o en `subscription_events`: un
 -- trigger en cada una los cubre a todos sin tocar ninguna función de cobro.
 --
@@ -20,9 +21,12 @@
 --
 -- QUÉ NO HACE
 --
--- No calcula la comisión. Guarda el monto, la fecha y a qué pago del cliente
+-- No calcula la comisión. Guarda lo que llega, la fecha y a qué pago del cliente
 -- corresponde (primero, segundo...), que alcanza para cualquiera de las reglas.
--- Las compras por la App Store no se anotan: ahí no se escribe un código.
+--
+-- La app de iPhone no pide el código: se pone en la web o con el enlace del
+-- vendedor (/codigo/<codigo>), queda en la cuenta, y la compra con Apple de esa
+-- cuenta se anota igual.
 --
 -- `cliente_id` no se llama `usuario_id` a propósito: `eos_borrar_mis_datos_v55`
 -- borra toda fila con esa columna, y la venta es un registro del vendedor. Al
@@ -32,9 +36,11 @@
 -- ROLLBACK:
 --   drop trigger if exists eos_venta_referida_transferencia_v291 on public.solicitudes_pago;
 --   drop trigger if exists eos_venta_referida_polar_v291 on public.subscription_events;
+--   drop trigger if exists eos_venta_referida_tienda_v291 on public.subscription_events;
 --   drop function if exists public.eos_venta_referida_solicitud_v291();
 --   drop function if exists public.eos_venta_referida_polar_v291();
---   drop function if exists public.eos_anotar_venta_referida_v291(uuid, text, text, numeric, text, text, text, timestamptz, text);
+--   drop function if exists public.eos_venta_referida_tienda_v291();
+--   drop function if exists public.eos_anotar_venta_referida_v291(uuid, text, text, numeric, numeric, text, text, text, timestamptz, text);
 --   drop function if exists public.eos_vendedores_resumen_v291();
 --   drop function if exists public.eos_crear_vendedor_v291(text, text, text);
 --   drop function if exists public.eos_vincular_referido_v291(uuid, text);
@@ -110,12 +116,18 @@ create table if not exists public.eos_ventas_referidas (
   cliente_id uuid references auth.users(id) on delete set null,
   cliente_ref text not null,
   proveedor text not null,
-  -- El id del cobro en su origen: la solicitud de pago o la orden de Polar.
+  -- El id del cobro en su origen: la solicitud de pago, la orden de Polar o la
+  -- transacción de Apple.
   cobro_id text not null,
   plan text,
   periodicidad text,
-  -- En la moneda del cobro. En Polar, sin los impuestos que agrega Polar.
+  -- En la moneda del cobro. En Polar y Apple, sin el impuesto que ellos retienen,
+  -- y antes de descontar lo que cobra cada uno por el servicio.
   monto numeric(16, 2) not null check (monto > 0),
+  -- Lo que le llega a TransTech: `monto` menos la tarifa de Polar o de Apple.
+  -- Sobre esto va la comisión (decisión del dueño, 26/12/2026). Null cuando el
+  -- proveedor todavía no informó su tarifa: no se inventa.
+  neto numeric(16, 2) check (neto >= 0),
   moneda text not null check (char_length(moneda) = 3),
   estado text not null default 'acreditada' check (estado in ('acreditada', 'anulada')),
   entorno text not null default 'production' check (entorno in ('production', 'sandbox')),
@@ -246,6 +258,7 @@ create or replace function public.eos_anotar_venta_referida_v291(
   p_proveedor text,
   p_cobro_id text,
   p_monto numeric,
+  p_neto numeric,
   p_moneda text,
   p_plan text,
   p_periodicidad text,
@@ -259,11 +272,11 @@ set search_path = ''
 as $$
   insert into public.eos_ventas_referidas (
     vendedor_id, cliente_id, cliente_ref, proveedor, cobro_id,
-    plan, periodicidad, monto, moneda, pagado_en, entorno
+    plan, periodicidad, monto, neto, moneda, pagado_en, entorno
   )
   select r.vendedor_id, r.cliente_id,
     encode(sha256(convert_to(r.cliente_id::text, 'UTF8')), 'hex'),
-    p_proveedor, p_cobro_id, p_plan, p_periodicidad, p_monto, upper(p_moneda),
+    p_proveedor, p_cobro_id, p_plan, p_periodicidad, p_monto, p_neto, upper(p_moneda),
     coalesce(p_pagado_en, now()), p_entorno
   from public.eos_referidos r
   where r.cliente_id = p_cliente_id and p_monto > 0
@@ -271,9 +284,9 @@ as $$
   on conflict (proveedor, cobro_id) do nothing;
 $$;
 
-revoke all on function public.eos_anotar_venta_referida_v291(uuid, text, text, numeric, text, text, text, timestamptz, text)
+revoke all on function public.eos_anotar_venta_referida_v291(uuid, text, text, numeric, numeric, text, text, text, timestamptz, text)
   from public, anon, authenticated;
-grant execute on function public.eos_anotar_venta_referida_v291(uuid, text, text, numeric, text, text, text, timestamptz, text)
+grant execute on function public.eos_anotar_venta_referida_v291(uuid, text, text, numeric, numeric, text, text, text, timestamptz, text)
   to service_role;
 
 -- Transferencia y Bancard.
@@ -286,7 +299,7 @@ as $$
 begin
   if new.estado = 'pagado' then
     perform public.eos_anotar_venta_referida_v291(
-      new.usuario_id, lower(new.proveedor), new.id::text, new.monto, new.moneda,
+      new.usuario_id, lower(new.proveedor), new.id::text, new.monto, new.monto, new.moneda,
       -- El plan de verdad está en el armado (v263); `plan_codigo` es su equivalente viejo.
       coalesce(
         (select a.paquete from public.eos_planes_armados a
@@ -327,7 +340,20 @@ as $$
 declare
   v_orden jsonb := new.payload -> 'data';
   v_producto public.eos_productos_tienda%rowtype;
+  -- Polar manda centavos.
+  v_monto numeric := coalesce(
+    (v_orden ->> 'net_amount')::numeric,
+    (v_orden ->> 'total_amount')::numeric - coalesce((v_orden ->> 'tax_amount')::numeric, 0)
+  ) / 100;
+  v_neto numeric;
 begin
+  -- En 0, o en otra moneda, la tarifa todavía no se sabe: queda para el aviso
+  -- siguiente de la misma orden.
+  if (v_orden ->> 'platform_fee_amount')::numeric > 0
+     and lower(coalesce(v_orden ->> 'platform_fee_currency', v_orden ->> 'currency')) = lower(v_orden ->> 'currency') then
+    v_neto := greatest(v_monto - (v_orden ->> 'platform_fee_amount')::numeric / 100, 0);
+  end if;
+
   if new.event_type = 'order.paid' then
     select * into v_producto
     from public.eos_productos_tienda
@@ -335,16 +361,20 @@ begin
 
     perform public.eos_anotar_venta_referida_v291(
       new.user_id, 'polar', v_orden ->> 'id',
-      -- Polar manda centavos.
-      coalesce(
-        (v_orden ->> 'net_amount')::numeric,
-        (v_orden ->> 'total_amount')::numeric - coalesce((v_orden ->> 'tax_amount')::numeric, 0)
-      ) / 100,
+      v_monto, v_neto,
       v_orden ->> 'currency', v_producto.paquete, v_producto.periodicidad,
       coalesce((new.payload ->> 'timestamp')::timestamptz, new.received_at),
       coalesce(v_producto.entorno, 'production')
     );
-  elsif v_orden ->> 'status' = 'refunded' then
+  end if;
+
+  if v_neto is not null then
+    update public.eos_ventas_referidas
+    set neto = v_neto
+    where proveedor = 'polar' and cobro_id = v_orden ->> 'id' and neto is null;
+  end if;
+
+  if v_orden ->> 'status' = 'refunded' then
     update public.eos_ventas_referidas
     set estado = 'anulada', anulado_en = now()
     where proveedor = 'polar' and cobro_id = v_orden ->> 'id' and estado = 'acreditada';
@@ -365,17 +395,77 @@ create trigger eos_venta_referida_polar_v291
   when (new.provider = 'polar' and new.event_type in ('order.paid', 'order.refunded', 'order.updated'))
   execute function public.eos_venta_referida_polar_v291();
 
+-- Apple (y Google Play el día que se venda ahí), por RevenueCat.
+create or replace function public.eos_venta_referida_tienda_v291()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+  v_evento jsonb := new.payload -> 'event';
+  v_proveedor text := case v_evento ->> 'store'
+    when 'APP_STORE' then 'app_store' when 'MAC_APP_STORE' then 'app_store' when 'PLAY_STORE' then 'play_store' end;
+  v_transaccion text := v_evento ->> 'transaction_id';
+  v_producto public.eos_productos_tienda%rowtype;
+  v_precio numeric := (v_evento ->> 'price_in_purchased_currency')::numeric;
+  v_impuesto numeric := (v_evento ->> 'tax_percentage')::numeric;
+begin
+  if v_proveedor is null or v_transaccion is null then return null; end if;
+
+  if new.event_type in ('INITIAL_PURCHASE', 'RENEWAL') then
+    select * into v_producto
+    from public.eos_productos_tienda where product_id = v_evento ->> 'product_id';
+
+    -- La prueba gratis llega con precio 0 y no es una venta.
+    perform public.eos_anotar_venta_referida_v291(
+      new.user_id, v_proveedor, v_transaccion,
+      round(v_precio * (1 - coalesce(v_impuesto, 0)), 2),
+      -- La fórmula de RevenueCat. Los dos porcentajes son estimados, y si falta
+      -- alguno el neto queda sin saber.
+      round(v_precio * (1 - v_impuesto - (v_evento ->> 'commission_percentage')::numeric), 2),
+      v_evento ->> 'currency', v_producto.paquete, v_producto.periodicidad,
+      to_timestamp((v_evento ->> 'purchased_at_ms')::numeric / 1000),
+      case when v_evento ->> 'environment' = 'SANDBOX' then 'sandbox' else 'production' end
+    );
+  elsif new.event_type = 'CANCELLATION' and v_evento ->> 'cancel_reason' = 'CUSTOMER_SUPPORT' then
+    -- Apple devolvió la plata. Las demás cancelaciones solo apagan la renovación.
+    update public.eos_ventas_referidas
+    set estado = 'anulada', anulado_en = now()
+    where proveedor = v_proveedor and cobro_id = v_transaccion and estado = 'acreditada';
+  elsif new.event_type = 'REFUND_REVERSED' then
+    update public.eos_ventas_referidas
+    set estado = 'acreditada', anulado_en = null
+    where proveedor = v_proveedor and cobro_id = v_transaccion and estado = 'anulada';
+  end if;
+  return null;
+exception when others then
+  raise warning 'EOS_VENTA_REFERIDA_NO_ANOTADA evento=% error=%', new.id, sqlerrm;
+  return null;
+end;
+$$;
+
+revoke all on function public.eos_venta_referida_tienda_v291() from public, anon, authenticated;
+
+drop trigger if exists eos_venta_referida_tienda_v291 on public.subscription_events;
+create trigger eos_venta_referida_tienda_v291
+  after insert on public.subscription_events
+  for each row
+  when (new.provider = 'revenuecat'
+    and new.event_type in ('INITIAL_PURCHASE', 'RENEWAL', 'CANCELLATION', 'REFUND_REVERSED'))
+  execute function public.eos_venta_referida_tienda_v291();
+
 -- ============================================================
 -- 6) Lo que ve el dueño
 -- ============================================================
 --
 -- Por vendedor: clientes que pagaron, cuántos son nuevos este mes, y lo
--- cobrado este mes por moneda. El mes es el de Asunción. Sin lo de prueba.
+-- que llegó este mes por moneda, sin las tarifas. El mes es el de Asunción. Sin lo de prueba.
 
 create or replace function public.eos_vendedores_resumen_v291()
 returns table (
   id uuid, nombre text, correo text, codigo text, activo boolean, desde date,
-  clientes integer, clientes_nuevos_mes integer, ventas_mes integer, cobrado_mes jsonb
+  clientes integer, clientes_nuevos_mes integer, ventas_mes integer, recibido_mes jsonb, sin_neto_mes integer
 )
 language sql
 stable
@@ -395,8 +485,9 @@ as $$
     (select count(*)::int from ventas v, mes where v.vendedor_id = e.id and v.numero = 1 and v.pagado_en >= mes.inicio),
     (select count(*)::int from ventas v, mes where v.vendedor_id = e.id and v.pagado_en >= mes.inicio),
     (select coalesce(jsonb_object_agg(x.moneda, x.total), '{}'::jsonb)
-     from (select v.moneda, sum(v.monto) as total from ventas v, mes
-           where v.vendedor_id = e.id and v.pagado_en >= mes.inicio group by v.moneda) x)
+     from (select v.moneda, sum(v.neto) as total from ventas v, mes
+           where v.vendedor_id = e.id and v.pagado_en >= mes.inicio and v.neto is not null group by v.moneda) x),
+    (select count(*)::int from ventas v, mes where v.vendedor_id = e.id and v.pagado_en >= mes.inicio and v.neto is null)
   from public.eos_vendedores e
   order by e.activo desc, e.nombre;
 $$;

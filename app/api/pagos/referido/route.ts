@@ -7,13 +7,13 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 /*
- * El código de referido del vendedor, en la pantalla de pago.
+ * El código de referido del vendedor, desde la pantalla de pago o su enlace.
  *
  *   GET   → { codigo } el que esta persona ya tiene puesto, o null
  *   POST  { codigo } → deja a la persona como cliente de ese vendedor
  *
  * Queda en la cuenta y no en el pedido: vale igual para la transferencia, la
- * tarjeta y cada renovación. Las ventas las anota la base cuando el pago se
+ * tarjeta, la compra con Apple en la app y cada renovación. Las ventas las anota la base cuando el pago se
  * acredita (migración v291).
  */
 

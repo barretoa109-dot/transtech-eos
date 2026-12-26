@@ -240,5 +240,14 @@
       "elegi": "Escolha um cartão para pagar.",
       "no_proceso": "Não conseguimos processar o pagamento."
     }
+  },
+  "enlace": {
+    "titulo": "Use o código {codigo}",
+    "texto": "Salve na sua conta antes do primeiro pagamento. Vale para a web e para o app do iPhone.",
+    "usar": "Salvar o código",
+    "entrar": "Entrar ou criar minha conta",
+    "listo": "Código {codigo} salvo",
+    "listo_texto": "Já está na sua conta. Você não precisa digitar de novo ao pagar.",
+    "ir": "Ir para o EOS"
   }
 }

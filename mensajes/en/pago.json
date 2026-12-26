@@ -240,5 +240,14 @@
       "elegi": "Choose a card to pay with.",
       "no_proceso": "We couldn't process the payment."
     }
+  },
+  "enlace": {
+    "titulo": "Use the code {codigo}",
+    "texto": "Save it to your account before your first payment. It works on the web and in the iPhone app.",
+    "usar": "Save the code",
+    "entrar": "Log in or create my account",
+    "listo": "Code {codigo} saved",
+    "listo_texto": "It's now in your account. You don't need to type it again when you pay.",
+    "ir": "Go to EOS"
   }
 }

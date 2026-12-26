@@ -25,6 +25,7 @@ async function base(): Promise<PGlite> {
     create table public.subscriptions (user_id uuid, environment text not null default 'production');
     create table public.eos_productos_tienda (product_id text primary key, source text, paquete text, periodicidad text, entorno text);
     insert into public.eos_productos_tienda values
+      ('com.transtech.eos.full.mensual', 'app_store', 'full', 'mensual', 'production'),
       ('prod', 'polar', 'full', 'mensual', 'production'), ('prueba', 'polar', 'full', 'mensual', 'sandbox');
     create table public.subscription_events (
       id uuid primary key default gen_random_uuid(), provider text, event_type text, external_event_id text,
@@ -112,7 +113,7 @@ describe("v291: códigos de referido", () => {
     assert.equal(r.clientes, 1);
     assert.equal(r.clientes_nuevos_mes, 1);
     assert.equal(r.ventas_mes, 2);
-    assert.equal(Number((r.cobrado_mes as Record<string, number>).PYG), 250_000);
+    assert.equal(Number((r.recibido_mes as Record<string, number>).PYG), 250_000);
   });
 
   test("un pago anulado deja de contar", async () => {
@@ -137,10 +138,48 @@ describe("v291: códigos de referido", () => {
     assert.equal((await ventas())[0].estado, "anulada");
   });
 
+  test("Polar: el neto descuenta la tarifa, aunque se informe después", async () => {
+    const neto = async () => (await db.query<{ neto: string | null }>("select neto::text from public.eos_ventas_referidas")).rows[0].neto;
+    await vincular(ANA, "augusto");
+    const orden = { id: "o3", product_id: "prod", net_amount: 1900, currency: "usd", status: "paid", platform_fee_currency: "usd" };
+    await polar("order.paid", { ...orden, platform_fee_amount: 0 });
+    assert.equal(await neto(), null);
+    assert.equal((await resumen("augusto")).sin_neto_mes, 1);
+    await polar("order.updated", { ...orden, platform_fee_amount: 135 });
+    assert.equal(await neto(), "17.65");
+    assert.deepEqual((await resumen("augusto")).recibido_mes, { USD: 17.65 });
+  });
+
   test("lo de prueba de Polar no suma", async () => {
     await vincular(ANA, "augusto");
     await polar("order.paid", { id: "o2", product_id: "prueba", net_amount: 1900, currency: "usd" });
     assert.equal((await resumen("augusto")).ventas_mes, 0);
+  });
+
+  test("Apple: anota compra y renovación sin impuesto, y la devolución anula solo ese pago", async () => {
+    const apple = (tipo: string, extra: Record<string, unknown>) =>
+      db.query("insert into public.subscription_events (provider, event_type, user_id, payload) values ('revenuecat', $1, $2, $3)", [
+        tipo, ANA,
+        JSON.stringify({ event: { id: "e", type: tipo, store: "APP_STORE", environment: "PRODUCTION", currency: "USD",
+          product_id: "com.transtech.eos.full.mensual", purchased_at_ms: Date.now(), tax_percentage: 0.1, commission_percentage: 0.15, ...extra } }),
+      ]);
+    await vincular(ANA, "augusto");
+    await apple("INITIAL_PURCHASE", { transaction_id: "t0", price_in_purchased_currency: 0, period_type: "TRIAL" });
+    assert.deepEqual(await ventas(), []);
+    await apple("INITIAL_PURCHASE", { transaction_id: "t1", price_in_purchased_currency: 20 });
+    await apple("RENEWAL", { transaction_id: "t2", price_in_purchased_currency: 20, tax_percentage: null });
+    await apple("RENEWAL", { transaction_id: "t3", price_in_purchased_currency: 20, environment: "SANDBOX" });
+    await apple("CANCELLATION", { transaction_id: "t2", cancel_reason: "UNSUBSCRIBE", price_in_purchased_currency: 0 });
+    assert.deepEqual((await ventas()).map((v) => [v.proveedor, v.monto, v.plan, v.estado]), [
+      ["app_store", "18.00", "full", "acreditada"], ["app_store", "20.00", "full", "acreditada"], ["app_store", "18.00", "full", "acreditada"],
+    ]);
+    assert.equal((await resumen("augusto")).ventas_mes, 2);
+    const netos = await db.query<{ neto: string | null }>("select neto::text from public.eos_ventas_referidas order by creado_en");
+    assert.deepEqual(netos.rows.map((v) => v.neto), ["15.00", null, "15.00"]);
+    await apple("CANCELLATION", { transaction_id: "t2", cancel_reason: "CUSTOMER_SUPPORT", price_in_purchased_currency: -20 });
+    assert.deepEqual((await ventas()).map((v) => v.estado), ["acreditada", "anulada", "acreditada"]);
+    await apple("REFUND_REVERSED", { transaction_id: "t2" });
+    assert.equal((await ventas())[1].estado, "acreditada");
   });
 
   test("si la venta no se puede anotar, el pago se acredita igual", async () => {

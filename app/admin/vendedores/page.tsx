@@ -13,7 +13,9 @@ type Vendedor = {
   clientes: number;
   clientes_nuevos_mes: number;
   ventas_mes: number;
-  cobrado_mes: Record<string, number>;
+  /** Lo que llega, ya sin la tarifa de Polar o de Apple, por moneda. */
+  recibido_mes: Record<string, number>;
+  sin_neto_mes: number;
 };
 
 const VACIO = { nombre: "", correo: "", codigo: "" };
@@ -76,8 +78,8 @@ export default function AdminVendedoresPage() {
       <div className="marco">
         <h1>Vendedores</h1>
         <p className="ayuda">
-          El cliente escribe el código en la pantalla de pago. Desde ahí, cada pago suyo que se acredita se anota a nombre
-          del vendedor.
+          El cliente escribe el código al pagar en la web, o abre el enlace del vendedor. Desde ahí, cada pago suyo se anota
+          a nombre del vendedor. Quien va a comprar en la app de iPhone tiene que abrir el enlace antes: la app no pide el código.
         </p>
 
         <form className="tarjeta alta" onSubmit={crear}>
@@ -118,15 +120,17 @@ export default function AdminVendedoresPage() {
                   <div><dt>Nuevos este mes</dt><dd>{v.clientes_nuevos_mes}</dd></div>
                   <div><dt>Pagos este mes</dt><dd>{v.ventas_mes}</dd></div>
                   <div>
-                    <dt>Cobrado este mes</dt>
+                    <dt>Nos llegó este mes</dt>
                     <dd>
-                      {Object.entries(v.cobrado_mes).map(([moneda, monto]) => formatearMonto(Number(monto), moneda)).join(" + ") || "Nada todavía"}
+                      {Object.entries(v.recibido_mes).map(([moneda, monto]) => formatearMonto(Number(monto), moneda)).join(" + ") || "Nada todavía"}
                     </dd>
+                    {v.sin_neto_mes > 0 && <dd className="nota">Falta sumar {v.sin_neto_mes}: no sabemos la tarifa.</dd>}
                   </div>
                 </dl>
                 <div className="pie">
                   <span>
                     Vende desde el {v.desde.split("-").reverse().join("/")}.
+                    {v.activo && ` Su enlace: www.transtech.com.py/codigo/${v.codigo}`}
                     {!v.activo && " Código pausado: no acepta clientes nuevos."}
                   </span>
                   <button type="button" disabled={ocupado} onClick={() => void hacer(() => pedir("PATCH", { id: v.id, activo: !v.activo }))}>
@@ -160,7 +164,9 @@ export default function AdminVendedoresPage() {
         dl { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin: 18px 0; }
         dt { color: #475569; font-size: 13px; }
         dd { margin: 4px 0 0; font-size: 18px; font-weight: 750; font-variant-numeric: tabular-nums; }
+        dd.nota { color: #92400e; font-size: 13px; font-weight: 600; }
         .pie { color: #475569; font-size: 13px; }
+        .pie span { overflow-wrap: anywhere; }
         @media (max-width: 760px) {
           .alta { grid-template-columns: 1fr; }
           dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
