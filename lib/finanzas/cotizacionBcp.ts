@@ -118,6 +118,18 @@ export function leerPlanillaBcp(html: string, hoy: string = hoyEnParaguay()): Pl
   return { fecha, cotizaciones };
 }
 
+/**
+ * Cuánto vale una unidad de `desde` en `hasta`, para mostrar un equivalente al
+ * lado del saldo. `null` si el BCP no publica alguna de las dos.
+ */
+export function convertir(cotizaciones: CotizacionBcp[], desde: string, hasta: string): number | null {
+  const enGuaranies = (moneda: string) =>
+    moneda === "PYG" ? 1 : cotizaciones.find((c) => c.moneda === moneda)?.guaranies;
+  const origen = enGuaranies(desde);
+  const destino = enGuaranies(hasta);
+  return origen && destino ? origen / destino : null;
+}
+
 /** Lee la página del BCP y guarda la planilla. Repetirlo el mismo día la corrige, no la duplica. */
 export async function actualizarCotizacionBcp(
   admin: ClienteSinTipos,
