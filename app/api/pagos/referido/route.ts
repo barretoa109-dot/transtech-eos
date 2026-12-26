@@ -14,7 +14,7 @@ export const dynamic = "force-dynamic";
  *
  * Queda en la cuenta y no en el pedido: vale igual para la transferencia, la
  * tarjeta, la compra con Apple en la app y cada renovación. Las ventas las anota la base cuando el pago se
- * acredita (migración v291).
+ * acredita (migración v292).
  */
 
 const sinCache = { "cache-control": "no-store" };
@@ -61,7 +61,7 @@ export async function POST(request: Request) {
   const codigo = typeof cuerpo?.codigo === "string" ? cuerpo.codigo.trim().slice(0, 60) : "";
   if (!codigo) return NextResponse.json({ error: MOTIVOS.no_existe, motivo: "no_existe" }, { status: 400 });
 
-  const { data, error } = await adminSinTipos().rpc("eos_vincular_referido_v291", {
+  const { data, error } = await adminSinTipos().rpc("eos_vincular_referido_v292", {
     p_cliente_id: user.id,
     p_codigo: codigo,
   });
