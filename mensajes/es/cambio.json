@@ -1,0 +1,30 @@
+{
+  "una": "1 {moneda}",
+  "situacion": {
+    "del_dia": "Es la cotización de hoy, {fecha}.",
+    "vigente": "La última que publicó el Banco Central es la del {fecha}.",
+    "atrasado": "No pudimos traer la cotización nueva. Esta es la del {fecha}.",
+    "sin_actualizar": "No pudimos actualizar. Esta es la del {fecha}."
+  },
+  "calcular": {
+    "titulo": "Hacé la cuenta",
+    "moneda": "Moneda"
+  },
+  "referencia": "Es un valor de referencia. Tu banco o casa de cambio puede usar otro.",
+  "fuente": "Ver en el Banco Central",
+  "estados": {
+    "error": "No pudimos cargar el tipo de cambio.",
+    "sin_conexion": "No hay conexión. El tipo de cambio aparece cuando vuelva.",
+    "sin_datos": "Todavía no tenemos la cotización del Banco Central."
+  },
+  "mas": {
+    "titulo": "Más monedas",
+    "buscar": "Buscar una moneda",
+    "nada": "No encontramos esa moneda."
+  },
+  "web": {
+    "titulo": "Tipo de cambio oficial",
+    "de": "Del <dia>{fecha}</dia>, según el <enlace>Banco Central</enlace>. Es de referencia: tu banco puede usar otro.",
+    "otras": "Ver {n, plural, one {# moneda más} other {# monedas más}}"
+  }
+}

@@ -244,6 +244,17 @@
       }
     }
   },
+  "cambio": {
+    "etiqueta": "Exchange rate",
+    "detalle": "The official Central Bank rate",
+    "partes": {
+      "oficial": {
+        "etiqueta": "Official",
+        "explica": "How many guaraníes each currency is worth, according to the Central Bank of Paraguay.",
+        "busca": "dollar dollars real euro peso rate currency"
+      }
+    }
+  },
   "escudo": {
     "etiqueta": "Anti‑Fee Shield",
     "detalle": "Double charges, fees and subscriptions",

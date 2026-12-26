@@ -244,6 +244,17 @@
       }
     }
   },
+  "cambio": {
+    "etiqueta": "Câmbio",
+    "detalle": "A cotação oficial do Banco Central",
+    "partes": {
+      "oficial": {
+        "etiqueta": "Oficial",
+        "explica": "Quantos guaranis vale cada moeda, segundo o Banco Central do Paraguai.",
+        "busca": "dolar dolares real reais euro peso cotacao casa de cambio"
+      }
+    }
+  },
   "escudo": {
     "etiqueta": "Escudo Antitarifas",
     "detalle": "Cobranças em dobro, tarifas e assinaturas",

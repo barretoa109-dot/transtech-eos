@@ -139,6 +139,32 @@
   font-size: 15px;
 }
 
+/* ---------- Tipo de cambio ---------- */
+.ew-cambio {
+  display: grid;
+  grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
+  align-items: center;
+  gap: 24px 56px;
+  margin-bottom: 72px;
+  padding-block: 28px;
+  border-block: 1px solid var(--line);
+}
+.eos-web .ew-cambio h2 { font-size: 20px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.4; }
+.ew-cambio header p { padding-top: 4px; color: var(--muted); font-size: 15px; }
+.eos-web .ew-cambio a { color: var(--blue); text-decoration: underline; }
+.ew-cambio dl { display: grid; grid-template-columns: repeat(4, auto); justify-content: space-between; gap: 20px 24px; }
+.ew-cambio dt { color: var(--muted); font-size: 15px; }
+.ew-cambio dt::first-letter { text-transform: uppercase; }
+.ew-cambio details { grid-column: 1 / -1; }
+.ew-cambio summary { width: fit-content; min-height: 44px; padding-block: 10px; color: var(--blue); font-size: 15px; font-weight: 500; cursor: pointer; }
+.ew-cambio details dl { grid-template-columns: repeat(5, minmax(0, 1fr)); padding-top: 12px; }
+.ew-cambio details dd { font-size: 17px; font-weight: 500; }
+.ew-cambio dd { font-size: 22px; font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+@media (max-width: 960px) {
+  .ew-cambio { grid-template-columns: minmax(0, 1fr); margin-bottom: 56px; }
+  .ew-cambio :is(dl, details dl) { grid-template-columns: repeat(2, minmax(0, 1fr)); justify-content: normal; }
+}
+
 /* ---------- El teléfono con el simulador ---------- */
 .ew-ejemplo { perspective: 1200px; }
 .ew-ejemplo figcaption {
