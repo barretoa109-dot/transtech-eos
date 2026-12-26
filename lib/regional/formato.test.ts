@@ -89,3 +89,8 @@ test("las fechas no se corren de día y los meses van en el idioma elegido", () 
   assert.equal(crearFormato("es-PY", "en").fecha("2026-12-01"), "01/12/2026");
   assert.equal(py.fecha("2026-02-31"), "2026-02-31");
 });
+
+test("una cotización va siempre con dos decimales", () => {
+  assert.equal(crearFormato("es-PY").cotizacion(6189.2), "₲ 6.189,20");
+  assert.equal(crearFormato("es-PY").cotizacion(3.8), "₲ 3,80");
+});
