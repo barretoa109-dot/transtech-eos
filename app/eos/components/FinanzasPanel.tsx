@@ -11,6 +11,7 @@ import FinanzasConciliar from "./FinanzasConciliar";
 import FinanzasFijos from "./FinanzasFijos";
 import { useFormato } from "./regional/ProveedorRegional";
 import { diaYMes } from "@/lib/eos/fecha-corta";
+import { convertir, type CotizacionesDelDia } from "@/lib/finanzas/cotizacionBcp";
 import Traza, { Cifra } from "./Traza";
 import type { ClaveCifra, Trazado } from "@/lib/finanzas/trazabilidad";
 import type { Periodicidad } from "@/lib/finanzas/recurrencia";
@@ -638,41 +639,27 @@ export default function FinanzasPanel({
  * certeza muy distintos, y mostrarlos como el mismo número pelado es lo que
  * hace que alguien confíe de más en el segundo.
  */
-type CotizacionLeida = { valor: number; obtenida_en: string } | null;
-
-/**
- * La cotización de cada "otra" moneda contra la principal, si existe.
- *
- * Una por moneda, no una lista: con dos o tres monedas distintas da lo mismo
- * dos o tres llamadas chicas que una ruta que agrupe pares -- y así la ruta
- * de lectura (`GET /api/finanzas/cotizacion`) no necesita saber de esta
- * pantalla en particular.
- */
-function useCotizaciones(monedas: string[], hasta: string): Map<string, CotizacionLeida> {
-  const [cotizaciones, setCotizaciones] = useState<Map<string, CotizacionLeida>>(new Map());
-  const clave = monedas.join(",");
+/** La cotización oficial del día (BCP), o `null` si no hay ninguna que mostrar. */
+function useCotizacionOficial(hacenFalta: boolean) {
+  const [oficial, setOficial] = useState<Extract<CotizacionesDelDia, { disponible: true }> | null>(null);
 
   useEffect(() => {
+    if (!hacenFalta) return;
     let vigente = true;
-    const lista = clave ? clave.split(",") : [];
 
-    Promise.all(
-      lista.map((desde) =>
-        fetch(`/api/finanzas/cotizacion?desde=${desde}&hasta=${hasta}`, { cache: "no-store" })
-          .then((r) => (r.ok ? r.json() : { disponible: false }))
-          .then((d) => [desde, d?.disponible ? { valor: Number(d.valor), obtenida_en: d.obtenida_en } : null] as const)
-          .catch(() => [desde, null] as const),
-      ),
-    ).then((pares) => {
-      if (vigente) setCotizaciones(new Map(pares));
-    });
+    fetch("/api/cotizaciones")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: CotizacionesDelDia | null) => {
+        if (vigente && d?.disponible) setOficial(d);
+      })
+      .catch(() => {});
 
     return () => {
       vigente = false;
     };
-  }, [clave, hasta]);
+  }, [hacenFalta]);
 
-  return cotizaciones;
+  return oficial;
 }
 
 function OtrasMonedas({ monedas, principal }: { monedas: BloqueMoneda[]; principal: string }) {
@@ -680,10 +667,7 @@ function OtrasMonedas({ monedas, principal }: { monedas: BloqueMoneda[]; princip
   const idioma = useLocale();
   const { dinero } = useFormato();
   const otras = monedas.filter((m) => !m.principal);
-  const cotizaciones = useCotizaciones(
-    otras.map((m) => m.moneda),
-    principal,
-  );
+  const oficial = useCotizacionOficial(otras.length > 0);
   if (otras.length === 0) return null;
 
   /** De dónde salió el punto de partida de esta moneda. */
@@ -706,7 +690,7 @@ function OtrasMonedas({ monedas, principal }: { monedas: BloqueMoneda[]; princip
         const fmt = (valor: number) => dinero(valor, m.moneda);
         const comprometido =
           m.compromisos.total + m.prevision.cuotas.total + m.prevision.gastos_previsibles.total;
-        const cot = cotizaciones.get(m.moneda);
+        const valor = oficial && convertir(oficial.cotizaciones, m.moneda, principal);
 
         return (
           <div className={`fin-moneda fin-moneda-${m.estado}`} key={m.moneda}>
@@ -729,11 +713,11 @@ function OtrasMonedas({ monedas, principal }: { monedas: BloqueMoneda[]; princip
               reemplaza ningún número de arriba: es informativo, y dice de
               dónde sale y de cuándo es, igual que el resto de esta tarjeta.
             */}
-            {cot && (
+            {oficial && valor && (
               <div className="fin-moneda-hint fin-moneda-cotizacion">
-                {t("google", {
-                  monto: dinero(m.disponible_real * cot.valor, principal),
-                  fecha: diaYMes(cot.obtenida_en, idioma),
+                {t("bcp", {
+                  monto: dinero(m.disponible_real * valor, principal),
+                  fecha: diaYMes(oficial.fecha, idioma),
                 })}
               </div>
             )}
