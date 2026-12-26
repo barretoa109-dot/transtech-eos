@@ -724,7 +724,7 @@
       "titulo": "Você também tem",
       "saldo": "Saldo {monto}",
       "saldo_comprometido": "Saldo {monto} · {comprometido} já comprometidos",
-      "google": "≈ {monto} · segundo o Google em {fecha}",
+      "bcp": "≈ {monto} · segundo o Banco Central do Paraguai, {fecha}",
       "parte_de": "{cuentas, plural, =0 {Parte de {base} segundo o que você declarou em {fecha}.} =1 {Parte de {base} segundo o que você declarou em {fecha}.} other {Parte de {base} segundo o que você declarou em {fecha} em # contas.}}",
       "sin_movimientos": "Ainda não há lançamentos nesta moeda.",
       "contado_desde": "Contado desde o seu primeiro lançamento em {fecha}: se já tinha algo antes, declare como conta para que o número feche."

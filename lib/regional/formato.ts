@@ -12,6 +12,8 @@ import type { FormatoRegional, Idioma } from "./idiomas.ts";
  */
 export type Formato = {
   dinero(valor: number, moneda: string): string;
+  /** Guaraníes por unidad de otra moneda: "₲ 6.189,20", siempre con dos decimales. */
+  cotizacion(valor: number): string;
   /** `decimales` es el máximo; no agrega ceros. */
   numero(valor: number, decimales?: number): string;
   /** 70 se escribe "70%". */
@@ -87,6 +89,11 @@ export function crearFormato(formato: FormatoRegional, idioma?: Idioma): Formato
         maximumFractionDigits: decimales,
       }).format(decimales === 0 ? Math.round(valor) : valor);
       return `${simboloDe(codigo)} ${escrito}`.trim();
+    },
+
+    cotizacion(valor) {
+      const escrito = new Intl.NumberFormat(formato, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(valor);
+      return `${simboloDe("PYG")} ${escrito}`;
     },
 
     porcentaje: (valor, decimales = 1) => `${numero(valor, decimales)}${formato === "de-DE" ? "\u00a0%" : "%"}`,
