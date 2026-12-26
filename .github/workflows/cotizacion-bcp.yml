@@ -1,0 +1,43 @@
+# La cotización referencial del BCP. Ver lib/finanzas/cotizacionBcp.ts.
+#
+# El BCP cierra la del día a las 13:00 de Asunción. Se lee tres veces porque
+# GitHub puede atrasar o saltear un `schedule`, y porque el BCP puede corregirla
+# más tarde. En un feriado la página sigue mostrando la anterior: no es un error.
+#
+# Secretos: CRON_SECRET (el mismo que los otros crons).
+
+name: cotizacion-bcp
+
+on:
+  schedule:
+    - cron: "20 16 * * 1-5" # 13:20 en Asunción
+    - cron: "20 18 * * 1-5" # 15:20 en Asunción
+    - cron: "20 21 * * 1-5" # 18:20 en Asunción
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cotizacion-bcp:
+    if: github.repository == 'barretoa109-dot/transtech-eos'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Llamar al endpoint
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then
+            echo "::error::Falta el secreto CRON_SECRET en este repositorio."
+            exit 1
+          fi
+          respuesta=$(curl -sS -w '\n%{http_code}' \
+            "https://www.transtech.com.py/api/cron/cotizacion-bcp" \
+            -H "Authorization: Bearer $CRON_SECRET")
+          codigo="${respuesta##*$'\n'}"
+          echo "${respuesta%$'\n'*}"
+          if [ "$codigo" -ge 400 ]; then
+            echo "::error::El endpoint devolvió HTTP $codigo"
+            exit 1
+          fi
