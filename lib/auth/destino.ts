@@ -16,6 +16,7 @@ export const DESTINOS_AUTH_PERMITIDOS = [
   "/planes",
   "/pago",
   "/codigo",
+  "/vendedor",
   "/actualizar-contrasena",
 ];
 

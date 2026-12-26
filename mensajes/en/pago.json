@@ -154,7 +154,7 @@
       "activacion_texto": "Your plan is enabled once we confirm the payment came in."
     },
     "referido": {
-      "tengo": "I have a referral code",
+      "tengo": "Did someone refer you? Enter their code",
       "campo": "Referral code",
       "ejemplo": "E.g. EOS augusto",
       "aplicar": "Apply",
@@ -249,5 +249,15 @@
     "listo": "Code {codigo} saved",
     "listo_texto": "It's now in your account. You don't need to type it again when you pay.",
     "ir": "Go to EOS"
+  },
+  "vendedor": {
+    "titulo": "Your referral code",
+    "como": "Your customer types it when paying on the web, or opens your link before paying. To buy in the iPhone app, they need to open the link first.",
+    "pausado": "Your code is paused: it isn't adding new customers for now.",
+    "clientes": "Customers who paid",
+    "nuevos": "New this month",
+    "sin_titulo": "You don't have a seller code yet",
+    "sin_texto": "Once we accept you as a seller, your code will appear here. You're logged in as {correo}: it must be the same email you applied with.",
+    "no_cargo": "We couldn't load your code. Try again in a moment."
   }
 }

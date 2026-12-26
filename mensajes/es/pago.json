@@ -154,7 +154,7 @@
       "activacion_texto": "Tu plan se habilita luego de confirmar el ingreso."
     },
     "referido": {
-      "tengo": "Tengo un código de referido",
+      "tengo": "¿Venís por un referido? Poné su código",
       "campo": "Código de referido",
       "ejemplo": "Ej.: EOS augusto",
       "aplicar": "Aplicar",
@@ -249,5 +249,15 @@
     "listo": "Código {codigo} guardado",
     "listo_texto": "Ya queda en tu cuenta. No hace falta que lo escribas de nuevo al pagar.",
     "ir": "Ir a EOS"
+  },
+  "vendedor": {
+    "titulo": "Tu código de referido",
+    "como": "Tu cliente lo escribe al pagar en la web, o abre tu enlace antes de pagar. Para comprar en la app de iPhone tiene que abrir el enlace primero.",
+    "pausado": "Tu código está pausado: por ahora no suma clientes nuevos.",
+    "clientes": "Clientes que pagaron",
+    "nuevos": "Nuevos este mes",
+    "sin_titulo": "Todavía no tenés un código de vendedor",
+    "sin_texto": "Cuando te aceptemos como vendedor, tu código va a aparecer acá. Entraste como {correo}: tiene que ser el mismo correo con el que te postulaste.",
+    "no_cargo": "No pudimos cargar tu código. Probá de nuevo en un momento."
   }
 }

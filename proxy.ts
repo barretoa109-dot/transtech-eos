@@ -122,5 +122,6 @@ export const config = {
     "/planes/:path*",
     "/pago/:path*",
     "/codigo/:path*",
+    "/vendedor/:path*",
   ],
 };

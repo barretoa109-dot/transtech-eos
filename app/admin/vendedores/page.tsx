@@ -38,6 +38,7 @@ export default function AdminVendedoresPage() {
   const [nuevo, setNuevo] = useState(VACIO);
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState("");
+  const [aviso, setAviso] = useState("");
 
   const cargar = useCallback(async () => {
     try {
@@ -55,6 +56,7 @@ export default function AdminVendedoresPage() {
   async function hacer(accion: () => Promise<unknown>) {
     setOcupado(true);
     setError("");
+    setAviso("");
     try {
       await accion();
       await cargar();
@@ -68,7 +70,12 @@ export default function AdminVendedoresPage() {
   function crear(evento: FormEvent) {
     evento.preventDefault();
     void hacer(async () => {
-      await pedir("POST", nuevo);
+      const r = await pedir("POST", nuevo);
+      setAviso(
+        r?.correo_enviado
+          ? `Listo. Le mandamos su código a ${nuevo.correo}.`
+          : `Quedó agregado, pero el correo a ${nuevo.correo} no salió. Pasale vos el código y el enlace.`,
+      );
       setNuevo(VACIO);
     });
   }
@@ -78,6 +85,7 @@ export default function AdminVendedoresPage() {
       <div className="marco">
         <h1>Vendedores</h1>
         <p className="ayuda">
+          Agregá a cada vendedor cuando lo aceptes: recién ahí recibe su código por correo y lo ve en www.transtech.com.py/vendedor.
           El cliente escribe el código al pagar en la web, o abre el enlace del vendedor. Desde ahí, cada pago suyo se anota
           a nombre del vendedor. Quien va a comprar en la app de iPhone tiene que abrir el enlace antes: la app no pide el código.
         </p>
@@ -98,6 +106,7 @@ export default function AdminVendedoresPage() {
           <button type="submit" disabled={ocupado}>Agregar vendedor</button>
         </form>
 
+        {aviso && <p className="aviso" role="status">{aviso}</p>}
         {error && <p className="error" role="alert">{error}</p>}
 
         {vendedores === null ? (
@@ -157,6 +166,7 @@ export default function AdminVendedoresPage() {
         .alta button { border-color: #2563eb; background: #2563eb; color: #fff; }
         button:disabled { opacity: 0.55; cursor: not-allowed; }
         .error { padding: 12px 14px; border: 1px solid #fecaca; border-radius: 10px; background: #fef2f2; color: #b91c1c; font-size: 14px; }
+        .aviso { padding: 12px 14px; border: 1px solid #bfdbfe; border-radius: 10px; background: #eff6ff; color: #1e40af; font-size: 14px; }
         ul { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
         .cabeza, .pie { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
         .cabeza p { margin: 3px 0 0; color: #475569; font-size: 14px; overflow-wrap: anywhere; }

@@ -154,7 +154,7 @@
       "activacion_texto": "Seu plano é liberado depois de confirmarmos a entrada."
     },
     "referido": {
-      "tengo": "Tenho um código de indicação",
+      "tengo": "Você veio por indicação? Digite o código",
       "campo": "Código de indicação",
       "ejemplo": "Ex.: EOS augusto",
       "aplicar": "Aplicar",
@@ -249,5 +249,15 @@
     "listo": "Código {codigo} salvo",
     "listo_texto": "Já está na sua conta. Você não precisa digitar de novo ao pagar.",
     "ir": "Ir para o EOS"
+  },
+  "vendedor": {
+    "titulo": "Seu código de indicação",
+    "como": "Seu cliente digita o código ao pagar na web, ou abre o seu link antes de pagar. Para comprar no app do iPhone, ele precisa abrir o link primeiro.",
+    "pausado": "Seu código está pausado: por enquanto não soma clientes novos.",
+    "clientes": "Clientes que pagaram",
+    "nuevos": "Novos neste mês",
+    "sin_titulo": "Você ainda não tem um código de vendedor",
+    "sin_texto": "Quando aceitarmos você como vendedor, seu código vai aparecer aqui. Você entrou como {correo}: precisa ser o mesmo e-mail da sua candidatura.",
+    "no_cargo": "Não conseguimos carregar seu código. Tente de novo em instantes."
   }
 }

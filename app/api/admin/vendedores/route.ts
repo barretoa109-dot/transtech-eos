@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { enviarBienvenidaVendedor, type VendedorAceptado } from "@/lib/referidos/correo";
 import { createClient } from "@/lib/supabase/server";
 import { adminSinTipos } from "@/lib/supabase/sin-tipos";
 
@@ -11,7 +12,7 @@ export const dynamic = "force-dynamic";
  * ADMIN_EMAILS, como /admin/pagos.
  *
  *   GET    → { vendedores } con sus clientes y lo cobrado este mes
- *   POST   { nombre, correo, codigo } → alta
+ *   POST   { nombre, correo, codigo } → alta; le manda su código por correo
  *   PATCH  { id, activo } → un código inactivo no acepta clientes nuevos
  */
 
@@ -71,7 +72,8 @@ export async function POST(request: Request) {
     console.error("Vendedores: no se pudo crear:", error);
     return NextResponse.json({ error: "No se pudo crear el vendedor." }, { status: 500 });
   }
-  return NextResponse.json({ ok: true, vendedor: data });
+  const correoEnviado = await enviarBienvenidaVendedor(data as VendedorAceptado);
+  return NextResponse.json({ ok: true, correo_enviado: correoEnviado });
 }
 
 export async function PATCH(request: Request) {
