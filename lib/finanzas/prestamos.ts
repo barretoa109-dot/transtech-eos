@@ -228,7 +228,7 @@ function tasaMensual(tasa: EntradaPrestamo["tasa"]): number {
 }
 
 /** De tasa mensual (0,02) a efectiva anual en % con dos decimales (26,82). */
-function aAnual(mensual: number): number {
+export function aAnual(mensual: number): number {
   return Math.round(((1 + mensual) ** 12 - 1) * 10_000) / 100;
 }
 
@@ -243,7 +243,7 @@ function cuotaFrancesa(capital: number, mensual: number, plazo: number): number 
  * Por bisección: el valor de los pagos baja siempre que la tasa sube, así que
  * hay una sola respuesta. Nunca es negativa, porque se paga al menos el capital.
  */
-function tasaQueIguala(recibido: number, pagos: number[]): number {
+export function tasaQueIguala(recibido: number, pagos: number[]): number {
   const valorHoy = (tasa: number) => pagos.reduceRight((acumulado, p) => (acumulado + p) / (1 + tasa), 0);
   // La pantalla puede calcular antes de validar: si los gastos se llevan todo el
   // préstamo no hay tasa que lo iguale, y buscarla no terminaría nunca.

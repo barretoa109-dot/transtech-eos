@@ -8,7 +8,10 @@ import { hoyEnParaguay, sumarDias } from "@/lib/fecha";
 import { armarPanorama } from "@/lib/finanzas/panorama";
 import { codigoMoneda, soloDe } from "@/lib/finanzas/monedas";
 import { cuotasPendientes, type Deuda } from "@/lib/finanzas/deudas";
+import { leerTarjetas } from "@/lib/finanzas/leerTarjetas";
+import { leerTasas } from "@/lib/finanzas/leerTasas";
 import { armarPlan } from "@/lib/finanzas/planPago";
+import { juntarDeudas, simularSalida, sinLasCuotas } from "@/lib/finanzas/salirDeDeudas";
 import { ADVERTENCIA, redactarNegociacion } from "@/lib/finanzas/negociacion";
 import type { Fijo } from "@/lib/finanzas/fijos";
 import { leerTodas } from "@/lib/avisos-paginas";
@@ -43,7 +46,7 @@ export async function GET() {
   const hoy = hoyEnParaguay();
   const hasta = sumarDias(hoy, VENTANA_DIAS);
 
-  const [politica, movimientosRes, conciliacionesRes, fijosRes, deudasRes, perfilRes] =
+  const [politica, movimientosRes, conciliacionesRes, fijosRes, deudasRes, perfilRes, lecturaTarjetas, tasas] =
     await Promise.all([
       leerPoliticaPersonal(supabase, user.id, hoy),
       leerTodas((a, b) =>
@@ -75,24 +78,41 @@ export async function GET() {
         .eq("usuario_id", user.id)
         .neq("estado", "saldada"),
       supabase.from("usuarios").select("nombre").eq("id", user.id).maybeSingle(),
+      leerTarjetas(supabase, user.id, { desde: hoy, hasta }),
+      // Sin las tasas el plan sirve igual: se avisa que faltan.
+      leerTasas(supabase, user.id).catch((error) => {
+        console.error("Plan de deudas: no se pudieron leer las tasas:", error);
+        return null;
+      }),
     ]);
 
   if (!politica) {
     return NextResponse.json({ configurado: false }, { headers: noStore() });
   }
 
+  // Sin las deudas, el plan diría que no debe nada.
+  if (deudasRes.error) {
+    console.error("Plan de deudas: no se pudieron leer las deudas:", deudasRes.error);
+    return NextResponse.json({ error: "No pudimos cargar tus deudas." }, { status: 503, headers: noStore() });
+  }
+
   // El plan reparte lo que sobra en la moneda con la que se vive: una deuda en
   // dólares sumada como guaraníes parecía casi pagada.
   const principal = codigoMoneda(politica.moneda, "PYG");
-  const deudas = soloDe((deudasRes.data ?? []) as unknown as Deuda[], principal).map((d) => ({
+  const declaradas = soloDe((deudasRes.data ?? []) as unknown as Deuda[], principal).map((d) => ({
     ...d,
     saldo_declarado: num(d.saldo_declarado),
     cuota_monto: d.cuota_monto === null ? null : num(d.cuota_monto),
   }));
+  const { deudas, faltan, repetidas } = juntarDeudas(
+    declaradas,
+    lecturaTarjetas.tarjetas.filter((t) => t.moneda === principal),
+    new Map((tasas ?? []).map((t) => [t.id, t.tasa_anual])),
+  );
 
   if (deudas.length === 0) {
     return NextResponse.json(
-      { configurado: true, sin_deudas: true, plan: null, negociaciones: [] },
+      { configurado: true, sin_deudas: faltan.length === 0, plan: null, negociaciones: [], simulacion: null, faltan, repetidas },
       { headers: noStore() },
     );
   }
@@ -128,21 +148,26 @@ export async function GET() {
   const panorama = armarPanorama({ ...comunes, deudas: [] });
 
   const entra = panorama.ingresos.reduce((t, i) => t + i.monto, 0);
-  const sale = panorama.egresos.reduce((t, e) => t + e.monto, 0);
+  const proximas = cuotasPendientes(deudas, { desde: hoy, hasta });
+  const sale = sinLasCuotas(panorama.egresos, proximas).reduce((t, e) => t + e.monto, 0);
 
   // La reserva mínima NO se resta acá: es un colchón sobre el saldo, no un
   // gasto del mes. Restarla todos los meses subestimaría la capacidad siempre.
   const capacidadMensual = Math.max(0, entra - sale);
   const disponible = Math.max(0, panorama.saldoActual - num(politica.reserva_minima));
 
-  const proximas = cuotasPendientes(deudas, { desde: hoy, hasta });
   const fechas: Record<string, string> = {};
   for (const deuda of deudas) {
     const suya = proximas.find((c) => c.descripcion.includes(deuda.acreedor));
     if (suya) fechas[deuda.acreedor] = suya.fecha;
   }
 
-  const plan = armarPlan({ deudas, capacidadMensual, fechas });
+  const simulacion = simularSalida(deudas, capacidadMensual, hoy);
+  const plan = {
+    ...armarPlan({ deudas, capacidadMensual, fechas }),
+    // Con intereses. Sin simulación no se dice un plazo.
+    meses_para_salir: simulacion?.plan.meses ?? null,
+  };
 
   const primerIngreso = panorama.ingresos[0] ?? null;
   const proximoIngreso = primerIngreso
@@ -167,6 +192,12 @@ export async function GET() {
       sin_deudas: false,
       plan,
       negociaciones,
+      simulacion,
+      tasas: deudas
+        .filter((d) => (d.tasa_anual ?? 0) > 0)
+        .map((d) => ({ acreedor: d.acreedor, anual: d.tasa_anual, estimada: d.tasa_estimada === true })),
+      faltan,
+      repetidas,
       advertencia: ADVERTENCIA,
       // Que EOS no pueda pagar no es un detalle de implementación: es lo que el
       // usuario tiene que saber para no quedarse esperando.
