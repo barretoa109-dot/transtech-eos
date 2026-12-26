@@ -260,3 +260,17 @@ test("la plata que me mandan entra", () => {
   assert.equal(interpretar("sueldo de María 2 millones", HOY)?.tipo, "gasto");
   assert.equal(interpretar("me transfirieron 200 mil de Juan", HOY)?.descripcion, "Juan");
 });
+
+test("un importe seguido de algo que se cuenta sigue siendo plata", () => {
+  for (const [texto, monto] of [
+    ["840.000 cuota de facultad", 840_000],
+    ["1 500 000 cuota del auto", 1_500_000],
+    ["50.000 horas extras", 50_000],
+    ["heladera 6 cuotas de 500.000", 500_000],
+    ["150 mil cuota del club", 150_000],
+  ] as const) {
+    assert.equal(leerMonto(texto)?.monto, monto, texto);
+  }
+  // Una cantidad sola no es un importe.
+  assert.equal(leerMonto("me faltan 6 cuotas"), null);
+});
