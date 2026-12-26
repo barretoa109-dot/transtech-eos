@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import { test } from "node:test";
 
+import bienvenida from "../../mensajes/es/bienvenida.json" with { type: "json" };
 import { claseDeAdjuntos, textoPorDefecto } from "../eos/adjuntos.ts";
 import { etiquetaDeAdjuntos, separarReferencia, textoSinReferenciaDeFotos } from "../eos/fotos-chat.ts";
 import { RUBROS } from "../eos/rubros.ts";
@@ -47,12 +48,13 @@ test("la línea de adjuntos se separa del texto, y un corchete cualquiera no", (
 });
 
 test("los ejemplos por rubro: en español son los de siempre, y en todos se deja escrita una palabra", () => {
-  for (const { clave, venta, compra, tercero } of RUBROS) {
+  for (const { clave, etiqueta, venta, compra, tercero } of RUBROS) {
     const t = chat("es");
     assert.deepEqual(
       [t(`rubros.${clave}.venta`), t(`rubros.${clave}.compra`), t(`rubros.${clave}.tercero`), t(`rubros.${clave}.tercero_relleno`)],
       [venta, compra, tercero.titulo, tercero.relleno],
     );
+    assert.equal(bienvenida.rubro.nombres[clave], etiqueta);
     for (const idioma of IDIOMAS_COMPLETOS) assert.match(chat(idioma)(`rubros.${clave}.venta`), /^\S+ \S/);
   }
 });

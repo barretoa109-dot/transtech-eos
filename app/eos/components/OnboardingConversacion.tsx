@@ -14,11 +14,14 @@ import {
   ShoppingBag,
   Trash2,
 } from "lucide-react";
+import { useTranslations } from "use-intl";
 
 import FinanzasBuzon from "./FinanzasBuzon";
+import SelectorIdioma from "./SelectorIdioma";
 import { createClient } from "@/lib/supabase/client";
 import {
   aTextoEditable,
+  DatoIncompleto,
   cuentasParaGuardar,
   fijosParaGuardar,
   leerMontoEscrito,
@@ -26,7 +29,11 @@ import {
   type FijoEscrito as Fijo,
 } from "@/lib/eos/onboarding-datos";
 import { RUBROS } from "@/lib/eos/rubros";
-import { formatearMonto } from "@/lib/finanzas/formato";
+import { frase } from "@/lib/regional/frases";
+import { useFormato } from "./regional/ProveedorRegional";
+import TextosDeSeccion from "./regional/TextosDeSeccion";
+import { useErrores } from "./regional/useErrores";
+import { useFrases } from "./regional/useFrases";
 
 /**
  * La conversación fundacional.
@@ -88,25 +95,21 @@ const ORDEN: Paso[] = [
 const CORTO: Paso[] = ["bienvenida", "cuentas", "ingresos", "gastos_fijos", "cierre"];
 const EXTRAS: Paso[] = ["deudas", "preocupaciones", "correo"];
 
-const gs = (n: number) => `₲ ${Math.round(n).toLocaleString("es-PY")}`;
+const TIPOS_CUENTA = ["banco", "cooperativa", "financiera", "billetera", "efectivo", "tarjeta_credito"] as const;
+const TIPOS_DEUDA = ["prestamo", "tarjeta", "proveedor", "familiar", "impuesto", "otro"] as const;
 
-const TIPOS_CUENTA = [
-  { valor: "banco", etiqueta: "Banco" },
-  { valor: "cooperativa", etiqueta: "Cooperativa" },
-  { valor: "financiera", etiqueta: "Financiera" },
-  { valor: "billetera", etiqueta: "Billetera" },
-  { valor: "efectivo", etiqueta: "Efectivo" },
-  { valor: "tarjeta_credito", etiqueta: "Tarjeta" },
-];
+type ClaveDeFalla = "sesion" | "avance" | "cuentas" | "fijos" | "deudas" | "algo";
 
-const TIPOS_DEUDA = [
-  { valor: "prestamo", etiqueta: "Préstamo" },
-  { valor: "tarjeta", etiqueta: "Tarjeta" },
-  { valor: "proveedor", etiqueta: "Proveedor" },
-  { valor: "familiar", etiqueta: "Familiar" },
-  { valor: "impuesto", etiqueta: "Impuesto" },
-  { valor: "otro", etiqueta: "Otro" },
-];
+/** Un paso que no se guardó: qué era, y lo que explicó el servidor si explicó algo. */
+class NoSeGuardo extends Error {
+  readonly clave: ClaveDeFalla;
+  readonly delServidor: unknown;
+  constructor(clave: ClaveDeFalla, delServidor?: unknown) {
+    super(clave);
+    this.clave = clave;
+    this.delServidor = delServidor;
+  }
+}
 
 type SaldoLibre = { moneda: string; tenes: number; libre: number };
 
@@ -148,11 +151,27 @@ const DEUDA_VACIA: Deuda = {
   preocupa: false,
 };
 
-export default function OnboardingConversacion({ onListo }: { onListo?: (vista?: string) => void }) {
+type Props = { onListo?: (vista?: string) => void };
+
+export default function OnboardingConversacion(props: Props) {
+  return (
+    <TextosDeSeccion archivo="bienvenida">
+      <Conversacion {...props} />
+    </TextosDeSeccion>
+  );
+}
+
+function Conversacion({ onListo }: Props) {
+  const t = useTranslations("bienvenida");
+  const tc = useTranslations("common");
+  const { dinero } = useFormato();
+  const { delServidor } = useErrores();
+  const escribir = useFrases();
   const [paso, setPaso] = useState<Paso>("bienvenida");
   const [cargando, setCargando] = useState(true);
   const [guardando, setGuardando] = useState(false);
-  const [error, setError] = useState("");
+  /** Se escribe al mostrarlo, así cambia con el idioma. */
+  const [falla, setFalla] = useState<unknown>(null);
   const [rubroElegido, setRubroElegido] = useState<string | null>(null);
   /** "Las dos cosas": después del rubro sigue el cuestionario, no el chat. */
   const [tambienPersonal, setTambienPersonal] = useState(false);
@@ -269,24 +288,20 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
       });
 
       if (!res.ok) {
-        throw new Error(
-          res.status === 401
-            ? "Se cerró tu sesión. Iniciá sesión de nuevo y seguimos donde quedaste."
-            : "No pudimos guardar tu avance.",
-        );
+        throw new NoSeGuardo(res.status === 401 ? "sesion" : "avance");
       }
     },
     [],
   );
 
   async function guardarCuentas() {
-    const utiles = cuentasParaGuardar(cuentas);
+    const utiles = cuentasParaGuardar(cuentas, escribir);
     const res = await fetch("/api/finanzas/cuentas", {
       method: "PUT",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ cuentas: utiles }),
     });
-    if (!res.ok) throw new Error("No pudimos guardar tus cuentas.");
+    if (!res.ok) throw new NoSeGuardo("cuentas");
   }
 
   async function guardarFijos() {
@@ -296,7 +311,7 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ fijos: utiles }),
     });
-    if (!res.ok) throw new Error("No pudimos guardar tus ingresos y gastos fijos.");
+    if (!res.ok) throw new NoSeGuardo("fijos");
   }
 
   /**
@@ -315,7 +330,7 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
           acreedor: d.acreedor,
           tipo: d.tipo,
           saldo_declarado: leerMontoEscrito(d.saldo_declarado, d.acreedor) ?? 0,
-          cuota_monto: leerMontoEscrito(d.cuota_monto, `la cuota de ${d.acreedor}`),
+          cuota_monto: leerMontoEscrito(d.cuota_monto, frase("carga.cuota_de", { nombre: d.acreedor })),
           cuota_dia: d.cuota_dia === "" ? null : Number(d.cuota_dia),
           preocupa: d.preocupa,
         }),
@@ -323,7 +338,7 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
 
       if (!res.ok) {
         const payload = await res.json().catch(() => null);
-        throw new Error(payload?.error ?? "No pudimos guardar una de tus deudas.");
+        throw new NoSeGuardo("deudas", payload?.error);
       }
     }
   }
@@ -346,21 +361,21 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
 
   /** Desde el cierre: seguir con deudas, preocupaciones y avisos del banco. */
   async function sumarMasDatos() {
-    setError("");
+    setFalla(null);
     setGuardando(true);
     try {
       await marcarPaso("deudas");
       setSumarMas(true);
       setPaso("deudas");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Algo no se pudo guardar.");
+      setFalla(e);
     } finally {
       setGuardando(false);
     }
   }
 
   async function avanzar() {
-    setError("");
+    setFalla(null);
     setGuardando(true);
 
     try {
@@ -389,7 +404,7 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
 
       setPaso(siguiente);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Algo no se pudo guardar.");
+      setFalla(e);
     } finally {
       setGuardando(false);
     }
@@ -405,14 +420,14 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
    * vuelva a mostrar.
    */
   async function saltarAlChat() {
-    setError("");
+    setFalla(null);
     setGuardando(true);
 
     try {
       await marcarPaso("completado");
       onListo?.();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No pudimos guardar el cambio.");
+      setFalla(e);
     } finally {
       setGuardando(false);
     }
@@ -434,7 +449,7 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
    * igual: sin rubro, el chat muestra los ejemplos generales.
    */
   async function empezarConNegocio(clave: string) {
-    setError("");
+    setFalla(null);
     setRubroElegido(clave);
     setGuardando(true);
 
@@ -451,7 +466,7 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
       await marcarPaso("completado");
       onListo?.();
     } catch (e) {
-      setError(e instanceof Error ? e.message : "No pudimos guardar el cambio.");
+      setFalla(e);
       setRubroElegido(null);
     } finally {
       setGuardando(false);
@@ -470,10 +485,16 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
     if (indice > 0) setPaso(secuencia[indice - 1]);
   }
 
+  const explicar = (e: unknown) => {
+    if (e instanceof DatoIncompleto) return escribir(e.frase);
+    if (e instanceof NoSeGuardo) return delServidor(e.delServidor, t(`errores.${e.clave}`));
+    return t("errores.algo");
+  };
+
   if (cargando) {
     return (
       <div className="card fin-card">
-        <p className="empty-note">Un segundo…</p>
+        <p className="empty-note">{t("momento")}</p>
       </div>
     );
   }
@@ -488,16 +509,17 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
       <div className="fin-head">
         <span className="fin-badge fin-badge-neutral">
           <ShieldCheck size={14} />
-          EMPECEMOS
+          {t("etiqueta")}
         </span>
         {/* En la elección y en los rubros no: "1 de 8" le haría creer al dueño
             de un negocio que le esperan ocho pasos, cuando a él le alcanza con
             un toque. */}
         {enCuestionario && (
           <span className="fin-setup-progreso">
-            {indice + 1} de {secuencia.length}
+            {t("progreso", { paso: indice + 1, total: secuencia.length })}
           </span>
         )}
+        {paso === "bienvenida" && <SelectorIdioma compacto />}
       </div>
 
       {enCuestionario && (
@@ -521,10 +543,9 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
        */}
       {paso === "bienvenida" && (
         <>
-          <div className="fin-setup-pregunta">¿Qué querés ordenar?</div>
+          <div className="fin-setup-pregunta">{t("que_ordenar")}</div>
           <div className="fin-setup-ayuda">
-            Las tres valen lo mismo. Nunca mezclo tu plata personal con la del negocio, elijas lo
-            que elijas.
+            {t("que_ordenar_ayuda")}
           </div>
 
           <div className="onb-caminos">
@@ -541,9 +562,9 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
                 <ShoppingBag size={18} />
               </span>
               <span className="onb-camino-texto">
-                <span className="onb-camino-titulo">Mi negocio</span>
+                <span className="onb-camino-titulo">{t("caminos.negocio")}</span>
                 <span className="onb-camino-sub">
-                  Elegís el rubro y anotás tu primera venta, con tu stock y tu caja.
+                  {t("caminos.negocio_sub")}
                 </span>
               </span>
               <ArrowRight size={16} className="onb-camino-flecha" />
@@ -559,9 +580,9 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
                 <PiggyBank size={18} />
               </span>
               <span className="onb-camino-texto">
-                <span className="onb-camino-titulo">Mi plata personal</span>
+                <span className="onb-camino-titulo">{t("caminos.personal")}</span>
                 <span className="onb-camino-sub">
-                  Cuentas, ingresos, gastos fijos y deudas. Una sola vez, sin juzgarte.
+                  {t("caminos.personal_sub")}
                 </span>
               </span>
               <ArrowRight size={16} className="onb-camino-flecha" />
@@ -580,9 +601,9 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
                 <Columns2 size={18} />
               </span>
               <span className="onb-camino-texto">
-                <span className="onb-camino-titulo">Las dos cosas</span>
+                <span className="onb-camino-titulo">{t("caminos.ambos")}</span>
                 <span className="onb-camino-sub">
-                  Empezamos por el negocio y después ordenamos tu plata, por separado.
+                  {t("caminos.ambos_sub")}
                 </span>
               </span>
               <ArrowRight size={16} className="onb-camino-flecha" />
@@ -593,12 +614,11 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
 
       {paso === "rubro" && (
         <>
-          <div className="fin-setup-pregunta">¿A qué se dedica tu negocio?</div>
+          <div className="fin-setup-pregunta">{t("rubro.pregunta")}</div>
           <div className="fin-setup-ayuda">
-            Elegí lo más parecido y empezamos hablando: me contás una venta como se la contarías a
-            alguien de confianza y yo la anoto, con tu stock y tu caja.
+            {t("rubro.ayuda")}
           </div>
-          <div className="chip-row onb-rubros" role="group" aria-label="Rubro de tu negocio">
+          <div className="chip-row onb-rubros" role="group" aria-label={t("rubro.grupo")}>
             {RUBROS.map((r) => (
               <button
                 key={r.clave}
@@ -607,13 +627,13 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
                 onClick={() => void empezarConNegocio(r.clave)}
                 disabled={guardando}
               >
-                {r.etiqueta}
+                {t(`rubro.nombres.${r.clave}`)}
               </button>
             ))}
           </div>
           {tambienPersonal && (
             <div className="fin-setup-ayuda">
-              Después del rubro seguimos con tu plata personal, como elegiste.
+              {t("rubro.despues")}
             </div>
           )}
         </>
@@ -621,10 +641,9 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
 
       {paso === "cuentas" && (
         <>
-          <div className="fin-setup-pregunta">¿Dónde tenés tu plata?</div>
+          <div className="fin-setup-pregunta">{t("cuentas.pregunta")}</div>
           <div className="fin-setup-ayuda">
-            Bancos, cooperativas, billeteras, el efectivo del cajón. Decime cuánto hay hoy en cada
-            una, aunque sea aproximado: con eso calculo tu Saldo Libre. Si no lo sabés, dejalo vacío.
+            {t("cuentas.ayuda")}
           </div>
 
           <div className="onb-lista">
@@ -632,7 +651,7 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
               <div key={i} className="onb-fila">
                 <input
                   className="onb-campo onb-input"
-                  placeholder="Nombre (ej. Cuenta Banco GNB)"
+                  placeholder={t("cuentas.nombre")}
                   value={cuenta.nombre}
                   onChange={(e) =>
                     setCuentas((prev) =>
@@ -642,6 +661,7 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
                 />
                 <select
                   className="onb-campo onb-select"
+                  aria-label={t("cuentas.tipo")}
                   value={cuenta.tipo}
                   onChange={(e) =>
                     setCuentas((prev) =>
@@ -649,9 +669,9 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
                     )
                   }
                 >
-                  {TIPOS_CUENTA.map((t) => (
-                    <option key={t.valor} value={t.valor}>
-                      {t.etiqueta}
+                  {TIPOS_CUENTA.map((tipo) => (
+                    <option key={tipo} value={tipo}>
+                      {t(`cuentas.tipos.${tipo}`)}
                     </option>
                   ))}
                 </select>
@@ -659,8 +679,8 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
                   <input
                     className="onb-campo onb-monto"
                     inputMode="decimal"
-                    placeholder={cuenta.moneda === "USD" ? "Saldo US$" : "Saldo ₲"}
-                    aria-label={`Saldo de ${cuenta.nombre || "la cuenta"}`}
+                    placeholder={t("cuentas.saldo", { simbolo: cuenta.moneda === "USD" ? "US$" : "₲" })}
+                    aria-label={cuenta.nombre ? t("cuentas.saldo_de", { nombre: cuenta.nombre }) : t("cuentas.saldo_de_la_cuenta")}
                     value={cuenta.saldo}
                     onChange={(e) =>
                       setCuentas((prev) =>
@@ -679,14 +699,14 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
                       )
                     }
                   />
-                  Me llegan avisos por correo
+                  {t("cuentas.avisos")}
                 </label>
                 {cuentas.length > 1 && (
                   <button
                     type="button"
                     className="fin-toggle onb-quitar"
                     onClick={() => setCuentas((prev) => prev.filter((_, j) => j !== i))}
-                    aria-label="Quitar cuenta"
+                    aria-label={t("cuentas.quitar")}
                   >
                     <Trash2 size={13} />
                   </button>
@@ -700,14 +720,12 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
             className="fin-toggle"
             onClick={() => setCuentas((prev) => [...prev, { ...CUENTA_VACIA }])}
           >
-            <Plus size={13} /> Agregar otra
+            <Plus size={13} /> {t("agregar_otra")}
           </button>
 
           {cuentasCiegas > 0 && (
             <p className="fin-setup-ayuda onb-honestidad">
-              <Landmark size={13} /> De {cuentasCiegas === 1 ? "esa cuenta" : `esas ${cuentasCiegas} cuentas`} no
-              voy a ver los movimientos. Te lo voy a decir cada vez que te muestre un número, para que
-              sepas qué parte estoy mirando.
+              <Landmark size={13} /> {t("cuentas.ciegas", { cantidad: cuentasCiegas })}
             </p>
           )}
         </>
@@ -723,10 +741,9 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
 
       {paso === "deudas" && (
         <>
-          <div className="fin-setup-pregunta">¿A quién le debés hoy?</div>
+          <div className="fin-setup-pregunta">{t("deudas.pregunta")}</div>
           <div className="fin-setup-ayuda">
-            No es para juzgarte. Es para poder avisarte antes de que una cuota te agarre corto, y
-            para armarte un plan cuando haga falta. Si no debés nada, seguí de largo.
+            {t("deudas.ayuda")}
           </div>
 
           <div className="onb-lista">
@@ -734,7 +751,7 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
               <div key={deuda.id ?? i} className="onb-fila onb-fila-deuda">
                 <input
                   className="onb-campo onb-input"
-                  placeholder="¿A quién? (ej. Banco Itaú)"
+                  placeholder={t("deudas.acreedor")}
                   value={deuda.acreedor}
                   disabled={Boolean(deuda.id)}
                   onChange={(e) =>
@@ -745,22 +762,23 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
                 />
                 <select
                   className="onb-campo onb-select"
+                  aria-label={t("deudas.tipo")}
                   value={deuda.tipo}
                   disabled={Boolean(deuda.id)}
                   onChange={(e) =>
                     setDeudas((prev) => prev.map((d, j) => (j === i ? { ...d, tipo: e.target.value } : d)))
                   }
                 >
-                  {TIPOS_DEUDA.map((t) => (
-                    <option key={t.valor} value={t.valor}>
-                      {t.etiqueta}
+                  {TIPOS_DEUDA.map((tipo) => (
+                    <option key={tipo} value={tipo}>
+                      {t(`deudas.tipos.${tipo}`)}
                     </option>
                   ))}
                 </select>
                 <input
                   className="onb-campo onb-monto"
                   inputMode="decimal"
-                  placeholder="Saldo ₲"
+                  placeholder={t("deudas.saldo", { simbolo: "₲" })}
                   value={deuda.saldo_declarado}
                   disabled={Boolean(deuda.id)}
                   onChange={(e) =>
@@ -772,7 +790,7 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
                 <input
                   className="onb-campo onb-monto"
                   inputMode="decimal"
-                  placeholder="Cuota ₲"
+                  placeholder={t("deudas.cuota", { simbolo: "₲" })}
                   value={deuda.cuota_monto}
                   disabled={Boolean(deuda.id)}
                   onChange={(e) =>
@@ -784,7 +802,7 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
                 <input
                   className="onb-campo onb-dia"
                   inputMode="numeric"
-                  placeholder="Día"
+                  placeholder={t("fijos.dia")}
                   value={deuda.cuota_dia}
                   disabled={Boolean(deuda.id)}
                   onChange={(e) =>
@@ -804,14 +822,14 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
                       )
                     }
                   />
-                  Esta es la que más me preocupa
+                  {t("deudas.preocupa")}
                 </label>
                 {!deuda.id && deudas.length > 1 && (
                   <button
                     type="button"
                     className="fin-toggle onb-quitar"
                     onClick={() => setDeudas((prev) => prev.filter((_, j) => j !== i))}
-                    aria-label="Quitar deuda"
+                    aria-label={t("deudas.quitar")}
                   >
                     <Trash2 size={13} />
                   </button>
@@ -825,61 +843,58 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
             className="fin-toggle"
             onClick={() => setDeudas((prev) => [...prev, { ...DEUDA_VACIA }])}
           >
-            <Plus size={13} /> Agregar otra
+            <Plus size={13} /> {t("agregar_otra")}
           </button>
 
           <p className="fin-setup-ayuda onb-honestidad">
-            El saldo queda anotado con la fecha de hoy. No lo voy a recalcular por mi cuenta: cuando
-            cambie, me lo decís y listo.
+            {t("deudas.fecha")}
           </p>
         </>
       )}
 
       {paso === "preocupaciones" && (
         <>
-          <div className="fin-setup-pregunta">¿Qué es lo que más te preocupa?</div>
+          <div className="fin-setup-pregunta">{t("preocupa.pregunta")}</div>
           <div className="fin-setup-ayuda">
-            Escribilo como se te ocurra. Me sirve para saber por dónde empezar y de qué no hablarte
-            de entrada.
+            {t("preocupa.ayuda")}
           </div>
           <textarea
             className="onb-campo onb-texto"
             rows={3}
             value={preocupacion}
             onChange={(e) => setPreocupacion(e.target.value)}
-            placeholder="Ej. llegar al 20 sin plata para los sueldos"
+            placeholder={t("preocupa.ejemplo")}
           />
 
           <div className="fin-setup-pregunta onb-pregunta-secundaria">
-            ¿Hay algo que preferís no mirar?
+            {t("preocupa.evita")}
           </div>
           <div className="fin-setup-ayuda">
-            Todos tenemos algo. Si me lo decís, me encargo yo y te aviso solo cuando haga falta.
+            {t("preocupa.evita_ayuda")}
           </div>
           <textarea
             className="onb-campo onb-texto"
             rows={2}
             value={evitaMirar}
             onChange={(e) => setEvitaMirar(e.target.value)}
-            placeholder="Ej. el resumen de la tarjeta"
+            placeholder={t("preocupa.evita_ejemplo")}
           />
         </>
       )}
 
       {paso === "correo" && (
         <>
-          <div className="fin-setup-pregunta">Y esto es lo último que necesito de vos</div>
+          <div className="fin-setup-pregunta">{t("correo.pregunta")}</div>
           <div className="fin-setup-ayuda">
-            Reenviá a esta dirección los avisos que te manda el banco. Con eso registro los
-            movimientos solos, sin que vuelvas a escribir un número.
+            {t("correo.ayuda")}
           </div>
           <FinanzasBuzon />
         </>
       )}
 
       {paso === "cierre" && (() => {
-        const suma = (t: "ingreso" | "gasto") =>
-          fijos.filter((f) => f.tipo === t).reduce((a, f) => a + montoSeguro(f.monto), 0);
+        const suma = (tipo: "ingreso" | "gasto") =>
+          fijos.filter((f) => f.tipo === tipo).reduce((a, f) => a + montoSeguro(f.monto), 0);
         const entra = suma("ingreso");
         const sale = suma("gasto");
         const sobra = entra - sale;
@@ -890,85 +905,83 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
           <>
             <div className="fin-setup-pregunta">
               {hayNumeros
-                ? "Este es tu mes, en limpio."
+                ? t("cierre.tu_mes")
                 : saldoLibre
-                  ? "Este es tu Saldo Libre Real."
-                  : "Listo. Empezamos cuando quieras."}
+                  ? t("cierre.tu_saldo")
+                  : t("cierre.listo")}
             </div>
             {hayNumeros ? (
               <>
                 <div className="fin-rows onb-resumen">
                   <div className="fin-row">
-                    <span className="fin-row-label">Entra por mes</span>
-                    <span className="fin-row-value">{gs(entra)}</span>
+                    <span className="fin-row-label">{t("cierre.entra")}</span>
+                    <span className="fin-row-value">{dinero(entra, "PYG")}</span>
                   </div>
                   <div className="fin-row">
-                    <span className="fin-row-label">Sale sí o sí</span>
-                    <span className="fin-row-value">{gs(sale)}</span>
+                    <span className="fin-row-label">{t("cierre.sale")}</span>
+                    <span className="fin-row-value">{dinero(sale, "PYG")}</span>
                   </div>
                   {cuota > 0 && (
                     <div className="fin-row">
-                      <span className="fin-row-label">Cuotas de deudas</span>
-                      <span className="fin-row-value">{gs(cuota)}</span>
+                      <span className="fin-row-label">{t("cierre.cuotas")}</span>
+                      <span className="fin-row-value">{dinero(cuota, "PYG")}</span>
                     </div>
                   )}
                   <div className="fin-row">
                     <span className="fin-row-label">
-                      <b>{sobra - cuota >= 0 ? "Te queda para vivir" : "Te falta para llegar"}</b>
+                      <b>{sobra - cuota >= 0 ? t("cierre.queda") : t("cierre.falta")}</b>
                     </span>
                     <span className="fin-row-value">
-                      <b>{gs(Math.abs(sobra - cuota))}</b>
+                      <b>{dinero(Math.abs(sobra - cuota), "PYG")}</b>
                     </span>
                   </div>
                 </div>
                 <div className="fin-setup-ayuda">
                   {sobra - cuota >= 0
-                    ? "Desde acá, cada gasto que me cuentes —por chat o por WhatsApp— baja de esa cifra y te aviso si el mes se pone justo."
-                    : "No es para asustarte: es para que lo veas a tiempo. En tu panel armamos juntos por dónde ajustar."}
+                    ? t("cierre.queda_ayuda")
+                    : t("cierre.falta_ayuda")}
                 </div>
               </>
             ) : (
               <div className="fin-setup-ayuda">
-                Todavía no cargaste ingresos ni gastos fijos. Desde tu panel podés contarme lo que
-                entra y sale como se lo contarías a un amigo, y yo lo anoto.
+                {t("cierre.sin_numeros")}
               </div>
             )}
             {saldoLibre ? (
               <>
                 <div className="fin-rows onb-resumen">
                   <div className="fin-row">
-                    <span className="fin-row-label">Tenés hoy</span>
-                    <span className="fin-row-value">{formatearMonto(saldoLibre.tenes, saldoLibre.moneda)}</span>
+                    <span className="fin-row-label">{t("cierre.tenes")}</span>
+                    <span className="fin-row-value">{dinero(saldoLibre.tenes, saldoLibre.moneda)}</span>
                   </div>
                   <div className="fin-row">
                     <span className="fin-row-label">
-                      <b>{saldoLibre.libre >= 0 ? "Saldo Libre Real" : "Te falta para cubrir lo que viene"}</b>
+                      <b>{saldoLibre.libre >= 0 ? t("cierre.saldo_libre") : t("cierre.no_cubre")}</b>
                     </span>
                     <span className="fin-row-value">
-                      <b>{formatearMonto(Math.abs(saldoLibre.libre), saldoLibre.moneda)}</b>
+                      <b>{dinero(Math.abs(saldoLibre.libre), saldoLibre.moneda)}</b>
                     </span>
                   </div>
                 </div>
                 <div className="fin-setup-ayuda">
-                  Es lo que tenés menos lo que ya está comprometido hasta tu próximo ingreso.
+                  {t("cierre.saldo_ayuda")}
                 </div>
               </>
             ) : saldoLibre === null ? (
               <div className="fin-setup-ayuda">
-                Todavía no sé cuánto tenés, así que no puedo calcular tu Saldo Libre Real. Podés volver
-                atrás y ponerlo, o contármelo después por el chat.
+                {t("cierre.sin_saldo")}
               </div>
             ) : null}
             {!sumarMas && (
               <button type="button" className="fin-toggle" onClick={() => void sumarMasDatos()} disabled={guardando}>
-                <Plus size={13} /> Sumar mis deudas y avisos del banco (opcional, 2 minutos)
+                <Plus size={13} /> {t("cierre.sumar")}
               </button>
             )}
           </>
         );
       })()}
 
-      {error && <p className="fin-setup-error" role="alert">{error}</p>}
+      {falla !== null && <p className="fin-setup-error" role="alert">{explicar(falla)}</p>}
 
       {/*
        * En la elección no hay pie: los tres caminos SON las acciones. En los
@@ -978,12 +991,12 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
         <div className="fin-setup-acciones">
           <button type="button" className="fin-toggle" onClick={retroceder} disabled={guardando}>
             <ArrowLeft size={13} />
-            Atrás
+            {t("atras")}
           </button>
           {guardando && rubroElegido && (
             <span className="fin-setup-ayuda">
               <Loader2 size={12} className="fin-spin onb-icono" />
-              {tambienPersonal ? "Guardando…" : "Preparando tu chat…"}
+              {tambienPersonal ? tc("acciones.guardando") : t("preparando")}
             </span>
           )}
         </div>
@@ -992,11 +1005,11 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
         {indice > 0 ? (
           <button type="button" className="fin-toggle" onClick={retroceder} disabled={guardando}>
             <ArrowLeft size={13} />
-            Atrás
+            {t("atras")}
           </button>
         ) : (
           <button type="button" className="fin-toggle" onClick={() => void saltarAlChat()} disabled={guardando}>
-            Prefiero empezar hablando con EOS
+            {t("hablando")}
           </button>
         )}
 
@@ -1004,16 +1017,16 @@ export default function OnboardingConversacion({ onListo }: { onListo?: (vista?:
           {guardando ? (
             <>
               <Loader2 size={12} className="fin-spin onb-icono" />
-              Guardando…
+              {tc("acciones.guardando")}
             </>
           ) : paso === "cierre" ? (
             <>
               <Check size={12} className="onb-icono" />
-              Empezar
+              {t("empezar")}
             </>
           ) : (
             <>
-              Seguir
+              {t("seguir")}
               <ArrowRight size={12} className="onb-icono onb-icono-der" />
             </>
           )}
@@ -1038,14 +1051,9 @@ function ListaFijos({
   fijos: Fijo[];
   setFijos: React.Dispatch<React.SetStateAction<Fijo[]>>;
 }) {
+  const t = useTranslations("bienvenida");
+  const tc = useTranslations("common");
   const propios = fijos.map((f, i) => ({ f, i })).filter(({ f }) => f.tipo === tipo);
-
-  const pregunta =
-    tipo === "ingreso" ? "¿De dónde entra tu plata?" : "¿Qué se te va todos los meses, sí o sí?";
-  const ayuda =
-    tipo === "ingreso"
-      ? "Sueldo, cobros de clientes, alquileres que cobrás. Con el monto aproximado y el día alcanza."
-      : "Alquiler, colegio, sueldos, servicios. Lo que sabés que va a salir aunque no lo mires.";
 
   function agregar() {
     setFijos((prev) => [...prev, { tipo, descripcion: "", monto: "", dia_del_mes: "" }]);
@@ -1053,17 +1061,17 @@ function ListaFijos({
 
   return (
     <>
-      <div className="fin-setup-pregunta">{pregunta}</div>
-      <div className="fin-setup-ayuda">{ayuda}</div>
+      <div className="fin-setup-pregunta">{t(`fijos.pregunta_${tipo}`)}</div>
+      <div className="fin-setup-ayuda">{t(`fijos.ayuda_${tipo}`)}</div>
 
       <div className="onb-lista">
-        {propios.length === 0 && <p className="empty-note">Todavía no cargaste ninguno.</p>}
+        {propios.length === 0 && <p className="empty-note">{t("fijos.vacio")}</p>}
 
         {propios.map(({ f, i }) => (
           <div key={i} className="onb-fila">
             <input
               className="onb-campo onb-input"
-              placeholder={tipo === "ingreso" ? "Ej. Sueldo" : "Ej. Alquiler"}
+              placeholder={t(`fijos.ej_${tipo}`)}
               value={f.descripcion}
               onChange={(e) =>
                 setFijos((prev) =>
@@ -1074,7 +1082,7 @@ function ListaFijos({
             <input
               className="onb-campo onb-monto"
               inputMode="decimal"
-              placeholder="Monto ₲"
+              placeholder={t("fijos.monto", { simbolo: "₲" })}
               value={f.monto}
               onChange={(e) =>
                 setFijos((prev) => prev.map((x, j) => (j === i ? { ...x, monto: e.target.value } : x)))
@@ -1083,7 +1091,7 @@ function ListaFijos({
             <input
               className="onb-campo onb-dia"
               inputMode="numeric"
-              placeholder="Día"
+              placeholder={t("fijos.dia")}
               value={f.dia_del_mes}
               onChange={(e) =>
                 setFijos((prev) =>
@@ -1095,7 +1103,7 @@ function ListaFijos({
               type="button"
               className="fin-toggle onb-quitar"
               onClick={() => setFijos((prev) => prev.filter((_, j) => j !== i))}
-              aria-label="Quitar"
+              aria-label={tc("acciones.quitar")}
             >
               <Trash2 size={13} />
             </button>
@@ -1104,7 +1112,7 @@ function ListaFijos({
       </div>
 
       <button type="button" className="fin-toggle" onClick={agregar}>
-        <Plus size={13} /> Agregar {tipo === "ingreso" ? "un ingreso" : "un gasto"}
+        <Plus size={13} /> {t(`fijos.agregar_${tipo}`)}
       </button>
     </>
   );

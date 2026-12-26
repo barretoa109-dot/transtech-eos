@@ -264,11 +264,13 @@
 .eos-app .eo-segmento {
   position: relative;
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   padding: 4px;
   border-radius: var(--redondo);
   background: var(--relleno);
 }
+/* En otro idioma los nombres pueden ser más largos: se achica esto, no los botones de al lado. */
+.eos-app .eo-arriba > div:has(> .eo-segmento) { min-width: 0; }
 .eos-app .eo-segmento > i {
   position: absolute;
   inset: 4px auto 4px 4px;
@@ -282,7 +284,10 @@
 .eos-app .eo-segmento button {
   position: relative;
   min-height: 40px;
+  overflow: hidden;
   padding: 0 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--muted);
   font-size: 15px;
   font-weight: 500;
@@ -326,6 +331,38 @@
   background: var(--contraste);
   color: var(--sobre-contraste);
 }
+
+/* ---------- La barra que se desliza ---------- */
+.eos-app .eo-deslizador {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 44px;
+  margin: 0;
+  border-radius: var(--redondo);
+  background: linear-gradient(to right, var(--blue-solido) var(--avance), var(--relleno) var(--avance)) center / 100% 4px no-repeat;
+  cursor: pointer;
+}
+.eos-app .eo-deslizador::-webkit-slider-thumb {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--redondo);
+  background: var(--pulgar);
+  box-shadow: 0 1px 3px var(--sombra);
+}
+.eos-app .eo-deslizador::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--redondo);
+  background: var(--pulgar);
+  box-shadow: 0 1px 3px var(--sombra);
+}
+.eos-app .eo-deslizador:focus-visible { outline: 0; }
+.eos-app .eo-deslizador:focus-visible::-webkit-slider-thumb { outline: 2px solid var(--blue); outline-offset: 2px; }
+.eos-app .eo-deslizador:focus-visible::-moz-range-thumb { outline: 2px solid var(--blue); outline-offset: 2px; }
 
 /* ---------- La caja de texto redonda ---------- */
 .eos-app .eo-caja {

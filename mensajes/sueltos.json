@@ -5,8 +5,6 @@
   "app/eos/components/ConectarWhatsApp.tsx": 1,
   "app/eos/components/ConversacionesWA.tsx": 2,
   "app/eos/components/DashboardView.tsx": 2,
-  "app/eos/components/OnboardingConversacion.tsx": 85,
-  "app/eos/components/ProfileView.tsx": 29,
   "app/eos/components/negocio/Embudo.tsx": 1,
   "app/eos/components/shell/InicioAncho.tsx": 1,
   "app/login/page.tsx": 1,

@@ -1,0 +1,127 @@
+{
+  "momento": "Un segundo…",
+  "etiqueta": "EMPECEMOS",
+  "progreso": "{paso} de {total}",
+  "que_ordenar": "¿Qué querés ordenar?",
+  "que_ordenar_ayuda": "Las tres valen lo mismo. Nunca mezclo tu plata personal con la del negocio, elijas lo que elijas.",
+  "caminos": {
+    "negocio": "Mi negocio",
+    "negocio_sub": "Elegís el rubro y anotás tu primera venta, con tu stock y tu caja.",
+    "personal": "Mi plata personal",
+    "personal_sub": "Cuentas, ingresos, gastos fijos y deudas. Una sola vez, sin juzgarte.",
+    "ambos": "Las dos cosas",
+    "ambos_sub": "Empezamos por el negocio y después ordenamos tu plata, por separado."
+  },
+  "rubro": {
+    "pregunta": "¿A qué se dedica tu negocio?",
+    "ayuda": "Elegí lo más parecido y empezamos hablando: me contás una venta como se la contarías a alguien de confianza y yo la anoto, con tu stock y tu caja.",
+    "grupo": "Rubro de tu negocio",
+    "despues": "Después del rubro seguimos con tu plata personal, como elegiste.",
+    "nombres": {
+      "almacen": "Almacén o despensa",
+      "ropa": "Ropa y calzado",
+      "ferreteria": "Ferretería y construcción",
+      "comida": "Comida y bebidas",
+      "campo": "Campo y animales",
+      "servicios": "Servicios",
+      "otro": "Otro rubro"
+    }
+  },
+  "cuentas": {
+    "pregunta": "¿Dónde tenés tu plata?",
+    "ayuda": "Bancos, cooperativas, billeteras, el efectivo del cajón. Decime cuánto hay hoy en cada una, aunque sea aproximado: con eso calculo tu Saldo Libre. Si no lo sabés, dejalo vacío.",
+    "nombre": "Nombre (ej. Cuenta Banco GNB)",
+    "tipo": "Tipo de cuenta",
+    "tipos": {
+      "banco": "Banco",
+      "cooperativa": "Cooperativa",
+      "financiera": "Financiera",
+      "billetera": "Billetera",
+      "efectivo": "Efectivo",
+      "tarjeta_credito": "Tarjeta"
+    },
+    "saldo": "Saldo {simbolo}",
+    "saldo_de": "Saldo de {nombre}",
+    "saldo_de_la_cuenta": "Saldo de la cuenta",
+    "avisos": "Me llegan avisos por correo",
+    "quitar": "Quitar cuenta",
+    "ciegas": "{cantidad, plural, one {De esa cuenta no voy a ver los movimientos.} other {De esas # cuentas no voy a ver los movimientos.}} Te lo voy a decir cada vez que te muestre un número, para que sepas qué parte estoy mirando."
+  },
+  "agregar_otra": "Agregar otra",
+  "fijos": {
+    "pregunta_ingreso": "¿De dónde entra tu plata?",
+    "pregunta_gasto": "¿Qué se te va todos los meses, sí o sí?",
+    "ayuda_ingreso": "Sueldo, cobros de clientes, alquileres que cobrás. Con el monto aproximado y el día alcanza.",
+    "ayuda_gasto": "Alquiler, colegio, sueldos, servicios. Lo que sabés que va a salir aunque no lo mires.",
+    "vacio": "Todavía no cargaste ninguno.",
+    "ej_ingreso": "Ej. Sueldo",
+    "ej_gasto": "Ej. Alquiler",
+    "monto": "Monto {simbolo}",
+    "dia": "Día",
+    "agregar_ingreso": "Agregar un ingreso",
+    "agregar_gasto": "Agregar un gasto"
+  },
+  "deudas": {
+    "pregunta": "¿A quién le debés hoy?",
+    "ayuda": "No es para juzgarte. Es para poder avisarte antes de que una cuota te agarre corto, y para armarte un plan cuando haga falta. Si no debés nada, seguí de largo.",
+    "acreedor": "¿A quién? (ej. Banco Itaú)",
+    "tipo": "Tipo de deuda",
+    "tipos": {
+      "prestamo": "Préstamo",
+      "tarjeta": "Tarjeta",
+      "proveedor": "Proveedor",
+      "familiar": "Familiar",
+      "impuesto": "Impuesto",
+      "otro": "Otro"
+    },
+    "saldo": "Saldo {simbolo}",
+    "cuota": "Cuota {simbolo}",
+    "preocupa": "Esta es la que más me preocupa",
+    "quitar": "Quitar deuda",
+    "fecha": "El saldo queda anotado con la fecha de hoy. No lo voy a recalcular por mi cuenta: cuando cambie, me lo decís y listo."
+  },
+  "preocupa": {
+    "pregunta": "¿Qué es lo que más te preocupa?",
+    "ayuda": "Escribilo como se te ocurra. Me sirve para saber por dónde empezar y de qué no hablarte de entrada.",
+    "ejemplo": "Ej. llegar al 20 sin plata para los sueldos",
+    "evita": "¿Hay algo que preferís no mirar?",
+    "evita_ayuda": "Todos tenemos algo. Si me lo decís, me encargo yo y te aviso solo cuando haga falta.",
+    "evita_ejemplo": "Ej. el resumen de la tarjeta"
+  },
+  "correo": {
+    "pregunta": "Y esto es lo último que necesito de vos",
+    "ayuda": "Reenviá a esta dirección los avisos que te manda el banco. Con eso registro los movimientos solos, sin que vuelvas a escribir un número."
+  },
+  "cierre": {
+    "tu_mes": "Este es tu mes, en limpio.",
+    "tu_saldo": "Este es tu Saldo Libre Real.",
+    "listo": "Listo. Empezamos cuando quieras.",
+    "entra": "Entra por mes",
+    "sale": "Sale sí o sí",
+    "cuotas": "Cuotas de deudas",
+    "queda": "Te queda para vivir",
+    "falta": "Te falta para llegar",
+    "queda_ayuda": "Desde acá, cada gasto que me cuentes —por chat o por WhatsApp— baja de esa cifra y te aviso si el mes se pone justo.",
+    "falta_ayuda": "No es para asustarte: es para que lo veas a tiempo. En tu panel armamos juntos por dónde ajustar.",
+    "sin_numeros": "Todavía no cargaste ingresos ni gastos fijos. Desde tu panel podés contarme lo que entra y sale como se lo contarías a un amigo, y yo lo anoto.",
+    "tenes": "Tenés hoy",
+    "saldo_libre": "Saldo Libre Real",
+    "no_cubre": "Te falta para cubrir lo que viene",
+    "saldo_ayuda": "Es lo que tenés menos lo que ya está comprometido hasta tu próximo ingreso.",
+    "sin_saldo": "Todavía no sé cuánto tenés, así que no puedo calcular tu Saldo Libre Real. Podés volver atrás y ponerlo, o contármelo después por el chat.",
+    "sumar": "Sumar mis deudas y avisos del banco (opcional, 2 minutos)"
+  },
+  "atras": "Atrás",
+  "preparando": "Preparando tu chat…",
+  "hablando": "Prefiero empezar hablando con EOS",
+  "empezar": "Empezar",
+  "seguir": "Seguir",
+  "errores": {
+    "sesion": "Se cerró tu sesión. Iniciá sesión de nuevo y seguimos donde quedaste.",
+    "avance": "No pudimos guardar tu avance.",
+    "cuentas": "No pudimos guardar tus cuentas.",
+    "fijos": "No pudimos guardar tus ingresos y gastos fijos.",
+    "deudas": "No pudimos guardar una de tus deudas.",
+    "algo": "Algo no se pudo guardar. Probá de nuevo."
+  }
+}

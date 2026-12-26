@@ -129,6 +129,7 @@ export function PuedoComprarlo({ libre, moneda, campo }: { libre: number; moneda
           </label>
           <input
             type="range"
+            className="eo-deslizador"
             aria-label="Precio de la compra"
             aria-valuetext={formatearMonto(monto, moneda)}
             min={0}

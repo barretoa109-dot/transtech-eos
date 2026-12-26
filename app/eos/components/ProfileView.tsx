@@ -3,7 +3,10 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Check, Copy } from "lucide-react";
+import { useTranslations } from "use-intl";
 import CerrarSesion from "./CerrarSesion";
+import SelectorIdioma from "./SelectorIdioma";
+import TextosDeSeccion from "./regional/TextosDeSeccion";
 import EliminarCuenta from "./EliminarCuenta";
 import RehacerOnboarding from "./RehacerOnboarding";
 import MisModulos from "./MisModulos";
@@ -30,11 +33,7 @@ type ProfileViewProps = {
   tema: ControlTema;
 };
 
-const TEMAS: { clave: Tema; etiqueta: string }[] = [
-  { clave: "sistema", etiqueta: "Como el teléfono" },
-  { clave: "claro", etiqueta: "Claro" },
-  { clave: "oscuro", etiqueta: "Oscuro" },
-];
+const TEMAS: Tema[] = ["sistema", "claro", "oscuro"];
 
 type Uso = {
   plan_nombre: string | null;
@@ -45,7 +44,16 @@ type Uso = {
   ventana?: "dia" | "mes";
 };
 
-export default function ProfileView({ parte, nombre, email, usuarioId, conversaciones, tema }: ProfileViewProps) {
+export default function ProfileView(props: ProfileViewProps) {
+  return (
+    <TextosDeSeccion archivo="cuenta">
+      <Perfil {...props} />
+    </TextosDeSeccion>
+  );
+}
+
+function Perfil({ parte, nombre, email, usuarioId, conversaciones, tema }: ProfileViewProps) {
+  const t = useTranslations("cuenta.perfil");
   const [copiado, setCopiado] = useState(false);
   const [uso, setUso] = useState<Uso | null>(null);
   // Arranca con el número de EOS ya puesto: la fila no puede depender de que una
@@ -107,9 +115,9 @@ export default function ProfileView({ parte, nombre, email, usuarioId, conversac
         <MisTarjetas />
 
         <div className="card">
-          <div className="card-title">Plan y uso</div>
+          <div className="card-title">{t("plan")}</div>
           {uso === null ? (
-            <p className="empty-note">Cargando uso del plan…</p>
+            <p className="empty-note">{t("cargando")}</p>
           ) : ilimitado ? (
             /*
               Sin barra y sin decir "sin límite": todo plan tiene un tope, que el
@@ -117,12 +125,12 @@ export default function ProfileView({ parte, nombre, email, usuarioId, conversac
               26/09/2026). Una barra llena al 100 % además se leía como agotado.
             */
             <div className="usage-text">
-              {usados} {usados === 1 ? "mensaje usado" : "mensajes usados"} este mes · incluidos en tu plan
+              {t("usados_mes", { cantidad: usados })}
             </div>
           ) : (
             <>
               <div className="usage-text">
-                {usados} de {limite} mensajes usados {uso.ventana === "dia" ? "hoy" : "este mes"}
+                {t("usados", { usados, limite, ventana: uso.ventana ?? "mes" })}
               </div>
               <div className="usage-bar">
                 <div className="usage-fill" style={{ width: `${porcentaje}%` }} />
@@ -131,7 +139,7 @@ export default function ProfileView({ parte, nombre, email, usuarioId, conversac
           )}
           <SoloEnWeb>
             <Link href="/planes" className="reco-btn" style={{ display: "inline-flex", marginTop: 10 }}>
-              Cambiar mi cupo de mensajes
+              {t("cupo")}
             </Link>
           </SoloEnWeb>
         </div>
@@ -162,20 +170,20 @@ export default function ProfileView({ parte, nombre, email, usuarioId, conversac
   return (
     <>
       <div className="card">
-        <div className="card-title">Información de la cuenta</div>
+        <div className="card-title">{t("titulo")}</div>
         <div className="field-row">
-          <span className="field-label">Usuario</span>
-          <span className="field-value">{nombre || "Usuario"}</span>
+          <span className="field-label">{t("usuario")}</span>
+          <span className="field-value">{nombre || t("usuario")}</span>
         </div>
         <div className="field-row">
-          <span className="field-label">Correo</span>
+          <span className="field-label">{t("correo")}</span>
           <span className="field-value">{email || "—"}</span>
         </div>
 
         <div className="field-row">
           <span className="field-label">
-            WhatsApp de EOS
-            <span className="field-hint">Para escribirle a EOS desde WhatsApp</span>
+            {t("whatsapp")}
+            <span className="field-hint">{t("whatsapp_ayuda")}</span>
           </span>
           <a
             href={enlaceWhatsappEOS(numeroEOS)}
@@ -189,7 +197,7 @@ export default function ProfileView({ parte, nombre, email, usuarioId, conversac
         </div>
 
         <div className="field-row">
-          <span className="field-label">ID de usuario</span>
+          <span className="field-label">{t("id")}</span>
           <button
             type="button"
             onClick={copiarUsuarioId}
@@ -205,47 +213,49 @@ export default function ProfileView({ parte, nombre, email, usuarioId, conversac
             }}
           >
             {copiado ? <Check size={13} /> : <Copy size={13} />}
-            {copiado ? "Copiado" : usuarioId ? `${usuarioId.slice(0, 8)}…` : "No disponible"}
+            {copiado ? t("copiado") : usuarioId ? `${usuarioId.slice(0, 8)}…` : t("sin_id")}
           </button>
         </div>
       </div>
 
       <div className="card">
-        <div className="card-title">Aspecto</div>
-        <div className="chip-row" role="group" aria-label="Aspecto de la app" style={{ marginTop: 12, marginBottom: 0 }}>
-          {TEMAS.map((t) => (
+        <div className="card-title">{t("aspecto")}</div>
+        <div className="chip-row" role="group" aria-label={t("aspecto_app")} style={{ marginTop: 12, marginBottom: 0 }}>
+          {TEMAS.map((clave) => (
             <button
-              key={t.clave}
+              key={clave}
               type="button"
-              className={`chip${tema.preferencia === t.clave ? " active" : ""}`}
-              aria-pressed={tema.preferencia === t.clave}
-              onClick={() => tema.elegir(t.clave)}
+              className={`chip${tema.preferencia === clave ? " active" : ""}`}
+              aria-pressed={tema.preferencia === clave}
+              onClick={() => tema.elegir(clave)}
             >
-              {t.etiqueta}
+              {t(`temas.${clave}`)}
             </button>
           ))}
         </div>
       </div>
 
+      <SelectorIdioma />
+
       <div className="card">
-        <div className="card-title">Memoria y contexto</div>
+        <div className="card-title">{t("memoria")}</div>
         <div className="field-row">
           <span className="field-label">
-            Memoria contextual
-            <span className="field-hint">EOS recuerda tu contexto entre conversaciones</span>
+            {t("contextual")}
+            <span className="field-hint">{t("contextual_ayuda")}</span>
           </span>
           <span className="field-value">
             {uso?.memoria_dias === null || uso?.memoria_dias === undefined
-              ? "Según tu plan"
+              ? t("segun_plan")
               : uso.memoria_dias < 0
-                ? "Incluida en tu plan"
-                : `${uso.memoria_dias} días`}
+                ? t("incluida")
+                : t("dias", { dias: uso.memoria_dias })}
           </span>
         </div>
         <div className="field-row">
           <span className="field-label">
-            Conversaciones guardadas
-            <span className="field-hint">Las encontrás en Chat, con el reloj de arriba</span>
+            {t("conversaciones")}
+            <span className="field-hint">{t("conversaciones_ayuda")}</span>
           </span>
           <span className="field-value">{conversaciones}</span>
         </div>

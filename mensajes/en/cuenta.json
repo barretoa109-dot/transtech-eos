@@ -157,5 +157,35 @@
     "privacidad": "Privacy policy",
     "volver": "← Back",
     "titulo": "EOS plans"
+  },
+  "perfil": {
+    "plan": "Plan and usage",
+    "cargando": "Loading plan usage…",
+    "usados_mes": "{cantidad, plural, one {# message used} other {# messages used}} this month · included in your plan",
+    "usados": "{usados} of {limite} messages used {ventana, select, dia {today} other {this month}}",
+    "cupo": "Change my message allowance",
+    "titulo": "Account information",
+    "usuario": "User",
+    "correo": "Email",
+    "whatsapp": "EOS on WhatsApp",
+    "whatsapp_ayuda": "To write to EOS from WhatsApp",
+    "id": "User ID",
+    "copiado": "Copied",
+    "sin_id": "Not available",
+    "aspecto": "Appearance",
+    "aspecto_app": "App appearance",
+    "temas": {
+      "sistema": "Same as phone",
+      "claro": "Light",
+      "oscuro": "Dark"
+    },
+    "memoria": "Memory and context",
+    "contextual": "Context memory",
+    "contextual_ayuda": "EOS remembers your context between conversations",
+    "segun_plan": "Depends on your plan",
+    "incluida": "Included in your plan",
+    "dias": "{dias, plural, one {# day} other {# days}}",
+    "conversaciones": "Saved conversations",
+    "conversaciones_ayuda": "Find them in Chat, under the clock at the top"
   }
 }

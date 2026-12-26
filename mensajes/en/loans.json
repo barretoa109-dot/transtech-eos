@@ -35,7 +35,9 @@
     "costo": "Total cost per year",
     "costo_ayuda": "Interest and fees together. Useful for comparing offers.",
     "faltan_cargos": "Ask if they charge a commission, insurance or fees. Without that, the real cost may be higher.",
-    "no_es_oferta": "This is an estimate: the lender sets the terms. EOS doesn't lend money or send your data to anyone."
+    "no_es_oferta": "This is an estimate: the lender sets the terms. EOS doesn't lend money or send your data to anyone.",
+    "supera_tope": "This rate is above the cap the BCP published for {mes}: {tope} effective per year. Ask the lender before you sign. Source: {fuente}.",
+    "tope_viejo": "The latest BCP cap we have is from {mes}, so we don't compare the rate."
   },
   "cuotas": {
     "ver": "{n, plural, one {See the payment} other {See the # payments}}",
@@ -62,6 +64,12 @@
     "distintas": "They aren't for the same amount or term. To compare them, look at the total cost per year.",
     "otra_moneda": "They're in different currencies, so we don't mark which is lowest.",
     "editar": "Change the offer from {nombre}",
-    "quitar": "Remove the offer from {nombre}"
+    "quitar": "Remove the offer from {nombre}",
+    "no_cargan": "We couldn't load your saved offers.",
+    "no_se_guardo": "We couldn't save the offer. Try again.",
+    "no_se_quito": "We couldn't remove the offer. Try again.",
+    "ya_no_esta": "That offer was no longer saved.",
+    "cambio": "This offer changed while you were editing it. Here is the latest version.",
+    "quitada": "You removed the offer from {nombre}."
   }
 }

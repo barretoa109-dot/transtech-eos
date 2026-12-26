@@ -304,5 +304,16 @@
     "pers_cobertura_del_fondo": "Meses que seu fundo cobre",
     "pers_gasto_del_mes": "O que você já gastou",
     "pers_utilizacion_tarjetas": "Quanto você usa dos seus cartões"
+  },
+  "carga": {
+    "monto": "Não entendi este valor: {de}. Escreva só com números, por exemplo 1.500.000.",
+    "sin_nombre": "Falta dizer do que é um dos valores.",
+    "sin_monto": "Falta um valor: {de}.",
+    "dia": "Em que dia do mês cai {de}? Coloque um número de 1 a 31.",
+    "tu_cuenta": "sua conta",
+    "ese_ingreso": "essa receita",
+    "ese_gasto": "esse gasto",
+    "cuota_de": "a parcela de {nombre}",
+    "cuenta": "{tipo, select, banco {Meu banco} cooperativa {Minha cooperativa} financiera {Minha financeira} billetera {Minha carteira} efectivo {Dinheiro em espécie} other {Minha conta}}"
   }
 }

@@ -2242,6 +2242,8 @@
   font-weight: 600;
   white-space: nowrap;
 }
+/* Una frase puede bajar de renglón; un monto, no. */
+.eos-app .fin-row-value.es-frase { text-align: right; white-space: normal; }
 .eos-app .fin-row-value.is-ok {
   color: var(--green);
 }
@@ -7145,3 +7147,22 @@
   font-size: 15px;
   color: var(--muted);
 }
+
+/* El idioma, al empezar: chico y al costado, para no sumar un paso. */
+.eos-app .onb-idioma {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--muted);
+}
+.eos-app .onb-idioma select {
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+}
+.eos-app .onb-idioma option { background: var(--panel); }
+/* Un idioma que todavía no se puede elegir. */
+.eos-app .idiomas .chip:disabled { opacity: 0.55; cursor: default; }
