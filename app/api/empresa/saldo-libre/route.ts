@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 
 import { empresaDe, saldosDeCaja } from "@/lib/empresa/acceso";
-import { saldoLibreDelNegocio, type FijoNegocio } from "@/lib/empresa/saldoLibre";
+import { DIAS_DEL_TRAMO, saldoLibreDelNegocio, type FijoNegocio } from "@/lib/empresa/saldoLibre";
 import { leerCartera } from "@/lib/erp/cartera-leer";
-import { hoyEnParaguay } from "@/lib/fecha";
+import { hoyEnParaguay, sumarDias } from "@/lib/fecha";
 import type { Deuda } from "@/lib/finanzas/deudas";
+import { leerTarjetas } from "@/lib/finanzas/leerTarjetas";
 import { monedaConocida } from "@/lib/finanzas/monedas";
 import { exigirModulo } from "@/lib/modulos/acceso";
 import { adminSinTipos } from "@/lib/supabase/sin-tipos";
@@ -34,7 +35,7 @@ export async function GET() {
   }
 
   try {
-    const [caja, compras, fijosRes, deudasRes] = await Promise.all([
+    const [caja, compras, fijosRes, deudasRes, { obligaciones }] = await Promise.all([
       saldosDeCaja(admin, empresaId, hoy),
       leerCartera(admin, puerta.usuarioId, "pagar"),
       // service_role no pasa por RLS: los filtros de dueño y ámbito van a mano.
@@ -53,6 +54,7 @@ export async function GET() {
         .eq("usuario_id", puerta.usuarioId)
         .eq("ambito", "negocio")
         .neq("estado", "saldada"),
+      leerTarjetas(admin, puerta.usuarioId, { desde: hoy, hasta: sumarDias(hoy, DIAS_DEL_TRAMO), ambito: "negocio" }),
     ]);
 
     if (fijosRes.error) throw fijosRes.error;
@@ -73,7 +75,7 @@ export async function GET() {
       cuota_monto: d.cuota_monto === null ? null : Number(d.cuota_monto),
     }));
 
-    const monedas = saldoLibreDelNegocio({ hoy, caja, compras: compras.documentos, fijos, deudas });
+    const monedas = saldoLibreDelNegocio({ hoy, caja, compras: compras.documentos, fijos, deudas, tarjetas: obligaciones });
 
     return NextResponse.json({ hoy, monedas }, { headers: noStore() });
   } catch (error) {

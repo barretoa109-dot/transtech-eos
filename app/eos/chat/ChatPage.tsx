@@ -7,6 +7,7 @@ import "./eosApp.css";
 import "./shell.css";
 import "./escritorio.css";
 import "./prestamos.css";
+import "./presupuestos.css";
 
 import { X } from "lucide-react";
 import { useTranslations } from "use-intl";
@@ -52,6 +53,7 @@ import Mas from "../components/shell/Mas";
 import MenuLateral, { type OpcionEspacio } from "../components/shell/MenuLateral";
 import PorVencer from "../components/shell/PorVencer";
 import Prestamos from "../components/prestamos/Prestamos";
+import Presupuestos from "../components/presupuestos/Presupuestos";
 import { TextosDe } from "../components/regional/ProveedorRegional";
 import Proximamente from "../components/shell/Proximamente";
 import Seccion from "../components/shell/Seccion";
@@ -707,6 +709,15 @@ export default function EOSPage({ inicial, llegada }: { inicial: DatosIniciales 
         <Suspense fallback={null}>
           <TextosDe archivo="loans">
             <Prestamos key={`${espacio}-${empresaActiva?.id ?? ""}`} espacio={espacio} />
+          </TextosDe>
+        </Suspense>
+      );
+    }
+    if (id === "presupuestos") {
+      return (
+        <Suspense fallback={null}>
+          <TextosDe archivo="budgets">
+            <Presupuestos key={`${espacio}-${empresaActiva?.id ?? ""}`} espacio={espacio} />
           </TextosDe>
         </Suspense>
       );

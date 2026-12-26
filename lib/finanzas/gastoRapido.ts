@@ -22,10 +22,16 @@
  * usa es igual a no tenerla.
  */
 
+import { decimalesDe, simboloDe } from "./monedas.ts";
+import { leerNumeroLocal } from "./numeroLocal.ts";
+
+/** Las que se saben escribir en pantalla (`MONEDAS`), por si alguien paga en reales. */
+export type MonedaRapida = "PYG" | "USD" | "BRL" | "ARS" | "EUR";
+
 export type GastoRapido = {
   tipo: "ingreso" | "gasto";
   monto: number;
-  moneda: "PYG" | "USD";
+  moneda: MonedaRapida;
   descripcion: string;
   fecha: string;
   /** Qué tan seguro está EOS de haber entendido. La UI lo devuelve en palabras. */
@@ -33,22 +39,46 @@ export type GastoRapido = {
 };
 
 /** Multiplicadores tal como se dicen, no como se escriben en un extracto. */
-const MULTIPLICADORES: { patron: RegExp; factor: number }[] = [
-  { patron: /\b(millones|millon|millón|millions?|milhao|milhoes)\b/, factor: 1_000_000 },
-  { patron: /\b(mil|lucas|luca|thousand)\b/, factor: 1_000 },
-  { patron: /(\d)\s*k\b/, factor: 1_000 },
+const MILLONES = "millones|millon|millions?|milhoes|milhao|palos?";
+const MILES = "mil|lucas?|thousand|k";
+
+/** Cómo se nombra cada moneda, sin acentos y en minúsculas. */
+const NOMBRES_DE_MONEDA: [MonedaRapida, string][] = [
+  ["PYG", "gs|guaranies|guarani|pyg|₲"],
+  ["USD", "us\\$|u\\$s|usd|dolares|dolar|dollars?"],
+  ["BRL", "r\\$|brl|reales|reais"],
+  ["ARS", "ar\\$|ars|pesos"],
+  ["EUR", "€|eur|euros?"],
+  // Al final: "R$" y "US$" también llevan el signo solo.
+  ["USD", "\\$"],
 ];
+
+const MONEDA_ANTES = NOMBRES_DE_MONEDA.map(
+  ([moneda, n]) => [moneda, new RegExp(`(?<![a-z$])(?:${n})\\.?\\s*$`)] as const,
+);
+const MONEDA_DESPUES = NOMBRES_DE_MONEDA.map(
+  ([moneda, n]) => [moneda, new RegExp(`^\\s*(?:de )?(?:${n})(?![a-z$])\\.?`)] as const,
+);
+const MONEDA_SUELTA = NOMBRES_DE_MONEDA.map(
+  ([moneda, n]) => [moneda, new RegExp(`(?<![a-z$])(?:${n})(?![a-z$])`)] as const,
+);
 
 /** Primera persona: es alguien contando lo que hizo, no un aviso del banco. */
 const VERBOS_DE_SALIDA = [
   "gaste", "gasté", "pague", "pagué", "compre", "compré", "puse", "cargue",
   "cargué", "salio", "salió", "me costo", "me costó", "di", "abone", "aboné",
+  "preste", "devolvi",
   "spent", "paid", "bought", "cost", "gastei", "paguei", "comprei", "custou",
 ];
 
 const VERBOS_DE_ENTRADA = [
   "cobre", "cobré", "me pagaron", "vendi", "vendí", "entro", "entró",
   "recibi", "recibí", "me dieron", "ingreso", "ingresos", "ingresó",
+  // Plata que otro me manda. Sin esto, "me depositaron 2 millones" se restaba.
+  "me depositaron", "me deposito", "me transfirieron", "me transfirio", "me acreditaron",
+  "me devolvieron", "me devolvio", "me reembolsaron", "me mandaron", "me mando",
+  "me enviaron", "me envio", "me giraron", "me giro", "me pago", "me prestaron",
+  "me presto", "me regalaron", "gane", "vendimos", "cobramos", "recibimos",
   "received", "earned", "sold", "got paid", "recebi", "ganhei", "me pagaram", "entrou",
 ];
 
@@ -61,10 +91,20 @@ const comoPalabras = (lista: string[]) => new RegExp(`\\b(${lista.map(sinAcentos
 const SALE = comoPalabras(VERBOS_DE_SALIDA);
 const ENTRA = comoPalabras(VERBOS_DE_ENTRADA);
 
+const MESES = "enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre";
+
+/**
+ * "Sueldo 4 millones" es plata que entra. Solo cuando la línea no dice nada
+ * más: "sueldo de María" o "sueldo empleada" es alguien pagando un sueldo.
+ */
+const ES_MI_SUELDO = new RegExp(
+  `^(?:mi |el |cobro de |cobro )?(?:sueldo|salario|aguinaldo|jubilacion)(?: (?:de|del|este|mes|hoy|ayer|\\d{4}|${MESES}))*$`,
+);
+
 /** Palabras que solo describen la operación y ensucian la descripción. */
 const RELLENO = new Set([
   "de", "en", "por", "para", "a", "el", "la", "los", "las", "un", "una",
-  "gs", "guaranies", "guaraníes", "pyg", "y", "con", "al", "del",
+  "gs", "guaranies", "guaraníes", "pyg", "usd", "dolares", "reales", "pesos", "euros", "₲", "$", "y", "con", "al", "del",
   "got", "on", "for", "the", "at", "my", "of", "in", "o", "os", "as", "no", "na", "em", "do", "da", "meu", "minha", "com",
 ]);
 
@@ -84,75 +124,160 @@ function sumarDias(iso: string, dias: number): string {
  * como descripción. La "k" no se separa: "50k" ya se entiende sola.
  */
 function separarUnidad(texto: string): string {
-  return texto.replace(/(\d)(gs|g|₲|pyg|guaranies|guaraníes|usd)(?![a-z])/gi, "$1 $2");
+  // La "g" sola, únicamente con miles adelante: "14.550g" es plata, "500g" es peso.
+  return texto
+    .replace(/(\d)(gs|₲|pyg|guaranies|guaraníes|usd|dolares|dólares|reales|euros|€)(?![a-z])/gi, "$1 $2")
+    .replace(/(\d\.\d{3})g(?![a-z])/gi, "$1 gs");
 }
 
 /**
  * Un número como se escribe en Paraguay: el punto separa miles y la coma es
- * decimal. "14.550" son catorce mil quinientos cincuenta, no 14,55.
- *
- * La coma seguida de exactamente tres dígitos, sin multiplicador, también se
- * lee como miles ("14,550"): nadie anota un gasto en guaraníes con tres
- * decimales. Con multiplicador sigue siendo decimal ("1,5 millones").
- *
- * Al revés, un punto con una o dos cifras detrás no puede ser de miles:
- * "12.50 usd" son doce con cincuenta y "1.5 millones", un millón y medio.
+ * decimal. "14.550" son catorce mil quinientos cincuenta, no 14,55. La regla
+ * entera está en `leerNumeroLocal`, la misma que usan correos y documentos.
  */
 export function numeroEscrito(crudo: string, conMultiplicador = false): number | null {
   const texto = crudo.trim();
-  if (!/^\d[\d.,]*$/.test(texto)) return null;
+  // "1,250 millones" es uno coma veinticinco: ahí la coma sigue siendo decimal.
+  if (conMultiplicador && /^\d+,\d+$/.test(texto)) return Number(texto.replace(",", "."));
+  return leerNumeroLocal(texto);
+}
 
-  let normalizado: string;
-  if (!conMultiplicador && /^\d{1,3}(,\d{3})+$/.test(texto)) {
-    normalizado = texto.replace(/,/g, "");
-  } else if (/^\d+\.\d{1,2}$/.test(texto) || /^\d{1,3}(,\d{3})+\.\d{1,2}$/.test(texto)) {
-    normalizado = texto.replace(/,/g, "");
-  } else {
-    normalizado = texto.replace(/\./g, "").replace(",", ".");
+type Candidato = { monto: number; moneda: MonedaRapida; fuerza: number; inicio: number; fin: number };
+
+/** Lo que tiene cifras y no es plata: fechas, horas, porcentajes, medidas. */
+const NO_ES_PLATA = [
+  /(?<![\d.,])\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?(?![\d/])/g,
+  /\b\d{1,2}:\d{2}\b/g,
+  /\d[\d.,]*\s*%/g,
+  /\d[\d.,]*\s*(?:kg|kgs|kilos?|g|gr|grs|gramos?|km|kms|kilometros?|m|mts?|metros?|cm|mm|ml|cc|l|lts?|litros?|cuotas?|unidades|unid|hs|horas?|min|minutos?|dias?|semanas?|meses|anos?|personas|gb|mb)\b/g,
+  new RegExp(`\\b\\d{1,2}\\s+de\\s+(?:${MESES})(?:\\s+(?:de |del )?\\d{4})?\\b`, "g"),
+];
+
+const NUMERO = "\\d(?:[\\d.,]*\\d)?";
+const IMPORTE = new RegExp(
+  // "1 500 000", con espacios, o el número de siempre.
+  // Con la moneda adelante alcanza un solo grupo: "Gs 1 500" no es ₲ 1.
+  `(?<![\\d.,])(?:((?:(?<=(?:gs\\.?|₲|pyg)\\s*)\\d{1,3}(?: \\d{3})+|\\d{1,3}(?: \\d{3}){2,}))(?![\\d.,]*\\d)|(${NUMERO}|\\b(?:un|medio)(?=\\s+millon\\b)))` +
+    `(?:\\s*(${MILLONES}|${MILES})\\b)?` +
+    // "2 millones y medio", "1 millón 500 mil".
+    `(?:(?<=\\b(?:${MILLONES}|${MILES}))\\s+(y medi[oa])\\b|(?<=(?:${MILLONES}))\\s+(?:y |con )?(${NUMERO})\\s*(?:${MILES})\\b)?`,
+  "g",
+);
+
+/**
+ * Todos los importes de la línea, con qué tan claro es que cada uno es plata.
+ *
+ * 4: trae la moneda o el "mil" pegados. 3: tiene puntos de miles. 2: un número
+ * grande suelto. 1: podría ser un año. 0: un número chico ("3 remeras").
+ */
+function importesEn(plano: string, porDefecto: MonedaRapida): Candidato[] {
+  // Se tapa con espacios para que las posiciones sigan valiendo.
+  const tapado = NO_ES_PLATA.reduce((t, re) => t.replace(re, (x) => " ".repeat(x.length)), plano);
+  const global = MONEDA_SUELTA.find(([, re]) => re.test(plano))?.[0] ?? porDefecto;
+  const candidatos: Candidato[] = [];
+
+  for (const m of tapado.matchAll(IMPORTE)) {
+    const [tramo, conEspacios, escrito, palabra = "", medio, segundo] = m;
+    const inicio = m.index;
+    let fin = inicio + tramo.length;
+
+    const antes = MONEDA_ANTES.find(([, re]) => re.test(tapado.slice(0, inicio)));
+    // Cifras pegadas a una letra son un código o un modelo: "N95", "4x4".
+    if (!antes && /[a-z]$/.test(tapado.slice(0, inicio))) continue;
+    if (/^[a-z]/.test(tapado.slice(fin))) continue;
+    const crudo = conEspacios?.replace(/ /g, "") ?? escrito;
+    if (/^0\d/.test(crudo)) continue; // Un teléfono o un comprobante.
+
+    const enMillones = new RegExp(`^(?:${MILLONES})$`).test(palabra);
+    const factor = enMillones ? 1_000_000 : palabra ? 1_000 : 1;
+    const base = crudo === "un" ? 1 : crudo === "medio" ? 0.5 : numeroEscrito(crudo, palabra !== "");
+    if (base === null || base <= 0) continue;
+
+    let monto = base * factor;
+    if (palabra && medio) monto += factor / 2;
+    if (segundo) {
+      const resto = numeroEscrito(segundo, true);
+      if (resto === null) continue;
+      monto += resto * 1_000;
+    }
+
+    const despues = MONEDA_DESPUES.map(([moneda, re]) => [moneda, tapado.slice(fin).match(re)] as const).find(
+      ([, hallada]) => hallada,
+    );
+    const pegada = antes?.[0] ?? despues?.[0];
+    if (!antes && despues?.[1]) fin += despues[1][0].length;
+
+    monto = Math.round(monto * 100) / 100;
+    const fuerza =
+      pegada || palabra
+        ? 4
+        : conEspacios || /[.,]\d{3}(?!\d)/.test(crudo)
+          ? 3
+          : monto < 1_000
+            ? 0
+            : /^(?:19|20)\d{2}$/.test(crudo)
+              ? 1
+              : 2;
+
+    candidatos.push({ monto, moneda: pegada ?? global, fuerza, inicio, fin });
   }
 
-  const valor = Number(normalizado);
-  return Number.isFinite(valor) ? valor : null;
+  return candidatos;
 }
 
 /**
  * Encuentra el importe, resolviendo los multiplicadores hablados.
  *
+ * Antes se quedaba con el PRIMER número de la línea: "compré 3 remeras por 150
+ * mil" se guardaba como ₲ 3. Ahora gana el que más claramente es plata, y si
+ * hay dos igual de claros ("50.000 de pan y 20.000 de leche") no se elige uno:
+ * se pide de nuevo.
+ *
  * Devuelve también el tramo de texto que ocupó, para poder sacarlo de la
  * descripción: "gasté 50 mil en nafta" tiene que quedar en "nafta", no en
  * "50 mil nafta".
  */
-export function leerMonto(texto: string): { monto: number; moneda: "PYG" | "USD"; tramo: string } | null {
-  const plano = sinAcentos(separarUnidad(texto));
+export function leerMonto(
+  texto: string,
+  /** En qué moneda está un número pelado. */
+  porDefecto: MonedaRapida = "PYG",
+): { monto: number; moneda: MonedaRapida; tramo: string } | null {
+  const separado = separarUnidad(texto.normalize("NFC"));
+  const plano = sinAcentos(separado);
 
-  // Número, con o sin separadores, seguido opcionalmente de un multiplicador.
-  // Tiene que terminar en dígito: "14." no es un número, es el principio de
-  // "14.550".
-  const m = plano.match(/(\d(?:[\d.,]*\d)?)\s*(millones|millon|millions?|milhoes|milhao|mil|lucas|luca|thousand|k)?\b/);
-  if (!m) return null;
+  const candidatos = importesEn(plano, porDefecto);
+  if (candidatos.length === 0) return null;
 
-  const crudo = m[1];
-  const palabra = m[2] ?? "";
+  const mejor = candidatos.reduce((a, b) => (b.fuerza > a.fuerza ? b : a));
+  const dudoso = candidatos.some(
+    (c) =>
+      c !== mejor &&
+      (c.fuerza >= 3 || c.fuerza === mejor.fuerza) &&
+      (c.monto !== mejor.monto || c.moneda !== mejor.moneda),
+  );
+  if (dudoso) return null;
 
-  const base = numeroEscrito(crudo, palabra !== "");
-  if (base === null || base <= 0) return null;
+  // "2 remeras de 150 mil cada una": el total no está escrito.
+  if (candidatos.length > 1 && /\bc\/u\b|\bcada un[oa]?\b/.test(plano)) return null;
 
-  let factor = 1;
-  for (const { patron, factor: f } of MULTIPLICADORES) {
-    if (patron.test(palabra) || (palabra === "k" && f === 1_000)) {
-      factor = f;
-      break;
-    }
+  // "2 millones 300": ¿trescientos o trescientos mil? Se pregunta.
+  const resto = plano.slice(mejor.inicio, mejor.fin);
+  if (/millon(es)?$/.test(resto) && /^\s+\d{3}(?![\d.,])/.test(plano.slice(mejor.fin))) return null;
+
+  // Un "mil" o "millones" sin número delante es un importe en palabras que acá
+  // no se lee ("cien mil"). Quedarse con otro número de la línea sería inventar.
+  const sueltos = [...plano.matchAll(/\b(?:mil|millon|millones)\b/g)];
+  if (sueltos.some((p) => !candidatos.some((c) => p.index >= c.inicio && p.index < c.fin))) return null;
+
+  if (mejor.moneda === "PYG") {
+    // No hay fracciones de guaraní: "12.50" sin moneda no se sabe qué quiso decir.
+    if (!Number.isInteger(mejor.monto)) return null;
+    // Ni nada que cueste ₲ 50: "almuerzo 50" quiso decir 50 mil, o no es el
+    // importe. Con la moneda escrita ("500 gs") sí se toma.
+    if (mejor.fuerza === 0) return null;
   }
 
-  const esUSD = /\b(usd|dolares|dolar|dollars?|us\$)\b/.test(plano) || /\$/.test(texto);
-  const monto = Math.round(base * factor * 100) / 100;
-
-  if (monto <= 0) return null;
-  // No hay fracciones de guaraní: "12.50" sin moneda no se sabe qué quiso decir.
-  if (!esUSD && !Number.isInteger(monto)) return null;
-
-  return { monto, moneda: esUSD ? "USD" : "PYG", tramo: m[0] };
+  return { monto: mejor.monto, moneda: mejor.moneda, tramo: separado.slice(mejor.inicio, mejor.fin) };
 }
 
 /** Ayer, anteayer, o hoy. Nadie carga un gasto en efectivo de hace un mes. */
@@ -173,16 +298,28 @@ function leerDireccion(texto: string): { tipo: "ingreso" | "gasto"; seguro: bool
   if (entra && !sale) return { tipo: "ingreso", seguro: true };
   if (sale && !entra) return { tipo: "gasto", seguro: true };
 
+  if (!entra && !sale && ES_MI_SUELDO.test(plano.replace(/[.,;:!]/g, " ").replace(/\s+/g, " ").trim())) {
+    return { tipo: "ingreso", seguro: false };
+  }
+
   // Sin verbo o con los dos, se asume gasto: es lo que el usuario viene a
   // registrar el 95% de las veces. Pero baja la confianza, y la pantalla lo
   // muestra para que el error se vea en el momento y no un mes después.
   return { tipo: "gasto", seguro: false };
 }
 
-function limpiarDescripcion(texto: string, tramoMonto: string): string {
-  const sinMonto = texto.replace(new RegExp(tramoMonto.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"), " ");
+function limpiarDescripcion(sinMonto: string): string {
+  // Los verbos de varias palabras se sacan enteros: "me depositaron".
+  const plano = sinAcentos(sinMonto);
+  const verbos = [...plano.matchAll(new RegExp(`${ENTRA.source}|${SALE.source}`, "g"))].filter((v) =>
+    v[0].includes(" "),
+  );
+  const sinVerbos = verbos.reduce(
+    (t, v) => t.slice(0, v.index) + " ".repeat(v[0].length) + t.slice(v.index + v[0].length),
+    sinMonto,
+  );
 
-  const palabras = sinMonto
+  const palabras = sinVerbos
     .split(/\s+/)
     .map((p) => p.replace(/[.,;:!¡?¿]+$/g, "").trim())
     .filter(Boolean)
@@ -193,6 +330,7 @@ function limpiarDescripcion(texto: string, tramoMonto: string): string {
       if (VERBOS_DE_ENTRADA.some((v) => sinAcentos(v) === plano)) return false;
       if (/^(ayer|anteayer|hoy|mil|millones|millon|lucas|luca|millions?|thousand|milhao|milhoes|yesterday|today|ontem|anteontem|hoje)$/.test(plano)) return false;
       if (/^\d+$/.test(plano)) return false;
+      if (/^(us|u|r|ar)?\$s?$/.test(plano)) return false;
       return true;
     });
 
@@ -210,13 +348,14 @@ export function interpretar(texto: string, hoy: string): GastoRapido | null {
   if (original.length === 0 || original.length > 200) return null;
   // El mismo texto que lee `leerMonto`, para que el tramo del importe se
   // encuentre al sacarlo de la descripción.
-  const limpio = separarUnidad(original);
+  const limpio = separarUnidad(original.normalize("NFC"));
 
   const importe = leerMonto(limpio);
   if (!importe) return null;
 
-  const direccion = leerDireccion(limpio);
-  const descripcion = limpiarDescripcion(limpio, importe.tramo);
+  const sinMonto = limpio.replace(importe.tramo, () => " ");
+  const direccion = leerDireccion(sinMonto);
+  const descripcion = limpiarDescripcion(sinMonto);
 
   // Confianza: el verbo es la señal fuerte; la descripción, la de respaldo.
   // Nunca llega a 1: es una línea escrita al paso, no un aviso del banco.
@@ -273,8 +412,8 @@ export function noEsGastoSuelto(texto: string): string | null {
  * momento, cuando todavía se acuerda de cuánto gastó.
  */
 export function confirmar(gasto: GastoRapido): string {
-  const simbolo = gasto.moneda === "USD" ? "US$" : "₲";
-  const monto = new Intl.NumberFormat("es-PY").format(gasto.monto);
+  const simbolo = simboloDe(gasto.moneda);
+  const monto = new Intl.NumberFormat("es-PY", { maximumFractionDigits: decimalesDe(gasto.moneda) }).format(gasto.monto);
   const verbo = gasto.tipo === "ingreso" ? "Entró" : "Salió";
 
   return `${verbo} ${simbolo} ${monto} — ${gasto.descripcion}`;

@@ -444,8 +444,8 @@
     "comprometido": "Committed",
     "ahorro": "For your savings",
     "dia_a_dia": "Left for day-to-day spending",
-    "margen_bien": "You normally spend <b>{habitual}</b> per month, so you'd have <b>{margen}</b> left over.",
-    "margen_mal": "You normally spend <b>{habitual}</b> per month, which is <b>{margen}</b> more than you have left. That's what needs solving this month.",
+    "margen_bien": "Day to day, you normally spend <b>{habitual}</b> per month, so you'd have <b>{margen}</b> left over.",
+    "margen_mal": "Day to day, you normally spend <b>{habitual}</b> per month, which is <b>{margen}</b> more than you have left. That's what needs solving this month.",
     "barra": "You've used {porcentaje} of what you have to spend this month",
     "consumido": "{porcentaje} used · {monto} left",
     "con_lo_que_tengo": "With what I have so far: {motivos}."

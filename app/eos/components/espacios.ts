@@ -5,6 +5,7 @@ import {
   CalendarDays,
   ChartColumn,
   ChartLine,
+  ChartPie,
   CreditCard,
   FolderClosed,
   LifeBuoy,
@@ -55,6 +56,7 @@ export type SeccionId =
   | "catalogo"
   | "clientes"
   | "numeros"
+  | "presupuestos"
   | "escudo"
   | "agenda"
   | "decisiones"
@@ -225,6 +227,14 @@ export const SECCIONES: Record<SeccionId, SeccionEOS> = {
     ],
   },
 
+  presupuestos: {
+    id: "presupuestos",
+    etiqueta: "Presupuestos",
+    detalle: "Cuánto pensás gastar y cómo venís",
+    Icono: ChartPie,
+    espacio: null,
+    partes: [{ clave: "general", etiqueta: "General", explica: "Lo previsto contra lo que ya gastaste, por categoría." }],
+  },
   escudo: {
     id: "escudo",
     // Con guion que no corta, para que el nombre no se parta en "Anti-".
@@ -310,7 +320,7 @@ export const SECCIONES: Record<SeccionId, SeccionEOS> = {
 const DE_PERSONAL: SeccionId[] = ["movimientos", "pagos", "cuentas", "metas", "informes"];
 const DE_NEGOCIO: SeccionId[] = ["ventas", "compras", "catalogo", "clientes", "numeros"];
 /** Las que sirven en los dos espacios. */
-export const COMUNES: SeccionId[] = ["escudo", "agenda", "decisiones", "aprobaciones", "ajustes", "ayuda"];
+export const COMUNES: SeccionId[] = ["presupuestos", "escudo", "agenda", "decisiones", "aprobaciones", "ajustes", "ayuda"];
 export const PROXIMAMENTE: SeccionId[] = ["sin-burocracia", "eos-pay"];
 
 /** Las secciones de un espacio, sin lo que el negocio apagó. */
@@ -345,6 +355,7 @@ export const TAMBIEN: Record<string, string> = {
   "numeros/caja": "saldo efectivo arqueo",
   "numeros/resultado": "ganancia ganancias balance",
   "numeros/rentabilidad": "margen ganancia",
+  "presupuestos/general": "tope topes limite categoria gastar plan mensual",
   "escudo/escudo": "banco debito duplicado repetido cargo reclamo",
   "agenda/agenda": "calendario vencimientos",
   "ajustes/cuenta": "perfil oscuro claro cerrar sesion configuracion",

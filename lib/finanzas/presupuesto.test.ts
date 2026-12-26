@@ -126,3 +126,19 @@ test("los meses cortos y los bisiestos salen del calendario, no de una tabla", (
   assert.equal(diasDelMes("2026-04-30").total, 30);
   assert.equal(diasDelMes("2026-12-31").restantes, 0);
 });
+
+test("el alquiler ya pagado no se proyecta como gasto de todos los días", () => {
+  // 1.800.000 de alquiler y 900.000 de día a día. Antes el cierre daba 5.400.000.
+  const p = armarPresupuesto({
+    ...BASE,
+    gastosDelMes: [1_800_000, 900_000],
+    obligacionesPagadas: 1_800_000,
+    obligacionesPendientes: 300_000,
+  });
+
+  assert.equal(p.consumido, 2_700_000);
+  assert.equal(p.ritmo_diario, 60_000);
+  // Lo gastado, 15 días a 60.000 y la cuota que falta.
+  assert.equal(p.proyeccion_cierre, 3_900_000);
+  assert.equal(p.alcanza, true);
+});
