@@ -244,6 +244,17 @@
       }
     }
   },
+  "cambio": {
+    "etiqueta": "Tipo de cambio",
+    "detalle": "El oficial del Banco Central",
+    "partes": {
+      "oficial": {
+        "etiqueta": "Oficial",
+        "explica": "Cuántos guaraníes vale cada moneda, según el Banco Central del Paraguay.",
+        "busca": "dolar dolares real reales euro peso cotizacion casa de cambio"
+      }
+    }
+  },
   "escudo": {
     "etiqueta": "Escudo Anti‑Comisiones",
     "detalle": "Cobros dobles, comisiones y suscripciones",

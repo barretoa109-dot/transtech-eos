@@ -1,0 +1,36 @@
+{
+  "una": "1 {moneda}",
+  "cambio": {
+    "subio": "Up {monto}",
+    "bajo": "Down {monto}",
+    "igual": "No change",
+    "desde": "since {fecha}"
+  },
+  "situacion": {
+    "del_dia": "This is today's rate, {fecha}.",
+    "pendiente": "Today's rate isn't out yet. This one is from {fecha}.",
+    "sin_publicacion": "The Central Bank doesn't publish a rate today. This is the latest one, from {fecha}.",
+    "atrasado": "We couldn't get the new rate. This one is from {fecha}.",
+    "sin_actualizar": "We couldn't update. This one is from {fecha}."
+  },
+  "calcular": {
+    "titulo": "Do the math",
+    "moneda": "Currency"
+  },
+  "referencia": "This is a reference value. Your bank or exchange house may use a different one.",
+  "fuente": "See it at the Central Bank",
+  "estados": {
+    "error": "We couldn't load the exchange rate.",
+    "sin_conexion": "You're offline. The exchange rate will show up when you're back."
+  },
+  "mas": {
+    "titulo": "More currencies",
+    "buscar": "Search for a currency",
+    "nada": "We couldn't find that currency."
+  },
+  "web": {
+    "titulo": "Official exchange rate",
+    "de": "From <dia>{fecha}</dia>, according to the <enlace>Central Bank</enlace>. It's a reference: your bank may use a different one.",
+    "otras": "See {n, plural, one {# more currency} other {# more currencies}}"
+  }
+}

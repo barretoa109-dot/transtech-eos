@@ -1,0 +1,36 @@
+{
+  "una": "1 {moneda}",
+  "cambio": {
+    "subio": "Subiu {monto}",
+    "bajo": "Caiu {monto}",
+    "igual": "Sem mudança",
+    "desde": "desde {fecha}"
+  },
+  "situacion": {
+    "del_dia": "É a cotação de hoje, {fecha}.",
+    "pendiente": "A de hoje ainda não saiu. Esta é de {fecha}.",
+    "sin_publicacion": "Hoje o Banco Central não publica cotação. Esta é a última, de {fecha}.",
+    "atrasado": "Não conseguimos trazer a cotação nova. Esta é de {fecha}.",
+    "sin_actualizar": "Não conseguimos atualizar. Esta é de {fecha}."
+  },
+  "calcular": {
+    "titulo": "Faça a conta",
+    "moneda": "Moeda"
+  },
+  "referencia": "É um valor de referência. Seu banco ou casa de câmbio pode usar outro.",
+  "fuente": "Ver no Banco Central",
+  "estados": {
+    "error": "Não conseguimos carregar o câmbio.",
+    "sin_conexion": "Sem conexão. O câmbio aparece quando ela voltar."
+  },
+  "mas": {
+    "titulo": "Mais moedas",
+    "buscar": "Buscar uma moeda",
+    "nada": "Não encontramos essa moeda."
+  },
+  "web": {
+    "titulo": "Câmbio oficial",
+    "de": "De <dia>{fecha}</dia>, segundo o <enlace>Banco Central</enlace>. É de referência: seu banco pode usar outro.",
+    "otras": "Ver {n, plural, one {mais # moeda} other {mais # moedas}}"
+  }
+}

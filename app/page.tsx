@@ -15,6 +15,7 @@ import Hablale from "@/components/web/Hablale";
 import Planes from "@/components/web/Planes";
 import Portada from "@/components/web/Portada";
 import Preguntas from "@/components/web/Preguntas";
+import TipoDeCambio from "@/components/web/TipoDeCambio";
 import { ID_APP_STORE } from "@/lib/seo/app-store";
 import { comoScript, datosEstructurados } from "@/lib/seo/datos-estructurados";
 import { metadatosDePagina } from "@/lib/seo/metadatos";
@@ -31,6 +32,9 @@ export const metadata: Metadata = {
   itunes: { appId: ID_APP_STORE },
 };
 
+/** La página se vuelve a armar cada media hora, por el tipo de cambio. */
+export const revalidate = 1800;
+
 export const viewport: Viewport = { themeColor: "#f9f9f7", colorScheme: "light" };
 
 /** La web pública. Cada sección es un archivo de `components/web/`; los estilos y el movimiento, en `web.css`. */
@@ -44,6 +48,7 @@ export default function Pagina() {
       <Cabecera />
       <main>
         <Portada />
+        <TipoDeCambio />
         <ComoSeCalcula />
         <Hablale />
         <DisponibleHoy />
