@@ -36,6 +36,9 @@ const f = useFormato();
 - El nombre de una categoría sale de `useCategoria()`, y un error de la API, de
   `useErrores()`: el servidor todavía contesta en español, así que en otro idioma
   se muestra el mensaje de la pantalla.
+- El nombre de una partida de presupuesto se guarda como texto. Si lo puso EOS,
+  la API manda `clave_nombre` y se muestra con `useCategoria()(clave_nombre,
+  nombre)`; si es `null`, lo escribió la persona y va `nombre`.
 - Una clave que no está en `mensajes/es` no compila. Si falta en otro idioma, se
   ve en español.
 

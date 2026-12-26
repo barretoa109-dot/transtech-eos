@@ -61,7 +61,9 @@
     "impuestos": "Taxes and duties",
     "otros": "To be sorted",
     "ventas": "Sales",
-    "compras": "Purchases and stock"
+    "compras": "Purchases and stock",
+    "otros_gastos": "Other expenses",
+    "otros_ingresos": "Other income"
   },
   "movimiento": {
     "gasto": "Expense",

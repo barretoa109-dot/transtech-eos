@@ -5,6 +5,7 @@ import type { ClienteSinTipos } from "../supabase/sin-tipos.ts";
 import type { ReglaCategoria } from "./destinos.ts";
 import { leerPoliticaPersonal } from "./leerPolitica.ts";
 import { codigoMoneda, redondearMonto } from "./monedas.ts";
+import { claveDeNombre } from "./nombreDePartida.ts";
 import {
   comparar,
   proponerPartidas,
@@ -37,6 +38,7 @@ export async function leerPartidas(supabase: ClienteSinTipos, presupuestoId: str
   return ((data ?? []) as Fila[]).map((p) => ({
     ...(p as unknown as Partida),
     padre_id: null,
+    clave_nombre: claveDeNombre(p as unknown as Partida),
     cantidad: Number(p.cantidad),
     costo_unitario: Number(p.costo_unitario),
   }));
