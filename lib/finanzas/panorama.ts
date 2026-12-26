@@ -6,6 +6,7 @@ import { cuotasPendientes, sinDuplicar, type Deuda } from "./deudas.ts";
 import {
   detectarSeries,
   proyectar,
+  normalizarDescripcion,
   type MovimientoBase,
   type MovimientoProyectado,
   type SerieRecurrente,
@@ -152,9 +153,12 @@ export function armarPanorama(datos: {
   const series = combinarSeries(detectadas, fijos, hoy);
   const futuros = movimientos.filter((m) => m.fecha > hoy);
 
-  const previsibles: EgresoPanorama[] = proyectar(
-    series.filter((s) => s.tipo !== "ingreso"),
-    { desde: hoy, hasta, yaRegistrados: futuros },
+  const previsibles: EgresoPanorama[] = sinLoQueYaPaso(
+    proyectar(
+      series.filter((s) => s.tipo !== "ingreso"),
+      { desde: hoy, hasta, yaRegistrados: futuros },
+    ),
+    aplicadosRecientes(movimientos, hoy),
   ).map((p) => ({ ...p, fuente: "previsible" }));
 
   // Los compromisos ya anotados a futuro son egresos ciertos, no proyecciones.
@@ -270,11 +274,14 @@ export function armarPanorama(datos: {
 
   const ingresos = [
     ...ingresosAnotados,
-    ...proyectar(series.filter((s) => s.tipo === "ingreso"), {
-      desde: hoy,
-      hasta,
-      yaRegistrados: futuros,
-    }),
+    ...sinLoQueYaPaso(
+      proyectar(series.filter((s) => s.tipo === "ingreso"), {
+        desde: hoy,
+        hasta,
+        yaRegistrados: futuros,
+      }),
+      aplicadosRecientes(movimientos, hoy),
+    ),
   ].sort((a, b) => a.fecha.localeCompare(b.fecha));
 
   return {
@@ -296,6 +303,55 @@ export function armarPanorama(datos: {
       hasta: hoy,
     },
   };
+}
+
+/** Con cuántos días de anticipación se reconoce que algo ya se pagó o se cobró. */
+const DIAS_DE_ANTICIPACION = 5;
+
+function aplicadosRecientes(movimientos: MovimientoBase[], hoy: string): MovimientoBase[] {
+  const desde = sumarDias(hoy, -DIAS_DE_ANTICIPACION);
+  return movimientos.filter((m) => m.fecha >= desde && m.fecha <= hoy);
+}
+
+/**
+ * Saca de lo proyectado lo que ya pasó.
+ *
+ * El sueldo del 25 que entró el 25 se volvía a esperar para el mismo 25: el
+ * tramo terminaba hoy, no se restaba ningún pago y el Saldo Libre salía inflado.
+ * Al revés, el alquiler del 5 pagado el 3 se restaba dos veces.
+ *
+ * Un gasto se reconoce solo por el nombre: sacar una obligación de más le diría
+ * a la persona que tiene plata que no tiene. A un ingreso le alcanza con el
+ * importe, porque ahí equivocarse deja el número del lado prudente. Cada
+ * movimiento tapa una sola proyección.
+ */
+function sinLoQueYaPaso(
+  proyectados: MovimientoProyectado[],
+  recientes: MovimientoBase[],
+): MovimientoProyectado[] {
+  const usados = new Set<MovimientoBase>();
+
+  return proyectados.filter((p) => {
+    // Lo semanal que pasó hace cinco días no es lo de esta semana.
+    if (p.periodicidad === "semanal" || p.periodicidad === "quincenal") return true;
+
+    const hecho = recientes.find((m) => {
+      if (usados.has(m) || (m.tipo === "ingreso") !== (p.tipo === "ingreso") || m.tipo === "compromiso") return false;
+      if (p.fecha > sumarDias(m.fecha, DIAS_DE_ANTICIPACION)) return false;
+      if (mismoNombre(m.descripcion, p.descripcion)) return true;
+      return p.tipo === "ingreso" && Math.abs(m.monto - p.monto) <= p.monto * 0.1;
+    });
+
+    if (hecho) usados.add(hecho);
+    return !hecho;
+  });
+}
+
+/** "Pagué el alquiler de casa" nombra al "Alquiler". */
+function mismoNombre(a: string | null, b: string | null): boolean {
+  const [x, y] = [normalizarDescripcion(a), normalizarDescripcion(b)];
+  if (x.length < 3 || y.length < 3) return false;
+  return ` ${x} `.includes(` ${y} `) || ` ${y} `.includes(` ${x} `);
 }
 
 /**

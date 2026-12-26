@@ -1,4 +1,5 @@
 import { costoDelMensaje, tarifasDelEntorno, tokensDeUsage } from "../eos/costo-mensaje.ts";
+import { leerNumeroLocal } from "../finanzas/numeroLocal.ts";
 
 /**
  * Leer un comprobante de transferencia y decidir si coincide con el pago.
@@ -230,7 +231,10 @@ export function interpretarLectura(texto: string): LecturaComprobante | null {
   }
   if (!datos || typeof datos !== "object" || typeof datos.es_comprobante !== "boolean") return null;
 
-  const montoCrudo = typeof datos.monto === "string" ? Number(datos.monto.replace(/\D/g, "")) : Number(datos.monto);
+  const montoCrudo = typeof datos.monto === "string"
+      // "149000.00" son 149.000, no catorce millones.
+      ? (leerNumeroLocal(datos.monto.replace(/[^\d.,]/g, "").replace(/^[.,]+/, "")) ?? NaN)
+      : Number(datos.monto);
   const monto = datos.monto !== null && Number.isFinite(montoCrudo) && montoCrudo > 0 ? Math.round(montoCrudo) : null;
   const fecha = typeof datos.fecha === "string" && /^\d{4}-\d{2}-\d{2}$/.test(datos.fecha) ? datos.fecha : null;
   const estado = ["exitosa", "pendiente", "rechazada"].includes(String(datos.estado_operacion))

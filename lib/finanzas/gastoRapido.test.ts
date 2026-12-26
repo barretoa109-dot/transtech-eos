@@ -188,3 +188,75 @@ test("entiende los ejemplos que muestra la app en inglés y en portugués", () =
   assert.ok(noEsGastoSuelto("Netflix 60 thousand monthly"));
   assert.ok(noEsGastoSuelto("academia 200 mil todo mês"));
 });
+
+/* ==================== CUÁL DE LOS NÚMEROS ES LA PLATA ==================== */
+
+test("gana el número que es plata, no el primero de la línea", () => {
+  for (const [texto, monto] of [
+    ["compré 3 remeras por 150 mil", 150_000],
+    ["2 kg de carne 90.000", 90_000],
+    ["cuota 3 de 12 500 mil", 500_000],
+    ["25/12 regalo 50 mil", 50_000],
+    ["nafta 95 200 mil", 200_000],
+    ["1 500 000 alquiler", 1_500_000],
+    ["Gs 1 500 pan", 1_500],
+    ["500g de queso 25.000", 25_000],
+    ["10% de descuento 90.000 zapatillas", 90_000],
+    ["2 millones y medio", 2_500_000],
+    ["1 millón 500 mil heladera", 1_500_000],
+    ["gasté medio millón", 500_000],
+    ["gasté un millón y medio", 1_500_000],
+    ["2 palos", 2_000_000],
+    ["agua 2000", 2_000],
+  ] as const) {
+    assert.equal(leerMonto(texto)?.monto, monto, texto);
+  }
+});
+
+test("si no queda claro cuál es, no elige", () => {
+  for (const texto of [
+    "50.000 pan y 20.000 leche",
+    "2 remeras de 150 mil cada una",
+    "cien mil nafta 95",
+    "2 millones 300 moto",
+    "almuerzo 50",
+    "regalo 1.50.000",
+  ]) {
+    assert.equal(leerMonto(texto), null, texto);
+  }
+  // Con la moneda escrita sí: dijo que son quinientos.
+  assert.equal(leerMonto("caramelo 500 gs")?.monto, 500);
+});
+
+test("cada moneda es la suya", () => {
+  for (const [texto, moneda, monto] of [
+    ["50 reales almuerzo", "BRL", 50],
+    ["R$ 120 hotel", "BRL", 120],
+    ["20 euros taxi", "EUR", 20],
+    ["3000 pesos remís", "ARS", 3_000],
+    ["pagué 100 dólares de hosting", "USD", 100],
+    ["$20 uber", "USD", 20],
+  ] as const) {
+    const g = interpretar(texto, HOY);
+    assert.deepEqual([g?.moneda, g?.monto], [moneda, monto], texto);
+  }
+  assert.equal(confirmar(interpretar("50 reales almuerzo", HOY)!), "Salió R$ 50 — almuerzo");
+  assert.equal(leerMonto("200", "USD")?.moneda, "USD");
+});
+
+test("la plata que me mandan entra", () => {
+  for (const texto of [
+    "me depositaron 2 millones",
+    "me transfirieron 200 mil de Juan",
+    "me devolvieron 50 mil",
+    "gané 300 mil",
+    "sueldo 4 millones",
+    "sueldo de diciembre 4.500.000",
+    "aguinaldo 3 millones",
+  ]) {
+    assert.equal(interpretar(texto, HOY)?.tipo, "ingreso", texto);
+  }
+  // Pagarle el sueldo a otro es un gasto.
+  assert.equal(interpretar("sueldo de María 2 millones", HOY)?.tipo, "gasto");
+  assert.equal(interpretar("me transfirieron 200 mil de Juan", HOY)?.descripcion, "Juan");
+});

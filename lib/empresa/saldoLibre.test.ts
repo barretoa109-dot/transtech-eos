@@ -160,3 +160,19 @@ test("las monedas no se mezclan", () => {
     [["PYG", 10_000_000], ["USD", 300]],
   );
 });
+
+test("la tarjeta del negocio y la deuda de un solo pago también se restan", () => {
+  const [r] = saldoLibreDelNegocio({
+    hoy: HOY,
+    caja: cajaDe(5_000_000),
+    compras: [],
+    fijos: [],
+    deudas: [deuda({ cuota_monto: null, cuota_dia: null, cuotas_totales: null, saldo_declarado: 1_000_000, vence_el: "2027-01-10" })],
+    tarjetas: [
+      { tipo: "gasto", descripcion: "Tarjeta — Visa", monto: 700_000, fecha: "2027-01-05", periodicidad: "mensual", confianza: 1, moneda: "PYG" },
+    ],
+  });
+
+  assert.equal(r.monto, 3_300_000);
+  assert.deepEqual(r.faltantes, []);
+});

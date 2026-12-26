@@ -11,6 +11,8 @@
  * escribe aunque quien llama se olvide.
  */
 
+import { simboloDe } from "../finanzas/monedas.ts";
+
 export type EventoAuditoria =
   | "correo_recibido"
   | "movimiento_ingerido"
@@ -246,7 +248,7 @@ export function resumirMovimiento(args: {
   descripcion: string;
   fuente: string;
 }): string {
-  const simbolo = args.moneda === "PYG" ? "₲" : "US$";
+  const simbolo = simboloDe(args.moneda);
   const monto = new Intl.NumberFormat("es-PY").format(args.monto);
   const verbo = args.tipo === "ingreso" ? "Ingreso" : "Gasto";
 

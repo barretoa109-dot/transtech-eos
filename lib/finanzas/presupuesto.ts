@@ -84,6 +84,13 @@ export function armarPresupuesto(opciones: {
   gastosDelMes: number[];
   /** Total gastado en cada mes anterior completo, del más viejo al más nuevo. */
   totalesPorMes: number[];
+  /**
+   * De lo gastado este mes, cuánto fue pagar obligaciones. No entra en el ritmo:
+   * el alquiler del día 5 no se vuelve a pagar todos los días.
+   */
+  obligacionesPagadas?: number;
+  /** De las obligaciones, cuánto falta pagar antes de fin de mes. */
+  obligacionesPendientes?: number;
 }): Presupuesto {
   const {
     hoy,
@@ -92,6 +99,8 @@ export function armarPresupuesto(opciones: {
     porcentajeAhorro,
     gastosDelMes,
     totalesPorMes,
+    obligacionesPagadas = 0,
+    obligacionesPendientes = 0,
   } = opciones;
 
   const totalObligaciones = redondear(obligaciones.reduce((t, o) => t + o.monto, 0));
@@ -113,8 +122,9 @@ export function armarPresupuesto(opciones: {
 
   // El ritmo del mes en curso. Se divide por los días transcurridos y no por
   // los del mes: el día 3 se lleva gastado lo de tres días, no lo de treinta.
-  const ritmo = transcurridos > 0 ? redondear(consumido / transcurridos) : 0;
-  const proyeccion = redondear(consumido + ritmo * restantes);
+  const delDiaADia = Math.max(0, consumido - obligacionesPagadas);
+  const ritmo = transcurridos > 0 ? redondear(delDiaADia / transcurridos) : 0;
+  const proyeccion = redondear(consumido + ritmo * restantes + obligacionesPendientes);
 
   const disponibleDelMes = redondear(ingresoEsperado - ahorro);
   const restante = redondear(disponibleDelMes - consumido);

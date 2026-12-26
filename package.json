@@ -27,6 +27,7 @@
     "desplegar:fotos": "node scripts/desplegar-varias-fotos.mjs",
     "piloto": "node scripts/informe-piloto.mjs",
     "primeros-pasos": "node scripts/primeros-pasos.mjs",
+    "movimientos-mal-leidos": "node --experimental-strip-types scripts/movimientos-mal-leidos.mjs",
     "tablero": "node --experimental-strip-types scripts/tablero-semanal.mjs",
     "bateria": "node --experimental-strip-types evals/bateria/correr.mts",
     "bateria:claude": "node --experimental-strip-types evals/bateria/correr-claude.mts",

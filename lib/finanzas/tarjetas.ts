@@ -183,7 +183,9 @@ export function estadoDeTarjeta(
   const proximoVencimiento =
     tarjeta.dia_vencimiento === null ? null : proximaFechaDelMes(tarjeta.dia_vencimiento, hoy);
 
-  const cuotasPorMes = redondear(vivas.reduce((t, c) => t + c.monto_cuota, 0));
+  // Una compra en dólares no se suma a una tarjeta en guaraníes.
+  const deLaMoneda = vivas.filter((c) => c.moneda === tarjeta.moneda);
+  const cuotasPorMes = redondear(deLaMoneda.reduce((t, c) => t + c.monto_cuota, 0));
 
   /*
    * Qué hay que pagar. El resumen manda cuando existe y es de este ciclo: es
@@ -193,16 +195,30 @@ export function estadoDeTarjeta(
    * siempre falta algo —las compras de un solo pago no están cargadas— y
    * presentar un piso como total haría que alguien pague de menos.
    */
+  /*
+   * Un resumen se paga en el PRIMER vencimiento que le sigue, y ahí termina.
+   * Mirando solo los 45 días, el del 1 de septiembre —que venció el 5— se
+   * volvía a cobrar entero el 5 de octubre.
+   */
+  const venceElResumen =
+    tarjeta.resumen_al === null || tarjeta.dia_vencimiento === null
+      ? null
+      : proximaFechaDelMes(tarjeta.dia_vencimiento, tarjeta.resumen_al.slice(0, 10));
+
   const resumenFresco =
     tarjeta.pago_total !== null &&
     tarjeta.resumen_al !== null &&
-    diasEntre(tarjeta.resumen_al, hoy) <= DIAS_HASTA_QUE_EL_RESUMEN_ENVEJECE;
+    diasEntre(tarjeta.resumen_al, hoy) <= DIAS_HASTA_QUE_EL_RESUMEN_ENVEJECE &&
+    (venceElResumen === null || venceElResumen >= hoy);
 
-  const aPagar = resumenFresco ? tarjeta.pago_total : cuotasPorMes > 0 ? cuotasPorMes : null;
+  const cuotasDelProximo =
+    proximoVencimiento === null ? cuotasPorMes : cuotasEn(deLaMoneda, proximoVencimiento, proximoVencimiento);
+
+  const aPagar = resumenFresco ? tarjeta.pago_total : cuotasDelProximo > 0 ? cuotasDelProximo : null;
 
   const origen: EstadoTarjeta["a_pagar_origen"] = resumenFresco
     ? "resumen"
-    : cuotasPorMes > 0
+    : cuotasDelProximo > 0
       ? "cuotas"
       : null;
 
@@ -259,7 +275,8 @@ export function obligacionesDe(
   const salida: MovimientoProyectado[] = [];
 
   for (const t of tarjetas) {
-    if (t.proximo_vencimiento === null || t.a_pagar === null || t.a_pagar <= 0) continue;
+    if (t.proximo_vencimiento === null) continue;
+    const compras = t.compras.filter((c) => c.moneda === t.moneda);
 
     let fecha = t.proximo_vencimiento;
     let emitidos = 0;
@@ -270,9 +287,10 @@ export function obligacionesDe(
          * El primer vencimiento usa lo que hay que pagar ahora —del resumen si
          * lo hay—; los siguientes usan solo las cuotas comprometidas, porque
          * el resumen del mes que viene todavía no existe y suponer que va a
-         * ser igual al de éste sería inventar un consumo.
+         * ser igual al de éste sería inventar un consumo. Y solo las que
+         * faltan: una compra a la que le queda una cuota no sigue pesando.
          */
-        const monto = emitidos === 0 ? t.a_pagar : t.cuotas_por_mes;
+        const monto = emitidos === 0 ? (t.a_pagar ?? 0) : cuotasEn(compras, t.proximo_vencimiento, fecha);
         if (monto > 0) {
           salida.push({
             tipo: "gasto",
@@ -280,6 +298,7 @@ export function obligacionesDe(
             monto,
             fecha,
             periodicidad: "mensual",
+            moneda: t.moneda,
             confianza: emitidos === 0 && !t.a_pagar_es_piso ? CONFIANZA_RESUMEN : CONFIANZA_PISO,
           });
         }
@@ -325,6 +344,24 @@ export function tarjetasRepetidasEnDeudas(
   }
 
   return repetidas;
+}
+
+/** Lo que suman las cuotas en el vencimiento `fecha`, contando desde el próximo. */
+function cuotasEn(compras: CompraViva[], proximo: string, fecha: string): number {
+  return redondear(
+    compras.reduce((total, c) => {
+      // La que todavía no empezó a pagarse arranca en el mes de su primera cuota.
+      const arranca = c.primera_cuota.slice(0, 7) > proximo.slice(0, 7) ? c.primera_cuota : proximo;
+      const orden = mesesEntre(arranca, fecha);
+      return orden >= 0 && orden < c.cuotas_restantes ? total + c.monto_cuota : total;
+    }, 0),
+  );
+}
+
+function mesesEntre(desde: string, hasta: string): number {
+  const [a1, m1] = desde.split("-").map(Number);
+  const [a2, m2] = hasta.split("-").map(Number);
+  return (a2 - a1) * 12 + (m2 - m1);
 }
 
 function vivificar(c: CompraEnCuotas): CompraViva {

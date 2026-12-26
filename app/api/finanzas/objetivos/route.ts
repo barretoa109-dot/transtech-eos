@@ -6,7 +6,7 @@ import { hoyEnParaguay } from "@/lib/fecha";
 import { armarFondo, DESTINOS_ESENCIALES, type Fondo } from "@/lib/finanzas/fondoEmergencia";
 import { clasificar, type ReglaCategoria } from "@/lib/finanzas/destinos";
 import { cargarReglas } from "@/lib/finanzas/reglasCategoria";
-import { codigoMoneda } from "@/lib/finanzas/monedas";
+import { codigoMoneda, soloDe } from "@/lib/finanzas/monedas";
 import { detectarSeries } from "@/lib/finanzas/recurrencia";
 import { exigirModulo } from "@/lib/modulos/acceso";
 import {
@@ -108,7 +108,7 @@ export async function GET() {
       leerTodas((a, b) =>
         supabase
           .from("eos_movimientos_financieros")
-          .select("tipo,monto,fecha,descripcion,categoria")
+          .select("tipo,monto,moneda,fecha,descripcion,categoria")
           .eq("ambito", "personal")
           .eq("usuario_id", usuarioId)
           .gte("fecha", desdeHistoria)
@@ -118,13 +118,13 @@ export async function GET() {
       ),
       supabase
         .from("eos_finanzas_fijos")
-        .select("tipo,descripcion,monto")
+        .select("tipo,descripcion,monto,moneda")
         .eq("ambito", "personal")
         .eq("usuario_id", usuarioId)
         .eq("activo", true),
       supabase
         .from("eos_finanzas_deudas")
-        .select("acreedor,cuota_monto,estado")
+        .select("acreedor,cuota_monto,moneda,estado")
         .eq("ambito", "personal")
         .eq("usuario_id", usuarioId)
         .neq("estado", "saldada"),
@@ -167,7 +167,8 @@ export async function GET() {
     // La cuenta manda solo si tiene saldo declarado. Una cuenta atada pero sin
     // saldo dejaría el objetivo en cero y borraría lo que la persona ya había
     // declarado para él.
-    const desdeLaCuenta = cuenta && cuenta.saldo !== null;
+    // Y solo en la misma moneda: 500 dólares no son 500 de una meta en guaraníes.
+    const desdeLaCuenta = cuenta && cuenta.saldo !== null && cuenta.moneda === moneda;
 
     const objetivo: ObjetivoFinanciero = {
       id: f.id,
@@ -196,7 +197,7 @@ export async function GET() {
    * criterio que usa el panel, y así el contraste habla del mismo dinero que
    * la persona ve en "¿estoy bien?".
    */
-  const movimientos = ((movimientosRes.data ?? []) as Record<string, unknown>[]).map((m) => ({
+  const movimientos = soloDe((movimientosRes.data ?? []) as Record<string, unknown>[], principal).map((m) => ({
     tipo: m.tipo as "ingreso" | "gasto" | "compromiso",
     monto: num(m.monto),
     fecha: m.fecha as string,
@@ -216,10 +217,10 @@ export async function GET() {
     movimientos,
     reglas: reglasRes.reglas,
     inicioDelMes,
-    fijos: ((fijosRes.data ?? []) as Record<string, unknown>[])
+    fijos: soloDe((fijosRes.data ?? []) as Record<string, unknown>[], principal)
       .filter((f) => f.tipo !== "ingreso")
       .map((f) => ({ descripcion: f.descripcion as string, monto: num(f.monto) })),
-    cuotas: ((deudasRes.data ?? []) as Record<string, unknown>[])
+    cuotas: soloDe((deudasRes.data ?? []) as Record<string, unknown>[], principal)
       .filter((d) => num(d.cuota_monto) > 0)
       .map((d) => ({ ...conFrase(frase("pagos.cuota", { nombre: d.acreedor as string })), monto: num(d.cuota_monto) })),
     objetivoDelFondo: estados.find((e) => e.clase === "fondo_emergencia") ?? null,

@@ -44,6 +44,8 @@ export type SerieRecurrente = {
   ultima_fecha: string;
   proxima_fecha: string;
   confianza: number;
+  /** El día del mes en que cae de verdad, cuando el mes corto lo corre: 31. */
+  dia_ancla?: number;
 };
 
 export type MovimientoProyectado = Nombrado & {
@@ -52,6 +54,8 @@ export type MovimientoProyectado = Nombrado & {
   fecha: string;
   periodicidad: Periodicidad;
   confianza: number;
+  /** Solo la traen las que se leen de una fuente con moneda propia (tarjetas). */
+  moneda?: string;
 };
 
 /**
@@ -147,10 +151,13 @@ function diasEntre(desde: string, hasta: string): number {
  *
  * Un vencimiento el 31 no puede caer el 3 de marzo: si el mes destino no tiene
  * ese día, se ancla al último día del mes. Es como funciona cualquier débito.
+ *
+ * `ancla` es el día real: sin él, lo del 31 pasaba al 28 en febrero y se
+ * quedaba en 28 para siempre.
  */
-function sumarMeses(iso: string, meses: number): string {
+function sumarMeses(iso: string, meses: number, ancla?: number): string {
   const base = aFecha(iso);
-  const dia = base.getUTCDate();
+  const dia = ancla ?? base.getUTCDate();
   const destino = new Date(Date.UTC(base.getUTCFullYear(), base.getUTCMonth() + meses, 1));
   const ultimoDia = new Date(
     Date.UTC(destino.getUTCFullYear(), destino.getUTCMonth() + 1, 0),
@@ -163,11 +170,11 @@ export function sumarDias(iso: string, dias: number): string {
   return aISO(new Date(aFecha(iso).getTime() + dias * DIAS));
 }
 
-function avanzar(iso: string, periodicidad: Periodicidad): string {
+function avanzar(iso: string, periodicidad: Periodicidad, ancla?: number): string {
   if (periodicidad === "semanal") return sumarDias(iso, 7);
   if (periodicidad === "quincenal") return sumarDias(iso, 15);
-  if (periodicidad === "bimestral") return sumarMeses(iso, 2);
-  return sumarMeses(iso, 1);
+  if (periodicidad === "bimestral") return sumarMeses(iso, 2, ancla);
+  return sumarMeses(iso, 1, ancla);
 }
 
 /* =========================================================
@@ -275,6 +282,12 @@ export function detectarSeries(movimientos: MovimientoBase[]): SerieRecurrente[]
 
     const ultima = fechas[fechas.length - 1];
 
+    // Si la última cayó en fin de mes, el día bueno puede ser otro mayor.
+    const esFinDeMes = sumarDias(ultima, 1).endsWith("-01");
+    const dia_ancla = esFinDeMes
+      ? Math.max(...fechas.slice(-6).map((f) => aFecha(f).getUTCDate()))
+      : aFecha(ultima).getUTCDate();
+
     series.push({
       clave,
       tipo: ordenados[0].tipo,
@@ -283,8 +296,9 @@ export function detectarSeries(movimientos: MovimientoBase[]): SerieRecurrente[]
       periodicidad,
       ocurrencias: fechas.length,
       ultima_fecha: ultima,
-      proxima_fecha: avanzar(ultima, periodicidad),
+      proxima_fecha: avanzar(ultima, periodicidad, dia_ancla),
       confianza,
+      dia_ancla,
     });
   }
 
@@ -301,7 +315,9 @@ export function detectarSeries(movimientos: MovimientoBase[]): SerieRecurrente[]
  * `yaRegistrados` evita el error más caro de todo este módulo: si el usuario ya
  * tiene cargado el alquiler de septiembre como compromiso, EOS no puede además
  * proyectarlo — le restaría dos veces la misma plata y le mostraría un
- * disponible más bajo del real. Se comparan por nombre normalizado y mes.
+ * disponible más bajo del real. Se comparan por nombre normalizado y mes, y lo
+ * semanal o quincenal por fecha cercana: comparado por mes, de cuatro cargas de
+ * combustible se proyectaba una sola.
  */
 export function proyectar(
   series: SerieRecurrente[],
@@ -318,6 +334,14 @@ export function proyectar(
       .filter((clave): clave is string => clave !== null),
   );
 
+  const cercanos = (serie: SerieRecurrente, nombre: string, fecha: string) =>
+    yaRegistrados.some(
+      (m) =>
+        m.tipo === serie.tipo &&
+        normalizarDescripcion(m.descripcion) === nombre &&
+        Math.abs(diasEntre(m.fecha, fecha)) <= 3,
+    );
+
   const proyectados: MovimientoProyectado[] = [];
 
   for (const serie of series) {
@@ -329,7 +353,7 @@ export function proyectar(
     // se avanza hasta alcanzar el horizonte en vez de proyectar el pasado.
     let atraso = 0;
     while (fecha < desde && atraso <= MAX_PERIODOS_ATRASO) {
-      fecha = avanzar(fecha, serie.periodicidad);
+      fecha = avanzar(fecha, serie.periodicidad, serie.dia_ancla);
       atraso += 1;
     }
 
@@ -341,7 +365,10 @@ export function proyectar(
       const nombre = normalizarDescripcion(serie.descripcion);
       const claveMes = `${serie.tipo}::${nombre}::${fecha.slice(0, 7)}`;
 
-      if (!ocupados.has(claveMes)) {
+      const variasPorMes = serie.periodicidad === "semanal" || serie.periodicidad === "quincenal";
+      const yaEsta = variasPorMes ? cercanos(serie, nombre, fecha) : ocupados.has(claveMes);
+
+      if (!yaEsta) {
         ocupados.add(claveMes);
         proyectados.push({
           tipo: serie.tipo,
@@ -353,7 +380,7 @@ export function proyectar(
         });
       }
 
-      fecha = avanzar(fecha, serie.periodicidad);
+      fecha = avanzar(fecha, serie.periodicidad, serie.dia_ancla);
       guardia += 1;
     }
   }

@@ -90,6 +90,8 @@ test("formato real del Banco GNB: transferencia ENVIADA (débito)", () => {
         "Importe: PYG 250.000",
       ].join("\n"),
       remitente: "Transferencias@bancognb.com.py",
+      // El aviso llega después de la operación, nunca cuatro días antes.
+      recibidoEn: "2026-08-24T14:16:00Z",
     }),
   );
 
@@ -204,4 +206,36 @@ test("un aviso sin importe no genera movimiento", () => {
     extraerDeCorreo(correo({ asunto: "Aviso", texto: "Te informamos sobre tu cuenta." })).length,
     0,
   );
+});
+
+test("los centavos en cero no multiplican el importe por cien", () => {
+  assert.equal(aNumero("1.500.000,00", "PYG"), 1_500_000);
+  assert.equal(aNumero("1500000.00", "PYG"), 1_500_000);
+  assert.equal(aNumero("1,250.50.", "USD"), 1250.5);
+  assert.equal(aNumero("1.500,50", "PYG"), null);
+});
+
+test("un número pegado a otra palabra no es un importe", () => {
+  assert.deepEqual(buscarImportes("Reg. 12345"), []);
+  assert.deepEqual(buscarImportes("Cuenta 12345 Gs. 500.000").map((i) => i.monto), [500_000]);
+  assert.deepEqual(buscarImportes("USD 100 Gs. 730.000").map((i) => [i.monto, i.moneda]), [
+    [100, "USD"],
+    [730_000, "PYG"],
+  ]);
+  assert.equal(buscarImportes("por 150,00 USD")[0]?.monto, 150);
+});
+
+test("el nombre de la tarjeta no dice para dónde fue la plata", () => {
+  const compra = entra(correo({ asunto: "Tarjeta de crédito: consumo aprobado", texto: "Se registró un consumo por Gs. 85.000 en su tarjeta." }));
+  assert.equal(compra?.tipo, "gasto");
+
+  const vuelta = entra(correo({ asunto: "Reverso de compra", texto: "Se realizó el reverso de su compra por Gs. 85.000 en su cuenta." }));
+  assert.equal(vuelta?.tipo, "ingreso");
+});
+
+test("la fecha es la de Paraguay, y nunca posterior al aviso", () => {
+  const texto = "Se debitó Gs. 85.000 de su cuenta.";
+  // Las 22:30 del 20 en Asunción ya son el 21 en UTC.
+  assert.equal(entra(correo({ asunto: "Débito", texto, recibidoEn: "2026-08-21T01:30:00Z" }))?.fecha, "2026-08-20");
+  assert.equal(entra(correo({ asunto: "Débito", texto: `${texto} Vence 15/09/2026` }))?.fecha, "2026-08-20");
 });

@@ -11,6 +11,8 @@
  * un error acá contamina el disponible real del usuario.
  */
 
+import { leerNumeroLocal } from "./numeroLocal.ts";
+
 export type MoneyFinding = {
   id: string;
   document_id: string;
@@ -130,51 +132,33 @@ export function parsearImporte(texto: string): { monto: number; moneda: "PYG" | 
   // Un porcentaje no es plata. "5,5%" entraba como ₲5,5.
   if (limpio.includes("%")) return null;
 
-  const esUSD =
-    /\b(usd|us\$|d[oó]lar)/i.test(limpio) || (/\$/.test(limpio) && !/gs|₲|pyg|guaran/i.test(enMinusculas));
+  // Un importe en otra moneda no se puede proponer acá: "R$ 50" entraba como
+  // 50 dólares por el signo.
+  if (/\b(r\$|ar\$|brl|ars|eur)|\breales\b|\bpesos\b|€/i.test(limpio)) return null;
 
-  // Nos quedamos solo con dígitos y separadores.
-  const numerico = limpio.replace(/[^\d.,]/g, "");
-  if (!numerico) return null;
+  const esUSD =
+    /\b(usd|us\$|d[oó]lar)|u\$s/i.test(limpio) || (/\$/.test(limpio) && !/gs|₲|pyg|guaran/i.test(enMinusculas));
+
+  // Nos quedamos solo con dígitos y separadores ("Gs." deja su punto suelto).
+  const numerico = limpio.replace(/[^\d.,]/g, "").replace(/^[.,]+/, "");
 
   // Ceros a la izquierda: nadie escribe ₲000123456. Es un número de
   // comprobante, de cuenta o de operación — la fuente más común de importes
   // falsos en un extracto.
   if (/^0\d/.test(numerico)) return null;
 
-  const tieneComa = numerico.includes(",");
-  const tienePunto = numerico.includes(".");
+  const base = leerNumeroLocal(numerico);
+  if (base === null) return null;
 
-  let normalizado = numerico;
-
-  if (tieneComa && tienePunto) {
-    // El separador que aparece último es el decimal.
-    const ultimaComa = numerico.lastIndexOf(",");
-    const ultimoPunto = numerico.lastIndexOf(".");
-    normalizado =
-      ultimaComa > ultimoPunto ? numerico.replace(/\./g, "").replace(",", ".") : numerico.replace(/,/g, "");
-  } else if (tieneComa) {
-    const partes = numerico.split(",");
-    const ultima = partes[partes.length - 1];
-    // "1,50" -> decimal; "1,500" o "1,500,000" -> miles.
-    normalizado = partes.length === 2 && ultima.length <= 2 ? numerico.replace(",", ".") : numerico.replace(/,/g, "");
-  } else if (tienePunto) {
-    const partes = numerico.split(".");
-    const ultima = partes[partes.length - 1];
-    // En guaraníes el punto es siempre separador de miles (no hay centavos).
-    if (!(partes.length === 2 && ultima.length <= 2 && esUSD)) {
-      normalizado = numerico.replace(/\./g, "");
-    }
-  }
-
-  const monto = Number(normalizado);
-  if (!Number.isFinite(monto) || monto <= 0) return null;
+  // "Gs. 1.5 millones" se guardaba como ₲ 15.
+  const factor = /mill[oó]n/.test(enMinusculas) ? 1_000_000 : /\d\s*mil\b/.test(enMinusculas) ? 1_000 : 1;
+  const monto = Math.round(base * factor * 100) / 100;
+  if (monto <= 0) return null;
 
   // El guaraní no tiene centavos. Un decimal acá no es un importe con
   // fracción: es una lectura que salió mal ("Gs. 1,5" por "Gs. 1,5 millones").
   // Guardrail 3: decir "no sé" antes que inventar un número.
-  // "1.234.567,00" sí pasa —Number lo devuelve entero—, que es como los
-  // extractos escriben los montos redondos.
+  // "1.234.567,00" sí pasa: es como los extractos escriben los montos redondos.
   if (!esUSD && !Number.isInteger(monto)) return null;
 
   return { monto, moneda: esUSD ? "USD" : "PYG" };
@@ -248,9 +232,21 @@ const RECEPCION_EXPLICITA = [
   "a su favor",
 ];
 
+function sinAcentos(texto: string): string {
+  return texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+}
+
+/**
+ * La palabra entera, en singular o plural. Buscada como pedazo, "ventanilla"
+ * contaba como una venta y sumaba en vez de restar.
+ */
+function comoPalabra(palabra: string): RegExp {
+  return new RegExp(`\\b${sinAcentos(palabra).replace(/s$/, "")}(e?s)?\\b`);
+}
+
 /** Infiere la dirección del movimiento según el contexto de la frase. */
 export function inferirTipo(contexto: string): { tipo: MovimientoCandidato["tipo"]; confianza: number } {
-  const texto = contexto.toLowerCase();
+  const texto = sinAcentos(contexto);
 
   /**
    * Cuenta CONCEPTOS distintos, no coincidencias de texto.
@@ -263,7 +259,7 @@ export function inferirTipo(contexto: string): { tipo: MovimientoCandidato["tipo
   const puntaje = (palabras: string[]) => {
     const conceptos = new Set<string>();
     for (const palabra of palabras) {
-      if (texto.includes(palabra)) conceptos.add(palabra.replace(/s$/, ""));
+      if (comoPalabra(palabra).test(texto)) conceptos.add(sinAcentos(palabra).replace(/s$/, ""));
     }
     return conceptos.size;
   };
@@ -285,7 +281,7 @@ export function inferirTipo(contexto: string): { tipo: MovimientoCandidato["tipo
   // explícitamente que la plata se recibió; la confianza queda baja a
   // propósito, porque sigue siendo un texto ambiguo y la UI debe pedir
   // revisión antes de tocar el disponible real.
-  if (ingreso > 0 && ingreso === gasto && RECEPCION_EXPLICITA.some((p) => texto.includes(p))) {
+  if (ingreso > 0 && ingreso === gasto && RECEPCION_EXPLICITA.some((p) => comoPalabra(p).test(texto))) {
     return { tipo: "ingreso", confianza: 0.6 };
   }
 
