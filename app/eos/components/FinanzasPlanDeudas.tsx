@@ -10,6 +10,7 @@ import { diaMesCorto } from "@/lib/eos/fecha-corta";
 import type { Frase } from "@/lib/regional/frases";
 import { useFormato } from "./regional/ProveedorRegional";
 import { useFrases } from "./regional/useFrases";
+import SalidaDeDeudas, { type DatosDeSalida } from "./SalidaDeDeudas";
 
 type PasoPlan = { acreedor: string; monto: number; fecha: string | null; motivo: Frase };
 
@@ -34,7 +35,7 @@ type Negociacion = {
   porque?: Frase;
 };
 
-type Respuesta = {
+type Respuesta = DatosDeSalida & {
   configurado?: boolean;
   sin_deudas?: boolean;
   plan: Plan | null;
@@ -82,7 +83,14 @@ const ESTRATEGIAS = ["prorroga", "pago_parcial", "refinanciacion"] as const;
  * quede escrito en la pantalla no es humildad: es lo que evita que alguien se
  * quede esperando un pago que nunca va a salir.
  */
-export default function FinanzasPlanDeudas({ moneda = "PYG" }: { moneda?: string }) {
+export default function FinanzasPlanDeudas({
+  moneda = "PYG",
+  onIrATarjetas,
+}: {
+  moneda?: string;
+  /** Lleva a Tarjetas, que es donde se cargan el saldo y la tasa que faltan. */
+  onIrATarjetas?: () => void;
+}) {
   const escribir = useFrases();
   const t = useTranslations("finanzas.plan");
   const tc = useTranslations("common");
@@ -108,16 +116,32 @@ export default function FinanzasPlanDeudas({ moneda = "PYG" }: { moneda?: string
   // Se calla sola cuando no hay nada que decir: sin política financiera, sin
   // deudas, o si la ruta falló. Una tarjeta vacía en un panel de deudas es
   // peor que ninguna — sugiere que EOS mira algo que no está mirando.
-  if (!datos || datos.sin_deudas || !datos.plan) return null;
+  if (!datos || datos.sin_deudas) return null;
 
   const plan = datos.plan;
+
+  // Hay tarjetas pero ninguna con saldo: no hay plan, y se dice qué falta para armarlo.
+  if (!plan) {
+    if (!datos.faltan?.length) return null;
+    return (
+      <div className="card fin-card">
+        <div className="fin-head">
+          <span className="fin-badge fin-badge-neutral">
+            <ListOrdered size={14} />
+            {t("titulo")}
+          </span>
+        </div>
+        <SalidaDeDeudas datos={datos} plan={null} moneda={moneda} onIrATarjetas={onIrATarjetas} />
+      </div>
+    );
+  }
 
   function nombreDeEstrategia(estrategia: string): string {
     const conocida = ESTRATEGIAS.find((e) => e === estrategia);
     return conocida ? t(`estrategia.${conocida}`) : estrategia;
   }
 
-  async function adoptar() {
+  async function adoptar(plan: Plan) {
     setAdoptando(true);
     try {
       const res = await fetch("/api/finanzas/plan", {
@@ -202,18 +226,12 @@ export default function FinanzasPlanDeudas({ moneda = "PYG" }: { moneda?: string
         </p>
       )}
 
-      {plan.meses_para_salir !== null && (
-        <p className="prose" style={{ marginTop: 8, fontSize: 13, opacity: 0.8 }}>
-          {t.rich("salis", { meses: plan.meses_para_salir, b: (x) => <strong>{x}</strong> })}
-        </p>
-      )}
-
       {plan.orden.length > 0 && (
         <button
           type="button"
           className="chip"
           style={{ marginTop: 12, cursor: adoptado ? "default" : "pointer" }}
-          onClick={() => void adoptar()}
+          onClick={() => void adoptar(plan)}
           disabled={adoptando || adoptado}
         >
           {adoptado ? (
@@ -227,6 +245,8 @@ export default function FinanzasPlanDeudas({ moneda = "PYG" }: { moneda?: string
           )}
         </button>
       )}
+
+      <SalidaDeDeudas datos={datos} plan={plan} moneda={moneda} onIrATarjetas={onIrATarjetas} />
 
       {/* Lo que no entra: los borradores. Solo se redactan para los acreedores
           que la capacidad no cubre — ofrecer un mensaje de negociación para una

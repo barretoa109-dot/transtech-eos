@@ -68,6 +68,14 @@ export function diaYMesCorto(iso: string, idioma: Idioma): string {
   return nombrar(iso.slice(0, 10), idioma, { day: "numeric", month: "short" }).replace(/\.$/, "");
 }
 
+/** "marzo de 2028", "March 2028", "março de 2028", a partir de "2028-03". */
+export function mesYAnio(mes: string, idioma: Idioma = "es"): string {
+  const dia = `${mes.slice(0, 7)}-01`;
+  if (!esFechaISOValida(dia)) return mes;
+  if (idioma === "es") return `${MESES[Number(dia.slice(5, 7)) - 1]} de ${dia.slice(0, 4)}`;
+  return nombrar(dia, idioma, { month: "long", year: "numeric" });
+}
+
 /** "04/12/2026", "Dec 4, 2026": con el año, para lo que puede ser del año pasado o del que viene. */
 export function diaConAnio(iso: string, idioma: Idioma): string {
   const dia = iso.slice(0, 10);
