@@ -233,6 +233,17 @@
       }
     }
   },
+  "presupuestos": {
+    "etiqueta": "Presupuestos",
+    "detalle": "Cuánto pensás gastar y cómo venís",
+    "partes": {
+      "general": {
+        "etiqueta": "General",
+        "explica": "Lo previsto contra lo que ya gastaste, por categoría.",
+        "busca": "tope topes limite categoria gastar plan mensual"
+      }
+    }
+  },
   "escudo": {
     "etiqueta": "Escudo Anti‑Comisiones",
     "detalle": "Cobros dobles, comisiones y suscripciones",

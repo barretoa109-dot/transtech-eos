@@ -22,7 +22,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const HOJAS = ["app/eos/chat/eosApp.css", "app/eos/chat/shell.css", "app/eos/chat/escritorio.css"];
+const HOJAS = ["app/eos/chat/eosApp.css", "app/eos/chat/shell.css", "app/eos/chat/escritorio.css", "app/eos/chat/presupuestos.css"];
 
 /**
  * Los componentes del shell que traen su CSS adentro, en `<style jsx>`.

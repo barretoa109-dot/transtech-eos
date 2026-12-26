@@ -233,6 +233,17 @@
       }
     }
   },
+  "presupuestos": {
+    "etiqueta": "Budgets",
+    "detalle": "How much you plan to spend and how it's going",
+    "partes": {
+      "general": {
+        "etiqueta": "General",
+        "explica": "What you planned against what you've already spent, by category.",
+        "busca": "limit cap category spend plan monthly"
+      }
+    }
+  },
   "escudo": {
     "etiqueta": "Anti‑Fee Shield",
     "detalle": "Double charges, fees and subscriptions",
