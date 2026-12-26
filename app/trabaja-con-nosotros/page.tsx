@@ -51,7 +51,7 @@ export default function Pagina() {
                       {e.texto}
                     </span>
                     <strong>
-                      {e.cuanto} {e.detalle ? <small>{e.detalle}</small> : null}
+                      {e.cuanto} <small>{e.detalle}</small>
                     </strong>
                   </li>
                 ))}

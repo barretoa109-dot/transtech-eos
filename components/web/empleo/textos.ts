@@ -26,9 +26,9 @@ export const PAGO = {
     },
     {
       cuando: "En el mes 6",
-      texto: "Si seguís vendiendo bien, podés pasar a un salario fijo con IPS, si querés.",
-      cuanto: "Salario fijo",
-      detalle: "",
+      texto: "Si seguís vendiendo bien, pasás a tener un contrato laboral fijo: un salario y la comisión por cada venta.",
+      cuanto: "Salario fijo + 25%",
+      detalle: "por venta",
     },
   ],
   nota: "Antes de empezar te damos las condiciones completas por escrito, para que las leas y las aceptes.",
@@ -51,7 +51,7 @@ export const TRABAJO = {
     },
     {
       que: "Cómo cobrás",
-      texto: "Trabajás como prestador de servicios: cada mes nos hacés una factura a nombre de la empresa.",
+      texto: "Hasta tener contrato laboral, trabajás como prestador de servicios: cada mes nos hacés una factura a nombre de la empresa.",
     },
   ],
 };
@@ -70,7 +70,7 @@ export const FORMULARIO = {
   cvCambiar: "Cambiar",
   cvAyuda: "PDF o Word, hasta 4 MB",
   mayor: "Tengo 18 años o más.",
-  acepta: "Acepto que TransTech use estos datos y mi CV para evaluar mi postulación.",
+  acepta: "Acepto que TRANSTECH E.A.S. use estos datos y mi CV para evaluar mi postulación.",
   privacidad: "Ver privacidad",
   enviar: "Enviar postulación",
   enviando: "Enviando…",
