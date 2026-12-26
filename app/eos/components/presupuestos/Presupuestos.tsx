@@ -8,6 +8,7 @@ import { hoyEnParaguay } from "@/lib/fecha";
 import type { Espacio } from "../espacios";
 import { NegocioSinLeer, SinGestion } from "../NegocioView";
 import { useFormato } from "../regional/ProveedorRegional";
+import { useCategoria } from "../regional/useCategoria";
 import Hoja from "../shell/Hoja";
 import { Grupo, NumeroGrande, plata } from "../shell/piezas";
 import EditarPartida from "./EditarPartida";
@@ -46,6 +47,7 @@ export default function Presupuestos({ espacio }: { espacio: Espacio }) {
   const tc = useTranslations("common");
   const palabras = useFormatter();
   const f = useFormato();
+  const categoria = useCategoria();
   const { carga, reintentar, verMes, crear, activar, borrar, sumar: agregar, cambiar, quitar } = usePresupuesto(espacio);
   /** La partida que muestra la hoja, o una nueva. Sigue puesta mientras la hoja baja. */
   const [abierta, setAbierta] = useState<Renglon | "nueva">("nueva");
@@ -72,6 +74,8 @@ export default function Presupuestos({ espacio }: { espacio: Espacio }) {
 
   const { permiso, meses, detalle, viejo, leidoA } = carga;
   const hoy = hoyEnParaguay();
+  /** Solo para mostrar: al guardar viaja `nombre` como está. */
+  const nombreDe = (r: Renglon) => (r.clave_nombre ? categoria(r.clave_nombre, r.nombre) : r.nombre);
   const nombreMes = (iso: string) =>
     palabras.dateTime(new Date(`${iso.slice(0, 7)}-01T00:00:00Z`), { month: "long", year: "numeric", timeZone: "UTC" });
   /** Sin el año, donde ya se sabe de cuál se habla. */
@@ -209,13 +213,13 @@ export default function Presupuestos({ espacio }: { espacio: Espacio }) {
     const adentro = (
       <>
         <span className="ps-renglon">
-          <b>{r.nombre}</b>
+          <b>{nombreDe(r)}</b>
           <span className="eo-plata">{t("fila.de", { real: dinero(r.real), previsto: dinero(r.previsto) })}</span>
         </span>
         <Barra
           pct={pct}
           estado={ingreso ? "bien" : r.estado}
-          etiqueta={t(ingreso ? "fila.barra_ingreso" : "fila.barra", { pct: f.porcentaje(pct, 0), nombre: r.nombre })}
+          etiqueta={t(ingreso ? "fila.barra_ingreso" : "fila.barra", { pct: f.porcentaje(pct, 0), nombre: nombreDe(r) })}
         />
         <small>{texto}</small>
       </>
@@ -348,7 +352,7 @@ export default function Presupuestos({ espacio }: { espacio: Espacio }) {
 
       <Hoja
         abierta={hoja}
-        titulo={abierta !== "nueva" ? abierta.nombre : t("editar.sumar")}
+        titulo={abierta !== "nueva" ? nombreDe(abierta) : t("editar.sumar")}
         onCerrar={() => {
           setHoja(false);
           setFalla(null);
@@ -359,7 +363,7 @@ export default function Presupuestos({ espacio }: { espacio: Espacio }) {
           partida={abierta === "nueva" ? null : abierta}
           moneda={moneda}
           espacio={espacio}
-          usadas={[...gastos, ...ingresos]}
+          usadas={[...gastos, ...ingresos].map((r) => ({ ...r, nombre: nombreDe(r) }))}
           ocupado={ocupado}
           falla={falla && t(TEXTO_FALLA[falla])}
           onGuardar={async (cambio) => {
