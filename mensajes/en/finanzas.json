@@ -724,7 +724,7 @@
       "titulo": "You also have",
       "saldo": "Balance {monto}",
       "saldo_comprometido": "Balance {monto} · {comprometido} already committed",
-      "google": "≈ {monto} · according to Google on {fecha}",
+      "bcp": "≈ {monto} · according to the Central Bank of Paraguay, {fecha}",
       "parte_de": "{cuentas, plural, =0 {Starts from {base}, based on what you entered on {fecha}.} =1 {Starts from {base}, based on what you entered on {fecha}.} other {Starts from {base}, based on what you entered on {fecha} in # accounts.}}",
       "sin_movimientos": "There are no transactions in this currency yet.",
       "contado_desde": "Counted from your first transaction on {fecha}: if you already had something before, add it as an account so the number adds up."

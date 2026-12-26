@@ -6,6 +6,7 @@ import {
   ChartColumn,
   ChartLine,
   ChartPie,
+  Coins,
   CreditCard,
   FolderClosed,
   LifeBuoy,
@@ -57,6 +58,7 @@ export type SeccionId =
   | "clientes"
   | "numeros"
   | "presupuestos"
+  | "cambio"
   | "escudo"
   | "agenda"
   | "decisiones"
@@ -235,6 +237,14 @@ export const SECCIONES: Record<SeccionId, SeccionEOS> = {
     espacio: null,
     partes: [{ clave: "general", etiqueta: "General", explica: "Lo previsto contra lo que ya gastaste, por categoría." }],
   },
+  cambio: {
+    id: "cambio",
+    etiqueta: "Tipo de cambio",
+    detalle: "El oficial del Banco Central",
+    Icono: Coins,
+    espacio: null,
+    partes: [{ clave: "oficial", etiqueta: "Oficial", explica: "Cuántos guaraníes vale cada moneda, según el Banco Central del Paraguay." }],
+  },
   escudo: {
     id: "escudo",
     // Con guion que no corta, para que el nombre no se parta en "Anti-".
@@ -320,7 +330,7 @@ export const SECCIONES: Record<SeccionId, SeccionEOS> = {
 const DE_PERSONAL: SeccionId[] = ["movimientos", "pagos", "cuentas", "metas", "informes"];
 const DE_NEGOCIO: SeccionId[] = ["ventas", "compras", "catalogo", "clientes", "numeros"];
 /** Las que sirven en los dos espacios. */
-export const COMUNES: SeccionId[] = ["presupuestos", "escudo", "agenda", "decisiones", "aprobaciones", "ajustes", "ayuda"];
+export const COMUNES: SeccionId[] = ["presupuestos", "cambio", "escudo", "agenda", "decisiones", "aprobaciones", "ajustes", "ayuda"];
 export const PROXIMAMENTE: SeccionId[] = ["sin-burocracia", "eos-pay"];
 
 /** Las secciones de un espacio, sin lo que el negocio apagó. */
@@ -356,6 +366,7 @@ export const TAMBIEN: Record<string, string> = {
   "numeros/resultado": "ganancia ganancias balance",
   "numeros/rentabilidad": "margen ganancia",
   "presupuestos/general": "tope topes limite categoria gastar plan mensual",
+  "cambio/oficial": "dolar dolares real reales euro peso cotizacion casa de cambio",
   "escudo/escudo": "banco debito duplicado repetido cargo reclamo",
   "agenda/agenda": "calendario vencimientos",
   "ajustes/cuenta": "perfil oscuro claro cerrar sesion configuracion",

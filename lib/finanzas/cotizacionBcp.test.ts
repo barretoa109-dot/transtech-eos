@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { actualizarCotizacionBcp, armarCotizacionesDelDia, leerPlanillaBcp } from "./cotizacionBcp.ts";
+import { actualizarCotizacionBcp, armarCotizacionesDelDia, convertir, leerPlanillaBcp } from "./cotizacionBcp.ts";
 
 // Los valores que publicó el BCP el 24/12/2026.
 const FILAS = [
@@ -98,4 +98,12 @@ test("si el BCP no responde, avisa y no escribe", async () => {
   } finally {
     globalThis.fetch = original;
   }
+});
+
+test("convierte contra guaraníes y entre dos monedas, y no inventa la que falta", () => {
+  const cotizaciones = [{ moneda: "USD", guaranies: 6000 }, { moneda: "BRL", guaranies: 1200 }];
+  assert.equal(convertir(cotizaciones, "USD", "PYG"), 6000);
+  assert.equal(convertir(cotizaciones, "PYG", "USD"), 1 / 6000);
+  assert.equal(convertir(cotizaciones, "USD", "BRL"), 5);
+  assert.equal(convertir(cotizaciones, "EUR", "PYG"), null);
 });
