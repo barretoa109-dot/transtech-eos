@@ -27,7 +27,7 @@ export default function Calculadora({
   /** Lo último que escribió la persona, y en qué casilla. */
   const [escrito, setEscrito] = useState({ enGuaranies: false, texto: "100" });
 
-  const { moneda, valor, nombre } = cotizaciones.find((c) => c.moneda === codigo) ?? cotizaciones[0];
+  const { moneda, guaranies, nombre } = cotizaciones.find((c) => c.moneda === codigo) ?? cotizaciones[0];
   const leido = f.leerDinero(escrito.texto, escrito.enGuaranies ? GUARANIES : moneda);
   const ilegible = leido === null && escrito.texto.trim() !== "";
 
@@ -35,8 +35,8 @@ export default function Calculadora({
     if (escrito.enGuaranies === enGuaranies) return escrito.texto;
     if (leido === null) return "";
     return enGuaranies
-      ? f.paraEditar(redondearMonto(leido * valor, GUARANIES), GUARANIES)
-      : f.paraEditar(redondearMonto(leido / valor, moneda), moneda);
+      ? f.paraEditar(redondearMonto(leido * guaranies, GUARANIES), GUARANIES)
+      : f.paraEditar(redondearMonto(leido / guaranies, moneda), moneda);
   };
 
   const entrada = (enGuaranies: boolean, etiqueta: string) => (

@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { ExternalLink, Search, TriangleAlert, WifiOff } from "lucide-react";
 import { useFormatter, useLocale, useTranslations } from "use-intl";
 
-import { buscarMoneda, PAGINA_DEL_BCP, separar, type CotizacionConNombre } from "@/lib/finanzas/tipoDeCambio";
+import { buscarMoneda, separar, type CotizacionConNombre } from "@/lib/finanzas/tipoDeCambio";
 import { NegocioSinLeer } from "../NegocioView";
 import { useFormato } from "../regional/ProveedorRegional";
 import Calculadora from "./Calculadora";
@@ -44,22 +44,16 @@ export default function TipoDeCambio() {
       </div>
     );
   }
+  if (carga.tipo === "sin_datos") return <p className="eo-vacio">{t("estados.sin_datos")}</p>;
 
   const { datos, sinActualizar } = carga;
-  const dia = (iso: string, semana?: "long") => {
-    const texto = palabras.dateTime(new Date(`${iso}T00:00:00Z`), { weekday: semana, day: "numeric", month: "long", timeZone: "UTC" });
+  const dia = (iso: string) => {
+    const texto = palabras.dateTime(new Date(`${iso}T00:00:00Z`), { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
     // "jueves 24 de diciembre": adentro de una frase, en español va sin coma.
     return idioma === "es" ? texto.replace(",", "") : texto;
   };
-  const situacion = sinActualizar ? "sin_actualizar" : datos.situacion;
+  const situacion = datos.atrasada ? "atrasado" : sinActualizar ? "sin_actualizar" : datos.es_de_hoy ? "del_dia" : "vigente";
   const alerta = situacion === "atrasado" || situacion === "sin_actualizar";
-
-  const cambio = ({ valor, anterior }: CotizacionConNombre) => {
-    if (anterior === null) return null;
-    const diferencia = Math.round((valor - anterior) * 100) / 100;
-    if (diferencia === 0) return t("cambio.igual");
-    return t(diferencia > 0 ? "cambio.subio" : "cambio.bajo", { monto: f.cotizacion(Math.abs(diferencia)) });
-  };
 
   const [primera, ...siguen] = principales;
   const encontradas = buscado.trim() ? buscarMoneda([...principales, ...otras], buscado) : otras;
@@ -70,10 +64,7 @@ export default function TipoDeCambio() {
         {c.nombre}
         <small>{c.moneda}</small>
       </b>
-      <span className="eo-plata">
-        {f.cotizacion(c.valor)}
-        <small>{cambio(c)}</small>
-      </span>
+      <span className="eo-plata">{f.cotizacion(c.guaranies)}</span>
     </li>
   );
 
@@ -82,16 +73,12 @@ export default function TipoDeCambio() {
       {primera ? (
         <section className="tc-principal">
           <h2>{t("una", { moneda: primera.nombre })}</h2>
-          <p className="tc-valor eo-plata">{f.cotizacion(primera.valor)}</p>
-          <p>
-            {cambio(primera)}
-            {primera.anterior !== null && datos.fecha_anterior ? ` ${t("cambio.desde", { fecha: dia(datos.fecha_anterior) })}` : null}
-          </p>
+          <p className="tc-valor eo-plata">{f.cotizacion(primera.guaranies)}</p>
         </section>
       ) : null}
       <p className={`tc-fecha${alerta ? " alerta" : ""}`} role={alerta ? "status" : undefined}>
         {alerta ? <TriangleAlert size={18} /> : null}
-        {t(`situacion.${situacion}`, { fecha: dia(datos.fecha, "long") })}
+        {t(`situacion.${situacion}`, { fecha: dia(datos.fecha) })}
       </p>
 
       <ul className="tc-lista">{siguen.map(fila)}</ul>
@@ -124,7 +111,7 @@ export default function TipoDeCambio() {
 
       <p className="tc-pie">
         {t("referencia")}{" "}
-        <a href={PAGINA_DEL_BCP} target="_blank" rel="noopener noreferrer">
+        <a href={datos.fuente.url} target="_blank" rel="noopener noreferrer">
           {t("fuente")} <ExternalLink size={14} aria-hidden="true" />
         </a>
       </p>

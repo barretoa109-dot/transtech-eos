@@ -2,15 +2,18 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
+import type { CotizacionesDelDia } from "@/lib/finanzas/cotizacionBcp";
 import type { TipoDeCambio } from "@/lib/finanzas/tipoDeCambio";
 
 type Carga =
   | { tipo: "cargando" }
   | { tipo: "error"; sinConexion: boolean }
+  /** Todavía no se leyó ninguna del Banco Central. */
+  | { tipo: "sin_datos" }
   /** `sinActualizar`: no se pudo volver a leer y se sigue mostrando lo último. */
   | { tipo: "listo"; datos: TipoDeCambio; sinActualizar: boolean };
 
-const RUTA = "/api/tipo-de-cambio";
+const RUTA = "/api/cotizaciones";
 
 export function useTipoDeCambio() {
   const [carga, setCarga] = useState<Carga>({ tipo: "cargando" });
@@ -18,19 +21,19 @@ export function useTipoDeCambio() {
 
   const cargar = useCallback(async () => {
     const mia = ++vuelta.current;
-    let nueva: TipoDeCambio | null = null;
+    let nueva: CotizacionesDelDia | null = null;
     try {
       const r = await fetch(RUTA);
-      const cuerpo = r.ok ? ((await r.json()) as TipoDeCambio) : null;
-      if (cuerpo && cuerpo.cotizaciones.length > 0) nueva = cuerpo;
+      if (r.ok) nueva = (await r.json()) as CotizacionesDelDia;
     } catch {
       // Sin conexión o respuesta ilegible: abajo se decide qué mostrar.
     }
     if (vuelta.current !== mia) return;
     const datos = nueva;
     setCarga((antes) => {
-      if (datos) return { tipo: "listo", datos, sinActualizar: false };
-      return antes.tipo === "listo" ? { ...antes, sinActualizar: true } : { tipo: "error", sinConexion: !navigator.onLine };
+      if (datos?.disponible) return { tipo: "listo", datos, sinActualizar: false };
+      if (antes.tipo === "listo") return { ...antes, sinActualizar: true };
+      return datos ? { tipo: "sin_datos" } : { tipo: "error", sinConexion: !navigator.onLine };
     });
   }, []);
 

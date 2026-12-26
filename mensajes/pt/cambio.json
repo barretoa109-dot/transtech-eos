@@ -1,15 +1,8 @@
 {
   "una": "1 {moneda}",
-  "cambio": {
-    "subio": "Subiu {monto}",
-    "bajo": "Caiu {monto}",
-    "igual": "Sem mudança",
-    "desde": "desde {fecha}"
-  },
   "situacion": {
     "del_dia": "É a cotação de hoje, {fecha}.",
-    "pendiente": "A de hoje ainda não saiu. Esta é de {fecha}.",
-    "sin_publicacion": "Hoje o Banco Central não publica cotação. Esta é a última, de {fecha}.",
+    "vigente": "A última que o Banco Central publicou é a de {fecha}.",
     "atrasado": "Não conseguimos trazer a cotação nova. Esta é de {fecha}.",
     "sin_actualizar": "Não conseguimos atualizar. Esta é de {fecha}."
   },
@@ -21,7 +14,8 @@
   "fuente": "Ver no Banco Central",
   "estados": {
     "error": "Não conseguimos carregar o câmbio.",
-    "sin_conexion": "Sem conexão. O câmbio aparece quando ela voltar."
+    "sin_conexion": "Sem conexão. O câmbio aparece quando ela voltar.",
+    "sin_datos": "Ainda não temos a cotação do Banco Central."
   },
   "mas": {
     "titulo": "Mais moedas",

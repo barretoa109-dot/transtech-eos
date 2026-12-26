@@ -1,7 +1,8 @@
-import { leerTipoDeCambio } from "@/lib/finanzas/leerTipoDeCambio";
-import { PAGINA_DEL_BCP, separar, type CotizacionConNombre } from "@/lib/finanzas/tipoDeCambio";
+import { leerCotizacionesDelDia } from "@/lib/finanzas/cotizacionBcp";
+import { separar, type CotizacionConNombre } from "@/lib/finanzas/tipoDeCambio";
 import { crearFormato } from "@/lib/regional/formato";
 import { crearTraductor } from "@/lib/regional/textos";
+import { adminSinTipos } from "@/lib/supabase/sin-tipos";
 import cambio from "@/mensajes/es/cambio.json";
 
 const { cotizacion } = crearFormato("es-PY");
@@ -13,8 +14,8 @@ const t = crearTraductor("es", "cambio", { cambio });
  * muestra nada.
  */
 export default async function TipoDeCambio() {
-  const datos = await leerTipoDeCambio();
-  if (!datos || datos.situacion === "atrasado") return null;
+  const datos = await leerCotizacionesDelDia(adminSinTipos());
+  if (!datos.disponible || datos.atrasada) return null;
 
   const { principales, otras } = separar(datos.cotizaciones, "es");
   const fecha = new Intl.DateTimeFormat("es-PY", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })
@@ -31,7 +32,7 @@ export default async function TipoDeCambio() {
               fecha,
               dia: (texto) => <time dateTime={datos.fecha}>{texto}</time>,
               enlace: (texto) => (
-                <a href={PAGINA_DEL_BCP} target="_blank" rel="noopener noreferrer">
+                <a href={datos.fuente.url} target="_blank" rel="noopener noreferrer">
                   {texto}
                 </a>
               ),
@@ -56,7 +57,7 @@ function Lista({ cotizaciones }: { cotizaciones: CotizacionConNombre[] }) {
       {cotizaciones.map((c) => (
         <div key={c.moneda}>
           <dt>{c.nombre}</dt>
-          <dd>{cotizacion(c.valor)}</dd>
+          <dd>{cotizacion(c.guaranies)}</dd>
         </div>
       ))}
     </dl>

@@ -3,17 +3,15 @@ import test from "node:test";
 
 import { buscarMoneda, separar } from "./tipoDeCambio.ts";
 
-const lista = ["CLP", "EUR", "JPY", "USD", "AED", "BRL", "ARS"].map((moneda) => ({ moneda, valor: 1, anterior: null }));
+const lista = [
+  ...["USD", "BRL", "ARS", "EUR"].map((moneda) => ({ moneda, guaranies: 1, principal: true })),
+  ...["AED", "CLP", "JPY", "BOB"].map((moneda) => ({ moneda, guaranies: 1, principal: false })),
+];
 
-test("primero las cuatro principales en su orden, y el resto por nombre", () => {
+test("las principales en el orden en que llegan, y el resto por nombre", () => {
   const { principales, otras } = separar(lista, "es");
   assert.deepEqual(principales.map((c) => c.moneda), ["USD", "BRL", "ARS", "EUR"]);
-  assert.deepEqual(otras.map((c) => c.moneda), ["AED", "CLP", "JPY"]);
-});
-
-test("si falta una principal, no se inventa", () => {
-  const { principales } = separar(lista.filter((c) => c.moneda !== "ARS"), "es");
-  assert.deepEqual(principales.map((c) => c.moneda), ["USD", "BRL", "EUR"]);
+  assert.deepEqual(otras.map((c) => c.moneda), ["BOB", "AED", "CLP", "JPY"]);
 });
 
 test("busca por nombre o código, sin tildes ni mayúsculas", () => {

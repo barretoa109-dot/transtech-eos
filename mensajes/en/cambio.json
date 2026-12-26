@@ -1,15 +1,8 @@
 {
   "una": "1 {moneda}",
-  "cambio": {
-    "subio": "Up {monto}",
-    "bajo": "Down {monto}",
-    "igual": "No change",
-    "desde": "since {fecha}"
-  },
   "situacion": {
     "del_dia": "This is today's rate, {fecha}.",
-    "pendiente": "Today's rate isn't out yet. This one is from {fecha}.",
-    "sin_publicacion": "The Central Bank doesn't publish a rate today. This is the latest one, from {fecha}.",
+    "vigente": "The latest one from the Central Bank is from {fecha}.",
     "atrasado": "We couldn't get the new rate. This one is from {fecha}.",
     "sin_actualizar": "We couldn't update. This one is from {fecha}."
   },
@@ -21,7 +14,8 @@
   "fuente": "See it at the Central Bank",
   "estados": {
     "error": "We couldn't load the exchange rate.",
-    "sin_conexion": "You're offline. The exchange rate will show up when you're back."
+    "sin_conexion": "You're offline. The exchange rate will show up when you're back.",
+    "sin_datos": "We don't have the Central Bank's rate yet."
   },
   "mas": {
     "titulo": "More currencies",

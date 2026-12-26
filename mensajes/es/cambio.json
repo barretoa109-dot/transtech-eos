@@ -1,15 +1,8 @@
 {
   "una": "1 {moneda}",
-  "cambio": {
-    "subio": "Subió {monto}",
-    "bajo": "Bajó {monto}",
-    "igual": "Sin cambios",
-    "desde": "desde el {fecha}"
-  },
   "situacion": {
     "del_dia": "Es la cotización de hoy, {fecha}.",
-    "pendiente": "La de hoy todavía no salió. Esta es la del {fecha}.",
-    "sin_publicacion": "Hoy el Banco Central no publica cotización. Esta es la última, del {fecha}.",
+    "vigente": "La última que publicó el Banco Central es la del {fecha}.",
     "atrasado": "No pudimos traer la cotización nueva. Esta es la del {fecha}.",
     "sin_actualizar": "No pudimos actualizar. Esta es la del {fecha}."
   },
@@ -21,7 +14,8 @@
   "fuente": "Ver en el Banco Central",
   "estados": {
     "error": "No pudimos cargar el tipo de cambio.",
-    "sin_conexion": "No hay conexión. El tipo de cambio aparece cuando vuelva."
+    "sin_conexion": "No hay conexión. El tipo de cambio aparece cuando vuelva.",
+    "sin_datos": "Todavía no tenemos la cotización del Banco Central."
   },
   "mas": {
     "titulo": "Más monedas",
