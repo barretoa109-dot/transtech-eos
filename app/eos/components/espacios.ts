@@ -173,6 +173,7 @@ export const SECCIONES: Record<SeccionId, SeccionEOS> = {
     partes: [
       { clave: "ventas", etiqueta: "Ventas", explica: "Anotá una venta, corregila, cobrala o hacé su comprobante." },
       { clave: "cobrar", etiqueta: "Por cobrar", explica: "Quién te debe, del atraso más viejo al más nuevo." },
+      { clave: "recordar", etiqueta: "Recordar cobros", explica: "A quién escribirle hoy, con el mensaje listo. Lo enviás vos." },
     ],
   },
   compras: {
@@ -226,6 +227,7 @@ export const SECCIONES: Record<SeccionId, SeccionEOS> = {
       { clave: "rentabilidad", etiqueta: "Rentabilidad", explica: "Cuánto te deja cada producto después del costo." },
       { clave: "indicadores", etiqueta: "Indicadores", explica: "Lo que EOS encontró en tu negocio y su puntaje." },
       { clave: "briefing", etiqueta: "Briefing del día", explica: "El resumen que EOS te prepara cada mañana." },
+      { clave: "cierre", etiqueta: "Cerrar el mes", explica: "El IVA del mes, lo que falta resolver y el Excel para tu contador." },
     ],
   },
 
@@ -355,6 +357,7 @@ export const TAMBIEN: Record<string, string> = {
   "metas/comprar": "simular",
   "ventas/ventas": "vender factura facturar recibo ingresos",
   "ventas/cobrar": "deudores fiado cuentas",
+  "ventas/recordar": "deudores fiado aviso mensaje whatsapp",
   "compras/pagar": "deudas proveedor",
   "compras/compras": "comprar gastos",
   "compras/fijos": "alquiler sueldos servicios",
@@ -365,6 +368,7 @@ export const TAMBIEN: Record<string, string> = {
   "numeros/caja": "saldo efectivo arqueo",
   "numeros/resultado": "ganancia ganancias balance",
   "numeros/rentabilidad": "margen ganancia",
+  "numeros/cierre": "contador iva impuestos libro excel factura",
   "presupuestos/general": "tope topes limite categoria gastar plan mensual",
   "cambio/oficial": "dolar dolares real reales euro peso cotizacion casa de cambio",
   "escudo/escudo": "banco debito duplicado repetido cargo reclamo",

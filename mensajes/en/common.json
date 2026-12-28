@@ -71,5 +71,10 @@
   },
   "enumerar": {
     "y_mas": "{lista} and {cantidad} more"
+  },
+  "archivo": {
+    "elegir": "Choose file",
+    "foto": "Take photo",
+    "foto_ayuda": "Make sure the numbers are legible"
   }
 }

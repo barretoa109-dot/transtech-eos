@@ -1,0 +1,38 @@
+{
+  "mes_anterior": "Previous month",
+  "mes_siguiente": "Next month",
+  "iva_a_pagar": "VAT to pay",
+  "iva_a_favor": "VAT in your favor",
+  "segun": "Based on what you entered. Your accountant confirms the final number.",
+  "en_curso": "The month isn't over yet: it may change.",
+  "antes": "To sort out first",
+  "listo": "Nothing missing. You can send it to your accountant.",
+  "pendientes": {
+    "facturas_por_confirmar": "{n, plural, =1 {1 unconfirmed invoice} other {# unconfirmed invoices}}",
+    "compras_sin_comprobante": "{n, plural, =1 {1 purchase without an invoice number} other {# purchases without an invoice number}}",
+    "gastos_sin_compra": "{n, plural, =1 {1 expense without an invoice} other {# expenses without an invoice}}"
+  },
+  "iva_perdido": "You're not deducting {monto} of VAT",
+  "por_confirmar": "They came by email and await your OK",
+  "sin_compra": "If you have the invoice, add it as a purchase",
+  "bajar": "Download the Excel",
+  "compartir": "Share the Excel",
+  "nota": "It's the month's ledger for your accountant. EOS doesn't send it: you share it.",
+  "bajado": "Done, the Excel has been downloaded.",
+  "no_bajo": "We couldn't create the Excel. Try again.",
+  "numeros": "The month in numbers",
+  "totales": {
+    "ventas": "You sold",
+    "compras": "You bought",
+    "cobrado": "You collected",
+    "pagado": "You paid",
+    "iva_debito": "VAT on your sales",
+    "iva_credito": "VAT you deduct"
+  },
+  "anuladas": "{de, select, ventas {{n, plural, =1 {1 voided sale isn't included.} other {# voided sales aren't included.}}} other {{n, plural, =1 {1 voided purchase isn't included.} other {# voided purchases aren't included.}}}}",
+  "otra_moneda": "{de, select, ventas {{n, plural, =1 {1 sale} other {# sales}}} other {{n, plural, =1 {1 purchase} other {# purchases}}}} in {monedas} not included: review them separately with your accountant.",
+  "vacio": "No sales or purchases in {mes}",
+  "vacio_ayuda": "Once you add one, you'll see the VAT and the Excel for your accountant here.",
+  "a_ventas": "Go to Sales",
+  "error": "We couldn't put the month together. Try again."
+}

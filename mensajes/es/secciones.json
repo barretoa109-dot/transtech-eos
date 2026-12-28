@@ -128,6 +128,11 @@
         "etiqueta": "Por cobrar",
         "explica": "Quién te debe, del atraso más viejo al más nuevo.",
         "busca": "deudores fiado cuentas"
+      },
+      "recordar": {
+        "etiqueta": "Recordar cobros",
+        "explica": "A quién escribirle hoy, con el mensaje listo. Lo enviás vos.",
+        "busca": "deudores fiado aviso mensaje whatsapp"
       }
     }
   },
@@ -230,6 +235,11 @@
       "briefing": {
         "etiqueta": "Briefing del día",
         "explica": "El resumen que EOS te prepara cada mañana."
+      },
+      "cierre": {
+        "etiqueta": "Cerrar el mes",
+        "explica": "El IVA del mes, lo que falta resolver y el Excel para tu contador.",
+        "busca": "contador iva impuestos libro excel factura"
       }
     }
   },

@@ -9,6 +9,7 @@ import "./escritorio.css";
 import "./prestamos.css";
 import "./presupuestos.css";
 import "./cambio.css";
+import "./tareas.css";
 
 import { X } from "lucide-react";
 import { useTranslations } from "use-intl";
@@ -26,6 +27,8 @@ import AjustesNegocio from "../components/AjustesNegocio";
 import ProfileView, { type ParteCuenta } from "../components/ProfileView";
 import Soporte from "../components/Soporte";
 import Cajas from "../components/negocio/Cajas";
+import CerrarMes from "../components/negocio/CerrarMes";
+import Recordar from "../components/negocio/Recordar";
 import { ProveedorEspacio } from "../components/EspacioContext";
 import {
   destinoDesdeUrl,
@@ -57,6 +60,7 @@ import Prestamos from "../components/prestamos/Prestamos";
 import Presupuestos from "../components/presupuestos/Presupuestos";
 import TipoDeCambio from "../components/cambio/TipoDeCambio";
 import { TextosDe } from "../components/regional/ProveedorRegional";
+import TextosDeSeccion from "../components/regional/TextosDeSeccion";
 import Proximamente from "../components/shell/Proximamente";
 import Seccion from "../components/shell/Seccion";
 import { ProveedorShell, type Shell, type TipoCaptura } from "../components/shell/ShellContext";
@@ -731,6 +735,20 @@ export default function EOSPage({ inicial, llegada }: { inicial: DatosIniciales 
             <TipoDeCambio />
           </TextosDe>
         </Suspense>
+      );
+    }
+    if (id === "ventas" && parte === "recordar") {
+      return (
+        <TextosDeSeccion archivo="cobros">
+          <Recordar key={empresaActiva?.id ?? ""} />
+        </TextosDeSeccion>
+      );
+    }
+    if (id === "numeros" && parte === "cierre") {
+      return (
+        <TextosDeSeccion archivo="cierre">
+          <CerrarMes key={empresaActiva?.id ?? ""} />
+        </TextosDeSeccion>
       );
     }
     if (parte === "vencer") return <PorVencer key={espacio} espacio={espacio} />;

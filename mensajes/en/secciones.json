@@ -128,6 +128,11 @@
         "etiqueta": "To collect",
         "explica": "Who owes you, from the oldest delay to the newest.",
         "busca": "debtors credit accounts receivable"
+      },
+      "recordar": {
+        "etiqueta": "Remind payments",
+        "explica": "Who to write to today, with the message ready. You send it.",
+        "busca": "debtors overdue message whatsapp"
       }
     }
   },
@@ -230,6 +235,11 @@
       "briefing": {
         "etiqueta": "Daily briefing",
         "explica": "The summary EOS prepares for you every morning."
+      },
+      "cierre": {
+        "etiqueta": "Close the month",
+        "explica": "The month's VAT, what's left to sort out and the Excel for your accountant.",
+        "busca": "accountant vat taxes ledger excel invoice"
       }
     }
   },
