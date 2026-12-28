@@ -137,6 +137,8 @@ export async function leerComprobante(
       headers: { "Content-Type": "application/json", Authorization: `Bearer ${clave}` },
       body: JSON.stringify({
         model: (env.EOS_COMPROBANTE_MODELO ?? "").trim() || MODELO_COMPROBANTE_DEFECTO,
+        // Trae datos de terceros: que el proveedor no guarde la respuesta.
+        store: false,
         input: [
           { role: "system", content: [{ type: "input_text", text: INSTRUCCIONES }] },
           { role: "user", content: [{ type: "input_image", image_url: dataUrl }] },

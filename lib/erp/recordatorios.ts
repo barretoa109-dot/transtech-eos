@@ -1,5 +1,6 @@
 import { diasDeAtraso, estaPendiente, saldoDe, type DocumentoCartera } from "./cartera.ts";
 import { numeroParaWhatsApp } from "./cobro-whatsapp.ts";
+import { nombreParaSaludar } from "./saludo.ts";
 
 /**
  * A quién conviene recordarle una deuda, con el mensaje ya escrito.
@@ -41,7 +42,7 @@ function redactar(
   dias: number,
   formatear: (monto: number) => string,
 ): string {
-  const hola = nombre ? `Hola ${nombre.split(" ")[0]}, ¿cómo estás?` : "Hola, ¿cómo estás?";
+  const hola = nombre ? `Hola ${nombre}, ¿cómo estás?` : "Hola, ¿cómo estás?";
   if (documentos.length === 1) {
     const { vence_el } = documentos[0];
     const cuando = dias > 0 ? `venció el ${diaYMes(vence_el)}` : dias === 0 ? "vence hoy" : `vence el ${diaYMes(vence_el)}`;
@@ -79,7 +80,7 @@ export function armarRecordatorios(datos: {
       const dias = diasDeAtraso(viejo, hoy) as number;
       const lista = orden.map((d) => ({ id: d.id, fecha: d.fecha, vence_el: d.vence_el as string, saldo: saldoDe(d) }));
       const total = lista.reduce((t, d) => t + d.saldo, 0);
-      const mensaje = redactar(viejo.contacto_nombre?.trim() || "", lista, total, dias, (m) => formatear(m, viejo.moneda));
+      const mensaje = redactar(nombreParaSaludar(viejo.contacto_nombre, viejo.contacto_tipo), lista, total, dias, (m) => formatear(m, viejo.moneda));
       const numero = numeroParaWhatsApp(viejo.contacto_telefono);
       const ultimo = ultimos.get(contactoId) ?? null;
       return {

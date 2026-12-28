@@ -52,12 +52,14 @@
 import { enEspanol, frase, type Frase } from "../regional/frases.ts";
 import { esFechaISOValida, sumarDias } from "../fecha.ts";
 import { formatearMonto } from "../finanzas/formato.ts";
+import { nombreParaSaludar } from "../erp/saludo.ts";
 
 // ---------------------------------------------------------------------- entradas
 
 export type ContactoEntrada = {
   id: string;
   nombre: string;
+  tipo?: string | null;
   estado_relacion?: string | null;
   proxima_interaccion_en?: string | null;
   creado_en?: string | null;
@@ -99,6 +101,7 @@ export type EstadoGuardado = { clave: string; estado: "hecho" | "pospuesto" | "d
 export type DocumentoCobroEntrada = {
   contacto_id: string | null;
   contacto_nombre: string | null;
+  contacto_tipo?: string | null;
   /** Lo que falta cobrar de ESE documento, no el total: ya neto de pagos parciales. */
   saldo: number;
   moneda: string;
@@ -184,27 +187,28 @@ const fechaOk = (v: string | null | undefined): v is string => typeof v === "str
 /** Un mensaje razonable para arrancar: la persona lo revisa antes de mandarlo. */
 function borradorPara(
   tipo: TipoSeguimiento,
+  /** Ya elegido con `nombreParaSaludar`; vacío si no se sabe. */
   nombre: string,
   oportunidad: OportunidadEntrada | null,
   monto: Seguimiento["monto"] = null,
 ): string {
-  const primero = nombre.trim().split(/\s+/)[0] || nombre;
+  const hola = nombre ? `Hola ${nombre}` : "Hola";
 
   switch (tipo) {
     case "sin_respuesta":
       return oportunidad && ETAPAS_CON_PROPUESTA.has(oportunidad.etapa)
-        ? `Hola ${primero}, ¿pudiste ver la propuesta que te pasé? Quedo atento a cualquier duda.`
-        : `Hola ${primero}, ¿pudiste ver mi mensaje? Quedo atento.`;
+        ? `${hola}, ¿pudiste ver la propuesta que te pasé? Quedo atento a cualquier duda.`
+        : `${hola}, ¿pudiste ver mi mensaje? Quedo atento.`;
     case "lead_sin_contactar":
-      return `Hola ${primero}, gracias por escribirnos. ¿En qué te puedo ayudar?`;
+      return `${hola}, gracias por escribirnos. ¿En qué te puedo ayudar?`;
     case "cierre_proximo":
-      return `Hola ${primero}, ¿cómo venís con lo que hablamos? Quería saber si podemos avanzar esta semana.`;
+      return `${hola}, ¿cómo venís con lo que hablamos? Quería saber si podemos avanzar esta semana.`;
     case "cobro_atrasado":
       return monto
-        ? `Hola ${primero}, te escribo por el pago pendiente de ${formatearMonto(monto.valor, monto.moneda)}. ¿Podemos coordinar cuándo lo regularizamos?`
-        : `Hola ${primero}, te escribo por un pago pendiente. ¿Podemos coordinar cuándo lo regularizamos?`;
+        ? `${hola}, te escribo por el pago pendiente de ${formatearMonto(monto.valor, monto.moneda)}. ¿Podemos coordinar cuándo lo regularizamos?`
+        : `${hola}, te escribo por un pago pendiente. ¿Podemos coordinar cuándo lo regularizamos?`;
     default:
-      return `Hola ${primero}, ¿cómo estás? Te escribo para retomar lo que veníamos hablando.`;
+      return `${hola}, ¿cómo estás? Te escribo para retomar lo que veníamos hablando.`;
   }
 }
 
@@ -222,17 +226,26 @@ export function calcularSeguimientos(e: EntradaSeguimientos): Seguimiento[] {
 
   const candidatos: Seguimiento[] = [];
 
+  const saludoDe = (id: string | null) => {
+    const c = id ? contactos.get(id) : undefined;
+    return nombreParaSaludar(c?.nombre, c?.tipo);
+  };
+
   const agregar = (
-    s: Omit<Seguimiento, "puede_escribir" | "borrador" | "texto" | "recomendacion"> & { op: OportunidadEntrada | null },
+    s: Omit<Seguimiento, "puede_escribir" | "borrador" | "texto" | "recomendacion"> & {
+      op: OportunidadEntrada | null;
+      /** Con qué nombre se lo saluda en el borrador. */
+      saludo?: string;
+    },
   ) => {
-    const { op, ...resto } = s;
+    const { op, saludo = saludoDe(s.contacto_id), ...resto } = s;
     const puede = s.contacto_id !== null && e.puedenRecibir.has(s.contacto_id);
     candidatos.push({
       ...resto,
       texto: enEspanol(s.frases.texto),
       recomendacion: enEspanol(s.frases.recomendacion),
       puede_escribir: puede,
-      borrador: s.accion === "escribir" ? borradorPara(s.tipo, s.contacto_nombre, op, s.monto) : null,
+      borrador: s.accion === "escribir" ? borradorPara(s.tipo, saludo, op, s.monto) : null,
     });
   };
 
@@ -445,7 +458,7 @@ export function calcularSeguimientos(e: EntradaSeguimientos): Seguimiento[] {
   }
 
   // ---- 6. Cobros atrasados: lo que el cliente debe y ya venció.
-  type GrupoCobro = { contactoId: string; contactoNombre: string; moneda: string; total: number; cantidad: number; diasMax: number };
+  type GrupoCobro = { contactoId: string; contactoNombre: string; saludo: string; moneda: string; total: number; cantidad: number; diasMax: number };
   const porContactoMoneda = new Map<string, GrupoCobro>();
 
   for (const d of e.documentosCobro ?? []) {
@@ -460,6 +473,7 @@ export function calcularSeguimientos(e: EntradaSeguimientos): Seguimiento[] {
       porContactoMoneda.set(clave, {
         contactoId: d.contacto_id,
         contactoNombre: d.contacto_nombre?.trim() || "Un cliente",
+        saludo: nombreParaSaludar(d.contacto_nombre, d.contacto_tipo),
         moneda: d.moneda,
         total: d.saldo,
         cantidad: 1,
@@ -482,6 +496,7 @@ export function calcularSeguimientos(e: EntradaSeguimientos): Seguimiento[] {
       prioridad: g.diasMax >= 30 ? 1 : 2,
       contacto_id: g.contactoId,
       contacto_nombre: g.contactoNombre,
+      saludo: g.saludo,
       oportunidad_id: op?.id ?? null,
       frases: {
         texto: frase(g.cantidad === 1 ? "seguimientos.cobro" : "seguimientos.cobros", {

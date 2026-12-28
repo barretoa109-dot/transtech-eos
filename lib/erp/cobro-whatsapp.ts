@@ -1,13 +1,15 @@
 /**
  * Cobrarle a un cliente por WhatsApp, con el recordatorio ya escrito.
  *
- * Módulo chico y sin dependencias a propósito: lo usan el correo de avisos
+ * Módulo chico y sin dependencias de servidor a propósito: lo usan el correo de avisos
  * (`riesgos-negocio.ts`) y la pantalla de Cartera, y esta no tiene por qué
  * cargar todo el detector de riesgos del servidor.
  */
 
+import { nombreParaSaludar } from "./saludo.ts";
+
 /** Quién debe, cuánto y desde hace cuántos días: lo que hace falta para ir a cobrarle. */
-export type Deudor = { nombre: string; monto: number; dias: number; telefono: string | null };
+export type Deudor = { nombre: string; tipo?: string | null; monto: number; dias: number; telefono: string | null };
 
 /**
  * El número listo para wa.me (solo dígitos, con el 595 de Paraguay), o null si
@@ -39,9 +41,9 @@ export function enlaceDeCobro(
   const numero = numeroParaWhatsApp(deudor.telefono);
   if (!numero) return null;
 
-  const nombre = deudor.nombre.split(" ")[0];
+  const nombre = nombreParaSaludar(deudor.nombre, deudor.tipo);
   const mensaje =
-    `Hola ${nombre}, te escribo para recordarte que tenés pendiente ${formatear(deudor.monto, moneda)}. ` +
+    `Hola${nombre ? ` ${nombre}` : ""}, te escribo para recordarte que tenés pendiente ${formatear(deudor.monto, moneda)}. ` +
     "¿Cuándo podés abonarlo? Gracias.";
 
   return `https://wa.me/${numero}?text=${encodeURIComponent(mensaje)}`;
