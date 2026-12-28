@@ -48,6 +48,7 @@ type Vencido = {
   moneda: string;
   saldo: number;
   contacto_nombre: string | null;
+  contacto_tipo?: string | null;
   contacto_telefono?: string | null;
 };
 
@@ -339,7 +340,7 @@ function Lista({ tipo, onCambio }: { tipo: "cobrar" | "pagar"; onCambio?: () => 
                   {tipo === "cobrar" &&
                     (() => {
                       const enlace = enlaceDeCobro(
-                        { nombre: d.contacto_nombre ?? "", monto: d.saldo, dias: 0, telefono: d.contacto_telefono ?? null },
+                        { nombre: d.contacto_nombre ?? "", tipo: d.contacto_tipo, monto: d.saldo, dias: 0, telefono: d.contacto_telefono ?? null },
                         d.moneda,
                         // El mensaje le llega al cliente, no a quien usa la app: va siempre en español.
                         formatearMonto,

@@ -56,6 +56,24 @@ export default function PrivacidadPage() {
             compromisos— que cargás o que EOS detecta.
           </li>
           <li style={li}>
+            <strong>Extractos, tickets y facturas que subís para leer:</strong> EOS saca de ahí los
+            movimientos (fecha, importe, si entró o salió y el concepto, que puede nombrar a otra
+            persona) y te los muestra para que elijas cuáles guardar. <strong>No guardamos el
+            archivo</strong>, y lo que no confirmás tampoco. Esto vale para la opción de leer un
+            extracto: si mandás el archivo por el chat, queda en tu historial como cualquier otro.
+          </li>
+          <li style={li}>
+            <strong>Comprobantes de pago de tus clientes:</strong> cuando subís uno para registrar un
+            cobro, EOS lee el importe, la fecha, el número de operación, el banco y los nombres de
+            quien pagó y de quien recibió, y lo compara con tus ventas pendientes.{" "}
+            <strong>No guardamos el archivo ni esos nombres</strong>: si confirmás el cobro, quedan
+            el importe, la fecha y el número de operación, para no cargar dos veces el mismo
+            comprobante. Si tu cliente manda la foto al WhatsApp de tu empresa, EOS puede leer el
+            importe y la fecha para avisarte y proponerte el cobro: tampoco guardamos la foto, pero sí
+            el aviso, con el nombre de tu cliente y el importe. Son datos de otras personas y los
+            tratamos por cuenta tuya, igual que los de tu negocio.
+          </li>
+          <li style={li}>
             <strong>Avisos bancarios que nos reenviás:</strong> si activás la ingesta por correo, EOS
             lee esos avisos para extraer el importe, la fecha y el concepto. <strong>No guardamos el
             cuerpo del correo</strong>: solo el movimiento extraído y datos mínimos (remitente,
@@ -111,7 +129,7 @@ export default function PrivacidadPage() {
           <li style={li}><strong>Supabase</strong> — base de datos y autenticación (Estados Unidos).</li>
           <li style={li}><strong>Vercel</strong> — alojamiento de la aplicación.</li>
           <li style={li}><strong>Resend</strong> — envío y recepción de correos, incluidos los avisos bancarios que reenviás (São Paulo, Brasil).</li>
-          <li style={li}><strong>OpenAI</strong> — procesa tus mensajes, fotos, documentos, audios y videos para responderte, transcribirlos y leerlos (Estados Unidos). Según sus condiciones para empresas, no usa esos datos para entrenar sus modelos y los retiene hasta 30 días para controlar abusos.</li>
+          <li style={li}><strong>OpenAI</strong> — procesa tus mensajes, fotos, documentos, audios y videos para responderte, transcribirlos y leerlos (Estados Unidos). También los extractos y los comprobantes de tus clientes que subís para leer, salvo los extractos en CSV cuyas columnas EOS reconoce, que se leen sin salir de nuestros servidores; y, si conectás el WhatsApp de tu empresa, los mensajes, audios y fotos de comprobantes que te mandan tus clientes. Según sus condiciones para empresas, no usa esos datos para entrenar sus modelos y los retiene hasta 30 días para controlar abusos.</li>
           <li style={li}><strong>Anthropic</strong> — procesa las consultas que nos mandás desde el botón de ayuda, para que un asistente automático pueda responderlas (Estados Unidos). Antes de enviarlas tapamos correos, teléfonos y números de documento o de cuenta. Según sus condiciones comerciales, no usa esos datos para entrenar sus modelos.</li>
           <li style={li}><strong>Meta (WhatsApp)</strong> — los mensajes que intercambiás con EOS por WhatsApp, y los del WhatsApp de tu empresa si lo conectás.</li>
           <li style={li}><strong>Railway</strong> — orquestación de los procesos internos de EOS.</li>

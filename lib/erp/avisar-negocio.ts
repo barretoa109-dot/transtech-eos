@@ -122,7 +122,7 @@ export async function avisarRiesgosNegocio(
         // plazo de respaldo de 30 días (ver `lib/erp/riesgos-negocio.ts`).
         admin
           .from("eos_erp_ventas")
-          .select("id,fecha,total,moneda,vence_el,contacto:eos_crm_contactos(nombre,telefono)")
+          .select("id,fecha,total,moneda,vence_el,contacto:eos_crm_contactos(nombre,tipo,telefono)")
           .eq("usuario_id", uid)
           .is("movimiento_id", null)
           .not("estado", "in", '("anulada","cobrada")'),

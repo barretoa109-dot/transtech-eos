@@ -2,8 +2,8 @@ import type { ClienteSinTipos } from "../supabase/sin-tipos.ts";
 import { estaPendiente, saldoDe, type DocumentoCartera } from "../erp/cartera.ts";
 import { leerCartera } from "../erp/cartera-leer.ts";
 import { formatearMonto } from "../finanzas/formato.ts";
-import { primerNombre } from "../email/marca.ts";
 import { leerMeDeben, redactarMeDeben } from "../finanzas/meDeben.ts";
+import { nombreParaSaludar } from "../erp/saludo.ts";
 
 /**
  * "¿Quién me debe?" (fila D7 de docs/estrategia/plan-diferenciacion-2026-09-27.md).
@@ -56,6 +56,7 @@ export function esPreguntaQuienMeDebe(mensaje: string): boolean {
 
 export type Deudor = {
   nombre: string | null;
+  tipo?: string | null;
   moneda: string;
   saldo: number;
   /** La compra más vieja que todavía debe (YYYY-MM-DD). */
@@ -86,6 +87,7 @@ export function deudores(documentos: DocumentoCartera[], hoy: string): Deudor[] 
     const clave = `${d.contacto_id ?? `sin:${d.contacto_nombre ?? ""}`}|${d.moneda}`;
     const g = grupos.get(clave) ?? {
       nombre: d.contacto_nombre,
+      tipo: d.contacto_tipo ?? null,
       moneda: d.moneda,
       saldo: 0,
       desde: d.fecha,
@@ -124,7 +126,7 @@ function estado(d: Deudor, hoy: string): string {
 
 /** El mensaje para reenviarle al cliente. Amable, con monto y fecha. */
 export function mensajeDeCobro(d: Deudor): string {
-  const nombre = primerNombre(d.nombre);
+  const nombre = nombreParaSaludar(d.nombre, d.tipo);
   const saludo = nombre ? `Hola ${nombre}, ¿cómo estás?` : "Hola, ¿cómo estás?";
   return (
     `${saludo} Te escribo por el saldo de ${formatearMonto(d.saldo, d.moneda)} ` +

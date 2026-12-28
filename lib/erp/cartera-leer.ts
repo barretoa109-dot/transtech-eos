@@ -48,7 +48,7 @@ export async function leerCartera(
     // cobranzas cortadas un cliente que ya pagó vuelve a aparecer debiendo.
     leerPorPaginas<Record<string, unknown>>((desde, hasta) => admin
       .from(tabla)
-      .select("id,fecha,vence_el,moneda,total,estado,movimiento_id,contacto:eos_crm_contactos(id,nombre,telefono)")
+      .select("id,fecha,vence_el,moneda,total,estado,movimiento_id,contacto:eos_crm_contactos(id,nombre,tipo,telefono)")
       .or(filtroDeEmpresa(usuarioId, empresaId))
       .neq("estado", "anulada")
       .order("fecha", { ascending: false })
@@ -94,6 +94,7 @@ export async function leerCartera(
     }),
     contacto_id: (d.contacto as { id?: string } | null)?.id ?? null,
     contacto_nombre: (d.contacto as { nombre?: string } | null)?.nombre ?? null,
+    contacto_tipo: (d.contacto as { tipo?: string | null } | null)?.tipo ?? null,
     contacto_telefono: (d.contacto as { telefono?: string | null } | null)?.telefono ?? null,
   }));
 

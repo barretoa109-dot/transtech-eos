@@ -12,6 +12,7 @@ import type { Motivos } from "@/lib/regional/frases";
 import { useFormato } from "./regional/ProveedorRegional";
 import { useFrases } from "./regional/useFrases";
 import { useErrores } from "./regional/useErrores";
+import { leerTasa } from "./prestamos/formato";
 
 type CompraViva = {
   id: string;
@@ -43,6 +44,8 @@ type Tarjeta = {
   pago_minimo: number | null;
   pago_total: number | null;
   resumen_al: string | null;
+  /** En % por año. `null` si la persona no la cargó. */
+  tasa_anual: number | null;
   a_pagar: number | null;
   a_pagar_origen: "resumen" | "cuotas" | null;
   a_pagar_es_piso: boolean;
@@ -80,6 +83,7 @@ type Editable = {
   pago_minimo: string;
   pago_total: string;
   resumen_al: string;
+  tasa_anual: string;
   compras: CompraEditable[];
 };
 
@@ -96,6 +100,7 @@ const VACIA: Editable = {
   pago_minimo: "",
   pago_total: "",
   resumen_al: "",
+  tasa_anual: "",
   compras: [],
 };
 
@@ -158,6 +163,7 @@ export default function FinanzasTarjetas({
             pago_minimo: formato.paraEditar(t.pago_minimo, t.moneda),
             pago_total: formato.paraEditar(t.pago_total, t.moneda),
             resumen_al: t.resumen_al ?? "",
+            tasa_anual: t.tasa_anual === null ? "" : formato.numero(t.tasa_anual),
             compras: t.compras.map((c) => ({
               descripcion: c.descripcion,
               monto_cuota: formato.paraEditar(c.monto_cuota, t.moneda),
@@ -193,6 +199,13 @@ export default function FinanzasTarjetas({
   const fmt = (n: number, m = moneda) => formato.dinero(n, m);
 
   async function guardar() {
+    // Una tasa que no se entiende se corrige acá: el servidor la guardaría vacía sin avisar.
+    const ilegible = editables.find((x) => x.tasa_anual.trim() !== "" && leerTasa(x.tasa_anual) === null);
+    if (ilegible) {
+      setError(t("tasa_ilegible", { texto: ilegible.tasa_anual.trim(), ejemplo: formato.numero(45.5) }));
+      return;
+    }
+
     setGuardando(true);
     setError("");
 
@@ -214,6 +227,7 @@ export default function FinanzasTarjetas({
             pago_minimo: leerCasilla(formato, t.pago_minimo, t.moneda),
             pago_total: leerCasilla(formato, t.pago_total, t.moneda),
             resumen_al: t.resumen_al || null,
+            tasa_anual: leerTasa(t.tasa_anual),
             compras: t.compras.map((c) => ({
               descripcion: c.descripcion,
               monto_cuota: leerCasilla(formato, c.monto_cuota, t.moneda),
@@ -361,6 +375,26 @@ export default function FinanzasTarjetas({
                   style={{ ...campo(0), flex: 1, minWidth: 140 }}
                   aria-label={t("fecha_resumen")}
                 />
+              </div>
+
+              {/* La tasa: con ella el plan de deudas calcula el interés. */}
+              <div style={{ display: "flex", gap: "6px 10px", flexWrap: "wrap", alignItems: "center", marginTop: 6 }}>
+                <input
+                  type="text"
+                  inputMode="decimal"
+                  value={x.tasa_anual}
+                  onChange={(e) => {
+                    setError("");
+                    cambiar(i, "tasa_anual", e.target.value);
+                  }}
+                  placeholder={t("tasa_corta")}
+                  style={{ ...campo(0), flex: 1, minWidth: 130 }}
+                  aria-label={t("tasa")}
+                  aria-describedby={`tasa-ayuda-${i}`}
+                />
+                <span id={`tasa-ayuda-${i}`} className="prose" style={{ flex: 2, minWidth: 200, fontSize: 13, opacity: 0.8 }}>
+                  {t("tasa_ayuda")}
+                </span>
               </div>
 
               {/* Las compras en cuotas de esta tarjeta. */}
@@ -545,10 +579,21 @@ export default function FinanzasTarjetas({
                 )}
               </p>
 
-              {x.pago_minimo !== null && x.a_pagar_origen === "resumen" && (
+              {x.pago_minimo !== null && x.a_pagar_origen === "resumen" ? (
                 <p className="prose" style={{ marginTop: 2, fontSize: 12, opacity: 0.7 }}>
-                  {t("el_minimo", { monto: fmt(x.pago_minimo, x.moneda) })}
+                  {x.tasa_anual === null
+                    ? t("el_minimo", { monto: fmt(x.pago_minimo, x.moneda) })
+                    : t("el_minimo_tasa", {
+                        monto: fmt(x.pago_minimo, x.moneda),
+                        tasa: formato.porcentaje(x.tasa_anual, 2),
+                      })}
                 </p>
+              ) : (
+                x.tasa_anual !== null && (
+                  <p className="prose" style={{ marginTop: 2, fontSize: 12, opacity: 0.7 }}>
+                    {t("tasa_es", { tasa: formato.porcentaje(x.tasa_anual, 2) })}
+                  </p>
+                )
               )}
 
               {/* La línea, con la barra. */}

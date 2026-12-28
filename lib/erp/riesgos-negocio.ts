@@ -85,7 +85,7 @@ export type VentaACobrar = {
    */
   vence_el?: string | null;
   /** A quién se le vendió, si se cargó. Sin él la venta cuenta en el total pero no se nombra. */
-  contacto?: { nombre: string | null; telefono: string | null } | null;
+  contacto?: { nombre: string | null; tipo?: string | null; telefono: string | null } | null;
   /**
    * Lo que de verdad falta cobrar, descontados los cobros parciales (la misma
    * cuenta de la Cartera). Sin él no se puede nombrar a nadie con un monto:
@@ -185,6 +185,7 @@ function principalesDeudores(ventas: VentaACobrar[], diasDeAtraso: (v: VentaACob
 
     porCliente.set(clave, {
       nombre: previo?.nombre ?? nombre,
+      tipo: previo?.tipo ?? v.contacto?.tipo ?? null,
       monto: (previo?.monto ?? 0) + v.saldo,
       dias: Math.max(previo?.dias ?? 0, dias),
       telefono: previo?.telefono ?? telefono,

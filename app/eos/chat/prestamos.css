@@ -192,3 +192,35 @@
   .eos-app .pr-tarjeta tr { column-gap: 8px; }
   .eos-app .pr-tarjeta :is(thead th, tbody td, thead small) { font-size: 12px; }
 }
+
+/* Salir de deudas: cuánto interés se ahorra y cuándo termina cada una, dentro de la tarjeta del plan. */
+.eos-app .sd-salida { margin-top: 20px; padding-top: 18px; border-top: 1px solid var(--line); }
+.eos-app :is(.sd-rotulo, .sd-nota) { margin: 0; color: var(--muted); font-size: 15px; line-height: 1.45; }
+.eos-app .sd-dato {
+  margin: 2px 0 4px;
+  font-size: clamp(30px, 9vw, 40px);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.03em;
+  line-height: 1.2;
+}
+.eos-app .sd-dato.sd-mes { font-size: clamp(26px, 7.5vw, 34px); }
+.eos-app .sd-dato.sd-mes::first-letter { text-transform: uppercase; }
+.eos-app .sd-aparte { margin-top: 14px; }
+.eos-app .sd-comparar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: 16px 0 0; }
+.eos-app .sd-comparar > div { display: grid; grid-row: span 3; grid-template-rows: subgrid; }
+.eos-app .sd-comparar > div + div { padding-left: 14px; border-left: 1px solid var(--line); }
+.eos-app .sd-comparar > div:first-child:not(:last-child) { padding-right: 14px; }
+.eos-app .sd-comparar dt { color: var(--muted); font-size: 14px; }
+.eos-app .sd-comparar dd { margin: 4px 0 0; font-size: 15px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.35; }
+.eos-app .sd-comparar dd::first-letter { text-transform: uppercase; }
+.eos-app .sd-comparar .sd-nunca { color: var(--amber); }
+.eos-app .sd-comparar .sd-interes { margin-top: 2px; color: var(--muted); font-size: 14px; font-weight: 400; font-variant-numeric: tabular-nums; }
+.eos-app .sd-lista { margin: 0; padding: 0; list-style: none; }
+.eos-app .sd-lista .fin-row-label { color: var(--ink); }
+.eos-app .sd-falta { margin-top: 18px; padding: 14px 16px; border-radius: 16px; background: var(--relleno); }
+.eos-app .sd-falta h3 { margin: 0; font-size: 15px; font-weight: 600; }
+.eos-app .sd-falta ul { margin: 6px 0 12px; padding: 0; list-style: none; font-size: 15px; }
+.eos-app .sd-falta li { padding: 3px 0; }
+.eos-app .sd-falta b { font-weight: 500; }
+.eos-app .sd-pie { margin: 12px 0 0; color: var(--muted); font-size: 13px; line-height: 1.45; }
