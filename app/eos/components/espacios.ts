@@ -109,6 +109,7 @@ export const SECCIONES: Record<SeccionId, SeccionEOS> = {
       { clave: "fue", etiqueta: "En qué se fue", explica: "Tus gastos por categoría, del más grande al más chico." },
       { clave: "presupuesto", etiqueta: "Cuánto me queda", explica: "Lo que podés gastar en el día a día y cómo venís este mes." },
       { clave: "categorias", etiqueta: "Categorías", explica: "EOS clasifica solo. Vos corregís una vez y lo recuerda." },
+      { clave: "extracto", etiqueta: "Leer extracto", explica: "Subí el extracto de tu banco y elegí qué se anota. No guarda nada sin tu sí." },
     ],
   },
   pagos: {
@@ -174,6 +175,7 @@ export const SECCIONES: Record<SeccionId, SeccionEOS> = {
       { clave: "ventas", etiqueta: "Ventas", explica: "Anotá una venta, corregila, cobrala o hacé su comprobante." },
       { clave: "cobrar", etiqueta: "Por cobrar", explica: "Quién te debe, del atraso más viejo al más nuevo." },
       { clave: "recordar", etiqueta: "Recordar cobros", explica: "A quién escribirle hoy, con el mensaje listo. Lo enviás vos." },
+      { clave: "comprobante", etiqueta: "Leer comprobante", explica: "Subí la transferencia que te mandó un cliente. EOS busca la venta y vos confirmás el cobro." },
     ],
   },
   compras: {
@@ -350,6 +352,7 @@ const sinTildes = (t: string) =>
 /** Cómo le dice la gente a una parte cuando su texto no lo dice. Con "sección/parte". */
 export const TAMBIEN: Record<string, string> = {
   "movimientos/movimientos": "gastos ingresos historial",
+  "movimientos/extracto": "banco pdf csv ticket factura comprobante subir archivo",
   "pagos/fijos": "alquiler servicios cuotas suscripciones",
   "cuentas/deudas": "prestamos cuotas",
   "cuentas/prestamos": "credito banco cooperativa interes tasa simular calculadora",
@@ -358,6 +361,7 @@ export const TAMBIEN: Record<string, string> = {
   "ventas/ventas": "vender factura facturar recibo ingresos",
   "ventas/cobrar": "deudores fiado cuentas",
   "ventas/recordar": "deudores fiado aviso mensaje whatsapp",
+  "ventas/comprobante": "transferencia sipap foto pago recibido",
   "compras/pagar": "deudas proveedor",
   "compras/compras": "comprar gastos",
   "compras/fijos": "alquiler sueldos servicios",
