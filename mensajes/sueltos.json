@@ -12,7 +12,7 @@
   "app/pago/listo/PagoListo.tsx": 1,
   "app/pago/resultado/ResultadoPago.tsx": 1,
   "app/planes/page.tsx": 2,
-  "app/privacidad/page.tsx": 84,
+  "app/privacidad/page.tsx": 88,
   "app/terminos/page.tsx": 57,
   "components/legal/PaginaLegal.tsx": 6,
   "components/web/Automatizacion.tsx": 21,

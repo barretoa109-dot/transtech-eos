@@ -13,7 +13,7 @@ const li = { marginBottom: 7 };
 
 export default function PrivacidadPage() {
   return (
-    <PaginaLegal titulo="Política de privacidad" actualizado="26 de diciembre de 2026">
+    <PaginaLegal titulo="Política de privacidad" actualizado="28 de diciembre de 2026">
       <p>
         TransTech EOS es un sistema operativo ejecutivo que organiza tu información de trabajo y
         tus finanzas. Para hacerlo necesita datos tuyos. Este documento explica exactamente cuáles,
@@ -54,6 +54,15 @@ export default function PrivacidadPage() {
             <strong>Tu información financiera:</strong> las reglas que definís (saldo inicial,
             reserva mínima, porcentaje de ahorro) y los movimientos —ingresos, gastos y
             compromisos— que cargás o que EOS detecta.
+          </li>
+          <li style={li}>
+            <strong>A quién le prestaste plata:</strong> si lo anotás en Personal, guardamos el
+            nombre de esa persona, su celular y una nota si los ponés, el monto, las fechas, lo que te
+            fue devolviendo y cuándo marcaste que le escribiste. EOS te deja escrito el recordatorio,
+            pero <strong>no le escribe a esa persona</strong>: lo mandás vos. Podés borrarlo cuando
+            quieras; si una devolución quedó anotada como ingreso, ese movimiento se queda, con el
+            nombre, hasta que lo borres. Son datos de otra persona: los usamos solo para prestarte
+            este servicio, y es tu responsabilidad poder cargarlos.
           </li>
           <li style={li}>
             <strong>Extractos, tickets y facturas que subís para leer:</strong> EOS saca de ahí los
