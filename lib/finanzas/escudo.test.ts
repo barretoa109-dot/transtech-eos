@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { detectarEscudo, esCargoDelBanco, type GastoEscudo } from "./escudo.ts";
+import { detectarEscudo, esCargoDelBanco, leerEscudo, type GastoEscudo } from "./escudo.ts";
 
 const HOY = "2026-12-28";
 let n = 0;
@@ -82,4 +82,53 @@ test("qué es un cargo del banco y qué no", () => {
   const es = (descripcion: string) => esCargoDelBanco({ descripcion, categoria: null });
   for (const si of ["COMISIÓN TRANSF. SIPAP", "Intereses moratorios", "Cargo por mora", "Gastos administrativos", "Costo de transferencia"]) assert.ok(es(si), si);
   for (const no of ["Comisión vendedor Juan", "Mantenimiento del auto", "Jugo de mora", "Seguro del auto", "Supermercado"]) assert.ok(!es(no), no);
+});
+
+test("plata que volvió: cuenta el cobro doble devuelto, también si entró como crédito sin decir cuál", () => {
+  const dos = () => [g("2026-12-20", "Farmacia", 85_000), g("2026-12-20", "Farmacia", 85_000)];
+  for (const nombre of ["Farmacia", "REVERSO FARMACIA", "Reverso de compra"]) {
+    const r = ver([...dos(), g("2026-12-23", nombre, -85_000)]);
+    assert.deepEqual(r.hallazgos, [], nombre);
+    assert.deepEqual(r.volvio.totales, [{ moneda: "PYG", total: 85_000 }], nombre);
+    assert.deepEqual([r.volvio.cobros[0].tipo, r.volvio.cobros[0].volvio_el], ["debito_duplicado", "2026-12-23"]);
+  }
+
+  // Volvieron los dos: el segundo era el que estaba de más.
+  const ambos = ver([...dos(), g("2026-12-23", "Farmacia", -85_000), g("2026-12-24", "Farmacia", -85_000)]);
+  assert.deepEqual(ambos.volvio.totales, [{ moneda: "PYG", total: 85_000 }]);
+
+  const cargo = ver([g("2026-12-10", "Comisión por transferencia", 5_500), g("2026-12-12", "Extorno comisión por transferencia", -5_500)]);
+  assert.deepEqual([cargo.volvio.cobros[0].tipo, cargo.comisiones_90_dias], ["comision", []]);
+});
+
+test("plata que volvió: no cuenta una compra devuelta, ni adivina entre dos cobros", () => {
+  assert.deepEqual(ver([g("2026-12-10", "Zapatería", 200_000), g("2026-12-15", "Devolución Zapatería", -200_000)]).volvio, { totales: [], cobros: [] });
+
+  const r = ver([
+    g("2026-12-20", "Farmacia", 85_000),
+    g("2026-12-20", "Farmacia", 85_000),
+    g("2026-12-21", "Librería", 85_000),
+    g("2026-12-23", "Reverso de compra", -85_000),
+  ]);
+  assert.deepEqual([r.hallazgos.length, r.volvio.cobros.length], [1, 0]);
+});
+
+test("la lectura trae las devoluciones que entraron como ingreso y descarta las que no lo son", async () => {
+  const filas = [
+    { tipo: "gasto", monto: "85000", descripcion: "Farmacia", fecha: "2026-12-20" },
+    { tipo: "gasto", monto: "85000", descripcion: "Farmacia", fecha: "2026-12-20" },
+    { tipo: "ingreso", monto: "85000", descripcion: "Reverso Farmacia", fecha: "2026-12-23" },
+    { tipo: "ingreso", monto: "85000", descripcion: "Universidad Farmacia", fecha: "2026-12-24" },
+  ].map((f, i) => ({ id: `f${i}`, moneda: "PYG", categoria: null, recurrente: false, fijo_id: null, ...f }));
+  const cliente = {
+    from(tabla: string) {
+      const q: Record<string, unknown> = {
+        then: (ok: (r: unknown) => unknown) => ok({ data: tabla === "eos_movimientos_financieros" ? filas : [], error: null }),
+      };
+      for (const m of ["select", "eq", "or", "gte", "lte", "order", "range"]) q[m] = () => q;
+      return q;
+    },
+  };
+  const e = await leerEscudo(cliente as never, "u", "personal", HOY);
+  assert.deepEqual([e.hallazgos.length, e.volvio.totales], [0, [{ moneda: "PYG", total: 85_000 }]]);
 });

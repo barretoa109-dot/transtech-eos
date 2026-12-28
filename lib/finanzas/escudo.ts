@@ -49,12 +49,26 @@ export type Hallazgo = {
   /** La fecha del último cobro. */
   fecha: string;
   movimientos: string[];
+  /** La fecha de cada uno de esos movimientos, en el mismo orden. */
+  fechas: string[];
+};
+
+/** Un cobro que el Escudo hubiera señalado y que ya se devolvió. */
+export type Vuelta = {
+  descripcion: string;
+  tipo: TipoHallazgo;
+  moneda: string;
+  monto: number;
+  fecha: string;
+  volvio_el: string;
 };
 
 export type Escudo = {
   hallazgos: Hallazgo[];
   /** Todo lo pagado en cargos del banco en los últimos 90 días, por moneda. */
   comisiones_90_dias: { moneda: string; total: number; cantidad: number }[];
+  /** La plata que volvió de cobros así, en el historial que se mira. No dice por qué volvió. */
+  volvio: { totales: { moneda: string; total: number }[]; cobros: Vuelta[] };
 };
 
 /** Más viejo que esto, un cobro de más ya no se señala. */
@@ -77,6 +91,17 @@ const NO_ES_CARGO = /\b(vendedor(a|es|as)?|ventas?|emplead[oa]s?|cobrador(a|es)?
 const GENERICO =
   /^(gastos?|pagos?|compras?|varios|otros?|transferencias?|retiros?|extraccion(es)?|debitos?|efectivo|movimientos?|transferencia enviada|pago qr|qr|pos|compra pos)$/;
 
+/** Cómo llama un banco o un comercio a la plata que devuelve. */
+const DEVUELVE = /\b(devoluci(on|ones)|revers(o|a|ion)|extorno|reembolso|reintegro|anulacion)\b/;
+/** Lo que acompaña a esas palabras sin decir de qué cobro se trata. */
+const RELLENO = /\b(de|del|la|el|por|a|en|compras?|cobros?|debitos?|pagos?|operacion|transaccion|cuenta|tarjeta)\b/g;
+/** Una devolución que no nombra el cobro solo se une a uno de estos días para atrás. */
+const DIAS_SIN_NOMBRE = 60;
+
+export function esDevolucion(descripcion: string | null): boolean {
+  return DEVUELVE.test(normalizarDescripcion(descripcion));
+}
+
 export function esCargoDelBanco(g: Pick<GastoEscudo, "descripcion" | "categoria">): boolean {
   const texto = `${normalizarDescripcion(g.descripcion)} ${normalizarDescripcion(g.categoria)}`;
   return CARGO.test(texto) && !NO_ES_CARGO.test(texto);
@@ -86,11 +111,30 @@ export function esCargoDelBanco(g: Pick<GastoEscudo, "descripcion" | "categoria"
 export function detectarEscudo(datos: { hoy: string; gastos: GastoEscudo[]; declarados: string[] }): Escudo {
   const { hoy } = datos;
   const desde = sumarDias(hoy, -VENTANA_HALLAZGOS);
-  const gastos = sinDevueltos(datos.gastos.filter((g) => g.fecha <= hoy));
-  const hallazgos: Hallazgo[] = [];
-
+  const { vivos: gastos, pares } = separarDevueltos(datos.gastos.filter((g) => g.fecha <= hoy));
+  const hallazgos = buscarCobrosDeMas(gastos, desde);
   const cargos = gastos.filter(esCargoDelBanco);
   const idsCargos = new Set(cargos.map((c) => c.id));
+
+  hallazgos.push(
+    ...buscarSuscripciones(
+      gastos.filter((g) => !idsCargos.has(g.id)),
+      datos.declarados,
+      hoy,
+    ),
+  );
+
+  return {
+    hallazgos: hallazgos.sort((a, b) => b.fecha.localeCompare(a.fecha) || a.clave.localeCompare(b.clave)),
+    comisiones_90_dias: sumarCargos(cargos, sumarDias(hoy, -90)),
+    volvio: sumarVueltas(gastos, pares),
+  };
+}
+
+/** Los cobros dobles, los repetidos y los cargos inusuales. */
+function buscarCobrosDeMas(gastos: GastoEscudo[], desde: string): Hallazgo[] {
+  const hallazgos: Hallazgo[] = [];
+  const idsCargos = new Set(gastos.filter(esCargoDelBanco).map((c) => c.id));
 
   for (const items of agrupar(gastos).values()) {
     const nombre = normalizarDescripcion(items[0].descripcion);
@@ -111,37 +155,59 @@ export function detectarEscudo(datos: { hoy: string; gastos: GastoEscudo[]; decl
     }
   }
 
-  hallazgos.push(
-    ...buscarSuscripciones(
-      gastos.filter((g) => !idsCargos.has(g.id)),
-      datos.declarados,
-      hoy,
-    ),
-  );
-
-  return {
-    hallazgos: hallazgos.sort((a, b) => b.fecha.localeCompare(a.fecha) || a.clave.localeCompare(b.clave)),
-    comisiones_90_dias: sumarCargos(cargos, sumarDias(hoy, -90)),
-  };
+  return hallazgos;
 }
 
-/** Un cobro que ya se devolvió no es un problema: se sacan los dos. */
-function sinDevueltos(gastos: GastoEscudo[]): GastoEscudo[] {
-  const cobros = gastos.filter((g) => g.monto > 0).sort((a, b) => a.fecha.localeCompare(b.fecha) || a.id.localeCompare(b.id));
+type Par = { cobro: GastoEscudo; volvioEl: string };
 
-  for (const d of gastos.filter((g) => g.monto < 0)) {
+/** Un cobro que ya se devolvió no es un problema: se sacan los dos. */
+function separarDevueltos(gastos: GastoEscudo[]): { vivos: GastoEscudo[]; pares: Par[] } {
+  const orden = (a: GastoEscudo, b: GastoEscudo) => a.fecha.localeCompare(b.fecha) || a.id.localeCompare(b.id);
+  const vivos = gastos.filter((g) => g.monto > 0).sort(orden);
+  const pares: Par[] = [];
+
+  for (const d of gastos.filter((g) => g.monto < 0).sort(orden)) {
     const nombre = normalizarDescripcion(d.descripcion);
-    const i = cobros.findLastIndex(
-      (c) =>
-        c.monto === -d.monto &&
-        c.moneda === d.moneda &&
-        c.fecha <= d.fecha &&
-        seNombranIgual(normalizarDescripcion(c.descripcion), nombre),
-    );
-    if (i >= 0) cobros.splice(i, 1);
+    const iguales = vivos.filter((c) => c.monto === -d.monto && c.moneda === d.moneda && c.fecha <= d.fecha);
+    let cobro = iguales.findLast((c) => seNombranIgual(normalizarDescripcion(c.descripcion), nombre));
+
+    // "Reverso de compra" no dice cuál: solo vale si no hay dos cobros distintos que puedan ser.
+    if (!cobro && DEVUELVE.test(nombre) && !nombre.replace(DEVUELVE, "").replace(RELLENO, "").trim()) {
+      const cerca = iguales.filter((c) => diasEntre(c.fecha, d.fecha) <= DIAS_SIN_NOMBRE);
+      if (new Set(cerca.map((c) => normalizarDescripcion(c.descripcion))).size === 1) cobro = cerca[cerca.length - 1];
+    }
+
+    if (!cobro) continue;
+    vivos.splice(vivos.indexOf(cobro), 1);
+    pares.push({ cobro, volvioEl: d.fecha });
   }
 
-  return cobros;
+  return { vivos, pares };
+}
+
+/**
+ * Lo que volvió de un cobro que el Escudo hubiera señalado el día de la
+ * devolución. Devolver una camisa no cuenta: ese cobro no estaba de más.
+ */
+function sumarVueltas(vivos: GastoEscudo[], pares: Par[]): Escudo["volvio"] {
+  const cobros: Vuelta[] = [];
+  const totales = new Map<string, number>();
+
+  pares.forEach(({ cobro, volvioEl }, i) => {
+    // Como estaba ese día: lo que se devolvió antes ya no está, lo que se devolvió después sí.
+    const entonces = [...vivos, ...pares.slice(i).map((p) => p.cobro)]
+      .filter((g) => g.fecha <= volvioEl)
+      .sort((a, b) => a.fecha.localeCompare(b.fecha) || a.id.localeCompare(b.id));
+    const h = buscarCobrosDeMas(entonces, sumarDias(volvioEl, -VENTANA_HALLAZGOS)).find((x) =>
+      x.movimientos.includes(cobro.id),
+    );
+    if (!h) return;
+    const { moneda, monto, fecha } = cobro;
+    cobros.push({ descripcion: cobro.descripcion ?? "", tipo: h.tipo, moneda, monto, fecha, volvio_el: volvioEl });
+    totales.set(moneda, Math.round(((totales.get(moneda) ?? 0) + monto) * 100) / 100);
+  });
+
+  return { totales: [...totales].map(([moneda, total]) => ({ moneda, total })), cobros: cobros.reverse() };
 }
 
 function agrupar(gastos: GastoEscudo[]): Map<string, GastoEscudo[]> {
@@ -174,6 +240,7 @@ function buscarDuplicados(items: GastoEscudo[], desde: string): Hallazgo[] {
       tipo: "debito_duplicado",
       monto: despues.monto,
       movimientos: [antes.id, despues.id],
+      fechas: [antes.fecha, despues.fecha],
     });
   }
 
@@ -213,6 +280,7 @@ function buscarRepetido(items: GastoEscudo[], desde: string): Hallazgo | null {
     tipo: "cobro_repetido",
     monto: segundo.monto,
     movimientos: parecidos.map((g) => g.id),
+    fechas: parecidos.map((g) => g.fecha),
   };
 }
 
@@ -232,6 +300,7 @@ function buscarCargoInusual(items: GastoEscudo[], desde: string): Hallazgo | nul
     monto: ultimo.monto,
     habitual,
     movimientos: [ultimo.id],
+    fechas: [ultimo.fecha],
   };
 }
 
@@ -267,6 +336,7 @@ function buscarSuscripciones(gastos: GastoEscudo[], declarados: string[], hoy: s
         monto: ultimo.monto,
         por_anio: ultimo.monto * 12,
         movimientos: items.map((i) => i.id),
+        fechas: items.map((i) => i.fecha),
       });
     }
   }
@@ -311,6 +381,10 @@ function mediana(valores: number[]): number {
 }
 
 const POR_PAGINA = 1000;
+/** Lo mismo que `DEVUELVE`, más ancho: la base no saca acentos. `esDevolucion` decide después. */
+const DEVUELVE_EN_LA_BASE = ["devoluci", "revers", "extorno", "reembolso", "reintegro", "anulaci"]
+  .map((p) => `descripcion.ilike.*${p}*`)
+  .join(",");
 
 /** Con la sesión de la persona. Tira si algo no se pudo leer. */
 export async function leerEscudo(
@@ -323,10 +397,10 @@ export async function leerEscudo(
   for (let desde = 0; ; desde += POR_PAGINA) {
     const { data, error } = await cliente
       .from("eos_movimientos_financieros")
-      .select("id,monto,moneda,fecha,descripcion,categoria,recurrente,fijo_id")
+      .select("id,tipo,monto,moneda,fecha,descripcion,categoria,recurrente,fijo_id")
       .eq("usuario_id", usuarioId)
       .eq("ambito", ambito)
-      .eq("tipo", "gasto")
+      .or(`tipo.eq.gasto,and(tipo.eq.ingreso,or(${DEVUELVE_EN_LA_BASE}))`)
       .gte("fecha", sumarDias(hoy, -HISTORIAL_DIAS))
       .lte("fecha", hoy)
       .order("fecha")
@@ -334,9 +408,11 @@ export async function leerEscudo(
       .range(desde, desde + POR_PAGINA - 1);
     if (error) throw error;
 
-    const filas = (data ?? []) as (GastoEscudo & { monto: number | string })[];
-    for (const f of filas) {
-      gastos.push({ ...f, monto: Number(f.monto), moneda: monedaConocida(f.moneda), fecha: f.fecha.slice(0, 10) });
+    const filas = (data ?? []) as (GastoEscudo & { tipo: string; monto: number | string })[];
+    for (const { tipo, ...f } of filas) {
+      // El extracto trae la devolución como un crédito: acá es un gasto que se resta.
+      if (tipo === "ingreso" && !esDevolucion(f.descripcion)) continue;
+      gastos.push({ ...f, monto: tipo === "ingreso" ? -Number(f.monto) : Number(f.monto), moneda: monedaConocida(f.moneda), fecha: f.fecha.slice(0, 10) });
     }
     if (filas.length < POR_PAGINA) break;
   }
