@@ -28,9 +28,7 @@ import ProfileView, { type ParteCuenta } from "../components/ProfileView";
 import Soporte from "../components/Soporte";
 import Cajas from "../components/negocio/Cajas";
 import CerrarMes from "../components/negocio/CerrarMes";
-import LeerComprobante from "../components/negocio/LeerComprobante";
 import Recordar from "../components/negocio/Recordar";
-import LeerExtracto from "../components/extracto/LeerExtracto";
 import { ProveedorEspacio } from "../components/EspacioContext";
 import {
   destinoDesdeUrl,
@@ -739,14 +737,10 @@ export default function EOSPage({ inicial, llegada }: { inicial: DatosIniciales 
         </Suspense>
       );
     }
-    if (id === "ventas" && (parte === "recordar" || parte === "comprobante")) {
+    if (id === "ventas" && parte === "recordar") {
       return (
         <TextosDeSeccion archivo="cobros">
-          {parte === "recordar" ? (
-            <Recordar key={empresaActiva?.id ?? ""} />
-          ) : (
-            <LeerComprobante key={empresaActiva?.id ?? ""} onCobrado={refrescar} />
-          )}
+          <Recordar key={empresaActiva?.id ?? ""} />
         </TextosDeSeccion>
       );
     }
@@ -754,13 +748,6 @@ export default function EOSPage({ inicial, llegada }: { inicial: DatosIniciales 
       return (
         <TextosDeSeccion archivo="cierre">
           <CerrarMes key={empresaActiva?.id ?? ""} />
-        </TextosDeSeccion>
-      );
-    }
-    if (id === "movimientos" && parte === "extracto") {
-      return (
-        <TextosDeSeccion archivo="extracto">
-          <LeerExtracto onGuardado={refrescar} />
         </TextosDeSeccion>
       );
     }

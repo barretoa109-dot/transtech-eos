@@ -19,11 +19,6 @@
       "categorias": {
         "etiqueta": "Categories",
         "explica": "EOS sorts on its own. You fix it once and it remembers."
-      },
-      "extracto": {
-        "etiqueta": "Read statement",
-        "explica": "Upload your bank statement and choose what gets added. Nothing is saved without your OK.",
-        "busca": "bank pdf csv receipt invoice upload file"
       }
     }
   },
@@ -138,11 +133,6 @@
         "etiqueta": "Remind payments",
         "explica": "Who to write to today, with the message ready. You send it.",
         "busca": "debtors overdue message whatsapp"
-      },
-      "comprobante": {
-        "etiqueta": "Read receipt",
-        "explica": "Upload the transfer a customer sent you. EOS finds the sale and you confirm the payment.",
-        "busca": "transfer photo payment received"
       }
     }
   },

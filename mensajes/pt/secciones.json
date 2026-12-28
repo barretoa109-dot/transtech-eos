@@ -19,11 +19,6 @@
       "categorias": {
         "etiqueta": "Categorias",
         "explica": "O EOS classifica sozinho. Você corrige uma vez e ele lembra."
-      },
-      "extracto": {
-        "etiqueta": "Ler extrato",
-        "explica": "Envie o extrato do seu banco e escolha o que anotar. Nada é salvo sem o seu sim.",
-        "busca": "banco pdf csv cupom fatura comprovante enviar arquivo"
       }
     }
   },
@@ -138,11 +133,6 @@
         "etiqueta": "Lembrar cobranças",
         "explica": "Para quem escrever hoje, com a mensagem pronta. Quem envia é você.",
         "busca": "devedores fiado aviso mensagem whatsapp"
-      },
-      "comprobante": {
-        "etiqueta": "Ler comprovante",
-        "explica": "Envie a transferência que um cliente mandou. O EOS procura a venda e você confirma o recebimento.",
-        "busca": "transferencia sipap foto pagamento recebido"
       }
     }
   },
