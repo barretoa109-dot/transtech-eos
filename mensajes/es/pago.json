@@ -259,6 +259,10 @@
     "sin_titulo": "Todavía no tenés un código de vendedor",
     "sin_texto": "Cuando te aceptemos como vendedor, tu código va a aparecer acá. Entraste como {correo}: tiene que ser el mismo correo con el que te postulaste.",
     "no_cargo": "No pudimos cargar tu código. Probá de nuevo en un momento.",
-    "enlace": "www.transtech.com.py/codigo/{codigo}"
+    "enlace": "www.transtech.com.py/codigo/{codigo}",
+    "comision": "Tu comisión: {porcentaje}%",
+    "al_dia": "Es sobre lo que le llega a TRANSTECH E.A.S. de cada pago, hasta 12 meses por cliente. Clientes al día: {cantidad}.",
+    "falta": "Con {meta}, desde tu mes 4, pasa a 25%.",
+    "sin_neto": "Pagos por sumar: {cantidad}"
   }
 }

@@ -259,6 +259,10 @@
     "sin_titulo": "You don't have a seller code yet",
     "sin_texto": "Once we accept you as a seller, your code will appear here. You're logged in as {correo}: it must be the same email you applied with.",
     "no_cargo": "We couldn't load your code. Try again in a moment.",
-    "enlace": "www.transtech.com.py/codigo/{codigo}"
+    "enlace": "www.transtech.com.py/codigo/{codigo}",
+    "comision": "Your commission: {porcentaje}%",
+    "al_dia": "It's based on what TRANSTECH E.A.S. receives from each payment, for up to 12 months per customer. Customers up to date: {cantidad}.",
+    "falta": "With {meta}, from your month 4, it goes up to 25%.",
+    "sin_neto": "Payments still to be added: {cantidad}"
   }
 }

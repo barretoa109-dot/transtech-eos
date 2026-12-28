@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 import { enviarBienvenidaVendedor, type VendedorAceptado } from "@/lib/referidos/correo";
+import { leerComisiones } from "@/lib/referidos/comision";
 import { createClient } from "@/lib/supabase/server";
 import { adminSinTipos } from "@/lib/supabase/sin-tipos";
 
@@ -11,7 +12,7 @@ export const dynamic = "force-dynamic";
  * Los vendedores y sus códigos de referido (v292). Entra por sesión y por
  * ADMIN_EMAILS, como /admin/pagos.
  *
- *   GET    → { vendedores } con sus clientes y lo cobrado este mes
+ *   GET    → { vendedores, comisiones } con sus clientes, lo cobrado este mes y su comisión por mes
  *   POST   { nombre, correo, codigo } → alta; le manda su código por correo
  *   PATCH  { id, activo } → un código inactivo no acepta clientes nuevos
  */
@@ -41,12 +42,15 @@ const ERRORES: Record<string, string> = {
 export async function GET() {
   if (!(await esAdministrador())) return sinPermiso();
 
-  const { data, error } = await adminSinTipos().rpc("eos_vendedores_resumen_v292");
+  const [{ data, error }, comisiones] = await Promise.all([
+    adminSinTipos().rpc("eos_vendedores_resumen_v292"),
+    leerComisiones(),
+  ]);
   if (error) {
     console.error("Vendedores: no se pudieron listar:", error);
     return NextResponse.json({ error: "No se pudieron cargar los vendedores." }, { status: 500 });
   }
-  return NextResponse.json({ vendedores: data ?? [] }, { headers: { "cache-control": "no-store" } });
+  return NextResponse.json({ vendedores: data ?? [], comisiones }, { headers: { "cache-control": "no-store" } });
 }
 
 export async function POST(request: Request) {
