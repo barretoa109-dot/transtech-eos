@@ -6,6 +6,7 @@ import { cuotasPendientes, sinDuplicar, type Deuda } from "./deudas.ts";
 import { proximaFechaDelMes } from "./fijos.ts";
 import { leerPoliticaPersonal } from "./leerPolitica.ts";
 import { leerTarjetas } from "./leerTarjetas.ts";
+import { CATEGORIA_DEVOLUCION } from "./meDeben.ts";
 import { codigoMoneda, monedaConocida } from "./monedas.ts";
 import {
   inicioDeLaHistoria,
@@ -39,7 +40,7 @@ export async function leerQuedaPersonal(
     leerTodas<Fila, unknown>((a, b) =>
       supabase
         .from("eos_movimientos_financieros")
-        .select("tipo,monto,moneda,fecha,descripcion")
+        .select("tipo,monto,moneda,fecha,descripcion,categoria")
         .eq("usuario_id", usuarioId)
         .eq("ambito", "personal")
         .in("tipo", ["ingreso", "gasto"])
@@ -58,6 +59,8 @@ export async function leerQuedaPersonal(
     hoy,
     movimientos: (movimientos.data ?? [])
       .filter((m) => codigoMoneda(m.moneda, moneda) === moneda)
+      // Plata prestada que volvió no es lo que entra en un mes normal.
+      .filter((m) => m.categoria !== CATEGORIA_DEVOLUCION)
       .map((m) => ({
         tipo: m.tipo as MovimientoDelMes["tipo"],
         monto: Number(m.monto),

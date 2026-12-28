@@ -2,6 +2,7 @@ import type { ClienteSinTipos } from "../supabase/sin-tipos.ts";
 import { estaPendiente, saldoDe, type DocumentoCartera } from "../erp/cartera.ts";
 import { leerCartera } from "../erp/cartera-leer.ts";
 import { formatearMonto } from "../finanzas/formato.ts";
+import { leerMeDeben, redactarMeDeben } from "../finanzas/meDeben.ts";
 import { nombreParaSaludar } from "../erp/saludo.ts";
 
 /**
@@ -173,11 +174,31 @@ export function redactarQuienMeDebe(lista: Deudor[], hoy: string): string {
   ].join("\n");
 }
 
+/** Lo del negocio y lo de Personal en una respuesta. `personal` es `null` si no se pudo leer. */
+export function juntarRespuestas(negocio: Deudor[], personal: string | null, hoy: string): string {
+  if (personal && negocio.length === 0) return personal;
+  const base = redactarQuienMeDebe(negocio, hoy);
+  if (personal === null) return `${base}\n\nNo pude revisar lo que prestaste en Personal. Preguntame de nuevo en un rato.`;
+  return personal ? `${base}\n\n${personal}` : base;
+}
+
+/** Postgres y la API avisan distinto que una tabla no existe. */
+const SIN_TABLA = ["42P01", "PGRST205"];
+
 export async function responderQuienMeDebe(
   admin: ClienteSinTipos,
   usuarioId: string,
   hoy: string,
 ): Promise<string> {
-  const { documentos } = await leerCartera(admin, usuarioId, "cobrar");
-  return redactarQuienMeDebe(deudores(documentos, hoy), hoy);
+  const [{ documentos }, personal] = await Promise.all([
+    leerCartera(admin, usuarioId, "cobrar"),
+    // Si falla, se contesta lo del negocio y se dice qué faltó.
+    leerMeDeben(admin, usuarioId, hoy).then(redactarMeDeben, (error) => {
+      // El código llega antes que la v293: sin la tabla, nadie anotó nada todavía.
+      if (SIN_TABLA.includes(error?.code)) return "";
+      console.error("Quién me debe: no se pudo leer lo de Personal:", error);
+      return null;
+    }),
+  ]);
+  return juntarRespuestas(deudores(documentos, hoy), personal, hoy);
 }
