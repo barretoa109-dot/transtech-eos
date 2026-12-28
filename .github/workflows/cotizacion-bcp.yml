@@ -1,8 +1,8 @@
 # La cotización referencial del BCP. Ver lib/finanzas/cotizacionBcp.ts.
 #
-# El BCP cierra la del día a las 13:00 de Asunción. Se lee tres veces porque
-# GitHub puede atrasar o saltear un `schedule`, y porque el BCP puede corregirla
-# más tarde. En un feriado la página sigue mostrando la anterior: no es un error.
+# Es el respaldo: el reloj principal son los crons de Vercel (`vercel.json`).
+# GitHub atrasa un `schedule` por horas. El BCP cierra la del día a las 13:00 de
+# Asunción y puede corregirla más tarde; leerla de nuevo no la duplica. En un feriado la página sigue mostrando la anterior: no es un error.
 #
 # Secretos: CRON_SECRET (el mismo que los otros crons).
 

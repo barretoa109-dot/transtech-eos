@@ -9,9 +9,11 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 /*
- * Lee la cotización del BCP y la guarda. Lo llama GitHub Actions
- * (`.github/workflows/cotizacion-bcp.yml`) con el `CRON_SECRET` de siempre: los
- * dos crons que permite el plan de Vercel ya están usados.
+ * Lee la cotización del BCP y la guarda. La llama Vercel (`vercel.json`) de
+ * lunes a viernes entre las 14:00 y las 14:59 y entre las 17:00 y las 17:59 de
+ * Asunción: el plan Hobby elige el minuto dentro de la hora. De respaldo queda
+ * `.github/workflows/cotizacion-bcp.yml`, que GitHub atrasa por horas (el
+ * 28/12/2026, el primer día, ninguna lectura salió a tiempo).
  */
 
 function autorizado(request: Request, esperado: string): boolean {
