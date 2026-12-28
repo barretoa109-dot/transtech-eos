@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { cercania, diaDelMes, diaDeSemana, diaYMes } from "./fecha-corta.ts";
+import { cercania, diaDelMes, diaDeSemana, diaYMes, mesYAnio } from "./fecha-corta.ts";
 
 test("el día solo alcanza cuando es de este mes", () => {
   assert.equal(diaDelMes("2026-12-31", "2026-12-23"), "31");
@@ -24,4 +24,11 @@ test("los días y los meses van en el idioma elegido, sin correrse de fecha", ()
   assert.equal(diaDeSemana("2026-12-23", "es", "long"), "miércoles");
   assert.equal(diaDeSemana("2026-12-23", "en", "long"), "Wednesday");
   assert.equal(diaDeSemana("2026-12-23", "pt", "short"), "qua");
+});
+
+test("el mes en que termina una deuda se escribe con el año", () => {
+  assert.equal(mesYAnio("2027-09"), "setiembre de 2027");
+  assert.equal(mesYAnio("2028-03", "en"), "March 2028");
+  assert.equal(mesYAnio("2028-03", "pt"), "março de 2028");
+  assert.equal(mesYAnio("nada"), "nada");
 });

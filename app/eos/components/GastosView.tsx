@@ -548,7 +548,7 @@ function Personal({ parte: subarea, onIrAParte, onAnotar }: GastosViewProps) {
       {subarea === "deudas" && (
         <>
           <FinanzasDeudas onHayDatos={setHayDeudas} />
-          <FinanzasPlanDeudas moneda={monedaPrincipal} />
+          <FinanzasPlanDeudas moneda={monedaPrincipal} onIrATarjetas={() => onIrAParte("tarjetas")} />
         </>
       )}
       {subarea === "tarjetas" && <FinanzasTarjetas moneda={monedaPrincipal} onHayDatos={setHayTarjetas} />}
