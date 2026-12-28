@@ -1,7 +1,8 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
-import { formatearMonto } from "@/lib/finanzas/formato";
+import { formatearMonto, nombreDelMes } from "@/lib/finanzas/formato";
+import type { Comision } from "@/lib/referidos/comision";
 
 type Vendedor = {
   id: string;
@@ -31,10 +32,53 @@ async function pedir(metodo: "GET" | "POST" | "PATCH", cuerpo?: unknown) {
   return datos;
 }
 
+const enPlata = (montos: Record<string, number>) =>
+  Object.entries(montos).map(([moneda, monto]) => formatearMonto(Number(monto), moneda)).join(" + ");
+
 const mensajeDe = (e: unknown) => (e instanceof Error ? e.message : "No se pudo completar la acción.");
+
+function ComisionDe({ comision }: { comision?: Comision }) {
+  if (!comision) return <p style={{ margin: "0 0 18px", color: "#92400e", fontSize: 13 }}>No se pudo cargar la comisión.</p>;
+  return (
+    <section>
+      <h3>Comisión: {comision.porcentaje}% de lo que nos llega</h3>
+      <p>
+        Clientes al día: {comision.clientes_al_dia}.
+        {comision.porcentaje < 25 && ` Con ${comision.meta}, desde su mes 4, pasa a 25%.`}
+      </p>
+      {comision.meses.length > 0 && (
+        <table>
+          <tbody>
+            {comision.meses.map((m) => (
+              <tr key={m.mes}>
+                <th scope="row">{nombreDelMes(m.mes, true)} {m.mes.slice(0, 4)}</th>
+                <td>
+                  {enPlata(m.comision) || "Nada"}
+                  {m.sin_neto > 0 && <small>Falta sumar {m.sin_neto}: no sabemos la tarifa.</small>}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+      <style jsx>{`
+        section { margin: 0 0 18px; padding: 14px 16px; border-radius: 12px; background: #f1f6fd; }
+        h3 { margin: 0; font-size: 15px; font-weight: 750; }
+        p { margin: 4px 0 0; color: #475569; font-size: 13px; line-height: 1.5; }
+        table { width: 100%; margin-top: 10px; border-collapse: collapse; font-size: 14px; }
+        th, td { padding: 8px 0; border-top: 1px solid #dbe5f2; vertical-align: top; }
+        th { text-align: left; font-weight: 500; }
+        th::first-letter { text-transform: uppercase; }
+        td { text-align: right; font-weight: 750; font-variant-numeric: tabular-nums; }
+        small { display: block; color: #92400e; font-size: 13px; font-weight: 600; }
+      `}</style>
+    </section>
+  );
+}
 
 export default function AdminVendedoresPage() {
   const [vendedores, setVendedores] = useState<Vendedor[] | null>(null);
+  const [comisiones, setComisiones] = useState<Comision[] | null>(null);
   const [nuevo, setNuevo] = useState(VACIO);
   const [ocupado, setOcupado] = useState(false);
   const [error, setError] = useState("");
@@ -42,7 +86,9 @@ export default function AdminVendedoresPage() {
 
   const cargar = useCallback(async () => {
     try {
-      setVendedores((await pedir("GET")).vendedores);
+      const datos = await pedir("GET");
+      setComisiones(datos.comisiones);
+      setVendedores(datos.vendedores);
     } catch (e) {
       setError(mensajeDe(e));
     }
@@ -131,11 +177,12 @@ export default function AdminVendedoresPage() {
                   <div>
                     <dt>Nos llegó este mes</dt>
                     <dd>
-                      {Object.entries(v.recibido_mes).map(([moneda, monto]) => formatearMonto(Number(monto), moneda)).join(" + ") || "Nada todavía"}
+                      {enPlata(v.recibido_mes) || "Nada todavía"}
                     </dd>
                     {v.sin_neto_mes > 0 && <dd className="nota">Falta sumar {v.sin_neto_mes}: no sabemos la tarifa.</dd>}
                   </div>
                 </dl>
+                <ComisionDe comision={comisiones?.find((c) => c.vendedor_id === v.id)} />
                 <div className="pie">
                   <span>
                     Vende desde el {v.desde.split("-").reverse().join("/")}.
