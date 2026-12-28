@@ -316,5 +316,9 @@
     "ese_gasto": "ese gasto",
     "cuota_de": "la cuota de {nombre}",
     "cuenta": "{tipo, select, banco {Mi banco} cooperativa {Mi cooperativa} financiera {Mi financiera} billetera {Mi billetera} efectivo {Efectivo} other {Mi cuenta}}"
+  },
+  "reclamo": {
+    "revisar": "Antes de mandarlo, mirá en tu extracto que el cobro figure así. EOS lee lo que anotaste, no tu banco. Este mensaje no se envía solo.",
+    "primero": "Mandáselo primero a quien te cobró. Si es un banco o una financiera y no te responde, o la respuesta no te conforma, podés reclamar ante la Superintendencia de Bancos."
   }
 }

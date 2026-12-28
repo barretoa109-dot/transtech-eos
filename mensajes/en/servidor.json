@@ -316,5 +316,9 @@
     "ese_gasto": "that expense",
     "cuota_de": "the {nombre} installment",
     "cuenta": "{tipo, select, banco {My bank} cooperativa {My credit union} financiera {My finance company} billetera {My wallet} efectivo {Cash} other {My account}}"
+  },
+  "reclamo": {
+    "revisar": "Before you send it, check that the charge appears this way on your statement. EOS reads what you recorded, not your bank. This message isn't sent automatically.",
+    "primero": "Send it first to whoever charged you. If it's a bank or finance company and it doesn't answer, or you aren't satisfied with the answer, you can file a claim with the Superintendencia de Bancos."
   }
 }

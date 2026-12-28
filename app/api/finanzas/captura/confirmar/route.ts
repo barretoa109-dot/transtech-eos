@@ -2,7 +2,9 @@ import { NextResponse } from "next/server";
 
 import { registrarVarias, resumirMovimiento, type EntradaAuditoria } from "@/lib/auditoria/registrar";
 import { hoyEnParaguay } from "@/lib/fecha";
-import { guardarCaptura, leerPedido } from "@/lib/finanzas/guardarCaptura";
+import { idDeMovimiento } from "@/lib/finanzas/captura";
+import { leerEscudo, type Hallazgo } from "@/lib/finanzas/escudo";
+import { guardarCaptura, leerPedido, type Pedido } from "@/lib/finanzas/guardarCaptura";
 import { aprenderAmbito } from "@/lib/finanzas/reglasAmbito";
 import { exigirModuloParaEscribir } from "@/lib/modulos/acceso";
 import { createAdminClient } from "@/lib/supabase-admin";
@@ -17,6 +19,9 @@ export const maxDuration = 60;
  *
  * `{ captura, movimientos: [{ indice, tipo, monto, moneda, fecha, descripcion,
  * ambito, categoria?, aunque_repetido? }] }`. Repetir el pedido no duplica nada.
+ *
+ * `escudo` trae lo que el Escudo señala de estos movimientos, por ámbito; `null`
+ * si no se pudo revisar, que no es lo mismo que no haber encontrado nada.
  */
 export async function POST(request: Request) {
   const supabase = (await createClient()) as ClienteSinTipos;
@@ -52,10 +57,35 @@ export async function POST(request: Request) {
       ),
     );
 
-    return responder({ ok: true, guardados: guardados.map((m) => ({ indice: m.indice, id: m.id })), ya_guardados, repetidos });
+    return responder({
+      ok: true,
+      guardados: guardados.map((m) => ({ indice: m.indice, id: m.id })),
+      ya_guardados,
+      repetidos,
+      escudo: await revisarConEscudo(supabase, user.id, pedido),
+    });
   } catch (error) {
     console.error("Captura: no se pudo guardar:", error);
     return responder({ error: "No pudimos guardarlo. Probá de nuevo: lo que ya entró no se duplica." }, 503);
+  }
+}
+
+async function revisarConEscudo(
+  supabase: ClienteSinTipos,
+  usuarioId: string,
+  pedido: Pedido,
+): Promise<(Hallazgo & { ambito: "personal" | "negocio" })[] | null> {
+  const ids = new Set(pedido.movimientos.map((m) => idDeMovimiento(usuarioId, pedido.captura, m.indice)));
+  const ambitos = [...new Set(pedido.movimientos.map((m) => m.ambito))];
+  try {
+    const escudos = await Promise.all(ambitos.map((a) => leerEscudo(supabase, usuarioId, a, hoyEnParaguay())));
+    return escudos.flatMap((e, i) =>
+      e.hallazgos.filter((h) => h.movimientos.some((id) => ids.has(id))).map((h) => ({ ...h, ambito: ambitos[i] })),
+    );
+  } catch (error) {
+    // Los movimientos ya quedaron guardados: esto no puede hacer fallar el pedido.
+    console.error("Captura: el Escudo no pudo revisar lo guardado:", error);
+    return null;
   }
 }
 
