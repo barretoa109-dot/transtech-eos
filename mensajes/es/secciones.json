@@ -67,6 +67,11 @@
         "explica": "A quién le debés y en qué orden te conviene pagar.",
         "busca": "prestamos cuotas"
       },
+      "me-deben": {
+        "etiqueta": "Me deben",
+        "explica": "A quién le prestaste, cuánto falta y el recordatorio ya escrito. Lo enviás vos.",
+        "busca": "deudores fiado preste prestado prestamos amigo cobrar recordar whatsapp"
+      },
       "prestamos": {
         "etiqueta": "Préstamos",
         "explica": "Mirá cuánto pagarías antes de pedirlo y compará hasta tres ofertas.",

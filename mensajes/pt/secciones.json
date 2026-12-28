@@ -67,6 +67,11 @@
         "explica": "A quem você deve e em que ordem convém pagar.",
         "busca": "emprestimos parcelas"
       },
+      "me-deben": {
+        "etiqueta": "Me devem",
+        "explica": "Para quem você emprestou, quanto falta e o lembrete já escrito. Quem envia é você.",
+        "busca": "emprestei emprestado amigo devedores cobrar lembrar whatsapp"
+      },
       "prestamos": {
         "etiqueta": "Empréstimos",
         "explica": "Veja quanto pagaria antes de pedir e compare até três ofertas.",

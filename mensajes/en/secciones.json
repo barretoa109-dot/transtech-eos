@@ -67,6 +67,11 @@
         "explica": "Who you owe and the best order to pay them off.",
         "busca": "loans installments"
       },
+      "me-deben": {
+        "etiqueta": "Owed to me",
+        "explica": "Who you lent money to, how much is left and the reminder already written. You send it.",
+        "busca": "lent loan friend debtors collect remind whatsapp"
+      },
       "prestamos": {
         "etiqueta": "Loans",
         "explica": "See what you'd pay before you apply and compare up to three offers.",
