@@ -10,6 +10,7 @@ import "./prestamos.css";
 import "./presupuestos.css";
 import "./cambio.css";
 import "./tareas.css";
+import "./medeben.css";
 
 import { X } from "lucide-react";
 import { useTranslations } from "use-intl";
@@ -58,6 +59,7 @@ import ListaChats, { type ListaChatsProps } from "../components/shell/ListaChats
 import Mas from "../components/shell/Mas";
 import MenuLateral, { type OpcionEspacio } from "../components/shell/MenuLateral";
 import PorVencer from "../components/shell/PorVencer";
+import MeDeben from "../components/medeben/MeDeben";
 import Prestamos from "../components/prestamos/Prestamos";
 import Presupuestos from "../components/presupuestos/Presupuestos";
 import TipoDeCambio from "../components/cambio/TipoDeCambio";
@@ -761,6 +763,13 @@ export default function EOSPage({ inicial, llegada }: { inicial: DatosIniciales 
       return (
         <TextosDeSeccion archivo="extracto">
           <LeerExtracto onGuardado={refrescar} />
+        </TextosDeSeccion>
+      );
+    }
+    if (id === "cuentas" && parte === "me-deben") {
+      return (
+        <TextosDeSeccion archivo="medeben">
+          <MeDeben onCambio={refrescar} />
         </TextosDeSeccion>
       );
     }

@@ -1,0 +1,19 @@
+/*
+ * Me deben: a quién le prestó la persona. Usa las piezas de `tareas.css` y
+ * `presupuestos.css`; acá va solo lo propio.
+ */
+.eos-app .eo-nada .md-primero { margin-top: 14px; }
+.eos-app .md-par .eo-boton { flex: 1 1 0; padding-inline: 12px; }
+.eos-app .eo-boton.md-peligro { color: var(--red); }
+.eos-app .md-avance { margin-bottom: 4px; }
+.eos-app .md-avance .eo-nota { padding-inline: 0; font-variant-numeric: tabular-nums; }
+.eos-app .ps-editar .md-opcional { margin: 20px 4px 8px; color: var(--muted); font-size: 15px; font-weight: 400; }
+.eos-app .ps-editar .ta-opcion { margin-top: 8px; padding-inline: 4px; }
+
+/* Un pago: día, monto y borrar; la confirmación baja al renglón de abajo. */
+.eos-app .md-pagos > li { flex-wrap: wrap; align-items: center; gap: 0 10px; padding: 4px 0; }
+.eos-app .md-pagos > li > b { margin-left: auto; }
+.eos-app .md-pagos .md-seguro { flex: 0 0 100%; padding-bottom: 12px; }
+.eos-app .md-pagos .md-seguro .eo-boton { width: 100%; margin-top: 8px; }
+.eos-app .eo-dato p.eo-atencion { color: var(--amber); }
+.eos-app .ps-editar .eo-campos input.md-nota { flex: 1 1 0; max-width: none; text-overflow: ellipsis; }
